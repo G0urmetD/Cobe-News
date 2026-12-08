@@ -1411,7 +1411,8 @@ bekommt so eine zweite Nachricht zum selben Befund.
   Schreibfehler bei einem Kanal machen nichts bei den anderen rückgängig. Stirbt der Prozess oder scheitert die
   Datenbank genau zwischen Versand und Vermerk, kommt die Nachricht beim nächsten Mal noch einmal – der Webhook behält
   dafür dieselbe `id` (unten).
-- **Geheimnisse** – Webhook-URLs, das Telegram-Bot-Token, HMAC-Geheimnis und Wert des Auth-Headers, das SMTP-Passwort:
+- **Geheimnisse** – Webhook-URLs, das Telegram-Bot-Token, HMAC-Geheimnis und Wert des Auth-Headers, das SMTP-Passwort,
+  API-Secret und privater Schlüssel des Threema Gateways, der API-Schlüssel von Threema Broadcast:
   verschlüsselt gespeichert (Schlüssel `SECRET_KEY` oder `./data/secret.key`, 0600), nie an den Browser zurückgegeben
   (er sieht nur „gesetzt“ und den Host); leeres Feld beim Speichern behält den alten Wert. Zeigt ein Webhook auf einen
   **anderen Host** (oder wechselt https → http), müssen HMAC-Geheimnis und Header-Wert neu eingegeben werden. Das
@@ -1452,6 +1453,27 @@ bekommt so eine zweite Nachricht zum selben Befund.
   ein Kanal auf eine interne Adresse (z. B. n8n unter `10.…`, `172.16–31.…`, `192.168.…` oder einen internen Namen,
   der dorthin auflöst), meldet er danach „Ziel nicht erlaubt“ – dessen Adresse oder Netz in `WEBHOOK_PRIVATE_NETS` in
   der `.env` eintragen und `docker compose up -d` (die Schublade des Kanals zeigt den Fehler, „Testen“ prüft es).
+- **Threema** (0.1.61, `app/threema.py`, `app/threema_broadcast.py`, `app/threema_channel.py`, `app/threema_link.py`,
+  `app/threema_api.py`, Migration `0050`): Kanalarten `threema` (Threema Gateway im End-to-End-Modus, PyNaCl
+  `crypto_box`, Container-Typ 0x01 mit PKCS#7-Auffüllung, höchstens 3500 Bytes Text) und `threema_bc` (Threema
+  Broadcast API v1, `X-API-Key`, Verteilerliste oder Gruppe), dazu der persönliche Weg `threema` (Hersteller-News
+  meiner Produkte, beobachtete CVEs, Security-Meldungen). Das Gateway ist ein Abschnitt `threema` in `settings`
+  (Gateway-ID, an/aus, Proxy, Warngrenze der Credits; die zuletzt gelesenen Credits in `threema_state`); API-Secret und privater Schlüssel
+  liegen verschlüsselt wie alle Geheimnisse, der Browser bekommt nur „gesetzt“ und den öffentlichen Schlüssel.
+  Empfänger eines Kanals (`notify_threema_recipients`, höchstens 50) gelten erst nach einem Code (nur sein Hash
+  gespeichert, 10 Minuten, fünf Versuche); ihr öffentlicher Schlüssel wird dabei festgehalten – liefert `/pubkeys`
+  später einen anderen, wird der Empfänger pausiert (`key_changed`). Eine persönliche Verknüpfung (`person_threema`,
+  eine aktive je ID) endet dann ebenso. Wechselt die Gateway-ID, werden alle Empfänger pausiert und alle Verknüpfungen
+  beendet (im Protokoll gezählt). Versand je Empfänger mit eigenem Vermerk: ein Teilfehler (429, Zeitüberschreitung)
+  wiederholt nur die offenen Empfänger. HTTP 402 → „Keine Threema-Credits mehr“, Credits gelten als 0. Grenzen für
+  Codes im Speicher des Prozesses (ein Worker): Kanal 1/Minute je Empfänger und 20/Stunde je Kanal, persönlich
+  5/Stunde je Person und 3/Stunde je ID. Broadcast: höchstens 9000 Anfragen je Tag und Schlüssel, `Retry-After` wird
+  eingehalten. Ziele fest: nur `https://msgapi.threema.ch` und `https://broadcast.threema.ch`, TLS geprüft (`CA_FILE`),
+  nur öffentliche Adressen (`WEBHOOK_PRIVATE_NETS` gilt nicht), keine Weiterleitungen, Zeitlimits; mit `HTTPS_PROXY`
+  über den Proxy, wenn der Schalter „Über den Proxy“ an ist (ab Werk). Fehlertexte nennen nur die Art (Status,
+  Ausnahmeklasse), nie URL, Secret oder Schlüssel. Credits: stündlicher Schritt `threema credits`, fragt höchstens alle
+  sechs Stunden und nur bei eingeschaltetem Gateway; unter der Warngrenze ein Hinweis in der Oberfläche und eine
+  Warnung im Log. Kein Rückkanal (keine Callback-URL, keine Lesebestätigungen).
 - **SMTP-Server** (*Kanäle → E-Mail-Server*): ein Relay im Firmennetz ist in Ordnung, aber nie Loopback,
   Link-Local/Cloud-Metadaten, „any“, Multicast (das auch nicht mit `SMTP_ALLOW_INTERNAL`), die eigenen Docker-Netze oder
   der Docker-Host; der Name wird einmal aufgelöst, geprüft und genau diese Adresse verbunden (TLS prüft weiter den

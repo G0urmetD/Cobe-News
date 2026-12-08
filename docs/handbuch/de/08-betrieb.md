@@ -58,6 +58,12 @@ Alles, was die Installation selbst betrifft (Adresse, Zertifikat, Netz, Datenban
 | `CA_FILE` | Pfad **im Container** zu einem eigenen CA-Bündel (PEM), z. B. für einen Proxy, der TLS aufbricht. Der Ordner `./data` ist als `/data` eingehängt: Datei z. B. als `./data/ca.pem` ablegen und `CA_FILE=/data/ca.pem` setzen | leer |
 | `ALLOW_PRIVATE_FEEDS` | `1` erlaubt eigene Feeds unter privaten Adressen (Firmennetz) | `0` |
 
+**Threema** braucht keine Variable – Gateway und Kanäle richtet ein Admin in der App ein
+([Threema Gateway](/docs/benachrichtigungen#threema-gateway)). Ausgehend gehen dann nur https-Anfragen (Port 443) an
+`msgapi.threema.ch` (Gateway, Credits-Abfrage alle sechs Stunden, solange es an ist) und `broadcast.threema.ch`
+(Threema Broadcast), nur an öffentliche Adressen – `WEBHOOK_PRIVATE_NETS` gilt dafür nicht. Mit `HTTPS_PROXY` gehen
+sie ab Werk über den Proxy (Schalter „Über den Proxy“ am Gateway bzw. am Kanal). Eingehend braucht Threema nichts.
+
 ### Web Push {#env-push}
 
 | Variable | Bedeutung | Standard |

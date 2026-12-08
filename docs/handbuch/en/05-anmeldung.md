@@ -862,6 +862,7 @@ by default**:
 | E-mail | a mail to the address of the account | a [mail server](/docs/benachrichtigungen#e-mail) set up |
 | Desktop | a push to the person's browsers, also with the tab closed | Web Push on the server (`WEB_PUSH`) |
 | Microsoft Teams | a card to the person's own Workflows webhook | outgoing https to Microsoft |
+| Threema | an end-to-end encrypted message to the person's own Threema ID, linked with a code | a [Threema Gateway](/docs/benachrichtigungen#threema-gateway) set up and switched on |
 
 - While a way is off, nobody gets anything through it; the person sees "Switched off by the admin". What came meanwhile
   is not sent when it is switched on.
@@ -872,9 +873,9 @@ by default**:
   resolve the name – a private address (Logic Apps over Private Link, say) is "target not allowed".
 - The switches need no re-confirmation – they do not change who may read.
 - **Security stories by own choice** (off by default): with the switch on, **every person** – also without a team – can
-  have security stories of their own choice sent by e-mail or to their Teams webhook
-  ([Security stories by e-mail or Teams](/docs/benachrichtigungen#security-meldungen)), on the ways *E-mail* and
-  *Microsoft Teams* above. For the desktop there are the own [desktop notifications](/docs/benachrichtigungen#desktop).
+  have security stories of their own choice sent by e-mail, to their Teams webhook or by Threema
+  ([Security stories by e-mail or Teams](/docs/benachrichtigungen#security-meldungen)), on the ways *E-mail*,
+  *Microsoft Teams* and *Threema* above. For the desktop there are the own [desktop notifications](/docs/benachrichtigungen#desktop).
   While the switch is off nothing comes, and switching it on brings nothing older. The change is in the audit log
   ("Settings changed").
 

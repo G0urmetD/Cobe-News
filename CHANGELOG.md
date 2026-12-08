@@ -2,6 +2,27 @@
 
 Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 
+## 0.1.61 – Threema als Benachrichtigungskanal
+
+### Neu
+- **Threema Gateway** (*Einstellungen → Kanäle & Regeln*, Zeile über den Kanälen): Admins richten einmal die Gateway-ID der Organisation im End-to-End-Modus ein – Schlüsselpaar in der App erzeugen oder einen vorhandenen privaten Schlüssel eintragen (Ersetzen fragt nach), Gateway-ID und API-Secret, Schalter an/aus und „Über den Proxy“. „Prüfen“ zeigt die Credits und ob der Schlüssel zu dem bei Threema passt, optional mit einer Testnachricht an eine eigene ID. Unter der Warngrenze (ab Werk 500 Credits) warnt die Zeile.
+- **Kanal „Threema“**: Regeln schicken Ende-zu-Ende-verschlüsselt an bis zu 50 Threema-IDs (auch Threema Work). Jede ID gilt erst, wenn die Person den Code aus einer Threema-Nachricht nennt und der Admin ihn bestätigt; der Schlüssel der ID wird dabei festgehalten. Ändert er sich, pausiert nur dieser Empfänger, bis er neu bestätigt ist.
+- **Kanal „Threema Broadcast“**: an eine Verteilerliste oder Gruppe von Threema Broadcast – API-Schlüssel eintragen, „Laden“, Broadcast-ID und Ziel aus der Liste wählen.
+- **Persönlicher Weg Threema**: Jede Person verknüpft ihre eigene Threema-ID mit einem Code und bekommt darüber Hersteller-News ihrer Produkte, beobachtete CVEs und Security-Meldungen nach eigener Auswahl. „Trennen“ beendet die Verknüpfung; ändert sich der Schlüssel der ID, endet sie von selbst. Admins geben den Weg unter *Einstellungen → Teams → Einstellungen* frei (ab Werk aus). Auch die tägliche Zusammenfassung der Ruhezeiten kann per Threema kommen.
+
+### Verbessert
+- **Zustellung je Empfänger**: Scheitert ein Threema-Kanal nur an einzelnen IDs (gebremst, Zeitüberschreitung), wiederholt Cobe News es später nur für diese – niemand bekommt eine Meldung doppelt. Fehlende Credits zeigt der Kanal als „Keine Threema-Credits mehr“.
+- **Zustellprotokoll und Fehler** kennen die neuen Kanäle; Hilfe und Handbuch (Benachrichtigungen, Anmeldung, Betrieb) beschreiben Gateway, Kanäle und persönlichen Weg.
+
+### Sicherheit
+- **Ende-zu-Ende verschlüsselt**: Cobe News verschlüsselt jede Threema-Nachricht selbst (NaCl, PyNaCl 1.6.2); Threema sieht den Text nicht. Text aus Feeds kann kein Threema-Format und keine Erwähnung auslösen.
+- **Geheimnisse**: API-Secret und privater Schlüssel des Gateways sowie der Broadcast-API-Schlüssel liegen verschlüsselt wie alle Geheimnisse, gehen nie an den Browser zurück und erscheinen nie in Fehlern, Logs oder im Protokoll. Ein Wechsel der Gateway-ID pausiert alle Empfänger und beendet alle persönlichen Verknüpfungen – ein neuer Absender braucht neue Bestätigungen.
+- **Feste Ziele**: nur `https://msgapi.threema.ch` und `https://broadcast.threema.ch`, TLS geprüft, nur öffentliche Adressen, keine Weiterleitungen, Zeitlimits. Codes sind begrenzt (Kanal: einer pro Minute je Empfänger, 20 pro Stunde; persönlich: fünf pro Stunde je Person, drei pro Stunde je ID), gelten 10 Minuten und verfallen nach fünf falschen Versuchen; gespeichert wird nur ihr Hash. Änderungen am Gateway sowie Hinzufügen, Bestätigen und Entfernen von Empfängern stehen im Protokoll.
+
+### Betrieb
+- **Neuer ausgehender Verkehr nur, wenn Threema eingerichtet ist**: https zu `msgapi.threema.ch` (Versand, Schlüssel, Credits – die Credits alle sechs Stunden, solange das Gateway an ist) und zu `broadcast.threema.ch`; über `HTTPS_PROXY`, wenn gesetzt (Schalter „Über den Proxy“, ab Werk an). Eingehend nichts, keine neue Variable in der `.env`.
+- **Migration 0050**: zwei neue Tabellen (`notify_threema_recipients`, `person_threema`) und neue Spalten in `person_notify` und `person_news`, die aus starten – bestehende Daten ändern sich nicht. **Zurück auf 0.1.60** wie bei jedem Update (Images der Vorversion, Datenbank aus dem Backup vor dem Update); der Downgrade der Migration entfernt die Tabellen, Spalten und alle Threema-Kanäle.
+
 ## 0.1.60 – Neu gefolgte Produkte direkt zur Version, Sicherung ohne Speicherabbruch
 
 ### Neu

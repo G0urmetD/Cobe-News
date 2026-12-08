@@ -152,7 +152,7 @@ auf den anderen Bildschirm – oder lege den Bildschirm, auf den du schaust, als
 ## Hersteller-News meiner Produkte {#meine-produkte}
 
 Bist du in einem [Team](/docs/anmeldung#teams) und sind dir Produkte zugeteilt, kannst du dir deren Vendor News selbst
-schicken lassen: per **E-Mail**, als **Desktop-Push** oder in **Microsoft Teams**. Den Bereich gibt es nur, solange Teams
+schicken lassen: per **E-Mail**, als **Desktop-Push**, in **Microsoft Teams** oder per **Threema**. Den Bereich gibt es nur, solange Teams
 eingeschaltet ist und du in einem Team bist – oder eine [CVE beobachtest](#cves-beobachten).
 
 ### Einschalten {#meine-produkte-einschalten}
@@ -166,6 +166,7 @@ eingeschaltet ist und du in einem Team bist – oder eine [CVE beobachtest](#cve
    - **Desktop** nutzt deine Browser mit „Push bei geschlossenem Tab“ ([oben](#desktop-push)). Schalte das dort zuerst
      ein.
    - **Microsoft Teams** braucht deinen eigenen Workflows-Webhook ([unten](#meine-produkte-teams)).
+   - **Threema** geht an deine eigene Threema-ID, die du einmal mit einem Code verknüpfst ([unten](#meine-produkte-threema)).
 4. Wähle, **was** kommt: *Schwachstellen*, *Versionen & EOL* und/oder *[Advisory geändert](/docs/vendor-news#aenderungen)*,
    und ab welcher **Schwere** Schwachstellen und Advisory-Änderungen kommen. Ab Werk sind *Schwachstellen* und
    *Versionen & EOL* an, *Advisory geändert* ist aus, und es kommen alle Schweregrade.
@@ -197,6 +198,28 @@ Teams nimmt die Nachrichten über einen **Workflow** an, den du selbst anlegst. 
 - Der Workflow läuft unter deinem Konto. Wird es deaktiviert oder löschst du den Workflow, kommt nichts mehr an – der
   Bereich zeigt dann den Fehler.
 - „Test senden“ geht höchstens alle 10 Sekunden.
+
+### Threema-ID verknüpfen {#meine-produkte-threema}
+
+Threema gibt es als Weg, sobald ein Admin das [Threema Gateway](#threema-gateway) eingerichtet und den Weg unter
+[Einstellungen → Teams](/docs/anmeldung#teams-persoenlich) freigegeben hat. Threema und Threema Work funktionieren
+gleich – du brauchst nur deine Threema-ID.
+
+1. Deine Threema-ID nachsehen: in der Threema-App unter *Mein Profil* (8 Zeichen, z. B. `ABCD1234`).
+2. In Cobe News beim Weg **Threema** die ID eintragen und „Code senden“ klicken. Cobe News schickt dir eine
+   Threema-Nachricht mit einem achtstelligen Code.
+3. Den Code eintragen und „Verknüpfen“ klicken. Danach steht dort „Verknüpft: ABCD1234“.
+4. Den Weg **Threema** einschalten und „Speichern“. „Testnachricht“ schickt eine Probe.
+
+- Die Nachrichten sind **Ende-zu-Ende verschlüsselt**: Cobe News verschlüsselt jede Nachricht selbst für den Schlüssel
+  deiner ID. Threema sieht nur, dass eine Nachricht an dich geht – nicht, was darin steht.
+- Beim Verknüpfen merkt sich Cobe News den **Schlüssel** deiner ID. Ändert er sich (neues Gerät ohne Backup, eine neue
+  ID), geht nichts mehr hinaus: Die Verknüpfung endet, der Weg zeigt den Grund. Einfach neu verknüpfen.
+- Die Verknüpfung gilt für beides – **Hersteller-News meiner Produkte** und **Security-Meldungen**. „Trennen“ schaltet
+  Threema in beiden aus. Beobachtete CVEs kommen über dieselben Wege, also auch per Threema.
+- Eine Threema-ID kann nur mit einem Konto verknüpft sein. Codes gibt es höchstens fünf pro Stunde und Person (und drei
+  pro Stunde an dieselbe ID); ein Code gilt 10 Minuten, nach fünf falschen Versuchen ist er ungültig.
+- Wechselt ein Admin die Gateway-ID, enden alle Verknüpfungen – du verknüpfst dann neu.
 
 ### Was kommt und wann {#meine-produkte-was}
 
@@ -291,8 +314,9 @@ Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder 
 [*Einstellungen → Benachrichtigungen*](/settings/notifications?tab=news) gibt es, sobald ein Admin es erlaubt
 ([Einstellungen → Teams](/docs/anmeldung#teams-persoenlich), ab Werk aus) – für jede Person, auch ohne Team.
 
-1. Schalte **E-Mail** (an die Adresse aus deinem Konto) und/oder **Microsoft Teams** ein. Für Teams trägst du die
-   Adresse deines [Workflows-Webhooks](#meine-produkte-teams) ein – dieselbe wie bei Hersteller-News meiner Produkte.
+1. Schalte **E-Mail** (an die Adresse aus deinem Konto), **Microsoft Teams** und/oder **Threema** ein. Für Teams trägst
+   du die Adresse deines [Workflows-Webhooks](#meine-produkte-teams) ein – dieselbe wie bei Hersteller-News meiner
+   Produkte. Für Threema [verknüpfst du deine Threema-ID](#meine-produkte-threema) – dieselbe Verknüpfung für beide.
 2. Wähle wie bei den [Desktop-Benachrichtigungen](#desktop-einschalten) **Schweregrade**, **Quellen**, **Themen**,
    **Systeme**, **Schlagwörter** und **Nicht anzeigen, wenn enthalten**. Leer heißt: alle. „Nur Palo Alto, nur Kritisch“:
    Schwere *Kritisch*, System „Alle Produkte von Palo Alto Networks“.
@@ -822,6 +846,71 @@ geht nur im Header `X-Gotify-Key` mit, nie in der URL.
 > nie. Als **persönliche Wege** (Hersteller-News meiner Produkte) gibt es sie bisher nicht – nur als Kanäle für Regeln
 > und Team-Weiterleitungen.
 
+### Threema Gateway {#threema-gateway}
+
+Alle Threema-Nachrichten – Kanäle „Threema“, Bestätigungscodes und der persönliche Weg – gehen von **einer Gateway-ID**
+eurer Organisation aus, im **End-to-End-Modus**: Cobe News verschlüsselt jede Nachricht selbst (NaCl), Threema sieht
+den Text nicht. Das Gateway ist ab Werk aus; jede Nachricht kostet Credits (bei Threema zu kaufen).
+
+1. Unter [*Einstellungen → Kanäle & Regeln*](/settings/rules) in der Zeile **Threema Gateway** auf „Einrichten“
+   klicken.
+2. „Schlüsselpaar erzeugen“: Cobe News erzeugt das Schlüsselpaar und zeigt den **öffentlichen Schlüssel**. Den privaten
+   Schlüssel speichert es verschlüsselt und zeigt ihn nie. Habt ihr schon ein Schlüsselpaar (z. B. aus den
+   Gateway-Werkzeugen von Threema), tragt stattdessen den privaten Schlüssel ein (64 Hex-Zeichen oder `private:…`).
+3. Unter gateway.threema.ch eine Gateway-ID im End-to-End-Modus beantragen und dabei den öffentlichen Schlüssel angeben.
+4. **Gateway-ID** (`*XXXXXXX`) und **API-Secret** eintragen und speichern.
+5. „Prüfen“: Cobe News fragt die Credits ab und vergleicht den Schlüssel mit dem, der bei Threema für die ID hinterlegt
+   ist. Mit einer eigenen Threema-ID im Feld „Testnachricht an“ kommt zusätzlich eine Testnachricht.
+6. **Einschalten** und speichern.
+
+- **Credits**: Cobe News fragt sie beim Prüfen und danach alle sechs Stunden ab (nur solange das Gateway an ist). Unter
+  „Warnen unter“ (ab Werk 500) zeigt die Zeile eine Warnung, und das Protokoll des Servers meldet es. Lehnt Threema
+  eine Nachricht mangels Credits ab, steht dort 0, der Kanal zeigt „Keine Threema-Credits mehr“ und versucht es später
+  erneut.
+- **Schlüssel ersetzen** fragt nach – passt der neue Schlüssel nicht zu dem bei Threema, kommen keine Nachrichten an.
+- **Gateway-ID wechseln**: Das ist ein neuer Absender. Alle Empfänger der Threema-Kanäle werden pausiert und müssen neu
+  bestätigt werden, alle persönlichen Verknüpfungen enden. Das API-Secret ist neu einzutragen.
+- **Proxy**: Ist auf dem Server `HTTPS_PROXY` gesetzt, gehen die Anfragen ab Werk darüber („Über den Proxy“).
+- Verbindungen gehen nur an `https://msgapi.threema.ch` (TLS geprüft, nur öffentliche Adressen, Zeitlimits) – nie an
+  eine einstellbare Adresse. Cobe News braucht keinen Rückkanal und ist von außen nicht erreichbar; Lesebestätigungen
+  gibt es deshalb nicht.
+
+### Threema {#threema}
+
+Ein Kanal „Threema“ schickt an eine Liste von **bestätigten Threema-IDs** (höchstens 50) – Threema und Threema Work.
+Er braucht das eingerichtete und eingeschaltete [Threema Gateway](#threema-gateway).
+
+1. Einen Kanal „Threema“ anlegen, Namen vergeben, speichern.
+2. Unter **Empfänger** die Threema-ID eintragen (z. B. `ABCD1234`, optional eine Bezeichnung) und „Hinzufügen“.
+3. „Code senden“: Die Person bekommt eine Threema-Nachricht mit einem sechsstelligen Code und nennt ihn dir.
+4. Den Code eintragen und „Bestätigen“. Erst dann bekommt die ID Meldungen.
+
+- Beim Bestätigen merkt sich Cobe News den **Schlüssel** der ID. Ändert er sich, geht an diese ID nichts mehr: Sie wird
+  **pausiert** („pausiert – Schlüssel geändert“), bis sie mit einem neuen Code bestätigt ist. Die anderen Empfänger bekommen die
+  Meldung trotzdem.
+- Ein Code gilt 10 Minuten; höchstens einer pro Minute und Empfänger und 20 pro Stunde und Kanal; nach fünf falschen
+  Versuchen ist er ungültig.
+- **Format**: reiner Text, Threemas eigenes Fett nur für die Überschriften. Was aus Feeds kommt, kann kein
+  Threema-Format (`*`, `_`, `~`) und keine Erwähnung (`@[…]`) auslösen. Höchstens 3500 Bytes pro Nachricht, bei vielen
+  Meldungen eine Sammelnachricht.
+- Scheitert die Zustellung an einzelne Empfänger (z. B. gebremst), versucht Cobe News es später nur für diese erneut –
+  wer die Meldung schon hat, bekommt sie nicht zweimal.
+
+### Threema Broadcast {#threema-broadcast}
+
+Mit **Threema Broadcast** (Teil von Threema Work) schickt ein Kanal „Threema Broadcast“ an eine **Verteilerliste**
+oder **Gruppe** einer Broadcast-ID. Wer darin ist, verwaltet ihr in Threema Broadcast – Cobe News braucht dafür kein
+Gateway.
+
+1. In Threema Broadcast unter *API* einen **API-Schlüssel** erstellen.
+2. In Cobe News einen Kanal „Threema Broadcast“ anlegen, den Schlüssel eintragen und „Laden“ klicken.
+3. **Broadcast-ID** und **Verteilerliste oder Gruppe** aus den Listen wählen, speichern und testen.
+
+- Der API-Schlüssel ist ein Geheimnis: verschlüsselt gespeichert, nie zurückgegeben, nur an
+  `https://broadcast.threema.ch`. „Laden“ fragt nur ab, es wird nichts gesendet.
+- Cobe News stellt höchstens 9000 Anfragen pro Tag und Schlüssel und macht danach am nächsten Tag weiter. Bremst Threema
+  (HTTP 429), wartet Cobe News so lange wie verlangt.
+
 ### Testen, Fehler und Pause {#kanal-testen}
 
 „Testen“ schickt sofort eine Testnachricht mit der neuesten Meldung (oder einer Beispielmeldung). Sie ist als Test
@@ -843,13 +932,16 @@ neuen Versuch wartet, geht in der nächsten Runde raus. Ändern des Ziels setzt 
 | Keine Antwort | Zeitüberschreitung: Netz, Proxy und Firewall prüfen. |
 | TLS-Fehler | Zertifikat des Ziels prüfen; eine eigene CA kommt über `CA_FILE`. |
 | Gespeichertes Geheimnis nicht lesbar | Der Schlüssel hat sich geändert: URL, Token bzw. Geheimnis neu eingeben. |
+| Keine Threema-Credits mehr | Im Threema Gateway Credits kaufen; Cobe News versucht es später erneut. |
+| Kein bestätigter Empfänger | Im Threema-Kanal mindestens eine ID mit Code bestätigen. |
 
 Jeder Versuch – auch jeder Test – steht im [Zustellprotokoll](#zustellprotokoll), mit HTTP-Status bzw. SMTP-Code.
 
 ### Geheimnisse {#geheimnisse}
 
 Webhook-URLs (auch die von Mattermost), das Telegram-Bot-Token, Thema und Token von ntfy, das Gotify-Token, das
-HMAC-Geheimnis, der Wert des Auth-Headers und das SMTP-Passwort werden verschlüsselt gespeichert ([Hauptschlüssel](term:masterkey) `SECRET_KEY` oder die Datei `data/secret.key`). Der
+HMAC-Geheimnis, der Wert des Auth-Headers, das SMTP-Passwort, API-Secret und privater Schlüssel des Threema Gateways
+und der API-Schlüssel von Threema Broadcast werden verschlüsselt gespeichert ([Hauptschlüssel](term:masterkey) `SECRET_KEY` oder die Datei `data/secret.key`). Der
 Browser bekommt sie nie zurück – er sieht nur „gespeichert“ und den Host. Ein leeres Feld beim Speichern behält den
 alten Wert. Thema und Token von ntfy und das Gotify-Token gehören zu ihrem Server: Wer den Server ändert, muss sie neu
 eingeben – sie gehen nie ungefragt an ein neues Ziel. Die Server-Adresse selbst ist kein Geheimnis und wird angezeigt.

@@ -898,6 +898,7 @@ Benachrichtigungen**. Jeder Weg ist **standardmäßig aus**:
 | E-Mail | eine Mail an die Adresse aus dem Konto | ein eingerichteter [E-Mail-Server](/docs/benachrichtigungen#e-mail) |
 | Desktop | ein Push an die Browser der Person, auch bei geschlossenem Tab | Web Push auf dem Server (`WEB_PUSH`) |
 | Microsoft Teams | eine Karte an den eigenen Workflows-Webhook der Person | ausgehend https zu Microsoft |
+| Threema | eine Ende-zu-Ende-verschlüsselte Nachricht an die eigene, mit einem Code verknüpfte Threema-ID der Person | ein eingerichtetes und eingeschaltetes [Threema Gateway](/docs/benachrichtigungen#threema-gateway) |
 
 - Solange ein Weg aus ist, bekommt niemand etwas darüber; die Person sieht „Vom Admin ausgeschaltet“. Was in dieser Zeit
   dazukam, wird beim Einschalten nicht nachgeschickt.
@@ -908,9 +909,9 @@ Benachrichtigungen**. Jeder Weg ist **standardmäßig aus**:
   Namen auflösen kann – eine private Adresse (etwa Logic Apps über Private Link) ist „Ziel nicht erlaubt“.
 - Die Schalter brauchen keine erneute Bestätigung – sie ändern nicht, wer lesen darf.
 - **Security-Meldungen nach eigener Auswahl** (ab Werk aus): Ist der Schalter an, kann sich **jede Person** – auch ohne
-  Team – Security-Meldungen nach eigener Auswahl per E-Mail oder an ihren Teams-Webhook schicken lassen
-  ([Security-Meldungen per E-Mail oder Teams](/docs/benachrichtigungen#security-meldungen)), auf den Wegen *E-Mail*
-  und *Microsoft Teams* oben. Desktop hat dafür die eigenen [Desktop-Benachrichtigungen](/docs/benachrichtigungen#desktop).
+  Team – Security-Meldungen nach eigener Auswahl per E-Mail, an ihren Teams-Webhook oder per Threema schicken lassen
+  ([Security-Meldungen per E-Mail oder Teams](/docs/benachrichtigungen#security-meldungen)), auf den Wegen *E-Mail*,
+  *Microsoft Teams* und *Threema* oben. Desktop hat dafür die eigenen [Desktop-Benachrichtigungen](/docs/benachrichtigungen#desktop).
   Solange der Schalter aus ist, kommt nichts, und beim Einschalten kommt nichts Älteres nach. Die Änderung steht im
   Protokoll („Einstellungen geändert“).
 
