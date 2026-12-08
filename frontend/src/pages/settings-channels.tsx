@@ -10,7 +10,10 @@ import {
   Hash,
   KeyRound,
   Loader2,
+  LockKeyhole,
   Mail,
+  Megaphone,
+  MessageSquareLock,
   MessageCircle,
   MessageSquareText,
   MessagesSquare,
@@ -69,6 +72,8 @@ import { confirmDiscard } from "@/lib/unsaved"
 import { ChannelLog, HealthBadge } from "@/pages/settings-delivery-log"
 import { IntegrationSheetContent, Loading, SaveBar, SheetActions, SheetBody, SheetLoading, StaleNotice } from "@/pages/settings-shared"
 import { iso } from "@/lib/bidi"
+import { threemaSummary } from "@/lib/threema"
+import { BroadcastFields, ThreemaChannelFields, ThreemaGatewayLine, ThreemaGatewayPane } from "@/pages/settings-threema"
 
 const ICON: Record<ChannelType, React.ElementType> = {
   email: Mail,
@@ -80,6 +85,8 @@ const ICON: Record<ChannelType, React.ElementType> = {
   ntfy: Bell,
   gotify: Smartphone,
   mattermost: MessageSquareText,
+  threema: MessageSquareLock,
+  threema_bc: Megaphone,
 }
 // the section of the handbook (/docs/benachrichtigungen#…) that explains a channel type
 const CHANNEL_HELP: Record<ChannelType, string> = {
@@ -92,6 +99,8 @@ const CHANNEL_HELP: Record<ChannelType, string> = {
   ntfy: "ntfy",
   gotify: "gotify",
   mattermost: "mattermost",
+  threema: "threema",
+  threema_bc: "threema-broadcast",
 }
 
 export function ChannelIcon({ type, className }: { type: ChannelType; className?: string }) {
@@ -285,6 +294,17 @@ export function ChannelsPane() {
       toast.error(errorText(t, e))
     }
   }
+  // the Threema Gateway's drawer – from its line above the channels, or from a Threema channel's drawer
+  const [gatewayOpen, setGatewayOpen] = useState(() => params.get("tab") === "threema")
+  const openGateway = () => {
+    if (!sheet.open) return setGatewayOpen(true)
+    void confirmDiscard().then((ok) => ok && (setSheet((s) => ({ ...s, open: false })), setGatewayOpen(true)))
+  }
+  const closeGateway = () => {
+    setGatewayOpen(false)
+    if (params.get("tab") === "threema") setParams({}, { replace: true })
+  }
+  const summary = (c: NotifyChannel) => (c.type === "threema" || c.type === "threema_bc" ? threemaSummary(t, c) : targetSummary(c))
   if (!q.data) return <Loading error={q.error} onRetry={q.refetch} />
   const channel = sheet.id ? (q.data.find((c) => c.id === sheet.id) ?? null) : null
   // a new e-mail channel while no mail server is set up: the server first, in the same drawer
@@ -323,6 +343,7 @@ export function ChannelsPane() {
             </p>
           )
         )}
+        <ThreemaGatewayLine needed={q.data.some((c) => c.type === "threema")} onEdit={openGateway} />
         {q.data.length === 0 ? (
           <div className="p-5">
             <EmptyState icon={RadioTower} title={t("channels.emptyTitle")} text={t("channels.emptyText")} />
@@ -339,8 +360,8 @@ export function ChannelsPane() {
                     {c.name}
                     <Pill color="--muted-foreground">{t(`notify.channel.${c.type}`)}</Pill>
                   </p>
-                  <p className="truncate font-mono text-xs text-muted-foreground" title={targetSummary(c)}>
-                    {targetSummary(c)}
+                  <p className="truncate font-mono text-xs text-muted-foreground" title={summary(c)}>
+                    {summary(c)}
                   </p>
                   <UsedBy c={c} />
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -386,9 +407,20 @@ export function ChannelsPane() {
               }
               onStale={refresh}
               onSmtp={openSmtp}
+              onGateway={openGateway}
               onCancel={() => void confirmDiscard().then((ok) => ok && setSheet((s) => ({ ...s, open: false })))}
             />
           )}
+        </IntegrationSheetContent>
+      </Sheet>
+      <Sheet open={gatewayOpen} onOpenChange={(o) => !o && void confirmDiscard().then((ok) => ok && closeGateway())}>
+        <IntegrationSheetContent
+          icon={LockKeyhole}
+          title={t("threema.gateway.title")}
+          description={t("threema.gateway.desc")}
+          help={{ chapter: "benachrichtigungen", section: "threema-gateway" }}
+        >
+          <ThreemaGatewayPane />
         </IntegrationSheetContent>
       </Sheet>
       <Sheet open={smtpOpen} onOpenChange={(o) => !o && void confirmDiscard().then((ok) => ok && closeSmtp())}>
@@ -426,6 +458,7 @@ function ChannelEditor({
   channel,
   onSaved,
   onSmtp,
+  onGateway,
   onCancel,
   onReload,
   onStale,
@@ -434,6 +467,7 @@ function ChannelEditor({
   channel: NotifyChannel | null
   onSaved: (c: NotifyChannel) => void
   onSmtp: () => void
+  onGateway: () => void
   onCancel: () => void
   /** a fresh form on the channel as it is stored now */
   onReload: () => void
@@ -441,8 +475,8 @@ function ChannelEditor({
   onStale: () => void
 }) {
   const { t } = useTranslation()
-  const [f, setF] = useState<ChannelForm>(() => initialForm(channel))
-  const [start] = useState(() => JSON.stringify(toChannelIn(type, initialForm(channel), channel)))
+  const [f, setF] = useState<ChannelForm>(() => initialForm(channel, type))
+  const [start] = useState(() => JSON.stringify(toChannelIn(type, initialForm(channel, type), channel)))
   // the stored state this edit is made on – another admin's save in between makes the server refuse it (409 stale)
   const [version] = useState(channel?.version)
   const [stale, setStale] = useState(false)
@@ -501,6 +535,8 @@ function ChannelEditor({
           {type === "telegram" && <TelegramFields f={f} set={set} channel={channel} shown={shown} />}
           {type === "webhook" && <WebhookFields f={f} set={set} channel={channel} problems={problems} />}
           {hasServer(type) && <PushFields type={type} f={f} set={set} channel={channel} shown={shown} />}
+          {type === "threema" && <ThreemaChannelFields channel={channel} onGateway={onGateway} />}
+          {type === "threema_bc" && <BroadcastFields f={f} set={set} channel={channel} shown={shown} />}
           {channel && (
             <div className="space-y-1 rounded-lg border p-3">
               <p className="text-xs font-medium">{t("channels.status")}</p>

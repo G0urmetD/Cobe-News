@@ -10,7 +10,7 @@ const base: Schedule = {
   weekends: false,
   tz: "Europe/Berlin",
   urgent: [...URGENT_KINDS],
-  daily: { email: null, desktop: null, teams: null },
+  daily: { email: null, desktop: null, teams: null, threema: null },
 }
 
 describe("schedule", () => {

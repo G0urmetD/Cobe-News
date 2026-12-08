@@ -1,4 +1,5 @@
 import type { ChannelIn, ChannelType, NotifyChannel, SendResult, SmtpSettings } from "@/lib/admin-api"
+import { broadcastKeyOk, broadcastUidOk } from "@/lib/threema"
 
 // Pure helpers of the channel editor (settings → Channels & rules): what the form checks before it saves. The server
 // checks everything again – these only spare a round trip and say which field is wrong.
@@ -140,10 +141,17 @@ export interface ChannelForm {
   token_on: boolean
   /** ntfy: the tags as typed */
   tags: string
+  /** threema_bc: the API key (empty = keep), the Broadcast ID and the target picked */
+  api_key: string
+  bc_identity: string
+  bc_kind: "" | "list" | "group"
+  bc_target: string
+  bc_target_name: string
 }
 
-/** What the editor starts with: the stored channel (secrets empty = keep), or an empty one. */
-export function initialForm(c?: NotifyChannel | null): ChannelForm {
+/** What the editor starts with: the stored channel (secrets empty = keep), or an empty one (a new Threema Broadcast
+ * channel goes through the proxy, as the Gateway does – when one is set). */
+export function initialForm(c?: NotifyChannel | null, type?: ChannelType): ChannelForm {
   return {
     name: c?.name ?? "",
     recipients: c?.recipients.join("\n") ?? "",
@@ -151,7 +159,7 @@ export function initialForm(c?: NotifyChannel | null): ChannelForm {
     bot_token: "",
     chat_id: c?.chat_id ?? "",
     allow_http: c?.allow_http ?? false,
-    use_proxy: c?.use_proxy ?? false,
+    use_proxy: c?.use_proxy ?? type === "threema_bc",
     hmac_on: c?.hmac_set ?? false,
     hmac_secret: "",
     header_on: c?.header_set ?? false,
@@ -162,12 +170,18 @@ export function initialForm(c?: NotifyChannel | null): ChannelForm {
     token: "",
     token_on: c?.type === "ntfy" ? !!c.token_set : false,
     tags: (c?.tags ?? []).join(", "),
+    api_key: "",
+    bc_identity: c?.bc_identity ?? "",
+    bc_kind: c?.bc_kind ?? "",
+    bc_target: c?.bc_target ?? "",
+    bc_target_name: c?.bc_target_name ?? "",
   }
 }
 
 /** The request body – fields of other types empty, a switched-off signature/header of a stored channel cleared. */
 export function toChannelIn(type: ChannelType, f: ChannelForm, c?: NotifyChannel | null): ChannelIn {
   const hook = type === "webhook"
+  const bc = type === "threema_bc"
   return {
     name: f.name.trim(),
     type,
@@ -176,7 +190,7 @@ export function toChannelIn(type: ChannelType, f: ChannelForm, c?: NotifyChannel
     bot_token: type === "telegram" ? f.bot_token.trim() : "",
     chat_id: type === "telegram" ? f.chat_id.trim() : "",
     allow_http: hook && f.allow_http,
-    use_proxy: hook && f.use_proxy,
+    use_proxy: (hook || bc) && f.use_proxy,
     hmac_secret: hook && f.hmac_on ? f.hmac_secret.trim() : "",
     clear_hmac: hook && !f.hmac_on && !!c?.hmac_set,
     header_name: hook && f.header_on ? f.header_name.trim() : "",
@@ -187,10 +201,30 @@ export function toChannelIn(type: ChannelType, f: ChannelForm, c?: NotifyChannel
     token: type === "gotify" || (type === "ntfy" && f.token_on) ? f.token.trim() : "",
     clear_token: type === "ntfy" && !f.token_on && !!c?.token_set,
     tags: type === "ntfy" ? parseTags(f.tags) : [],
+    api_key: bc ? f.api_key.trim() : "",
+    bc_identity: bc ? f.bc_identity : "",
+    bc_kind: bc ? f.bc_kind : "",
+    bc_target: bc ? f.bc_target : "",
+    bc_target_name: bc ? f.bc_target_name : "",
   }
 }
 
-export type ChannelField = "name" | "recipients" | "url" | "bot_token" | "chat_id" | "hmac_secret" | "header_name" | "header_value" | "server_url" | "topic" | "token" | "tags"
+export type ChannelField =
+  | "name"
+  | "recipients"
+  | "url"
+  | "bot_token"
+  | "chat_id"
+  | "hmac_secret"
+  | "header_name"
+  | "header_value"
+  | "server_url"
+  | "topic"
+  | "token"
+  | "tags"
+  | "api_key"
+  | "bc_identity"
+  | "bc_target"
 
 /**
  * Problems per field as i18n keys (empty object = can be saved). A secret left empty is fine when one is stored –
@@ -229,6 +263,13 @@ export function channelProblems(type: ChannelType, f: ChannelForm, c?: NotifyCha
       if (!topicOk(f.topic)) p.topic = "errors.topic_invalid"
     } else if (!c?.topic_set) p.topic = "errors.topic_missing"
     if (!tagsOk(parseTags(f.tags))) p.tags = "errors.tags_invalid"
+  }
+  if (type === "threema_bc") {
+    if (f.api_key.trim()) {
+      if (!broadcastKeyOk(f.api_key)) p.api_key = "errors.api_key_invalid"
+    } else if (!c?.api_key_set) p.api_key = "errors.api_key_missing"
+    if (!broadcastUidOk(f.bc_identity)) p.bc_identity = "threema.bc.check.identity"
+    if (!f.bc_kind || !broadcastUidOk(f.bc_target)) p.bc_target = "threema.bc.check.target"
   }
   if (type === "webhook") {
     if (f.hmac_on) {

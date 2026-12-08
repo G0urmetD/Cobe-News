@@ -606,6 +606,25 @@ const auditDe: Record<string, string> = {
   "audit.lock.setAside_other": "{{count}} Einträge bei Rücksicherungen beiseitegelegt (zuletzt {{at}}) – in der Datenbank erhalten, nicht gelöscht",
   "audit.lock.setAsideShort": "{{count}} beiseitegelegt",
   "audit.field.set_aside": "Beiseitegelegt (Einträge)",
+  // Threema (0.1.61)
+  "audit.field.generated": "Im Programm erzeugt",
+  "audit.field.personal_threema": "Persönlich: Threema",
+  "audit.field.recipient_added": "Empfänger hinzugefügt",
+  "audit.field.recipient_removed": "Empfänger entfernt",
+  "audit.field.recipient_verified": "Empfänger bestätigt",
+  "audit.field.recipients_paused": "Empfänger pausiert",
+  "audit.field.links_ended": "Verknüpfungen beendet",
+  "audit.field.gateway_id": "Gateway-ID",
+  "audit.field.secret": "API-Secret",
+  "audit.field.private_key": "Privater Schlüssel",
+  "audit.field.public_key": "Öffentlicher Schlüssel",
+  "audit.field.use_proxy": "Über den Proxy",
+  "audit.field.credit_warn": "Credit-Warnung unter",
+  "audit.field.config.identity": "Broadcast-ID",
+  "audit.field.config.kind": "Art des Ziels",
+  "audit.field.config.target": "Verteilerliste oder Gruppe",
+  "audit.field.config.target_name": "Name des Ziels",
+  "audit.field.secret.api_key": "API-Schlüssel",
 }
 
 export default auditDe

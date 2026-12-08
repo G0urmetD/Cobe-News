@@ -9,6 +9,7 @@ import newsRangeDe from "./news-range.de"
 import docsDe from "./docs.de"
 import healthDe from "./health.de"
 import vendorDe from "./vendor.de"
+import threemaDe from "./threema.de"
 // Flat key → text map (i18next with keySeparator disabled) – the keys of the news page and settings.
 const de: Record<string, string> = {
   "account.currentPassword": "Aktuelles Passwort",
@@ -2072,5 +2073,6 @@ Object.assign(de, deliveryOpsDe)
 Object.assign(de, careDe)
 Object.assign(de, readerDe)
 Object.assign(de, newsRangeDe)
+Object.assign(de, threemaDe)
 
 export default de

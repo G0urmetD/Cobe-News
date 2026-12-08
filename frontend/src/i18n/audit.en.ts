@@ -603,6 +603,25 @@ const auditEn: Record<string, string> = {
   "audit.lock.setAside_other": "{{count}} entries set aside by restores (last {{at}}) – kept in the database, not deleted",
   "audit.lock.setAsideShort": "{{count}} set aside",
   "audit.field.set_aside": "Set aside (entries)",
+  // Threema (0.1.61)
+  "audit.field.generated": "Generated in the app",
+  "audit.field.personal_threema": "Personal: Threema",
+  "audit.field.recipient_added": "Recipient added",
+  "audit.field.recipient_removed": "Recipient removed",
+  "audit.field.recipient_verified": "Recipient confirmed",
+  "audit.field.recipients_paused": "Recipients paused",
+  "audit.field.links_ended": "Links ended",
+  "audit.field.gateway_id": "Gateway ID",
+  "audit.field.secret": "API secret",
+  "audit.field.private_key": "Private key",
+  "audit.field.public_key": "Public key",
+  "audit.field.use_proxy": "Through the proxy",
+  "audit.field.credit_warn": "Credit warning below",
+  "audit.field.config.identity": "Broadcast ID",
+  "audit.field.config.kind": "Kind of target",
+  "audit.field.config.target": "Distribution list or group",
+  "audit.field.config.target_name": "Name of the target",
+  "audit.field.secret.api_key": "API key",
 }
 
 export default auditEn
