@@ -28,7 +28,7 @@ Dazu kommen Wege, die nur dich betreffen:
 | Was | Für wen | Wo | Mehr |
 |---|---|---|---|
 | Hersteller-News deiner Produkte – per E-Mail, Desktop-Push oder Microsoft Teams, mit Ruhezeiten, Abwesenheit und Wochenrückblick | Mitglieder eines Teams, wenn ein Admin die Wege freigegeben hat | *Einstellungen → Benachrichtigungen*, Reiter *Hersteller-News meiner Produkte* | [Hersteller-News meiner Produkte](#meine-produkte) |
-| Security-Meldungen nach eigener Auswahl – per E-Mail oder Microsoft Teams | jede Person, wenn ein Admin es erlaubt hat | *Einstellungen → Benachrichtigungen*, Reiter *Security-Meldungen* | [Security-Meldungen per E-Mail oder Teams](#security-meldungen) |
+| Security-Meldungen nach eigener Auswahl – per E-Mail, Microsoft Teams oder Threema | jede Person, wenn ein Admin es erlaubt hat | *Einstellungen → Benachrichtigungen*, Reiter *Security-Meldungen* | [Security-Meldungen nur für dich](#security-meldungen) |
 | Neues zu einzelnen CVEs (Fix, KEV, EPSS, zurückgezogen) | jede Person | Stern an einer CVE, Seitenleiste *Beobachtete CVEs* | [CVEs beobachten](#cves-beobachten) |
 | Support-Ende als Kalender-Abo | jede Person (Leser: die Produkte aus dem Team) | *Einstellungen → Benachrichtigungen*, Reiter *Kalender* | [Kalender (iCal)](#kalender-ical) |
 | Eine Meldung mit Kommentar an dein Team schicken | Mitglieder eines Teams mit Weiterleitungs-Kanal | „Ans Team weiterleiten“ in Meldung und Befund | [An mein Team weiterleiten](#weiterleiten) |
@@ -307,7 +307,7 @@ Woche – und fasst die letzten 7 Tage der Produkte des Teams zusammen:
 Pro Team und Woche kommt er genau einmal, auch nach einem Neustart. Nach einem Ausfall kommt höchstens die letzte
 verpasste Woche, nie mehrere alte. Ohne eingerichteten E-Mail-Server wird nichts versucht.
 
-## Security-Meldungen per E-Mail oder Teams {#security-meldungen}
+## Security-Meldungen nur für dich {#security-meldungen}
 
 Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder deinen eigenen Teams-Webhook – wie eine
 [Regel](#regel-systeme), nur für dich, ohne Admin. Den Reiter *Security-Meldungen* unter

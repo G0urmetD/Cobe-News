@@ -1310,7 +1310,7 @@ ersten Seite lesen jede passende Zeile. Gemessen bei 30 000 Meldungen ohne weite
 die erste Seite mit allen Zahlen, mit einem Wort rund 105 ms, mit drei Wörtern rund 180 ms (die Themen-Zahlen prüfen das
 Wort nur bei Meldungen mit Thema).
 
-**Security-Meldungen per E-Mail oder Teams** (`app/personal_news.py`, Tabellen `person_news` und `person_news_sent`,
+**Security-Meldungen nur für dich** (E-Mail, Teams, Threema) (`app/personal_news.py`, Tabellen `person_news` und `person_news_sent`,
 Migration 0042 – zwei neue Tabellen, der Downgrade entfernt sie): je Person die Auswahl wie bei einer Regel (derselbe
 Abgleich `notify.news_filter`), je Weg (E-Mail, eigener Teams-Webhook aus `person_notify`) ab welcher Ankunftsnummer
 (`<weg>_on_seq`, beim Einschalten die neueste). Fällig ist eine Meldung, die danach eintraf, höchstens eine Woche alt

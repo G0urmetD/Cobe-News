@@ -211,7 +211,8 @@ const threemaDe: Record<string, string> = {
   "threema.bc.groups": "Gruppen",
   "threema.bc.kind.list": "Verteilerliste",
   "threema.bc.kind.group": "Gruppe",
-  "threema.bc.about": "Threema Broadcast verschlüsselt und verteilt selbst. Höchstens 9000 Nachrichten am Tag je API-Schlüssel.",
+  "threema.bc.about":
+    "Threema Broadcast verschlüsselt und verteilt selbst. Cobe News schickt höchstens 9000 Anfragen am Tag für alle Broadcast-Kanäle zusammen (Threema erlaubt 10 000).",
   "threema.bc.check.identity": "Eine Broadcast-ID wählen.",
   "threema.bc.check.target": "Eine Verteilerliste oder Gruppe wählen.",
 

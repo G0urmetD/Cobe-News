@@ -237,6 +237,7 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
           description={complete ? t("threema.gateway.enableHint") : t("threema.gateway.enableIncomplete")}
           checked={v.enabled}
           onCheckedChange={(x) => set({ enabled: x })}
+          lockHint={false}
         />
         {v.enabled && !complete && <p className={warnBox}>{t("threema.gateway.enableIncomplete")}</p>}
         <div className="grid gap-4 sm:grid-cols-2">

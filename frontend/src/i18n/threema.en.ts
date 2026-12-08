@@ -210,7 +210,8 @@ const threemaEn: Record<string, string> = {
   "threema.bc.groups": "Groups",
   "threema.bc.kind.list": "Distribution list",
   "threema.bc.kind.group": "Group",
-  "threema.bc.about": "Threema Broadcast encrypts and distributes on its own. At most 9000 messages a day per API key.",
+  "threema.bc.about":
+    "Threema Broadcast encrypts and distributes on its own. Cobe News makes at most 9000 requests a day for all broadcast channels together (Threema allows 10,000).",
   "threema.bc.check.identity": "Pick a Broadcast ID.",
   "threema.bc.check.target": "Pick a distribution list or group.",
 

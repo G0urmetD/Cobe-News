@@ -874,7 +874,7 @@ by default**:
 - The switches need no re-confirmation – they do not change who may read.
 - **Security stories by own choice** (off by default): with the switch on, **every person** – also without a team – can
   have security stories of their own choice sent by e-mail, to their Teams webhook or by Threema
-  ([Security stories by e-mail or Teams](/docs/benachrichtigungen#security-meldungen)), on the ways *E-mail*,
+  ([Security stories just for you](/docs/benachrichtigungen#security-meldungen)), on the ways *E-mail*,
   *Microsoft Teams* and *Threema* above. For the desktop there are the own [desktop notifications](/docs/benachrichtigungen#desktop).
   While the switch is off nothing comes, and switching it on brings nothing older. The change is in the audit log
   ("Settings changed").

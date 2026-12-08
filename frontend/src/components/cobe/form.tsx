@@ -102,11 +102,14 @@ export function EnableCard({
   description,
   checked,
   onCheckedChange,
+  lockHint = true,
 }: {
   label: React.ReactNode
   description?: React.ReactNode
   checked: boolean
   onCheckedChange: (v: boolean) => void
+  /** false where the fields below stay editable while it is off (set up and check first, switch on last) */
+  lockHint?: boolean
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -122,7 +125,7 @@ export function EnableCard({
           {label}
         </Label>
         {description && <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>}
-        {!checked && (
+        {!checked && lockHint && (
           <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
             <Lock className="size-3" /> {t("form.enableFirst")}
           </p>

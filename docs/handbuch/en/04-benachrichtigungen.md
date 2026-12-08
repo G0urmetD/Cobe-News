@@ -28,7 +28,7 @@ On top of that there are ways that concern only you:
 | What | For whom | Where | More |
 |---|---|---|---|
 | Vendor news of your products – by e-mail, desktop push or Microsoft Teams, with quiet hours, absence and weekly review | members of a team, once an admin has allowed the ways | *Settings → Notifications*, tab *Vendor news of my products* | [Vendor news of my products](#meine-produkte) |
-| Security stories of your own choice – by e-mail or Microsoft Teams | everybody, once an admin allows it | *Settings → Notifications*, tab *Security stories* | [Security stories by e-mail or Teams](#security-meldungen) |
+| Security stories of your own choice – by e-mail, Microsoft Teams or Threema | everybody, once an admin allows it | *Settings → Notifications*, tab *Security stories* | [Security stories just for you](#security-meldungen) |
 | News about single CVEs (fix, KEV, EPSS, withdrawn) | everybody | star next to a CVE, sidebar *Watched CVEs* | [Watching CVEs](#cves-beobachten) |
 | End of support as a calendar subscription | everybody (readers: the products from their team) | *Settings → Notifications*, tab *Calendar* | [Calendar (iCal)](#kalender-ical) |
 | Send a story with a comment to your team | members of a team with a forward channel | "Forward to team" in a story and a finding | [Forward to my team](#weiterleiten) |
@@ -298,7 +298,7 @@ team's products:
 It comes exactly once per team and week, also after a restart. After an outage at most the last missed week comes,
 never several old ones. Without a mail server set up nothing is attempted.
 
-## Security stories by e-mail or Teams {#security-meldungen}
+## Security stories just for you {#security-meldungen}
 
 Security stories of **your own choice** to your e-mail address or your own Teams webhook – like a
 [rule](#regel-systeme), just for you, without an admin. The tab *Security stories* under
