@@ -2,7 +2,7 @@
 
 Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 
-## 0.1.60 – Neu gefolgte Produkte: direkt zur Version
+## 0.1.60 – Neu gefolgte Produkte direkt zur Version, Sicherung ohne Speicherabbruch
 
 ### Neu
 - **„Version eintragen“ direkt nach dem Folgen**: Wer im Katalog einem Produkt folgt (kein Cloud-Dienst), bekommt in der Meldung den Knopf „Version eintragen“ – er öffnet das Produkt gleich im Reiter „Versionen“.
@@ -10,6 +10,7 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 
 ### Fixes
 - **Kein „Alles aktuell“ vor dem ersten Abruf**: Ein gerade gefolgtes Produkt stand bis zum ersten Abruf seiner Quellen grün unter „Alles aktuell“ (z. B. Exchange Online), obwohl noch nichts bekannt war. Jetzt zeigt die Karte (auch in der Listenansicht) „Daten werden geladen“ und zählt unter „Möglicherweise“, bis die NVD-, CSAF- und Hersteller-Abfragen des Produkts einmal geantwortet haben (eine Quelle, die uns dauerhaft ablehnt, nach drei Versuchen).
+- **Sicherung beendete die App**: Die Sicherung läuft im App-Container und braucht dort einen zweiten Prozess und 128 MiB für die Verschlüsselung. Mit der Standard-Grenze von 512 MiB beendete Docker die App dabei manchmal (Speicher voll) – die Sicherung brach ab, die App startete neu. Die Standard-Grenze `APP_MEM` ist jetzt 768m; wer `APP_MEM` selbst gesetzt hat, prüft den Wert.
 
 ### Sicherheit
 - **Basis-Images aktualisiert**: Node-, Python-, PostgreSQL- und nginx-Image auf dem neuesten Stand ihrer Linie (neue Digests).

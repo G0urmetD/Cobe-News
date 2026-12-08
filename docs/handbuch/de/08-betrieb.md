@@ -84,7 +84,7 @@ Mehr dazu: [Web Push](/docs/integrationen#web-push), Schlüssel [VAPID](term:vap
 
 | Variable | Bedeutung | Standard |
 |---|---|---|
-| `APP_MEM` | Speichergrenze des App-Containers | `512m` |
+| `APP_MEM` | Speichergrenze des App-Containers | `768m` |
 | `EDGE_SUBNET` | Subnetz des Docker-Netzes `edge` zwischen nginx und App – nur ändern, wenn es mit einem eurer Netze kollidiert | `172.31.250.0/24` |
 | `EDGE_RANGE` | Bereich darin für dynamische Adressen (die feste Adresse des Proxys liegt außerhalb) | `172.31.250.128/25` |
 | `PROXY_IP` | feste Adresse des mitgelieferten nginx im Netz `edge`; nur von ihr (und aus `TRUSTED_PROXIES`) übernimmt die App die Client-Adresse. Muss in `EDGE_SUBNET` und außerhalb von `EDGE_RANGE` liegen | `172.31.250.10` |
@@ -636,12 +636,12 @@ nach außen, keine Verbindung ins Internet. Die Daten liegen im Volume `cobe-new
 Das Schema kommt aus Migrationen und wird bei jedem Start der App auf den Stand ihrer Version gebracht. Die
 Speichergrenze des Containers setzt `DB_MEM` (ab Werk `512m`); bei sehr vielen Meldungen und Vendor-News-Daten hilft mehr.
 
-**Speicher der App (`APP_MEM`, ab Werk `512m`).** Die App hält die ausgewerteten Befunde der gefolgten Produkte im
+**Speicher der App (`APP_MEM`, ab Werk `768m`, bis 0.1.59 `512m`).** Die App hält die ausgewerteten Befunde der gefolgten Produkte im
 Speicher (die Vendor-News-Seite, die Zahlen in der Seitenleiste). Gemessen mit 0.1.50: eine kleine Installation (10
 Produkte, rund 5 000 Hinweise) braucht um 200 MiB; 48 Produkte mit 50 000 Hinweisen und 30 000 Meldungen brauchten
-unter Last (20 gleichzeitige Nutzer) 430 MiB – gut, aber knapp unter der Grenze. Ab etwa 30 gefolgten Produkten oder
-mehr als 20 000 Hinweisen `APP_MEM=768m` setzen (ab 100 Produkten `1g`) und `docker stats cobe-news-app` im Blick
-behalten. Erreicht die App die Grenze, beendet Docker sie und startet sie neu (`docker inspect cobe-news-app --format
+unter Last (20 gleichzeitige Nutzer) 430 MiB. Die Sicherung läuft im selben Container und braucht zusätzlich einen
+zweiten Prozess und 128 MiB für die Verschlüsselung – mit 512 MiB beendete Docker die App dabei schon bei 12 Produkten.
+Ab etwa 100 gefolgten Produkten `APP_MEM=1g` setzen und `docker stats cobe-news-app` im Blick behalten. Erreicht die App die Grenze, beendet Docker sie und startet sie neu (`docker inspect cobe-news-app --format
 '{{.State.OOMKilled}}'` zeigt `true`).
 
 ### Ein Blick hinein {#db-zugriff}

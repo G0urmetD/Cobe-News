@@ -1636,11 +1636,11 @@ wegräumen oder `SQLITE_IMPORT=0` setzen.
   ein Timeout für vergessene offene Transaktionen (5 min); die App hält höchstens 15 Verbindungen.
 - Speichergrenze des Containers: `DB_MEM` (Standard 512m). Ein Blick hinein:
   `docker compose exec db psql -U cobe_news cobe_news`.
-- Speichergrenze der App: `APP_MEM` (Standard 512m). Die App hält die ausgewerteten Befunde der gefolgten Produkte im
-  Speicher. Gemessen (0.1.50, Lasttest mit 20 Nutzern): 10 Produkte / 5 000 Hinweise um 200 MiB, 48 Produkte /
-  50 000 Hinweise / 30 000 Meldungen 430 MiB. Ab etwa 30 Produkten oder 20 000 Hinweisen `APP_MEM=768m`, ab 100
-  Produkten `1g`; der Standard bleibt 512m (reicht für die übliche Installation, ein höherer Wert reserviert nichts,
-  begrenzt nur). An der Grenze beendet Docker die App und startet sie neu (`OOMKilled` in `docker inspect`).
+- Speichergrenze der App: `APP_MEM` (Standard 768m, bis 0.1.59 512m). Die App hält die ausgewerteten Befunde der
+  gefolgten Produkte im Speicher. Gemessen (0.1.50, Lasttest mit 20 Nutzern): 10 Produkte / 5 000 Hinweise um 200 MiB,
+  48 Produkte / 50 000 Hinweise / 30 000 Meldungen 430 MiB. Die Sicherung läuft im selben Container (ein zweiter
+  Prozess, dazu 128 MiB für scrypt) – mit 512m beendete Docker die App dabei schon bei 12 Produkten (0.1.60). Ab 100
+  Produkten `1g`; ein höherer Wert reserviert nichts, begrenzt nur. An der Grenze beendet Docker die App und startet sie neu (`OOMKilled` in `docker inspect`).
 
 ### Rollen
 

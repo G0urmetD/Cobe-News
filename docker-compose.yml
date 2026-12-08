@@ -23,7 +23,7 @@ services:
     container_name: cobe-news-app
     logging: *logging
     restart: unless-stopped
-    mem_limit: ${APP_MEM:-512m}
+    mem_limit: ${APP_MEM:-768m}
     pids_limit: 256
     environment:
       BASE_URL: ${BASE_URL:-https://localhost:8095}   # the address in the browser – links in notifications, Entra redirect

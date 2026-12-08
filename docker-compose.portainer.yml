@@ -54,7 +54,7 @@ services:
     image: ${COBE_NEWS_IMAGE:-ghcr.io/g0urmetd/cobe-news:${COBE_NEWS_VERSION:-0.1.60}}
     logging: *logging
     restart: unless-stopped
-    mem_limit: ${APP_MEM:-512m}
+    mem_limit: ${APP_MEM:-768m}
     pids_limit: 256
     environment:
       BASE_URL: ${BASE_URL:-https://localhost:8095}   # the address in the browser – links in notifications, Entra redirect
