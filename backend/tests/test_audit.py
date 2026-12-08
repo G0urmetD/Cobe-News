@@ -402,6 +402,9 @@ def test_scrub_and_diff():
 LOOKS_SECRET = re.compile(r"pass|secret|token|key|hmac|enc|cred|priv|cookie|seed|otp|sig|bearer|salt|hash|phrase|header|auth|cert|url|vapid", re.IGNORECASE)
 # … and those of them that are no secret, each reviewed (a secret one belongs in audit.SECRET_NAME instead)
 REVIEWED_NOT_SECRET = {
+    "code_key": "Threema: the public key a recipient's code went to – a public key (and a column, never an audit value)",
+    "credit_warn": "Threema: the number of credits below which the Gateway's card warns",
+    "replace_key": "Threema: a switch – a typed private key replaces the stored one (the key itself is private_key)",
     "auth_source": "local | ldap | entra",
     "key": "a news source's or catalogue product's key",
     "keys": "the subscription's keys object is never logged (push_api is no admin action)",
