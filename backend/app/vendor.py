@@ -2605,9 +2605,19 @@ async def answered_keys(db: AsyncSession) -> set[str]:
 
 async def loading(db: AsyncSession, fs: list[VendorFollow]) -> set[str]:
     """The followed products whose queries have not all answered once yet: their findings are not known yet – a card
-    must not say "Alles aktuell" for them (it says "Daten werden geladen")."""
-    answered = await answered_keys(db)
-    return {f.product for f in fs if (p := product_of(f)) is not None and not _ready(p, answered)}
+    must not say "Alles aktuell" for them (it says "Daten werden geladen"). Read on every overview: only the keys the
+    products need (vendor_fetch also holds the per-CVE lookups of 30 days)."""
+    cfg = await config(db)
+    need = {f.product: {k[:300] for k in fetch_keys(p, cfg)} for f in fs if (p := product_of(f)) is not None}
+    keys = set().union(*need.values()) if need else set()
+    if not keys:
+        return set()
+    answered: set[str] = set()
+    ready = or_(VendorFetch.last_ok_at.is_not(None), VendorFetch.failures >= READY_AFTER_FAILURES)
+    ks = sorted(keys)
+    for i in range(0, len(ks), 1000):
+        answered.update(await db.scalars(select(VendorFetch.key).where(VendorFetch.key.in_(ks[i : i + 1000]), ready)))
+    return {product for product, k in need.items() if not k <= answered}
 
 
 def _ready(product: dict, answered: set[str]) -> bool:

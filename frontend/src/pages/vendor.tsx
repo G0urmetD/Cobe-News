@@ -124,7 +124,7 @@ export function VendorPage() {
   // what opened the drawer (a card, a row, a finding line) gets the focus back when it closes
   const opener = useRef<Element | null>(null)
   const setOpen = useCallback(
-    (key: string | null, finding?: string) => {
+    (key: string | null, finding?: string, view?: "versions") => {
       if (key) opener.current = document.activeElement
       setParams(
         (p) => {
@@ -134,6 +134,7 @@ export function VendorPage() {
           if (key) {
             next.set("product", key)
             if (finding) next.set("finding", finding) // the drawer scrolls to it and marks it
+            if (view) next.set("view", view) // "Version eintragen": straight to the drawer's "Versionen"
           } else next.delete("product")
           return next
         },
@@ -372,7 +373,7 @@ function SevPill({ s }: { s: NewsSeverity }) {
 
 const PAGE = 120
 
-function Catalog({ onOpen, onSuggest }: { onOpen: (key: string) => void; onSuggest: (term?: string) => void }) {
+function Catalog({ onOpen, onSuggest }: { onOpen: (key: string, finding?: string, view?: "versions") => void; onSuggest: (term?: string) => void }) {
   const { t } = useTranslation()
   const { isAdmin } = useAuth()
   const qc = useQueryClient()
@@ -431,14 +432,7 @@ function Catalog({ onOpen, onSuggest }: { onOpen: (key: string) => void; onSugge
         action: toVersion
           ? {
               label: t("vendor.toVersion"),
-              onClick: () =>
-                setParams((x) => {
-                  const next = new URLSearchParams(x)
-                  next.delete("finding")
-                  next.set("product", p.key)
-                  next.set("view", "versions")
-                  return next
-                }),
+              onClick: () => onOpen(p.key, undefined, "versions"),
             }
           : undefined,
       })

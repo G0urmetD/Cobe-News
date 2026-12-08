@@ -181,7 +181,7 @@ async def _overview_row(
 
     return {
         "product": _product_out(p),
-        "follow": {"enabled": f.enabled, "note": f.note, "tags": f.tags or [], "created_at": _iso(f.created_at)},
+        "follow": {"enabled": f.enabled, "note": f.note, "tags": f.tags or [], "created_at": _iso(f.created_at), "enabled_at": _iso(f.enabled_at or f.created_at)},
         "versions": [_version_out(v, p, rv) for v in vs],
         "can_confirm": may is None or f.product in may,
         "summary": summ,
@@ -389,7 +389,7 @@ async def product_detail(
     until = rd.mutes.products.get(key)
     return {
         "product": _product_out(p),
-        "follow": {"enabled": f.enabled, "note": f.note, "tags": f.tags or [], "created_at": _iso(f.created_at)},
+        "follow": {"enabled": f.enabled, "note": f.note, "tags": f.tags or [], "created_at": _iso(f.created_at), "enabled_at": _iso(f.enabled_at or f.created_at)},
         "versions": [_version_out(v, p, rv) | {"release": svc.release_info(p, v.version)} for v in vs],
         "review_days": rv.days,
         "can_confirm": may is None or f.product in may,

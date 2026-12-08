@@ -251,5 +251,9 @@ describe("just followed (0.1.60)", () => {
       at("Unknown", null),
     ]
     expect(newWithoutVersion(list, now).map((i) => i.product.label)).toEqual(["Exchange Server", "Wazuh"])
+    // followed months ago, paused, followed again today: new again
+    const again = at("Again", "2026-06-01T08:00:00Z")
+    again.follow.enabled_at = "2026-12-08T09:00:00Z"
+    expect(newWithoutVersion([...list, again], now).map((i) => i.product.label)).toEqual(["Again", "Exchange Server", "Wazuh"])
   })
 })

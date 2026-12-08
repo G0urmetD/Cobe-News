@@ -510,7 +510,7 @@ const vendorDe: Record<string, string> = {
   "vendor.action.eolSoon": "Support endet {{when}} – Wechsel planen",
   "vendor.action.ok": "Alles aktuell",
   "vendor.toVersion": "Version eintragen",
-  "vendor.action.loading": "Daten werden geladen – die Schwachstellen folgen in wenigen Minuten",
+  "vendor.action.loading": "Daten werden geladen – die Schwachstellen folgen nach dem ersten Abruf",
   "vendor.newNoVersion.title": "Neu gefolgt – noch ohne Version",
   "vendor.newNoVersion.text": "Ohne Version zeigt Cobe News alle Schwachstellen des Produkts; mit Version prüft es genau, welche euch betreffen.",
   "vendor.action.versionOk": "keine bekannte Lücke",

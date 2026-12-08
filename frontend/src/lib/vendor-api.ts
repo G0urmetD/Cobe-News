@@ -286,7 +286,8 @@ export const URGENCY_ORDER: Urgency[] = ["exploited", "critical", "affected", "p
 
 export interface OverviewItem {
   product: VendorProduct
-  follow: { enabled: boolean; note: string; tags: string[]; created_at: string | null }
+  /** enabled_at: when it was followed or last switched on again (0.1.60; older servers: none) */
+  follow: { enabled: boolean; note: string; tags: string[]; created_at: string | null; enabled_at?: string | null }
   versions: FollowedVersion[]
   /** the viewer may confirm its versions (admins; readers of a team the product belongs to) */
   can_confirm?: boolean
@@ -878,9 +879,11 @@ export const NEW_FOLLOW_DAYS = 14
  */
 export function newWithoutVersion(items: OverviewItem[], now: Date = new Date()): OverviewItem[] {
   const since = now.getTime() - NEW_FOLLOW_DAYS * 86_400_000
+  // followed again after a pause counts as new: from when it was switched on
+  const since0 = (i: OverviewItem) => i.follow.enabled_at ?? i.follow.created_at ?? ""
   return items
-    .filter((i) => !i.product.cloud && i.versions.length === 0 && i.follow.created_at && new Date(i.follow.created_at).getTime() >= since)
-    .sort((a, b) => (b.follow.created_at ?? "").localeCompare(a.follow.created_at ?? ""))
+    .filter((i) => !i.product.cloud && i.versions.length === 0 && since0(i) !== "" && new Date(since0(i)).getTime() >= since)
+    .sort((a, b) => since0(b).localeCompare(since0(a)))
 }
 
 export type OverviewFilter = "action" | "exploited" | "support" | "now" | "review"

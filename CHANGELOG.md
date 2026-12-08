@@ -6,10 +6,13 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 
 ### Neu
 - **„Version eintragen“ direkt nach dem Folgen**: Wer im Katalog einem Produkt folgt (kein Cloud-Dienst), bekommt in der Meldung den Knopf „Version eintragen“ – er öffnet das Produkt gleich im Reiter „Versionen“.
-- **Abschnitt „Neu gefolgt – noch ohne Version“**: Über der Übersicht stehen für Admins die Produkte, denen in den letzten 14 Tagen gefolgt wurde und die noch keine Version haben – unabhängig von Filtern und Status-Leiste, je mit dem Weg zum Versionsformular. Mit der ersten Version verschwindet das Produkt dort.
+- **Abschnitt „Neu gefolgt – noch ohne Version“**: Über der Übersicht stehen für Admins die Produkte, denen in den letzten 14 Tagen gefolgt wurde (auch wieder eingeschaltete) und die noch keine Version haben – unabhängig von Filtern und Status-Leiste, je mit dem Weg zum Versionsformular. Mit der ersten Version verschwindet das Produkt dort.
 
 ### Fixes
-- **Kein „Alles aktuell“ vor dem ersten Abruf**: Ein gerade gefolgtes Produkt stand bis zum ersten Abruf seiner Quellen grün unter „Alles aktuell“ (z. B. Exchange Online), obwohl noch nichts bekannt war. Jetzt zeigt die Karte „Daten werden geladen“ und zählt unter „Möglicherweise“, bis alle Quellen einmal geantwortet haben.
+- **Kein „Alles aktuell“ vor dem ersten Abruf**: Ein gerade gefolgtes Produkt stand bis zum ersten Abruf seiner Quellen grün unter „Alles aktuell“ (z. B. Exchange Online), obwohl noch nichts bekannt war. Jetzt zeigt die Karte (auch in der Listenansicht) „Daten werden geladen“ und zählt unter „Möglicherweise“, bis die NVD-, CSAF- und Hersteller-Abfragen des Produkts einmal geantwortet haben (eine Quelle, die uns dauerhaft ablehnt, nach drei Versuchen).
+
+### Sicherheit
+- **Basis-Images aktualisiert**: Node-, Python-, PostgreSQL- und nginx-Image auf dem neuesten Stand ihrer Linie (neue Digests).
 
 ### Betrieb
 - Keine Migration. **Zurück auf 0.1.59** wie bei jedem Update (Images der Vorversion, Datenbank aus dem Backup vor dem Update).

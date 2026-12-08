@@ -507,7 +507,7 @@ const vendorEn: Record<string, string> = {
   "vendor.action.eolSoon": "Support ends {{when}} – plan the change",
   "vendor.action.ok": "All up to date",
   "vendor.toVersion": "Add version",
-  "vendor.action.loading": "Loading data – the vulnerabilities follow in a few minutes",
+  "vendor.action.loading": "Loading data – the vulnerabilities follow after the first fetch",
   "vendor.newNoVersion.title": "Newly followed – no version yet",
   "vendor.newNoVersion.text": "Without a version Cobe News shows every vulnerability of the product; with one it checks exactly which affect you.",
   "vendor.action.versionOk": "no known vulnerability",

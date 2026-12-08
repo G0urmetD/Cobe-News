@@ -85,7 +85,7 @@ import { useReview } from "@/lib/version-review"
 import { ReviewPanel } from "@/pages/vendor-review"
 import { isoList } from "@/lib/bidi"
 
-type OnOpen = (key: string, finding?: string) => void
+type OnOpen = (key: string, finding?: string, view?: "versions") => void
 type Layout = "cards" | "list"
 
 // the chosen view, per browser – a convenience: private windows or blocked storage simply start with the cards
@@ -236,14 +236,7 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
     )
   // newly followed without a version: named above the list, whatever the filters show (admins enter versions)
   const fresh = isAdmin ? newWithoutVersion(q.data.items) : []
-  const openVersions = (key: string) =>
-    setParams((p) => {
-      const next = new URLSearchParams(p)
-      next.delete("finding")
-      next.set("product", key)
-      next.set("view", "versions")
-      return next
-    })
+  const openVersions = (key: string) => onOpen(key, undefined, "versions")
   const urgent = items.filter((i) => statusOf(i) !== "ok")
   const ok = items.filter((i) => statusOf(i) === "ok")
   const team = hasTeam && scope === "team"
@@ -855,11 +848,9 @@ function NewWithoutVersion({ items, onOpen }: { items: OverviewItem[]; onOpen: (
       <ul className="flex flex-wrap gap-2">
         {items.map((i) => (
           <li key={i.product.key} className="min-w-0 max-w-full">
-            <Button variant="outline" size="sm" className="h-auto max-w-full min-w-0 justify-start py-1.5 text-left" onClick={() => onOpen(i.product.key)}>
-              <span className="min-w-0 truncate">
-                <span className="font-semibold">{i.product.label}</span>
-                <span className="text-muted-foreground"> · {t("vendor.toVersion")}</span>
-              </span>
+            <Button variant="outline" size="sm" className="h-auto max-w-full min-w-0 justify-start py-1.5 text-left" onClick={() => onOpen(i.product.key)} title={i.product.label}>
+              <span className="min-w-0 truncate font-semibold">{i.product.label}</span>
+              <span className="shrink-0 text-muted-foreground">· {t("vendor.toVersion")}</span>
             </Button>
           </li>
         ))}
@@ -1044,6 +1035,11 @@ const ListRow = memo(function ListRow({ item, onOpen }: { item: OverviewItem; on
           {p.label}
         </button>
         <span className="block truncate text-xs text-muted-foreground">{p.vendor}</span>
+        {item.loading && (
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Clock className="size-3 shrink-0" aria-hidden /> {t("vendor.action.loading")}
+          </span>
+        )}
         <SameData names={item.same_data} />
         <ProductChangedHint changed={item.changed} />
         <ReaderPills item={item} />
