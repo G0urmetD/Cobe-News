@@ -283,6 +283,9 @@ async def overview(user: Reader, db: Db, scope: Literal["all", "team"] = "all") 
         # after a change for all (KEV, EPSS, catalogue, settings): the previous views until the new ones are ready
         dl = svc.stale_deadline(svc.STALE_WAIT)
         rows = [await _overview_row(db, f, vers.get(f.id, []), kev, euvd, rv, may, rd, dl) for f in fs]
+        waiting = await svc.loading(db, fs)
+        for r in rows:
+            r["loading"] = r["product"]["key"] in waiting  # just followed: the first fetch has not answered yet
         _same_data(rows)
         changed = await changes_svc.recent_by_product(db, [f.product for f in fs])
         for r in rows:

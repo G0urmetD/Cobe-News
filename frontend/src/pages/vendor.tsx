@@ -425,7 +425,23 @@ function Catalog({ onOpen, onSuggest }: { onOpen: (key: string) => void; onSugge
     setPending((x) => ({ ...x, [p.key]: on }))
     try {
       await api.put(`/api/vendor/follows/${encodeURIComponent(p.key)}`, { enabled: on })
-      toast.success(t(on ? "vendor.followed" : "vendor.unfollowed", { name: p.label }))
+      // followed (not a cloud service): straight on to its version – without one every vulnerability of it shows
+      const toVersion = on && !p.cloud && !data.followed[p.key]?.versions
+      toast.success(t(on ? "vendor.followed" : "vendor.unfollowed", { name: p.label }), {
+        action: toVersion
+          ? {
+              label: t("vendor.toVersion"),
+              onClick: () =>
+                setParams((x) => {
+                  const next = new URLSearchParams(x)
+                  next.delete("finding")
+                  next.set("product", p.key)
+                  next.set("view", "versions")
+                  return next
+                }),
+            }
+          : undefined,
+      })
       await refreshVendor(qc, ["vendor", "catalog"])
     } catch (e) {
       toast.error(errorText(t, e))

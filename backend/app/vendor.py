@@ -2593,6 +2593,23 @@ async def _answered(db: AsyncSession) -> set[str]:
     return set(await db.scalars(select(VendorFetch.key).where(or_(VendorFetch.last_ok_at.is_not(None), VendorFetch.failures >= READY_AFTER_FAILURES))))
 
 
+async def answered_keys(db: AsyncSession) -> set[str]:
+    """_answered – and the CSAF queries while CSAF is switched off (nothing to wait for)."""
+    answered = await _answered(db)
+    if not (await config(db)).get("csaf", True):
+        from app import csaf_providers
+
+        answered |= {f"csaf:{x['key']}" for x in csaf_providers.providers()}
+    return answered
+
+
+async def loading(db: AsyncSession, fs: list[VendorFollow]) -> set[str]:
+    """The followed products whose queries have not all answered once yet: their findings are not known yet – a card
+    must not say "Alles aktuell" for them (it says "Daten werden geladen")."""
+    answered = await answered_keys(db)
+    return {f.product for f in fs if (p := product_of(f)) is not None and not _ready(p, answered)}
+
+
 def _ready(product: dict, answered: set[str]) -> bool:
     """Every query of the product has answered once – before that a "new" finding is only data not fetched yet."""
     return set(fetch_keys(product)) <= answered
@@ -2823,9 +2840,7 @@ async def evaluate_events(db: AsyncSession, *, full: bool = False) -> int:
         _last_full[0] = now
         await prune_events(db, fs, vers)
     created = 0
-    answered = await _answered(db)
-    if not (await config(db)).get("csaf", True):
-        answered |= {f"csaf:{x['key']}" for x in csaf_providers.providers()}  # switched off: nothing to wait for
+    answered = await answered_keys(db)
     from app import advisory_cleanup
 
     held = await advisory_cleanup.waiting(db)  # a keyword search the cleanup reset: waited for as well

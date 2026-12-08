@@ -21,6 +21,7 @@ import {
   List,
   Loader2,
   MoreHorizontal,
+  PackagePlus,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -68,6 +69,7 @@ import {
   matchScore,
   matchesFilter,
   matchesStatus,
+  newWithoutVersion,
   statusOf,
   sortItems,
   supportOf,
@@ -232,6 +234,16 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
         }
       />
     )
+  // newly followed without a version: named above the list, whatever the filters show (admins enter versions)
+  const fresh = isAdmin ? newWithoutVersion(q.data.items) : []
+  const openVersions = (key: string) =>
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      next.delete("finding")
+      next.set("product", key)
+      next.set("view", "versions")
+      return next
+    })
   const urgent = items.filter((i) => statusOf(i) !== "ok")
   const ok = items.filter((i) => statusOf(i) === "ok")
   const team = hasTeam && scope === "team"
@@ -260,6 +272,7 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
   return (
     <div className="space-y-4">
       <StatusRow value={status} counts={counts} onChange={setStatus} />
+      {fresh.length > 0 && <NewWithoutVersion items={fresh} onOpen={openVersions} />}
       {filter === "review" && <ReviewPanel onOpen={onOpen} />}
       <div className="flex flex-wrap items-center gap-2">
         <SearchField value={search} onChange={setSearch} placeholder={t("vendor.searchFollowed")} />
@@ -534,6 +547,7 @@ function ActionBlock({ item }: { item: OverviewItem }) {
   else if (support.state === "past") lines = [{ icon: CalendarClock, text: newer ? t("vendor.action.eolPastTo", { line: newer.label ?? newer.name }) : t("vendor.action.eolPast") }]
   else if (c.possible > 0) lines = [{ icon: CircleHelp, text: t("vendor.action.possible", { count: c.possible }) }]
   else if (support.state === "soon" && support.until) lines = [{ icon: CalendarClock, text: t("vendor.action.eolSoon", { when: fmtDayFrom(support.until) }) }]
+  else if (item.loading) lines = [{ icon: Clock, text: t("vendor.action.loading") }]
   else lines = [{ icon: CheckCircle2, text: t("vendor.action.ok") }]
   const shown = lines.slice(0, 4)
   const exploited = c.exploited_affected ?? 0
@@ -820,6 +834,37 @@ function FindingLine({
       {tlp && <TlpPill compact />}
       {cve && <WatchStar cve={cve} origin={{ kind: "finding", product: productKey, advisory: f.id }} />}
     </span>
+  )
+}
+
+// ---------------------------------------------------------------- newly followed, no version yet
+
+/** "Neu gefolgt – noch ohne Version": each with a direct way to the version form (the drawer's "Versionen"). */
+function NewWithoutVersion({ items, onOpen }: { items: OverviewItem[]; onOpen: (key: string) => void }) {
+  const { t } = useTranslation()
+  return (
+    <section className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-3" aria-labelledby="vendor-new-title">
+      <div className="space-y-0.5">
+        <h3 id="vendor-new-title" className="flex items-center gap-1.5 text-sm font-semibold">
+          <PackagePlus className="size-4 text-primary" aria-hidden />
+          {t("vendor.newNoVersion.title")}
+          <span className="text-xs font-normal text-muted-foreground tabular-nums">{items.length}</span>
+        </h3>
+        <p className="text-xs text-muted-foreground">{t("vendor.newNoVersion.text")}</p>
+      </div>
+      <ul className="flex flex-wrap gap-2">
+        {items.map((i) => (
+          <li key={i.product.key} className="min-w-0 max-w-full">
+            <Button variant="outline" size="sm" className="h-auto max-w-full min-w-0 justify-start py-1.5 text-left" onClick={() => onOpen(i.product.key)}>
+              <span className="min-w-0 truncate">
+                <span className="font-semibold">{i.product.label}</span>
+                <span className="text-muted-foreground"> · {t("vendor.toVersion")}</span>
+              </span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

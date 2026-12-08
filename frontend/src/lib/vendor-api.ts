@@ -305,6 +305,8 @@ export interface OverviewItem {
     exploited_affected?: number
   }
   urgency?: Urgency
+  /** just followed: its sources have not all answered once yet – nothing found yet means nothing known yet */
+  loading?: boolean
   /** Dringlichkeit: the number of the product's most urgent finding, with its breakdown (null: no finding) */
   score?: Score | null
   /** other followed products the NVD lists under the same CPE – their CVEs appear on both cards */
@@ -744,8 +746,14 @@ export const SUPPORT_COLOR: Record<Support, string> = { ok: "--success", soon: "
 
 const URGENCY_RANK = Object.fromEntries(URGENCY_ORDER.map((u, i) => [u, i])) as Record<Urgency, number>
 
-/** The urgency of a card – from the server, or (an older server) from its counts. */
+/** The urgency of a card – from the server, or (an older server) from its counts. A product whose data is still
+ * loading is never "Alles aktuell": nothing found yet only means nothing fetched yet. */
 export function urgencyOf(i: OverviewItem): Urgency {
+  const u = countedUrgency(i)
+  return u === "ok" && i.loading ? "info" : u
+}
+
+function countedUrgency(i: OverviewItem): Urgency {
   if (i.urgency) return i.urgency
   const c = i.counts
   if (c.exploited_affected ?? (c.affected ? c.exploited : 0)) return "exploited"
@@ -859,6 +867,20 @@ export function statusCounts(items: OverviewItem[]): Record<StatusFilter, number
   const out: Record<StatusFilter, number> = { action: 0, check: 0, ok: 0, all: items.length }
   for (const i of items) out[statusOf(i)]++
   return out
+}
+
+/** Days a newly followed product without a version is named above the overview ("Neu gefolgt – noch ohne Version"). */
+export const NEW_FOLLOW_DAYS = 14
+
+/**
+ * Newly followed products that still lack a version (not cloud services – they have none): named above the overview
+ * with a direct way to the version form, whatever the filters show – a new product must not get lost in the list.
+ */
+export function newWithoutVersion(items: OverviewItem[], now: Date = new Date()): OverviewItem[] {
+  const since = now.getTime() - NEW_FOLLOW_DAYS * 86_400_000
+  return items
+    .filter((i) => !i.product.cloud && i.versions.length === 0 && i.follow.created_at && new Date(i.follow.created_at).getTime() >= since)
+    .sort((a, b) => (b.follow.created_at ?? "").localeCompare(a.follow.created_at ?? ""))
 }
 
 export type OverviewFilter = "action" | "exploited" | "support" | "now" | "review"

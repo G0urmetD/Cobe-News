@@ -506,6 +506,10 @@ const vendorEn: Record<string, string> = {
   "vendor.action.eolPastTo": "No support any more – plan the change to {{line}}",
   "vendor.action.eolSoon": "Support ends {{when}} – plan the change",
   "vendor.action.ok": "All up to date",
+  "vendor.toVersion": "Add version",
+  "vendor.action.loading": "Loading data – the vulnerabilities follow in a few minutes",
+  "vendor.newNoVersion.title": "Newly followed – no version yet",
+  "vendor.newNoVersion.text": "Without a version Cobe News shows every vulnerability of the product; with one it checks exactly which affect you.",
   "vendor.action.versionOk": "no known vulnerability",
   "vendor.action.help":
     "Target version: the smallest version of your release line that closes most of the vulnerabilities affecting this version – checked with the same data as your version (hotfixes, builds). If the line has no fix, the newer line is shown.",

@@ -4,7 +4,7 @@
 # before it) and the certificate watch (40-cert-watch.sh). nginx's own entrypoint scripts stay as they are. Build
 # context: this folder only (.dockerignore – never deploy/certs). docs/BETRIEB.md: HTTPS.
 # base image pinned by digest (the tag for the reader; update with the others – docs/BETRIEB.md: Entwicklung, Basis-Images)
-FROM nginx:1.30-alpine@sha256:8eb2b5540eae779603cc3db84b3986a15ecb5308b54303146eee9837c137b51a
+FROM nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 # the Alpine security updates published since the pinned base image (the release pipeline's scan fails on a fixable
 # high or critical finding – docs/SICHERHEIT-SCANS.md)
 RUN apk upgrade --no-cache

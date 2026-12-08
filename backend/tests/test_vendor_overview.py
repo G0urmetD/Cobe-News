@@ -397,3 +397,24 @@ async def test_affected_turning_possible_sends_nothing(admin_client, monkeypatch
     assert [e.id for e in after] == [e.id for e in before]  # no new event
     d = (await admin_client.get("/api/vendor/products/wazuh")).json()
     assert d["findings"][0]["versions"][0]["reason"] == "prerelease_only"
+
+
+async def test_just_followed_is_loading_until_its_sources_answered(admin_client, reader_client):
+    """0.1.60: a product followed a moment ago had no findings yet and stood under "Alles aktuell" – `loading` says its
+    data is not there yet, until every query it needs has answered once (or failed again and again)."""
+    for key in ("msexchange", "exchange-online"):
+        assert (await admin_client.put(f"/api/vendor/follows/{key}", json={"enabled": True})).status_code == 200
+    items = {i["product"]["key"]: i for i in (await reader_client.get("/api/vendor/overview")).json()["items"]}
+    assert items["msexchange"]["loading"] and items["exchange-online"]["loading"]
+    assert items["msexchange"]["urgency"] == "ok"  # the server's urgency stays as counted; the page shows "loading"
+    now = datetime.now(UTC)
+    async with db.session() as s:
+        f = await s.scalar(select(VendorFollow).where(VendorFollow.product == "msexchange"))
+        keys = vendor.fetch_keys(vendor.product_of(f), await vendor.config(s))
+        assert keys
+        for k in keys[:-1]:
+            s.add(VendorFetch(key=k, failures=0, items=1, last_ok_at=now))
+        s.add(VendorFetch(key=keys[-1], failures=vendor.READY_AFTER_FAILURES, items=0, error="403"))  # a source that refuses us
+        await s.commit()
+    items = {i["product"]["key"]: i for i in (await reader_client.get("/api/vendor/overview")).json()["items"]}
+    assert not items["msexchange"]["loading"] and items["exchange-online"]["loading"]
