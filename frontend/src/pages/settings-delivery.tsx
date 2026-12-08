@@ -132,7 +132,8 @@ export function QuietPart({ initial }: { initial: PersonalNotify }) {
             <Explained label={t("delivery.mode.title")} text={t("delivery.mode.explain")} />
           </p>
           <div className="divide-y">
-            {PERSONAL_WAYS.map((w) => (
+            {/* Threema only where it can be used (an admin allows it and the Gateway is set up) – or still collected */}
+            {PERSONAL_WAYS.filter((w) => w !== "threema" || initial.allowed.threema || !!v.daily.threema).map((w) => (
               <div key={w} className="flex flex-wrap items-end justify-between gap-3 py-3">
                 <span className="text-sm">{t(`personal.${w}.title`)}</span>
                 <span className="flex flex-wrap items-center gap-2">
@@ -152,7 +153,9 @@ export function QuietPart({ initial }: { initial: PersonalNotify }) {
               </div>
             ))}
           </div>
-          {!initial.allowed.desktop && !initial.allowed.email && !initial.allowed.teams && <p className="pb-3 text-xs text-muted-foreground">{t("delivery.mode.noWay")}</p>}
+          {!initial.allowed.desktop && !initial.allowed.email && !initial.allowed.teams && !initial.allowed.threema && (
+            <p className="pb-3 text-xs text-muted-foreground">{t("delivery.mode.noWay")}</p>
+          )}
         </section>
       </SheetBody>
       <SheetActions>

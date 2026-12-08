@@ -11,7 +11,7 @@ import { api } from "@/lib/api"
 import { errorText } from "@/lib/errors"
 import { PERSONAL_NEWS_KEY, type PersonalNews, personalNewsBody, usePersonalNews } from "@/lib/personal-news"
 import { NewsChoiceFields } from "@/pages/settings-notify"
-import { StateLine, WayLabel } from "@/pages/settings-personal"
+import { StateLine, ThreemaWayRow, WayLabel } from "@/pages/settings-personal"
 import { SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 /** Settings → Benachrichtigungen → "Security-Meldungen": a person's own security stories by e-mail or their Teams
@@ -30,7 +30,7 @@ export function PersonalNewsCard() {
   )
 }
 
-type Form = Pick<PersonalNews, "severities" | "sources" | "topics" | "systems" | "keywords" | "exclude"> & { email_on: boolean; teams_on: boolean }
+type Form = Pick<PersonalNews, "severities" | "sources" | "topics" | "systems" | "keywords" | "exclude"> & { email_on: boolean; teams_on: boolean; threema_on: boolean }
 
 function PersonalNewsForm({ initial }: { initial: PersonalNews }) {
   const { t, i18n } = useTranslation()
@@ -38,6 +38,7 @@ function PersonalNewsForm({ initial }: { initial: PersonalNews }) {
   const first: Form = {
     email_on: initial.email.on,
     teams_on: initial.teams.on,
+    threema_on: !!initial.threema?.on,
     severities: initial.severities,
     sources: initial.sources,
     topics: initial.topics,
@@ -116,6 +117,12 @@ function PersonalNewsForm({ initial }: { initial: PersonalNews }) {
                 </div>
               )}
               {initial.teams.on && <StateLine state={initial.teams.state} />}
+            </div>
+          )}
+          {initial.threema && (initial.allowed.threema || initial.threema.on) && (
+            <div>
+              <ThreemaWayRow linked={initial.threema.linked && !!initial.allowed.threema} checked={v.threema_on} onCheckedChange={(x) => setV({ ...v, threema_on: x })} />
+              {initial.threema.on && <StateLine state={initial.threema.state} />}
             </div>
           )}
         </section>

@@ -279,11 +279,11 @@ async def test_schedule_api_own_only_and_checked():
     await _team([a, b])
     async with await _client(a) as c:
         me = (await c.get("/api/me/vendor-notify")).json()
-        assert me["schedule"] == {"quiet": False, "from": "18:00", "to": "08:00", "weekends": False, "tz": "Europe/Berlin", "urgent": list(quiet.URGENT), "daily": {"email": None, "desktop": None, "teams": None}}
+        assert me["schedule"] == {"quiet": False, "from": "18:00", "to": "08:00", "weekends": False, "tz": "Europe/Berlin", "urgent": list(quiet.URGENT), "daily": {"email": None, "desktop": None, "teams": None, "threema": None}}
         body = {"quiet": True, "from": "19:00", "to": "07:30", "weekends": True, "tz": "Europe/Vienna", "urgent": ["critical", "watch"], "daily": {"email": "08:15"}}
         r = await c.put("/api/me/vendor-notify/schedule", json=body)
         assert r.status_code == 200, r.text
-        assert r.json()["schedule"] == {**body, "daily": {"email": "08:15", "desktop": None, "teams": None}}
+        assert r.json()["schedule"] == {**body, "daily": {"email": "08:15", "desktop": None, "teams": None, "threema": None}}
         for bad in ({"tz": "Mars/Base"}, {"from": "25:00"}, {"urgent": ["everything"]}, {"daily": {"fax": "08:00"}}, {"user_id": str(b.id)}):
             r = await c.put("/api/me/vendor-notify/schedule", json={**body, **bad})
             assert r.status_code == 422, bad

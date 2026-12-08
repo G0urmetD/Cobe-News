@@ -283,7 +283,7 @@ function NotificationsPage() {
   // "Security-Meldungen" by e-mail / Teams: only while an admin allows it (app/personal_news.py)
   const personalNews = usePersonalNews().data
   // also while an admin has it off, as long as a way of the person's is still on – so it can be switched off
-  const newsTab = !!personalNews && (personalNews.available || personalNews.email.on || personalNews.teams.on)
+  const newsTab = !!personalNews && (personalNews.available || personalNews.email.on || personalNews.teams.on || !!personalNews.threema?.on)
   const asked = params.get("tab")
   const tab: NotifyTab = asked === "vendor" && personal?.available ? "vendor" : asked === "news" && newsTab ? "news" : asked === "calendar" || asked === "mutes" ? asked : "desktop"
   const parts = [

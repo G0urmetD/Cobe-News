@@ -17,7 +17,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
-from app import absence, audit, notify, personal, quiet, teams, weekly
+from app import absence, audit, notify, personal, quiet, teams, threema, weekly
 from app import settings as settings_store
 from app import vendor as vendor_svc
 from app.auth import entra, ldap_dir
@@ -53,6 +53,9 @@ async def _settings_out(db, cfg: dict) -> dict:
         "personal_email": bool(cfg.get("personal_email")),
         "personal_desktop": bool(cfg.get("personal_desktop")),
         "personal_teams": bool(cfg.get("personal_teams")),
+        # 0.1.61: to the person's own linked Threema ID – usable once the Threema Gateway is set up and on
+        "personal_threema": bool(cfg.get("personal_threema")),
+        "threema_ready": threema.ready(await threema.config(db)),
         # 0.1.54: a person's own security stories by e-mail / their Teams webhook (app/personal_news.py) – off by default
         "personal_news": bool(cfg.get("personal_news")),
         "web_push": get_config().web_push,
@@ -76,6 +79,7 @@ class SettingsIn(_M):
     personal_email: bool | None = None
     personal_desktop: bool | None = None
     personal_teams: bool | None = None
+    personal_threema: bool | None = None
     personal_news: bool | None = None
     rev: int | None = None
 

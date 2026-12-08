@@ -16,6 +16,9 @@ export interface TeamsSettings {
   personal_teams: boolean
   /** a person's own security stories by e-mail / their Teams webhook (app/personal_news.py) – off by default; older answers lack it */
   personal_news?: boolean
+  /** 0.1.61: to the person's own linked Threema ID – usable once the Threema Gateway is set up and on; older answers lack it */
+  personal_threema?: boolean
+  threema_ready?: boolean
   /** Web Push on the server (WEB_PUSH) – desktop needs it */
   web_push: boolean
   rev: number
@@ -249,8 +252,8 @@ export type VendorScopeState = ReturnType<typeof useVendorScope>
 
 // ---------------------------------------------------------------- "Hersteller-News meiner Produkte" (app/personal_api.py)
 
-export type PersonalWay = "email" | "desktop" | "teams"
-export const PERSONAL_WAYS: PersonalWay[] = ["email", "desktop", "teams"]
+export type PersonalWay = "email" | "desktop" | "teams" | "threema"
+export const PERSONAL_WAYS: PersonalWay[] = ["email", "desktop", "teams", "threema"]
 export type PersonalKind = "vendor_vuln" | "vendor_version" | "vendor_change"
 export const PERSONAL_KINDS: PersonalKind[] = ["vendor_vuln", "vendor_version", "vendor_change"]
 
@@ -279,11 +282,21 @@ export interface PersonalNotify {
   email: { on: boolean; address: string | null; address_ok: boolean; state: WayState }
   desktop: { on: boolean; devices: number; state: WayState }
   teams: { on: boolean; url_set: boolean; url_hint: string | null; state: WayState }
+  /** the own Threema ID, linked under /api/me/threema (one link for the Vendor News and the security stories) */
+  threema: ThreemaWay
   /** quiet hours, urgent, collected per way; the absence and whom the person stands in for; the weekly review */
   schedule: Schedule
   absence: AbsenceView | null
   covering: Covering[]
   weekly: WeeklyMine
+}
+
+/** The Threema way: on, and whether the own ID is linked (usable now) – never the key. */
+export interface ThreemaWay {
+  on: boolean
+  linked: boolean
+  threema_id: string | null
+  state: WayState
 }
 
 export const PERSONAL_KEY = ["me", "vendor-notify"] as const

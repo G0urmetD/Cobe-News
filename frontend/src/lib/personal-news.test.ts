@@ -11,6 +11,7 @@ describe("security stories by e-mail or Teams", () => {
     expect(b).toEqual({
       email_on: true,
       teams_on: false,
+      threema_on: false,
       severities: ["critical"],
       sources: [],
       topics: [],

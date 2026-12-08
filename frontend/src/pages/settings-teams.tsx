@@ -89,9 +89,10 @@ function TeamsSwitchForm({ initial }: { initial: TeamsSettings }) {
     personal_desktop: initial.personal_desktop,
     personal_teams: initial.personal_teams,
     personal_news: !!initial.personal_news,
+    personal_threema: !!initial.personal_threema,
   })
   const [busy, setBusy] = useState(false)
-  const dirty = (Object.keys(v) as (keyof typeof v)[]).some((k) => v[k] !== (k === "personal_news" ? !!initial.personal_news : initial[k]))
+  const dirty = (Object.keys(v) as (keyof typeof v)[]).some((k) => v[k] !== (k === "personal_news" || k === "personal_threema" ? !!initial[k] : initial[k]))
   const save = async () => {
     setBusy(true)
     try {
@@ -146,6 +147,13 @@ function TeamsSwitchForm({ initial }: { initial: TeamsSettings }) {
                 checked={v.personal_teams}
                 onCheckedChange={(x) => setV({ ...v, personal_teams: x })}
               />
+              {/* 0.1.61: to the person's own linked Threema ID, through the organisation's Threema Gateway */}
+              <ToggleRow
+                label={t("teams.personal.threema")}
+                description={t("teams.personal.threemaHint")}
+                checked={v.personal_threema}
+                onCheckedChange={(x) => setV({ ...v, personal_threema: x })}
+              />
               {/* 0.1.54: security stories by each person's own choice, on the e-mail and Teams ways above */}
               <ToggleRow
                 label={t("teams.personal.news")}
@@ -154,7 +162,10 @@ function TeamsSwitchForm({ initial }: { initial: TeamsSettings }) {
                 onCheckedChange={(x) => setV({ ...v, personal_news: x })}
               />
             </div>
-            {v.personal_news && !v.personal_email && !v.personal_teams && (
+            {v.personal_threema && !initial.threema_ready && (
+              <p className="mb-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">{t("teams.personal.threemaNoGateway")}</p>
+            )}
+            {v.personal_news && !v.personal_email && !v.personal_teams && !v.personal_threema && (
               <p className="mb-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">{t("teams.personal.newsNoWay")}</p>
             )}
             {v.personal_email && !initial.smtp_ready && <p className="mb-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">{t("teams.personal.noSmtp")}</p>}

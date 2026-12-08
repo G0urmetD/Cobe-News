@@ -590,7 +590,7 @@ async def test_reader_settings_own_only_unavailable_outside_a_team(reader_client
     await _team([reader_client.user, other])
     me = (await reader_client.get("/api/me/vendor-notify")).json()
     assert me["available"] and [p["key"] for p in me["products"]] == ["panos"] and me["products"][0]["teams"] == ["Security"]
-    assert me["allowed"] == {"email": True, "desktop": False, "teams": False}
+    assert me["allowed"] == {"email": True, "desktop": False, "teams": False, "threema": False}
     # no address: e-mail cannot be switched on
     r = await reader_client.put("/api/me/vendor-notify", json={"email_on": True, "kinds": ["vendor_vuln"]})
     assert r.status_code == 409 and r.json()["detail"]["code"] == "no_address"

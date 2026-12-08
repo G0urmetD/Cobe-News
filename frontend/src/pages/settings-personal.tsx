@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { BellRing, Boxes, CalendarClock, Loader2, Mail, MessageSquare, MonitorSmartphone, MoonStar, Newspaper, Send, Trash2 } from "lucide-react"
+import { BellRing, Boxes, CalendarClock, Loader2, Mail, MessageSquare, MessageSquareLock, MonitorSmartphone, MoonStar, Newspaper, Send, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,6 +23,7 @@ import { AbsencePart, QuietPart, WeeklyPart } from "@/pages/settings-delivery"
 import { isoList } from "@/lib/bidi"
 import { type RuleSystem, useCatalogVendors, vendorsOf } from "@/lib/rule-filters"
 import { SystemsPicker } from "@/components/cobe/systems-picker"
+import { ThreemaLinkPanel } from "@/pages/settings-threema"
 
 const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const
 
@@ -83,7 +84,15 @@ export function PersonalVendorCard() {
   )
 }
 
-type Form = { email_on: boolean; desktop_on: boolean; teams_on: boolean; kinds: PersonalKind[]; min_severity: PersonalNotify["min_severity"]; systems: RuleSystem[] }
+type Form = {
+  email_on: boolean
+  desktop_on: boolean
+  teams_on: boolean
+  threema_on: boolean
+  kinds: PersonalKind[]
+  min_severity: PersonalNotify["min_severity"]
+  systems: RuleSystem[]
+}
 
 function PersonalForm({ initial }: { initial: PersonalNotify }) {
   const { t, i18n } = useTranslation()
@@ -92,6 +101,7 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
     email_on: initial.email.on,
     desktop_on: initial.desktop.on,
     teams_on: initial.teams.on,
+    threema_on: !!initial.threema?.on,
     kinds: initial.kinds,
     min_severity: initial.min_severity,
     systems: initial.systems ?? [],
@@ -241,6 +251,11 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
               </div>
             )}
           </Way>
+          {initial.threema && (
+            <Way icon={MessageSquareLock} title={t("personal.threema.title")} allowed={!!allowed.threema} state={initial.threema.state} on={initial.threema.on}>
+              <ThreemaWayRow linked={initial.threema.linked} checked={v.threema_on} onCheckedChange={(x) => setV({ ...v, threema_on: x })} />
+            </Way>
+          )}
         </section>
 
         <section aria-labelledby="personal-what" className="rounded-lg border px-3">
@@ -307,6 +322,23 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
         <span className="text-xs text-muted-foreground">{t("personal.digest")}</span>
         <SaveBar busy={busy} dirty={dirty} disabled={!valid} onSave={() => void put()} />
       </SheetActions>
+    </>
+  )
+}
+
+/** The Threema way: its toggle (on only once the own ID is linked) and the link itself (one for both cards). */
+export function ThreemaWayRow({ linked, checked, onCheckedChange }: { linked: boolean; checked: boolean; onCheckedChange: (x: boolean) => void }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <ToggleRow
+        label={<WayLabel icon={MessageSquareLock} text={t("personal.threema.title")} />}
+        description={linked ? t("personal.threema.hint") : t("personal.threema.linkFirst")}
+        checked={checked}
+        disabled={!linked && !checked}
+        onCheckedChange={onCheckedChange}
+      />
+      <ThreemaLinkPanel />
     </>
   )
 }

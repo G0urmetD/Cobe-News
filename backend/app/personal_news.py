@@ -1,5 +1,5 @@
-"""A person's own security stories by e-mail or their Microsoft Teams Workflows webhook ("Security-Meldungen per
-E-Mail oder Teams", 0.1.54) – what a channel rule does for a team, for one person, chosen by themselves.
+"""A person's own security stories by e-mail, their Microsoft Teams Workflows webhook or their linked Threema ID
+("Security-Meldungen per E-Mail, Teams oder Threema", 0.1.54; Threema 0.1.61) – what a channel rule does for a team, for one person, chosen by themselves.
 
 - **What.** The person's filter is a channel rule's (notify.news_filter – one matcher): severities, sources, topics,
   systems or words (one of them is enough), AND with the rest; an exclusion word keeps a story away. Loud systems and
@@ -43,7 +43,8 @@ E-Mail oder Teams", 0.1.54) – what a channel rule does for a team, for one per
   outcomes of the round's messages are settled together (each job only its own claim; job by job only if that fails).
   A round of 500 person-ways: about 550 statements instead of 3000.
 - **Egress** as the personal notifications: mail through notify.send_mail, the Teams URL of person_notify (checked,
-  encrypted, never logged). The messages say why: "Treffer: PAN-OS" (systems or words chosen)."""
+  encrypted, never logged), Threema to the person's linked ID through the Gateway (app/threema_link.py – only to the
+  pinned key; a changed key ends the link). The messages say why: "Treffer: PAN-OS" (systems or words chosen)."""
 
 import asyncio
 import logging
@@ -58,17 +59,17 @@ from sqlalchemy import and_, case, delete, exists, func, literal, literal_column
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import concerns, delivery_log, notify, personal, quiet, reader, teams
+from app import concerns, delivery_log, notify, personal, quiet, reader, teams, threema, threema_link
 from app import db as dbm
 from app import news as news_svc
 from app import settings as settings_store
 from app import systems as systems_svc
 from app.crypto import decrypt_str
-from app.models import NewsItem, NewsItemSource, NewsSource, PersonAbsence, PersonNews, PersonNewsSent, PersonNotify, User
+from app.models import NewsItem, NewsItemSource, NewsSource, PersonAbsence, PersonNews, PersonNewsSent, PersonNotify, PersonThreema, User
 
 log = logging.getLogger("cobe_news.personal_news")
 
-WAYS = ("email", "teams")
+WAYS = ("email", "teams", "threema")
 GAP = timedelta(minutes=15)  # at most one message per way in this time
 STALE = timedelta(hours=1)  # a claim older than this: the process stopped while sending – kept as sent, never again
 MAX_AGE = personal.MAX_AGE  # a story older than this is never sent (and its sent row can go a day later)
@@ -112,7 +113,9 @@ async def allowed(db: AsyncSession) -> dict[str, bool]:
     way's own switch (personal_email / personal_teams)."""
     conf = await teams.config(db)
     on = bool(conf.get("enabled")) and bool(conf.get("personal_news"))
-    return {w: on and bool(conf.get(f"personal_{w}")) for w in WAYS}
+    out = {w: on and bool(conf.get(f"personal_{w}")) for w in WAYS}
+    out["threema"] = out["threema"] and threema.ready(await threema.config(db))  # and the Gateway set up and on
+    return out
 
 
 def rule_of(p: PersonNews) -> SimpleNamespace:
@@ -234,6 +237,8 @@ def render(way: str, stories: list[notify.Story], total: int, lang: str, tz: str
     lang = _lang(lang)
     if way == "email":
         return notify.render_mail(LABELS[lang]["label"], stories, total, lang, footer=LABELS[lang]["footer"], tz=tz)
+    if way == "threema":
+        return notify.render_threema(LABELS[lang]["label"], stories, total, lang, footer=LABELS[lang]["footer"][:1], tz=tz)
     return notify.render_teams(LABELS[lang]["label"], stories, total, lang, tz=tz)
 
 
@@ -254,6 +259,8 @@ class _Job:
     address: str = ""
     url: str = ""
     error: notify.NotifyError | None = None
+    threema_id: str = ""  # Threema: the linked ID and the key pinned for it
+    threema_key: str = ""
 
 
 async def _set(db: AsyncSession, user_id: uuid.UUID, values: dict, *where) -> int:  # noqa: ANN002
@@ -344,6 +351,11 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], top: int, now: datet
         .where(PersonNews.user_id.in_(uids))
     )
     people = {p.user_id: (p, email, sched, url) for p, email, sched, url in await db.execute(q)}
+    links: dict[uuid.UUID, tuple[str, str]] = {}
+    if any(w == "threema" for _, w in picked):
+        gw_id = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "") or ""
+        rows = await db.scalars(select(PersonThreema).where(PersonThreema.user_id.in_([u for u, w in picked if w == "threema"])))
+        links = {x.user_id: (x.threema_id, x.public_key or "") for x in rows if threema_link.active(x, gw_id)}  # plain values: a rollback expires nothing
     away = set(await db.scalars(select(PersonAbsence.user_id).where(PersonAbsence.user_id.in_(uids), PersonAbsence.starts_at <= now, PersonAbsence.ends_at > now, PersonAbsence.also_me.is_(False))))
     mutes = await reader.mutes_for(db, uids, now)  # the running mutes of all of them: one query, not one per person-way
     # every person-way picked is looked at now – the next round starts with the others
@@ -358,7 +370,7 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], top: int, now: datet
             _state.more = True  # the round's time is up: the rest the next round (nothing of theirs claimed)
             break
         try:
-            if (what := await _judge(db, people[uid], uid, way, uid in away, top, now, mutes.get(uid) or reader.Mutes())) is not None:
+            if (what := await _judge(db, people[uid], uid, way, uid in away, top, now, mutes.get(uid) or reader.Mutes(), links.get(uid))) is not None:
                 plan.append(what)
         except Exception as exc:  # noqa: BLE001 - one person's error never abandons the others
             await db.rollback()  # nothing of theirs was written – their stories come again
@@ -391,7 +403,7 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], top: int, now: datet
     return jobs
 
 
-async def _judge(db: AsyncSession, person: tuple, uid: uuid.UUID, way: str, away: bool, top: int, now: datetime, mutes: reader.Mutes) -> tuple | None:
+async def _judge(db: AsyncSession, person: tuple, uid: uuid.UUID, way: str, away: bool, top: int, now: datetime, mutes: reader.Mutes, link: tuple[str, str] | None = None) -> tuple | None:
     """One person-way of _prepare, read only: what _write is to write for it – (person, way, "start"): the way's start
     follows the newest story; (…, "error", category): that, and the error shown; (…, "judged"): judged up to the newest
     story; (…, "claim", job, judged): its stories to be claimed – or None (it waits, nothing to write)."""
@@ -419,6 +431,10 @@ async def _judge(db: AsyncSession, person: tuple, uid: uuid.UUID, way: str, away
         if not email or not teams.MAIL.fullmatch(email):
             return (uid, way, "error", "no_address")
         job.address = email
+    elif way == "threema":
+        if link is None:  # not linked (or the link ended: a changed key, another Gateway ID)
+            return (uid, way, "error", "no_threema")
+        job.threema_id, job.threema_key = link
     else:
         try:
             job.url = decrypt_str(url_enc) if url_enc else ""
@@ -471,7 +487,7 @@ async def _write_all(db: AsyncSession, plan: list[tuple], top: int, now: datetim
         on_seq, chk_seq, chk_at, claim, state = (f"{way}_on_seq", f"{way}_checked_seq", f"{way}_checked_at", f"{way}_claim_at", f"state_{way}")
         if start := [w[0] for w in mine if w[2] == "start"]:
             await db.execute(text(f"UPDATE person_news SET {on_seq} = :top WHERE user_id = ANY(CAST(:u AS uuid[]))"), {"top": top, "u": start})
-        for error in ("no_address", "no_url"):
+        for error in ("no_address", "no_url", "no_threema"):
             if who := [w[0] for w in mine if w[2] == "error" and w[3] == error]:
                 await db.execute(
                     text(f"UPDATE person_news SET {on_seq} = :top, {state} = COALESCE({state}, '{{}}'::jsonb) || CAST(:s AS jsonb) WHERE user_id = ANY(CAST(:u AS uuid[]))"),
@@ -538,7 +554,7 @@ def _failed_log(uid: uuid.UUID, way: str, exc: BaseException) -> None:
         log.warning("personal news %s of %s still not prepared (%s)", way, uid, what)
 
 
-async def _send(job: _Job, smtp: dict) -> tuple[notify.NotifyError | None, bool]:
+async def _send(job: _Job, smtp: dict, gw: threema.Gateway | None = None) -> tuple[notify.NotifyError | None, bool]:
     """The job's messages, one after the other – (the first failure, whether one went out before it). No database work."""
     if job.error is not None:
         return job.error, False
@@ -546,7 +562,12 @@ async def _send(job: _Job, smtp: dict) -> tuple[notify.NotifyError | None, bool]
     try:
         async with asyncio.timeout(SEND_DEADLINE):
             for stories, total in job.messages:
-                if job.way == "email":
+                if job.way == "threema":
+                    if gw is None:
+                        return notify.NotifyError("not_configured"), sent
+                    if (err := await threema_link.send(gw, job.threema_id, job.threema_key, render("threema", stories, total, job.lang, job.tz))) is not None:
+                        return err, sent
+                elif job.way == "email":
                     subject, text_, html = render("email", stories, total, job.lang, job.tz)
                     await notify.send_mail(smtp, [job.address], subject, text_, html)
                 else:
@@ -579,6 +600,8 @@ async def _settle(db: AsyncSession, job: _Job, outcome: notify.NotifyError | Non
     p = await db.get(PersonNews, job.user_id)
     if p is None:
         return  # the account was deleted meanwhile
+    for st in _ended([(job, outcome)]):
+        await db.execute(st)
     state = dict(getattr(p, f"state_{job.way}") or {})
     mine = col(job.way, "claim_at") == job.claimed_at
     delivery_log.count("personal", job.way, delivery_log.outcome(job.way, outcome)[1])  # counted only, as the personal ones
@@ -595,6 +618,12 @@ async def _settle(db: AsyncSession, job: _Job, outcome: notify.NotifyError | Non
             await _set(db, job.user_id, {col(job.way, "claim_at"): None}, mine)
         await _set(db, job.user_id, {col(job.way, "next_at"): f["next_try_at"], col(job.way, "state"): new})
     await db.commit()
+
+
+def _ended(pairs: list) -> list:
+    """Statements ending the Threema links a message found changed (a new key, an ID Threema no longer knows)."""
+    rows = [(j.user_id, j.threema_key, threema_link.ENDING[o.category]) for j, o in pairs if j.way == "threema" and o is not None and o.category in threema_link.ENDING]
+    return threema_link.ended(rows)
 
 
 async def _settle_all(db: AsyncSession, jobs: list[_Job], results: list, now: datetime) -> dict[str, int]:
@@ -659,6 +688,8 @@ async def _settle_all(db: AsyncSession, jobs: list[_Job], results: list, now: da
                     ),
                     {"u": [j.user_id for j, _n, _s in fail], "n": [n for _j, n, _s in fail], "s": [notify._json(dbm._no_nul(s)).decode() for _j, _n, s in fail]},
                 )
+        for st in _ended([(job, res[0]) for job, res in zip(jobs, results, strict=True) if res is not None]):
+            await db.execute(st)
         await db.commit()
         for way, outcome in counted:
             delivery_log.count("personal", way, delivery_log.outcome(way, outcome)[1])  # counted only, as the personal ones
@@ -686,7 +717,7 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
     was_more, _state.more = _state.more, False  # never sticky: every way out of here says it anew
     if not was_more:
         _state.cycle = None
-    if await db.scalar(select(PersonNews.user_id).where(or_(PersonNews.email_on.is_(True), PersonNews.teams_on.is_(True))).limit(1)) is None:
+    if await db.scalar(select(PersonNews.user_id).where(or_(PersonNews.email_on.is_(True), PersonNews.teams_on.is_(True), PersonNews.threema_on.is_(True))).limit(1)) is None:
         _state.cycle = None
         await dbm.release(db)
         return {}
@@ -702,6 +733,12 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
     deadline = time.monotonic() + ROUND_S
     jobs = await _prepare(db, ways, top, now, deadline - ROUND_S / 2)  # the first half to prepare, the rest to start sending
     smtp = await settings_store.get(db, "smtp") if any(j.way == "email" for j in jobs) else {}
+    gw = None
+    if any(j.way == "threema" for j in jobs):
+        try:
+            gw = await threema.gateway(db)
+        except threema.ThreemaError:
+            gw = None  # off or unreadable meanwhile: not_configured – taken back, again after the pause
     await dbm.release(db)
     gate = asyncio.Semaphore(CONCURRENCY)
 
@@ -709,10 +746,15 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
         async with gate:
             if time.monotonic() >= deadline:
                 return None  # not started: taken back, nothing was sent
-            return await _send(j, smtp)
+            return await _send(j, smtp, gw)
 
     results = list(await asyncio.gather(*(one(j) for j in jobs)))
     out = await _settle_all(db, jobs, results, datetime.now(UTC)) if jobs else {"sent": 0, "failed": 0}
+    if gw is not None and gw.credits_zero:
+        from app import threema_channel
+
+        await threema_channel.remember_zero(db)
+        await db.commit()
     _state.more = _state.more or await _more(db, ways, now)
     if not _state.more:
         _state.cycle = None
