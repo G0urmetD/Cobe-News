@@ -25,6 +25,7 @@ from collections import deque
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import threema
@@ -88,6 +89,8 @@ def _gateway_error(code: str) -> LinkError:
         return LinkError("threema_id_invalid")
     if code == "not_configured":
         return LinkError("way_off", 409)
+    if code == "refused":  # the Gateway refused to send (e.g. its ID not in end-to-end mode) – not the person's ID
+        return LinkError("threema_refused", 502)
     return LinkError("threema_unreachable", 502)
 
 
@@ -145,16 +148,17 @@ async def start(db: AsyncSession, user_id: uuid.UUID, lang: str, raw_id: str) ->
         raise LinkError("too_many_requests", 429)
     code = f"{secrets.randbelow(10**8):08d}"
     now = datetime.now(UTC)
+    # the row exists before it is locked: two first starts at once wait for each other instead of failing on the key
+    await db.execute(pg_insert(PersonThreema).values(user_id=user_id, threema_id=tid, status="waiting").on_conflict_do_nothing(index_elements=["user_id"]))
     p = await link_of(db, user_id, lock=True)
-    if p is None:
-        p = PersonThreema(user_id=user_id)
-        db.add(p)
+    if p is None:  # deleted by "Trennen" in between
+        raise LinkError("stale", 409)
     p.threema_id, p.status, p.ended_reason, p.public_key, p.gateway_id = tid, "waiting", None, pub.hex(), gw.gateway_id
     p.code_hash, p.code_expires_at, p.code_sent_at, p.code_tries = _hash(user_id, code), now + CODE_TTL, now, 0
     p.linked_at, p.updated_at = None, now
     await db.flush()
     res = await threema.send_text(gw, tid, CODE_TEXT[lang if lang in CODE_TEXT else "de"].format(code=f"{code[:4]} {code[4:]}"), expected_key=pub)
-    if not res.ok:
+    if not res.ok and not res.maybe:  # a code that may have arrived counts – the person can still ask for a new one
         raise _gateway_error(res.error or "http")
     return p
 
@@ -234,8 +238,8 @@ async def send(gw: threema.Gateway, threema_id: str, key_hex: str, text: str):  
     if res.ok:
         return None
     code = res.error or "http"
-    if code == "bad_response":
-        return notify.NotifyError("rejected", "answer format", code=res.status)  # 200 without an id: maybe sent – never again
+    if res.maybe:  # written, no readable answer (200 without an id, a read timeout …): maybe sent – never again
+        return notify.NotifyError("rejected", "maybe sent", code=res.status)
     return threema_channel._error(code, res.detail, res.status, 60.0 if code == "rate_limited" else None)
 
 
@@ -247,7 +251,10 @@ async def send_test(db: AsyncSession, user_id: uuid.UUID, lang: str):  # noqa: A
     p = await link_of(db, user_id)
     if not threema.ready(cfg) or not active(p, threema.gateway_id_ok(cfg.get("gateway_id") or "") or ""):
         return notify.NotifyError("no_threema")
-    gw = threema.gateway_of(cfg)
+    try:
+        gw = threema.gateway_of(cfg)
+    except threema.ThreemaError:  # an unreadable secret (another master key): the admin enters it again
+        return notify.NotifyError("not_configured")
     tid, key = p.threema_id, p.public_key  # type: ignore[union-attr]
     from app import db as dbm
 

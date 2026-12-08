@@ -19,6 +19,7 @@ const threemaEn: Record<string, string> = {
   "notify.err.unknown_id": "Threema does not know this ID (any more)",
   "notify.err.no_recipients": "No confirmed recipient",
   "notify.err.no_threema": "No Threema ID linked",
+  "notify.err.refused": "Threema refused the message – is the Gateway ID in end-to-end mode?",
 
   // API errors (errors.<code>)
   "errors.threema_gateway_id_invalid": "Not a valid Gateway ID (“*” and 7 characters, A–Z and 0–9).",
@@ -33,6 +34,9 @@ const threemaEn: Record<string, string> = {
   "errors.threema_code_wrong": "The code is not correct.",
   "errors.threema_no_text": "The message is empty.",
   "errors.threema_unreachable": "The Threema Gateway cannot be reached right now.",
+  "errors.threema_refused": "Threema refused to send – the Gateway ID may not be in end-to-end mode. Please tell an admin.",
+  "errors.threema_key_in_use": "The key is confirmed at Threema for this Gateway ID and in use – switch the Gateway off first.",
+  "errors.not_configured": "The Threema Gateway is not set up, switched off, or its secret cannot be read.",
   "errors.threema_link_required": "Link your own Threema ID first.",
   "errors.threema_exists": "This Threema ID is already on the list.",
   "errors.too_many_requests": "Too many codes in a short time – please try again later.",
@@ -51,6 +55,7 @@ const threemaEn: Record<string, string> = {
   "threema.err.key_changed": "The ID's key has changed",
   "threema.err.too_long": "The message is too long",
   "threema.err.bad_response": "Unexpected answer from Threema",
+  "threema.err.refused": "Threema refused to send – is the Gateway ID set up in end-to-end mode?",
   "threema.err.no_text": "The message is empty",
   "threema.err.not_configured": "The Threema Gateway is not set up or switched off",
   "threema.err.limit": "Maximum number of recipients reached",
@@ -71,8 +76,9 @@ const threemaEn: Record<string, string> = {
   "threema.gateway.on": "switched on",
   "threema.gateway.off": "switched off",
   "threema.gateway.notSetUp": "not set up",
+  "threema.gateway.held": "held – check the key",
   "threema.gateway.setup":
-    "1. At gateway.threema.ch, request a Gateway ID in end-to-end mode. It needs a public key: choose “Generate key pair” below and enter the public key there.\n2. Enter the Gateway ID (*XXXXXXX) and the API secret here and save.\n3. “Check” – with your own Threema ID also as a test message.\n4. Switch it on.",
+    "1. Choose “Generate key pair” below and keep the private key Cobe News shows once in a safe place (e.g. a password manager).\n2. At gateway.threema.ch, request a Gateway ID in end-to-end mode and enter the public key. Threema keeps this key for the ID for good.\n3. Enter the Gateway ID (*XXXXXXX) and the API secret here and save.\n4. “Check” – with your own Threema ID also as a test message.\n5. Switch it on.",
   "threema.gateway.enable": "Switch the Threema Gateway on",
   "threema.gateway.enableHint": "While it is off, no Threema message goes out.",
   "threema.gateway.enableIncomplete": "Switching on needs the Gateway ID, API secret and private key.",
@@ -96,23 +102,33 @@ const threemaEn: Record<string, string> = {
   // the key
   "threema.key.title": "Key pair",
   "threema.key.explain":
-    "Every message is encrypted here – Threema does not see the text. The private key stays encrypted in Cobe News; you register the public key for the Gateway ID at Threema.",
+    "Every message is encrypted here – Threema does not see the text. You register the public key for the Gateway ID at Threema; Threema keeps it for that ID for good. The private key stays encrypted in Cobe News – when generating it, Cobe News shows it exactly once so you have a backup.",
   "threema.key.public": "Public key (for gateway.threema.ch)",
   "threema.key.publicHint": "Not a secret. It has to match the key registered for the Gateway ID at Threema – “Check” compares both.",
   "threema.key.none": "No key stored yet.",
   "threema.key.generate": "Generate key pair",
   "threema.key.generateNew": "Generate a new key pair",
-  "threema.key.generated": "Key pair generated – register the public key at Threema.",
+  "threema.key.generated": "Key pair generated – keep the private key safe, then register the public key at Threema.",
   "threema.key.or": "or enter the private key:",
   "threema.key.private": "Private key",
   "threema.key.privateHint": "64 hex characters or “private:…” (as Threema's Gateway tools write it). Stored encrypted and never shown again.",
   "threema.key.privateKept": "Stored – leave empty to keep it.",
   "threema.key.replaceWarn": "Saving replaces the stored private key.",
   "threema.key.replaceTitle": "Replace the private key?",
-  "threema.key.replaceText": "The stored private key is replaced. If the new one does not match the key registered for the Gateway ID at Threema, messages can no longer be read.",
+  "threema.key.replaceText":
+    "Another key only makes sense while the Gateway ID has not been requested at Threema yet, or if you gave this key when requesting it. An existing end-to-end ID keeps its key for good – a new key needs a new Gateway ID. Until “Check” shows the new key matches, Cobe News sends nothing.",
   "threema.key.generateReplaceText":
-    "A new key pair replaces the stored private key. The new public key then has to be registered at Threema – until then messages cannot be read.",
+    "A new key pair only makes sense while the Gateway ID has not been requested at Threema yet. An existing end-to-end ID keeps its key for good – a new key needs a new Gateway ID. Until “Check” shows the new key matches, Cobe News sends nothing.",
   "threema.key.replace": "Replace",
+  "threema.key.inUse":
+    "This key is confirmed at Threema for the Gateway ID and in use. Threema does not take a new key for an existing ID – replacing it is possible only with the Gateway switched off, and then needs a new Gateway ID.",
+  "threema.key.held": "The key was replaced and is not confirmed yet: Cobe News sends nothing until “Check” shows it matches the key at Threema.",
+  "threema.key.onceTitle": "Keep the private key safe now",
+  "threema.key.onceText": "Cobe News shows the private key only this once. Keep it in a safe place, e.g. a password manager.",
+  "threema.key.onceWarn":
+    "Threema keeps the public key of a Gateway ID for good. If the private key is lost (database and backup gone), the Gateway ID is unusable and you need a new one. Do not paste it into chats or tickets.",
+  "threema.key.onceKept": "I have stored the private key safely",
+  "threema.key.copyPrivate": "Copy private key",
 
   // credits
   "threema.credits.title": "Credits",

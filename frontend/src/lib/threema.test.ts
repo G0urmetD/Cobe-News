@@ -13,6 +13,7 @@ import {
   gatewayIdOk,
   gatewaySecretOk,
   keyGroups,
+  keyInUse,
   normalizeId,
   personIdOk,
   privateKeyOk,
@@ -127,5 +128,31 @@ describe("Threema texts", () => {
   })
   it("never names another product than Cobe News", () => {
     for (const text of [...Object.values(threemaDe), ...Object.values(threemaEn)]) expect(text.replace(/Cobe News/g, "")).not.toMatch(/Cobe/)
+  })
+})
+
+describe("the Gateway's key (review 0.1.61)", () => {
+  it("is in use only while the Gateway is on and Threema confirmed it", () => {
+    expect(keyInUse({ enabled: true, key_confirmed: true })).toBe(true)
+    expect(keyInUse({ enabled: false, key_confirmed: true })).toBe(false)
+    expect(keyInUse({ enabled: true, key_confirmed: false })).toBe(false)
+  })
+  it("has every new text in both languages, and the one-time dialog warns about losing the ID", () => {
+    for (const k of [
+      "threema.key.inUse",
+      "threema.key.held",
+      "threema.key.onceTitle",
+      "threema.key.onceWarn",
+      "threema.key.onceKept",
+      "threema.gateway.held",
+      "threema.err.refused",
+      "errors.threema_refused",
+      "errors.threema_key_in_use",
+    ]) {
+      expect(threemaDe, k).toHaveProperty([k])
+      expect(threemaEn, k).toHaveProperty([k])
+    }
+    expect(threemaDe["threema.key.onceWarn"]).toMatch(/Gateway-ID/)
+    expect(threemaEn["threema.key.generateReplaceText"]).toMatch(/new Gateway ID/)
   })
 })

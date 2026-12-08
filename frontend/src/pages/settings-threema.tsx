@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { BadgeCheck, Coins, Copy, FlaskConical, KeyRound, Link2, Loader2, LockKeyhole, RefreshCw, Send, Trash2, Unlink, UserPlus } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Pill } from "@/components/cobe/badges"
@@ -21,6 +22,7 @@ import {
   GATEWAY_KEY,
   type GatewayIn,
   type GatewayTest,
+  type GeneratedKeypair,
   LINK_KEY,
   type RecipientList,
   type ThreemaGateway,
@@ -31,6 +33,7 @@ import {
   gatewayIdOk,
   gatewaySecretOk,
   keyGroups,
+  keyInUse,
   normalizeId,
   personIdOk,
   privateKeyOk,
@@ -73,8 +76,14 @@ export function ThreemaGatewayLine({ needed, onEdit }: { needed: boolean; onEdit
       <LockKeyhole className="size-4 shrink-0 text-muted-foreground" />
       <span className="text-sm font-medium">{t("threema.gateway.title")}</span>
       {g.gateway_id && <span className="font-mono text-xs text-muted-foreground">{g.gateway_id}</span>}
-      <Pill color={g.ready ? "--success" : needed ? "--warning" : "--muted-foreground"} dot>
-        {g.ready ? t("threema.gateway.on") : g.complete ? t("threema.gateway.off") : t("threema.gateway.notSetUp")}
+      <Pill color={g.ready ? "--success" : needed || (g.enabled && g.key_replaced) ? "--warning" : "--muted-foreground"} dot>
+        {g.ready
+          ? t("threema.gateway.on")
+          : g.enabled && g.complete && g.key_replaced
+            ? t("threema.gateway.held")
+            : g.complete
+              ? t("threema.gateway.off")
+              : t("threema.gateway.notSetUp")}
       </Pill>
       {g.ready && tone !== "unknown" && (
         <Pill color={tone === "low" ? "--warning" : "--muted-foreground"} title={tone === "low" ? t("threema.credits.lowHint", { warn: g.credit_warn }) : undefined}>
@@ -93,14 +102,22 @@ export function ThreemaGatewayLine({ needed, onEdit }: { needed: boolean; onEdit
 export function ThreemaGatewayPane() {
   const q = useThreemaGateway()
   const [reloads, setReloads] = useState(0)
+  // a key pair generated just now: its private key, shown once – kept here, not in the form (the form starts over with
+  // the new public key) and only in memory, gone with the closed dialog
+  const [oneTime, setOneTime] = useState<string | null>(null)
   if (!q.data) return <SheetLoading error={q.error} onRetry={() => void q.refetch()} />
   const reload = () => void q.refetch().then(() => setReloads((n) => n + 1))
-  return <GatewayForm key={`${reloads}:${q.data.rev}:${q.data.public_key}`} initial={q.data} onReload={reload} />
+  return (
+    <>
+      <GatewayForm key={`${reloads}:${q.data.rev}:${q.data.public_key}`} initial={q.data} onReload={reload} onGenerated={setOneTime} />
+      {oneTime && <PrivateKeyOnce privateKey={oneTime} onClose={() => setOneTime(null)} />}
+    </>
+  )
 }
 
 type GwForm = { enabled: boolean; gateway_id: string; secret: string; private_key: string; use_proxy: boolean; credit_warn: string }
 
-function GatewayForm({ initial, onReload }: { initial: ThreemaGateway; onReload: () => void }) {
+function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGateway; onReload: () => void; onGenerated: (privateKey: string) => void }) {
   const { t, i18n } = useTranslation()
   const qc = useQueryClient()
   const first: GwForm = {
@@ -116,6 +133,7 @@ function GatewayForm({ initial, onReload }: { initial: ThreemaGateway; onReload:
   const [stale, setStale] = useState(false)
   const [to, setTo] = useState("")
   const [checked, setChecked] = useState<GatewayTest | null>(null)
+  const inUse = keyInUse(initial)
   const set = (patch: Partial<GwForm>) => setV((x) => ({ ...x, ...patch }))
   const dirty = JSON.stringify(v) !== JSON.stringify(first)
   const id = normalizeId(v.gateway_id)
@@ -161,7 +179,13 @@ function GatewayForm({ initial, onReload }: { initial: ThreemaGateway; onReload:
       toast.success(t("common.saved"))
       invalidate()
     } catch (e) {
-      toast.error(e instanceof ApiError && e.code === "secret_required" ? t("threema.check.secretAgain") : errorText(t, e))
+      toast.error(
+        e instanceof ApiError && e.code === "secret_required"
+          ? t("threema.check.secretAgain")
+          : e instanceof ApiError && e.code === "threema_key_in_use"
+            ? t("threema.key.inUse")
+            : errorText(t, e),
+      )
       if (isStale(e)) setStale(true)
     } finally {
       setBusy(null)
@@ -172,11 +196,12 @@ function GatewayForm({ initial, onReload }: { initial: ThreemaGateway; onReload:
       return
     setBusy("key")
     try {
-      await api.post<ThreemaGateway>("/api/admin/notify/threema/keypair", { replace: initial.private_key_set, rev: initial.rev })
+      const r = await api.post<GeneratedKeypair>("/api/admin/notify/threema/keypair", { replace: initial.private_key_set, rev: initial.rev })
+      onGenerated(r.private_key)
       toast.success(t("threema.key.generated"))
       invalidate()
     } catch (e) {
-      toast.error(errorText(t, e))
+      toast.error(e instanceof ApiError && e.code === "threema_key_in_use" ? t("threema.key.inUse") : errorText(t, e))
       if (isStale(e)) setStale(true)
     } finally {
       setBusy(null)
@@ -259,8 +284,16 @@ function GatewayForm({ initial, onReload }: { initial: ThreemaGateway; onReload:
           ) : (
             <p className="text-xs text-muted-foreground">{t("threema.key.none")}</p>
           )}
+          {inUse && <p className="rounded-lg bg-muted/60 p-2.5 text-xs leading-relaxed text-muted-foreground">{t("threema.key.inUse")}</p>}
+          {initial.key_replaced && <p className={warnBox}>{t("threema.key.held")}</p>}
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" disabled={busy !== null || dirty} title={dirty ? t("threema.saveFirst") : undefined} onClick={() => void generate()}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy !== null || dirty || inUse}
+              title={dirty ? t("threema.saveFirst") : inUse ? t("threema.key.inUse") : undefined}
+              onClick={() => void generate()}
+            >
               {busy === "key" ? <Loader2 className="animate-spin" /> : <KeyRound />} {initial.private_key_set ? t("threema.key.generateNew") : t("threema.key.generate")}
             </Button>
             <span className="text-xs text-muted-foreground">{t("threema.key.or")}</span>
@@ -273,6 +306,7 @@ function GatewayForm({ initial, onReload }: { initial: ThreemaGateway; onReload:
               onChange={(e) => set({ private_key: e.target.value })}
               placeholder={initial.private_key_set ? t("channels.keepPlaceholder") : "private:…"}
               aria-invalid={!!problems.private_key}
+              disabled={inUse}
               className="font-mono text-xs"
             />
           </Field>
@@ -343,6 +377,40 @@ function GatewayForm({ initial, onReload }: { initial: ThreemaGateway; onReload:
         <SaveBar busy={busy === "save"} dirty={dirty} disabled={!valid || stale} onSave={() => void save()} />
       </SheetActions>
     </>
+  )
+}
+
+/** The private key of a key pair generated just now – shown this once: Threema keeps the ID's key for good, so a lost
+ * private key (a lost database, a lost backup) loses the Gateway ID. */
+function PrivateKeyOnce({ privateKey, onClose }: { privateKey: string; onClose: () => void }) {
+  const { t } = useTranslation()
+  const [kept, setKept] = useState(false)
+  return (
+    <Dialog open onOpenChange={(o) => !o && kept && onClose()}>
+      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>{t("threema.key.onceTitle")}</DialogTitle>
+          <DialogDescription>{t("threema.key.onceText")}</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2">
+          <div className="flex items-start gap-2">
+            <code className="min-w-0 flex-1 rounded-md bg-muted/60 p-2 font-mono text-[11px] leading-relaxed [overflow-wrap:anywhere]" translate="no">
+              {privateKey}
+            </code>
+            <Button variant="outline" size="icon-sm" aria-label={t("threema.key.copyPrivate")} title={t("threema.key.copyPrivate")} onClick={() => void copyWithToast(privateKey)}>
+              <Copy />
+            </Button>
+          </div>
+          <p className={warnBox}>{t("threema.key.onceWarn")}</p>
+          <ToggleRow label={t("threema.key.onceKept")} checked={kept} onCheckedChange={setKept} className="py-0" />
+        </div>
+        <DialogFooter>
+          <Button disabled={!kept} onClick={onClose}>
+            {t("common.close")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -454,7 +522,7 @@ function Recipients({ channel }: { channel: NotifyChannel }) {
                     {t("notify.lastSent")} <Ts at={r.last_ok_at} rel />
                   </p>
                 )}
-                {r.last_error && r.status !== "verified" && (
+                {r.last_error && (
                   <p className="text-xs text-warning">
                     {errorCategoryText(t, r.last_error)}
                     {r.last_error_at && (

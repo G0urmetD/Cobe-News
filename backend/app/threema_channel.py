@@ -16,8 +16,11 @@ messages again only after a new verification.
 
 Sending: one send_e2e_bulk per message to the verified recipients that do not have it yet. Each recipient keeps hashes
 of the last SENT_KEEP messages it got (`sent`): a failure that certainly reached nobody of the rest (rate limit, HTTP,
-no credits) fails the channel – the usual backoff – and its retry sends only to those still missing it. What the attempt
-did to each recipient (reached, paused, its error) is written after it (settle) – the sending itself does no database work.
+no credits, no connection) fails the channel – the usual backoff – and its retry sends only to those still missing it.
+An answer that is missing or unreadable after the request went out (a read timeout, a broken connection, a 200 without
+a message id) may mean the message arrived: those recipients count as reached (logged) – never a second copy. What the
+attempt did to each recipient (reached, paused, its error) is written after it (settle) – the sending itself does no
+database work.
 """
 
 import hashlib
@@ -71,6 +74,7 @@ CATEGORY = {
     "forbidden_target": "forbidden_target",
     "not_configured": "not_configured",
     "too_long": "rejected",
+    "refused": "http",
     "key_changed": "key_changed",
     "unknown_id": "unknown_id",
     "invalid_id": "unknown_id",
@@ -191,9 +195,10 @@ async def send_code(db: AsyncSession, ch: NotifyChannel, r: NotifyThreemaRecipie
     if r.code_sent_at is not None and now - r.code_sent_at < CODE_GAP:
         raise ChannelError("code_wait", 429)
     cfg = await threema.config(db)
-    if not threema.ready(cfg):
-        raise ChannelError("not_configured", 409)
-    gw = threema.gateway_of(cfg)
+    try:
+        gw = threema.gateway_of(cfg)  # off, incomplete, a key not confirmed yet or an unreadable secret: 409
+    except threema.ThreemaError:
+        raise ChannelError("not_configured", 409) from None
     try:
         pk = await threema.public_key(gw, r.threema_id, fresh=True)  # the key the code goes to is pinned – not a cached one
     except threema.ThreemaError as exc:
@@ -205,8 +210,9 @@ async def send_code(db: AsyncSession, ch: NotifyChannel, r: NotifyThreemaRecipie
     res = await threema.send_text(gw, r.threema_id, CODE_TEXT[lang if lang in CODE_TEXT else "de"].format(name=name, code=code), expected_key=pk)
     if gw.credits_zero:
         await remember_zero(db)
-    if not res.ok:
+    if not res.ok and not res.maybe:
         raise ChannelError(res.error or "http", 422 if res.error in ("unknown_id", "invalid_id") else 502)
+    # (a code that may have gone out counts – sending it again would only cost another credit)
     r.code_hash, r.code_key = _hash(r.id, code), pk.hex()
     r.code_expires_at, r.code_sent_at, r.code_tries = now + CODE_TTL, now, 0
 
@@ -244,11 +250,18 @@ async def verify(db: AsyncSession, r: NotifyThreemaRecipient, code: str, user_id
 
 async def gateway_changed(db: AsyncSession) -> int:
     """Another Gateway ID (or none): the people confirmed codes from the old sender, so every verified recipient is
-    paused until it is verified again. How many – the caller records it with the settings change. Not committed."""
+    paused until it is verified again. Codes still waiting came from the old sender too: they end. How many recipients
+    paused – the caller records it with the settings change. Not committed."""
     res = await db.execute(
         update(NotifyThreemaRecipient)
         .where(NotifyThreemaRecipient.state.in_(("verified", "paused")), NotifyThreemaRecipient.pause_reason.is_distinct_from("gateway_changed"))
         .values(state="paused", pause_reason="gateway_changed")
+        .execution_options(synchronize_session=False)
+    )
+    await db.execute(
+        update(NotifyThreemaRecipient)
+        .where(NotifyThreemaRecipient.code_hash.is_not(None))
+        .values(code_hash=None, code_key=None, code_expires_at=None, code_tries=0)
         .execution_options(synchronize_session=False)
     )
     return res.rowcount or 0
@@ -331,13 +344,19 @@ async def send(t, text: str, key: str) -> None:  # noqa: ANN001 - a notify.Targe
         return  # every recipient got it on an earlier try
     results = await threema.send_bulk(gw, [(r.threema_id, text) for r in targets], expected_keys={r.threema_id: r.key for r in targets})
     retry: list[threema.SendResult] = []
-    reached = 0
+    reached = maybe = 0
     for r, res in zip(targets, results, strict=True):
-        t.outcomes.append(Outcome(r, res.ok, res.error, m))
-        if res.ok:
+        ok = res.ok or res.maybe  # maybe sent: counted as reached – a retry would send a second copy
+        t.outcomes.append(Outcome(r, ok, res.error, m))
+        if ok:
             reached += 1
+            maybe += 0 if res.ok else 1
+            if m:  # a later message of the same round must keep this mark (settle writes r.sent as it is now)
+                r.sent = [*r.sent, m][-SENT_KEEP:]
         elif res.error not in PAUSING:
             retry.append(res)
+    if maybe:
+        log.warning("threema channel %s: %d recipient(s) without a confirmed answer (%s) – counted as sent, not sent again", t.id, maybe, next(x.error for x in results if x.maybe))
     if retry:
         first = retry[0]
         wait = 60.0 if all(x.error == "rate_limited" for x in retry) else None
@@ -360,6 +379,9 @@ async def send_broadcast(t, text: str, lang: str) -> None:  # noqa: ANN001 - a n
     try:
         await bc.send(t.token, t.bc_identity, t.bc_kind, t.bc_target, threema.cut_text(text, bc.TEXT_MAX), lang, use_proxy=t.use_proxy)
     except bc.BroadcastError as exc:
+        if exc.maybe:  # written, no readable answer: the list or group may have it – never a second copy to all of them
+            log.warning("threema broadcast channel %s: no confirmed answer (%s %s) – counted as sent, not sent again", t.id, exc.code, exc.detail)
+            return
         category = {"forbidden": "auth", "not_found": "rejected", "bad_response": "http", "invalid": "not_configured"}.get(exc.code, exc.code)
         if exc.code == "connection" and exc.detail in ("dns", "tls"):
             category = exc.detail
@@ -378,8 +400,8 @@ def settle(t, now: datetime | None = None) -> list:  # noqa: ANN001 - a notify.T
         r = o.recipient
         same = (NotifyThreemaRecipient.id == r.id, NotifyThreemaRecipient.state == "verified", NotifyThreemaRecipient.public_key == r.key.hex())
         if o.ok:
-            sent = ([*r.sent, o.mark] if o.mark else list(r.sent))[-SENT_KEEP:]
-            values = {"last_ok_at": now, "last_error": None, "last_error_at": None, "sent": sent}
+            # r.sent already holds this message's mark (send) and those of earlier messages of the same round
+            values = {"last_ok_at": now, "last_error": None, "last_error_at": None, "sent": list(r.sent)[-SENT_KEEP:]}
         elif o.error in PAUSING:
             values = {"state": "paused", "pause_reason": PAUSING[o.error], "last_error": o.error, "last_error_at": now}
         else:

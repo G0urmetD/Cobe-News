@@ -17,6 +17,10 @@ export interface ThreemaGateway {
   private_key_set: boolean
   /** no secret: what the admin registers for the Gateway ID at Threema (64 hex characters) */
   public_key: string
+  /** "Check" saw the stored key match the key registered at Threema – while on, it cannot be replaced */
+  key_confirmed: boolean
+  /** a replaced key not confirmed yet: nothing is sent until "Check" shows a match */
+  key_replaced: boolean
   use_proxy: boolean
   /** HTTPS_PROXY is set on the server */
   proxy_available: boolean
@@ -42,7 +46,14 @@ export interface GatewayIn {
   rev?: number
 }
 
-export type GatewayTest = { ok: true; credits: number; key_match: boolean | null; sent: boolean | null } | { ok: false; error: string; detail?: string; credits?: number }
+export type GatewayTest =
+  { ok: true; credits: number; key_match: boolean | null; sent: boolean | null; key_replaced?: boolean } | { ok: false; error: string; detail?: string; credits?: number }
+
+/** The answer to "Generate key pair": the only time the private key leaves the server. */
+export type GeneratedKeypair = ThreemaGateway & { private_key: string }
+
+/** The key of a switched-on Gateway that "Check" confirmed: Threema cannot take a new key for that ID. */
+export const keyInUse = (g: Pick<ThreemaGateway, "enabled" | "key_confirmed">) => g.enabled && g.key_confirmed
 
 export const GATEWAY_KEY = ["admin", "threema"] as const
 export const useThreemaGateway = (enabled = true) => useQuery({ queryKey: GATEWAY_KEY, queryFn: () => api.get<ThreemaGateway>("/api/admin/notify/threema"), enabled })

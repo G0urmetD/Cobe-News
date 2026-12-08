@@ -821,10 +821,12 @@ your organisation, in **end-to-end mode**: Cobe News encrypts every message itse
 text. The gateway is off by default; every message costs credits (bought from Threema).
 
 1. Under [*Settings → Channels & rules*](/settings/rules), click "Configure" in the **Threema Gateway** line.
-2. "Generate key pair": Cobe News generates the key pair and shows the **public key**. It stores the private key
-   encrypted and never shows it. If you already have a key pair (e.g. from Threema's gateway tools), enter the private
-   key instead (64 hex characters or `private:…`).
-3. Request a Gateway ID in end-to-end mode at gateway.threema.ch and give the public key there.
+2. "Generate key pair": Cobe News generates the key pair and shows the **public key**. It shows the **private key**
+   exactly **once** in a dialog – copy it and keep it safe (e.g. in a password manager); it is never shown again. It is
+   stored encrypted. If you already have a key pair (e.g. from Threema's gateway tools), enter the private key instead
+   (64 hex characters or `private:…`).
+3. Request a Gateway ID in end-to-end mode at gateway.threema.ch and give the public key there. Threema keeps this key
+   for the ID **for good**.
 4. Enter the **Gateway ID** (`*XXXXXXX`) and the **API secret** and save.
 5. "Check": Cobe News asks for the credits and compares the key with the one Threema has for the ID. With your own
    Threema ID in the field "Test message to" a test message comes as well.
@@ -832,8 +834,15 @@ text. The gateway is off by default; every message costs credits (bought from Th
 
 - **Credits**: Cobe News asks for them on "Check" and then every six hours (only while the gateway is on). Below
   "Warn below" (500 by default) the line shows a warning, and the server log reports it. If Threema refuses a message
-  for lack of credits, it shows 0, the channel shows "No Threema credits left" and tries again later.
-- **Replacing the key** asks first – if the new key does not match the one at Threema, no messages arrive.
+  for lack of credits, it shows 0, the channel shows "No Threema credits left" and tries again later; Cobe News then asks
+  for the credits every 15 minutes.
+- **Back up the private key**: Threema does not take a new key for an existing Gateway ID. If the private key is lost
+  (database and backup gone), the Gateway ID is unusable – you need a new one. So keep the copy from step 2 (or the key
+  you entered) separately; Cobe News' [backup](/docs/sicherung) holds it only encrypted with the master key.
+- **Replacing the key** only makes sense while the Gateway ID has not been requested yet (or for a new Gateway ID). Once
+  "Check" has confirmed the key of the switched-on gateway at Threema, Cobe News refuses to replace it – switch the
+  gateway off first. After a replacement Cobe News sends nothing until "Check" shows the new key matches the one at
+  Threema (the line shows "held – check the key").
 - **Changing the Gateway ID**: that is a new sender. All recipients of the Threema channels are paused and have to be
   confirmed again, all personal links end. The API secret has to be entered again.
 - **Proxy**: if `HTTPS_PROXY` is set on the server, the requests go through it by default ("Through the proxy").
@@ -852,12 +861,15 @@ set-up and switched-on [Threema Gateway](#threema-gateway).
 
 - When confirming, Cobe News remembers the **key** of the ID. If it changes, nothing goes to that ID any more: it is
   **paused** ("paused – key changed") until it is confirmed with a new code. The other recipients still get the story.
+  Cobe News asks for the current key at most hourly when sending – a change is noticed within the hour.
 - A code is valid for 10 minutes; at most one per minute and recipient and 20 per hour and channel; after five wrong
   attempts it becomes invalid.
 - **Format**: plain text, Threema's own bold only for the headings. Nothing from feeds can trigger Threema formatting
   (`*`, `_`, `~`) or a mention (`@[…]`). At most 3500 bytes per message, a digest for many stories.
-- If delivery fails for single recipients (e.g. throttled), Cobe News retries later only for them – whoever already has
-  the story does not get it twice.
+- If delivery certainly fails for single recipients (e.g. throttled, no connection), Cobe News retries later only for
+  them – whoever already has the story does not get it twice. If the answer is missing or unreadable after sending (a
+  timeout, a broken connection), the message may have arrived: Cobe News counts it as sent and does not send it again
+  (the server log notes it) – rather a lost message than a duplicate.
 
 ### Threema Broadcast {#threema-broadcast}
 
@@ -870,8 +882,10 @@ With **Threema Broadcast** (part of Threema Work) a "Threema Broadcast" channel 
 
 - The API key is a secret: stored encrypted, never returned, sent only to `https://broadcast.threema.ch`. "Load" only
   reads, nothing is sent.
-- Cobe News makes at most 9000 requests per day and key and continues the next day after that. If Threema throttles
-  (HTTP 429), Cobe News waits as long as asked.
+- Threema's documentation allows 10 000 requests per day. Cobe News makes at most 9000 for all broadcast channels
+  together and continues the next day after that. If Threema throttles (HTTP 429), Cobe News waits as long as asked.
+- If the answer is missing or unreadable after sending, the message counts as sent – never twice to the whole list or
+  group.
 
 ### Testing, errors and pause {#kanal-testen}
 
@@ -896,6 +910,7 @@ the next round. Changing the target also resets error and pause.
 | Stored secret unreadable | The key changed: enter URL, token or secret again. |
 | No Threema credits left | Buy credits for the Threema Gateway; Cobe News tries again later. |
 | No confirmed recipient | Confirm at least one ID with a code in the Threema channel. |
+| Threema refused to send | HTTP 400: is the Gateway ID set up in end-to-end mode? The recipients stay confirmed. |
 
 Every attempt – also every test – is in the [delivery log](#zustellprotokoll), with the HTTP status or SMTP code.
 

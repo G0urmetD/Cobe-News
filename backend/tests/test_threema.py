@@ -44,6 +44,9 @@ class FakeGateway:
         self.registered: bytes | None = bytes(self.gw_key.public_key)
         self.bulk_errors: dict[str, int] = {}
         self.status: int | None = None  # every send answered with this status (402, 429 …)
+        # a send that arrives but whose answer is lost: "timeout" (read timeout), "garbage" (200, unreadable) – and
+        # "refused" (connect error: nothing arrives)
+        self.answer: str | None = None
 
     def person(self, tid: str) -> PrivateKey:
         self.people[tid] = PrivateKey.generate()
@@ -76,6 +79,8 @@ class FakeGateway:
             return httpx.Response(200, text=self.caps.get(tid, "text,image,file")) if tid in self.people else httpx.Response(404)
         if path == "/credits":
             return httpx.Response(200, text=str(self.credits))
+        if path in ("/send_e2e", "/send_e2e_bulk") and self.answer == "refused":
+            raise httpx.ConnectError("connection refused")
         if path == "/send_e2e":
             form = {k: v[0] for k, v in parse_qs(req.content.decode()).items()}
             if form.get("from") != GW_ID or form.get("secret") != SECRET:
@@ -83,7 +88,7 @@ class FakeGateway:
             if self.status:
                 return httpx.Response(self.status)
             self.received.append((form["to"], self.open(form["to"], bytes.fromhex(form["nonce"]), bytes.fromhex(form["box"]))))
-            return httpx.Response(200, text=uuid.uuid4().hex[:16])
+            return self._lost() or httpx.Response(200, text=uuid.uuid4().hex[:16])
         if path == "/send_e2e_bulk":
             if self.status:
                 return httpx.Response(self.status)
@@ -94,8 +99,17 @@ class FakeGateway:
                     continue
                 self.received.append((item["to"], self.open(item["to"], base64.b64decode(item["nonce"]), base64.b64decode(item["box"]))))
                 out.append({"messageId": uuid.uuid4().hex[:16]})
-            return httpx.Response(200, json=out)
+            return self._lost() or httpx.Response(200, json=out)
         return httpx.Response(404)
+
+
+    def _lost(self) -> httpx.Response | None:
+        """The message arrived – its answer does not."""
+        if self.answer == "timeout":
+            raise httpx.ReadTimeout("read timed out")
+        if self.answer == "garbage":
+            return httpx.Response(200, text="<html>proxy</html>")
+        return None
 
 
 @pytest.fixture
@@ -254,22 +268,29 @@ async def test_gateway_secrets_are_encrypted_never_returned_nor_audited(admin_cl
     assert r.status_code == 409 and _code(r) == "stale"
 
 
-async def test_a_generated_key_pair_shows_only_the_public_key(admin_client, gw):
+async def test_a_generated_private_key_is_shown_exactly_once_and_never_audited(admin_client, gw, caplog):
     r = await admin_client.post("/api/admin/notify/threema/keypair", json={})
     assert r.status_code == 200, r.text
     pub = r.json()["public_key"]
     async with db.session() as s:
         priv = decrypt_str((await settings_store.get(s, threema.SECTION))["private_key_enc"])
-    assert threema.public_of(bytes.fromhex(priv)).hex() == pub and priv not in r.text
+        audit = json.dumps([a.details for a in await s.scalars(select(AuditEntry))], default=str)
+    # the one answer that carries it – in the form Threema's tools read; never again, never in the audit log or a log
+    assert r.json()["private_key"] == f"private:{priv}" and threema.parse_private_key(r.json()["private_key"]).hex() == priv
+    assert threema.public_of(bytes.fromhex(priv)).hex() == pub
+    assert priv not in (await admin_client.get("/api/admin/notify/threema")).text and priv not in audit and priv not in caplog.text
+    assert r.json()["key_replaced"] is False  # the first key: nothing to hold
+    # before the ID is requested a new pair is fine – but it holds every send until "Prüfen" confirms it
     r2 = await admin_client.post("/api/admin/notify/threema/keypair", json={"replace": True, "rev": r.json()["rev"]})
-    assert r2.status_code == 200 and r2.json()["public_key"] != pub
+    assert r2.status_code == 200 and r2.json()["public_key"] != pub and r2.json()["private_key"] != r.json()["private_key"]
+    assert r2.json()["key_replaced"] is True
 
 
 async def test_the_gateway_check_asks_credits_compares_the_key_and_sends_a_test(admin_client, gw):
     gw.person(ANNA)
     await _set_up(admin_client, gw, credit_warn=2000)
     r = await admin_client.post("/api/admin/notify/threema/test", json={})
-    assert r.json() == {"ok": True, "credits": 1000, "key_match": True, "sent": None}
+    assert r.json() == {"ok": True, "credits": 1000, "key_match": True, "sent": None, "key_replaced": False}
     g = (await admin_client.get("/api/admin/notify/threema")).json()
     assert g["credits"] == 1000 and g["credits_low"] is True  # below the admin's threshold
     threema_api.reset()
@@ -544,6 +565,7 @@ class FakeBroadcast:
         self.requests: list[httpx.Request] = []
         self.status = 200
         self.retry_after: str | None = None
+        self.answer: str | None = None
 
     def handler(self, req: httpx.Request) -> httpx.Response:
         assert req.url.scheme == "https" and req.url.host == "broadcast.threema.ch", req.url
@@ -560,6 +582,8 @@ class FakeBroadcast:
         if p == "/api/v1/identities/ident01/groups":
             return httpx.Response(200, json={"groups": [{"id": "grp01", "name": "SOC", "state": "active"}, {"id": "grp02", "name": "Alt", "state": "dissolved"}]})
         if p.endswith("/chat") and req.method == "POST":
+            if self.answer == "garbage":  # it went out – the answer is unreadable
+                return httpx.Response(201, text="<html>proxy</html>")
             return httpx.Response(201, json={"uid": "msg01"})
         return httpx.Response(404)
 
@@ -573,7 +597,8 @@ def bcast(monkeypatch):
 
 async def test_broadcast_picker_channel_secrecy_and_sending(admin_client, bcast):
     r = await admin_client.post("/api/admin/notify/threema-broadcast/lookup", json={"api_key": BC_KEY})
-    assert r.json() == {"ok": True, "identities": [{"id": "ident01", "threema_id": "*BCAST01", "name": "SOC Broadcast"}]}
+    # an identity has no name at Threema: the picker shows its Threema ID
+    assert r.json() == {"ok": True, "identities": [{"id": "ident01", "threema_id": "*BCAST01", "name": ""}]}
     threema_api.reset()
     r = await admin_client.post("/api/admin/notify/threema-broadcast/lookup", json={"api_key": BC_KEY, "identity": "ident01"})
     assert r.json() == {"ok": True, "lists": [{"id": "list01", "name": "Bereitschaft"}], "groups": [{"id": "grp01", "name": "SOC"}]}
@@ -818,3 +843,238 @@ async def test_migration_0050_down_and_up():
     async with db.engine().begin() as conn:
         tables, pn, news_cols = await conn.run_sync(up)
     assert {"notify_threema_recipients", "person_threema"} <= tables and "threema_on" in pn and "threema_claim_at" in news_cols
+
+
+# ---------------------------------------------------------------- review fixes (0.1.61)
+
+
+async def _check(c) -> dict:
+    threema_api.reset()
+    r = await c.post("/api/admin/notify/threema/test", json={})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def test_a_confirmed_key_in_use_cannot_be_replaced_and_a_replaced_key_holds_sending(admin_client, gw):
+    out = await _set_up(admin_client, gw)
+    assert out["key_confirmed"] is False and out["key_replaced"] is False
+    assert (await _check(admin_client))["key_match"] is True
+    g = (await admin_client.get("/api/admin/notify/threema")).json()
+    assert g["key_confirmed"] is True and g["ready"] is True
+    # the key of the switched-on Gateway, confirmed at Threema: never replaced – Threema would not take a new one
+    other = PrivateKey.generate()
+    r = await admin_client.put("/api/admin/notify/threema", json={"enabled": True, "gateway_id": GW_ID, "private_key": bytes(other).hex(), "replace_key": True, "rev": g["rev"]})
+    assert r.status_code == 409 and _code(r) == "threema_key_in_use"
+    r = await admin_client.post("/api/admin/notify/threema/keypair", json={"replace": True, "rev": g["rev"]})
+    assert r.status_code == 409 and _code(r) == "threema_key_in_use"
+    # the same key typed again is no replacement
+    r = await admin_client.put("/api/admin/notify/threema", json={"enabled": True, "gateway_id": GW_ID, "private_key": bytes(gw.gw_key).hex(), "rev": g["rev"]})
+    assert r.status_code == 200 and r.json()["key_confirmed"] is True
+    # switched off first, then replaced on purpose: held until "Prüfen" sees the new key at Threema
+    r = await admin_client.put("/api/admin/notify/threema", json={"enabled": False, "gateway_id": GW_ID, "rev": r.json()["rev"]})
+    r = await admin_client.post("/api/admin/notify/threema/keypair", json={"replace": True, "rev": r.json()["rev"]})
+    assert r.status_code == 200 and r.json()["key_replaced"] is True and r.json()["key_confirmed"] is False
+    new_priv = r.json()["private_key"]
+    r = await admin_client.put("/api/admin/notify/threema", json={"enabled": True, "gateway_id": GW_ID, "rev": r.json()["rev"]})
+    assert r.status_code == 200 and r.json()["enabled"] is True and r.json()["ready"] is False
+    cid = await _threema_channel(admin_client)
+    from app import notify_api
+
+    notify_api._last_test.clear()
+    r = await admin_client.post(f"/api/admin/notify/channels/{cid}/test", json={"lang": "de"})
+    assert r.json()["ok"] is False and r.json()["error"] == "not_configured"
+    # Threema still has the old key: still held
+    check = await _check(admin_client)
+    assert check["key_match"] is False and check["key_replaced"] is True
+    assert (await admin_client.get("/api/admin/notify/threema")).json()["ready"] is False
+    # the new key registered (a new Gateway ID in real life): "Prüfen" releases it
+    gw.gw_key = PrivateKey(threema.parse_private_key(new_priv))
+    gw.registered = bytes(gw.gw_key.public_key)
+    check = await _check(admin_client)
+    assert check["key_match"] is True and check["key_replaced"] is False
+    g = (await admin_client.get("/api/admin/notify/threema")).json()
+    assert g["ready"] is True and g["key_confirmed"] is True and g["key_replaced"] is False
+    async with db.session() as s:
+        audit = json.dumps([a.details for a in await s.scalars(select(AuditEntry))], default=str)
+    assert new_priv.split(":")[1] not in audit
+
+
+async def test_a_send_whose_answer_is_lost_is_counted_as_sent_never_sent_twice(admin_client, gw, caplog):
+    await _set_up(admin_client, gw)
+    cid = await _threema_channel(admin_client)
+    await _verified(admin_client, gw, cid, ANNA)
+    await _verified(admin_client, gw, cid, BERT)
+    src = await _source()
+    await _rule(admin_client, "Alles", [cid], severities=[])
+    for answer in ("timeout", "garbage"):
+        await _stories(src, "high", title=f"Lücke {answer}")
+        gw.answer = answer
+        await _dispatch()
+        gw.answer = None
+        ch = next(x for x in (await admin_client.get("/api/admin/notify/channels")).json() if x["id"] == cid)
+        assert ch["last_error"] is None and ch["failures"] == 0, answer
+        await _unpause()
+        await _dispatch()
+        assert sum(f"Lücke {answer}" in t for t in gw.texts(ANNA)) == 1, answer  # arrived once – not sent again
+        assert sum(f"Lücke {answer}" in t for t in gw.texts(BERT)) == 1, answer
+    assert "counted as sent" in caplog.text
+    # nothing arrived at all (the connection refused): sent again on the next try
+    await _stories(src, "high", title="Lücke refused")
+    gw.answer = "refused"
+    await _dispatch()
+    ch = next(x for x in (await admin_client.get("/api/admin/notify/channels")).json() if x["id"] == cid)
+    assert ch["last_error"].startswith("connection") and ch["failures"] == 1
+    gw.answer = None
+    await _unpause()
+    await _dispatch()
+    assert sum("Lücke refused" in t for t in gw.texts(ANNA)) == 1 and sum("Lücke refused" in t for t in gw.texts(BERT)) == 1
+
+
+async def test_a_broadcast_whose_answer_is_unreadable_is_not_posted_to_the_list_again(admin_client, bcast):
+    body = {"name": "Threema Liste", "type": "threema_bc", "api_key": BC_KEY, "bc_identity": "ident01", "bc_kind": "group", "bc_target": "grp01"}
+    cid = (await admin_client.post("/api/admin/notify/channels", json=body)).json()["id"]
+    src = await _source()
+    await _rule(admin_client, "Alles", [cid], severities=[])
+    await _stories(src, "high")
+    bcast.answer = "garbage"
+    await _dispatch()
+    await _unpause()
+    await _dispatch()
+    posts = [q for q in bcast.requests if q.method == "POST"]
+    assert len(posts) == 1
+    ch = next(x for x in (await admin_client.get("/api/admin/notify/channels")).json() if x["id"] == cid)
+    assert ch["last_error"] is None
+
+
+async def test_a_refused_send_neither_pauses_recipients_nor_ends_links(admin_client, reader_client, gw):
+    await _set_up(admin_client, gw)
+    cid = await _threema_channel(admin_client)
+    rid = await _verified(admin_client, gw, cid, ANNA)
+    rid_b = await _verified(admin_client, gw, cid, BERT)
+    src = await _source()
+    await _rule(admin_client, "Alles", [cid], severities=[])
+    await _stories(src, "high")
+    # the sender is not ready for end-to-end (HTTP 400 for the request) – or for one item: nobody's fault but ours
+    gw.bulk_errors[BERT] = 400
+    await _dispatch()
+    assert (await _recipient(rid)).state == "verified" and (await _recipient(rid_b)).state == "verified"
+    assert (await _recipient(rid_b)).last_error == "refused"
+    ch = next(x for x in (await admin_client.get("/api/admin/notify/channels")).json() if x["id"] == cid)
+    assert ch["last_error"].startswith("http") and ch["failures"] == 1
+    gw.bulk_errors.clear()
+    gw.status = 400
+    await _unpause()
+    await _dispatch()
+    assert (await _recipient(rid_b)).state == "verified"
+    # the personal way: a refused code says so, a refused message does not end the link
+    await _personal_on()
+    gw.status = None
+    await _link(reader_client, gw, "CARL1234")
+    gw.status = 400
+    r = await reader_client.post("/api/me/threema/test", json={"lang": "de"})
+    assert r.json()["ok"] is False and r.json()["error"] == "http"
+    async with db.session() as s:
+        assert (await s.get(PersonThreema, reader_client.user.id)).status == "active"
+    gw.person("DORA1234")
+    async with make_client() as c2:
+        await sign_in(c2, await add_user("dora"))
+        r = await c2.post("/api/me/threema/link", json={"threema_id": "DORA1234"})
+        assert r.status_code == 502 and _code(r) == "threema_refused"
+
+
+async def test_another_gateway_id_ends_waiting_codes(admin_client, gw):
+    out = await _set_up(admin_client, gw)
+    cid = await _threema_channel(admin_client)
+    gw.person(ANNA)
+    r = await admin_client.post(f"/api/admin/notify/channels/{cid}/threema", json={"threema_id": ANNA})
+    rid = r.json()["items"][0]["id"]
+    await admin_client.post(f"/api/admin/notify/channels/{cid}/threema/{rid}/code", json={"lang": "de"})
+    code = re.search(r"ist (\d{6})\.", gw.texts(ANNA)[-1]).group(1)
+    r = await admin_client.put("/api/admin/notify/threema", json={"enabled": True, "gateway_id": "*OTHERID", "secret": "another-secret", "rev": out["rev"]})
+    assert r.status_code == 200
+    rec = await _recipient(rid)
+    assert rec.code_hash is None and rec.code_key is None
+    r = await admin_client.post(f"/api/admin/notify/channels/{cid}/threema/{rid}/verify", json={"code": code})
+    assert r.status_code == 409 and _code(r) == "threema_no_code"
+
+
+async def test_an_unreadable_gateway_secret_is_a_409_not_a_500(admin_client, reader_client, gw):
+    await _set_up(admin_client, gw)
+    cid = await _threema_channel(admin_client)
+    gw.person(ANNA)
+    rid = (await admin_client.post(f"/api/admin/notify/channels/{cid}/threema", json={"threema_id": ANNA})).json()["items"][0]["id"]
+    await _personal_on()
+    await _link(reader_client, gw, BERT)
+    async with db.session() as s:
+        cfg = await settings_store.get(s, threema.SECTION)
+        await settings_store.put(s, threema.SECTION, {**cfg, "secret_enc": "not-a-ciphertext"})
+        await s.commit()
+    r = await admin_client.post(f"/api/admin/notify/channels/{cid}/threema/{rid}/code", json={"lang": "de"})
+    assert r.status_code == 409 and _code(r) == "threema_not_configured"
+    r = await reader_client.post("/api/me/threema/test", json={"lang": "de"})
+    assert r.status_code == 409 and _code(r) == "not_configured"
+
+
+async def test_two_first_link_starts_at_once_do_not_fail(admin_client, reader_client, gw):
+    import asyncio
+
+    await _personal_on()
+    await _set_up(admin_client, gw)
+    gw.person(ANNA)
+    a, b = await asyncio.gather(
+        reader_client.post("/api/me/threema/link", json={"threema_id": ANNA}),
+        reader_client.post("/api/me/threema/link", json={"threema_id": ANNA}),
+    )
+    assert {a.status_code, b.status_code} <= {200, 409}, (a.text, b.text)
+    assert 200 in (a.status_code, b.status_code)
+    async with db.session() as s:
+        assert (await s.get(PersonThreema, reader_client.user.id)).status == "waiting"
+
+
+async def test_two_messages_of_one_round_keep_both_marks(admin_client, gw):
+    await _set_up(admin_client, gw)
+    cid = await _threema_channel(admin_client)
+    rid = await _verified(admin_client, gw, cid, ANNA)
+    async with db.session() as s:
+        t = await notify.prepare(s, await s.get(NotifyChannel, uuid.UUID(cid)))
+    for key in ("story:one", "story:two"):
+        await threema_channel.send(t, "Hallo", key)
+        async with db.session() as s:
+            for st in notify.after(t):
+                await s.execute(st)
+            await s.commit()
+        t.outcomes.clear()
+    sent = (await _recipient(rid)).sent
+    assert threema_channel.mark("story:one") in sent and threema_channel.mark("story:two") in sent
+
+
+async def test_a_pinned_send_asks_for_the_key_again_within_the_hour(admin_client, gw):
+    await _set_up(admin_client, gw)
+    gw.person(ANNA)
+    async with db.session() as s:
+        gate = await threema.gateway(s)
+    key = await threema.public_key(gate, ANNA)
+    lookups = lambda: sum(1 for q in gw.requests if q.url.path == f"/pubkeys/{ANNA}")  # noqa: E731
+    n = lookups()
+    assert (await threema.send_text(gate, ANNA, "eins", expected_key=key)).ok and lookups() == n  # cached a moment ago
+    # the cached key two hours old: a pinned send asks Threema again (a changed key is noticed within the hour)
+    threema._pubkeys[ANNA] = (key, threema._pubkeys[ANNA][1] - 2 * 3600)
+    assert (await threema.send_text(gate, ANNA, "zwei", expected_key=key)).ok and lookups() == n + 1
+
+
+def test_the_broadcast_budget_is_one_for_all_keys():
+    now = datetime(2026, 12, 8, 12, tzinfo=UTC)
+    for i in range(threema_broadcast.DAILY_BUDGET):
+        threema_broadcast._spend(BC_KEY if i % 2 else BC_KEY + "-other", now)
+    with pytest.raises(threema_broadcast.BroadcastError):
+        threema_broadcast._spend("a-third-testonly-key-123", now)
+
+
+async def test_after_a_402_the_credits_are_asked_again_soon(admin_client, gw):
+    await _set_up(admin_client, gw)
+    async with db.session() as s:
+        await threema.remember_credits(s, 0)
+        await s.commit()
+        assert await threema.check_credits(s) is None  # a moment ago
+        gw.credits = 500
+        assert await threema.check_credits(s, now=datetime.now(UTC) + threema.CREDITS_ZERO_EVERY + timedelta(minutes=1)) == 500
