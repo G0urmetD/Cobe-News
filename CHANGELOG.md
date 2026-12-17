@@ -22,6 +22,7 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - Das Sicherheitsfenster eines anderen Benutzers hieß „Meine Sitzungen“.
 - Eine im Profil gewählte Sprache wurde nicht gespeichert.
 - Im Änderungsverlauf (Info-Seite) erschienen Sternchen statt kursiver Menüpfade.
+- **Erstinstallation unter Linux**: `scripts/setup-env.sh` gab `data/` nur ohne sudo-Passwort an die App (UID 10001) und sonst bloß einen Hinweis aus – die App startete danach in einer Schleife neu („container cobe-news-app is unhealthy“). Jetzt fragt das Skript im Terminal nach dem sudo-Passwort und bricht mit einem Fehler ab, wenn `data/` der App danach noch nicht gehört. Die README beschreibt die Einrichtung auf einem Server (`BIND`, `BASE_URL`) und wo man nachsieht, wenn etwas nicht startet.
 
 ### Sicherheit
 - **Abhängigkeiten aktualisiert**, u. a. react-router 8.5.5 (Denial of Service über das Routen-Manifest, Prototype Pollution) und vite 8.4.4 (Codeausführung über den Entwicklungsserver – betrifft nur die Entwicklung, nicht das Image); dazu TypeScript 7, vitest 5, i18next 27, radix-ui 1.9, FastAPI 0.168, SQLAlchemy 2.1.10, cryptography 51 und frische Basis-Images (Node 24.24, PostgreSQL 18.7, nginx 1.30.9). `npm audit` und `uv audit` ohne Befund.

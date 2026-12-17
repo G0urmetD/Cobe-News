@@ -55,28 +55,41 @@ Webhook.
 
 ## Schnellstart
 
-Voraussetzung: Docker mit Docker Compose v2.
+Voraussetzung: Git und Docker mit Docker Compose v2 (`docker compose version`); unter Windows die Befehle in WSL 2
+ausführen.
 
 ```bash
 git clone https://github.com/G0urmetD/Cobe-News.git cobe-news
 cd cobe-news
-scripts/setup-env.sh              # legt .env mit erzeugten Datenbank-Passwörtern an; unter Linux bekommt die App data/ (UID 10001)
-docker compose up -d --build      # App, PostgreSQL 18 und nginx (HTTPS)
+scripts/setup-env.sh              # .env mit erzeugten Passwörtern; unter Linux bekommt die App data/ (UID 10001, fragt nach dem sudo-Passwort)
+docker compose up -d --build      # App, PostgreSQL 18 und nginx (HTTPS) – der erste Build dauert einige Minuten
 docker compose logs app | grep -A1 "Setup token"
 ```
 
-Unter Linux als Benutzer ohne sudo-Rechte gibt das Skript stattdessen den einen nötigen Befehl aus
-(`sudo chown -R 10001:10001 data`).
+Bricht `scripts/setup-env.sh` mit einem Fehler ab, muss jemand mit Root-Rechten den angezeigten Befehl ausführen
+(`sudo chown -R 10001:10001 data`) – vorher startet die App nicht.
 
 **<https://localhost:8095>** öffnen (das selbstsignierte Zertifikat löst beim ersten Aufruf eine Browser-Warnung aus),
 das einmalige Setup-Token aus dem Log eingeben (60 Minuten gültig) und das erste Admin-Konto mit einer
 Authenticator-App (TOTP) anlegen. Danach die Quellen unter *Einstellungen* (Zahnrad oben rechts) *→ Integrationen →
 News* einschalten und unter *Vendor News* den eigenen Produkten folgen.
 
-Ab Werk lauscht die App nur auf diesem Rechner. Adresse, Port, Zertifikat, Reverse Proxy und ausgehender Proxy werden in
-`.env` gesetzt – siehe [`.env.example`](.env.example). Hinter einem eigenen Reverse Proxy auf demselben Host (nginx,
-Traefik …) ist `PROXY_ENABLED=0` der einzige Schalter – den Proxy auf `http://127.0.0.1:8096` zeigen lassen
+**Auf einem Server**, der von anderen Rechnern aus aufgerufen wird: Ab Werk lauscht Cobe News nur auf dem eigenen
+Rechner. Dafür in `.env` zwei Zeilen ergänzen und danach `docker compose up -d`:
+
+```bash
+BIND=0.0.0.0                              # von anderen Rechnern erreichbar
+BASE_URL=https://news.example.org:8095    # genau die Adresse, die im Browser eingegeben wird (Name oder IP)
+```
+
+Andere Namen oder IPs beantwortet Cobe News mit „421 Unbekannter Hostname“ – weitere trägt man in `TLS_NAMES` ein.
+Zertifikat, Reverse Proxy und ausgehender Proxy werden ebenfalls in `.env` gesetzt – siehe
+[`.env.example`](.env.example). Hinter einem eigenen Reverse Proxy auf demselben Host (nginx, Traefik …) ist
+`PROXY_ENABLED=0` der einzige Schalter – den Proxy auf `http://127.0.0.1:8096` zeigen lassen
 ([`docs/BETRIEB.md`](docs/BETRIEB.md#https), Abschnitt 3).
+
+**Startet etwas nicht**, zeigen `docker compose ps` und `docker compose logs app` den Grund – die App nennt beim Start,
+was fehlt (z. B. Schreibrechte auf `data/`).
 
 Drei Container, alle lokal gebaut: die App, die Datenbank (PostgreSQL 18, das bei jedem Start die eigene Rolle der App
 einrichtet) und der Proxy (nginx). Statt zu bauen, lassen sich die veröffentlichten, signierten Images
