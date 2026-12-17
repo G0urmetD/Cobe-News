@@ -284,7 +284,8 @@ async function sidebarToWatch(page, T, tag, width) {
   })
 }
 
-/** /watch: one h1 with the title, the description, the help link – no second heading of the same name. */
+/** /watch: one h1 with the title (the breadcrumb's last step aside), the description behind the ⓘ next to it, the help
+ * link – no second heading of the same name. */
 async function pageHead(page, T, tag, shot) {
   const main = page.locator("main")
   await main
@@ -293,11 +294,22 @@ async function pageHead(page, T, tag, shot) {
     .waitFor({ timeout: 5000 })
     .catch(() => {})
   const h1 = await main.locator("h1").allInnerTexts()
-  const same = await main.getByText(T.title, { exact: true }).count()
-  const lead = await main
-    .locator("h1 + p")
-    .innerText()
-    .catch(() => "")
+  const same = await main.evaluate(
+    (el, title) => [...el.querySelectorAll("*")].filter((n) => !n.closest("nav") && n.children.length === 0 && n.textContent.trim() === title).length,
+    T.title,
+  )
+  // the description sits in the ⓘ popover beside the title
+  let lead = ""
+  const info = main.locator("h1").first().locator("xpath=..").getByRole("button").first()
+  if (await info.isVisible().catch(() => false)) {
+    await info.click()
+    lead = await page
+      .locator("[data-slot=popover-content]")
+      .first()
+      .innerText()
+      .catch(() => "")
+    await page.keyboard.press("Escape")
+  }
   const desc = lead.includes(T.tip[0]) && lead.includes(T.tip[1]) // the tip line with the star
   const help = await main.getByRole("link", { name: `${T.help}: ${T.title}`, exact: true }).isVisible()
   check(
