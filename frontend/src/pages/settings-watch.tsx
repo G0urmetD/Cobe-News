@@ -34,7 +34,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Tone } from "@/components/cobe/badges"
-import { EmptyState, Mono, PageHeader } from "@/components/cobe/common"
+import { EmptyState, Mono, Note, PageHeader } from "@/components/cobe/common"
 import { confirmAction } from "@/components/cobe/confirm"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Field } from "@/components/cobe/form"
@@ -92,7 +92,6 @@ import {
   withGroupBy,
 } from "@/lib/watch-api"
 import { PlainCard, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
-import { Note } from "@/pages/notify-parts"
 import { PIVOT_GROUP, PIVOT_ITEM, PivotCount } from "@/components/cobe/sub-tabs"
 
 // ---------------------------------------------------------------- Beobachtete CVEs

@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Explained } from "@/components/cobe/explained"
 import { Field, ToggleRow } from "@/components/cobe/form"
 import { Term } from "@/components/cobe/glossary"
+import { MessageBar, Note } from "@/components/cobe/common"
 import { api } from "@/lib/api"
 import {
   type AbsenceView,
@@ -34,7 +35,6 @@ import {
 } from "@/lib/delivery-api"
 import { errorText } from "@/lib/errors"
 import { PERSONAL_KEY, PERSONAL_WAYS, type PersonalNotify, type PersonalWay, type Team, type TeamsSettings } from "@/lib/teams-api"
-import { MessageBar, Note } from "@/pages/notify-parts"
 import { SaveBar, SheetActions, SheetBody } from "@/pages/settings-shared"
 import { isoList } from "@/lib/bidi"
 

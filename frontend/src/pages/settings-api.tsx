@@ -21,7 +21,7 @@ import { Sheet } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Tag, Tone } from "@/components/cobe/badges"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { EmptyState } from "@/components/cobe/common"
+import { EmptyState, Note } from "@/components/cobe/common"
 import { Explained } from "@/components/cobe/explained"
 import { confirmAction } from "@/components/cobe/confirm"
 import { CodeBlock, HelpLink } from "@/components/cobe/doc-markdown"
@@ -65,7 +65,7 @@ import { copyWithToast } from "@/lib/clipboard"
 import { errorText } from "@/lib/errors"
 import { withReauth } from "@/lib/reauth"
 import { cn } from "@/lib/utils"
-import { IntegrationSheetContent, Notice, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
+import { IntegrationSheetContent, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 type ApiTab = "tokens" | "reference"
 
@@ -400,9 +400,9 @@ function MadeToken({ made, onClose }: { made: TokenMade; onClose: () => void }) 
     <>
       <SheetBody>
         <div className="space-y-3" role="status">
-          <Notice tone="warn">
+          <Note kind="warning">
             <span className="font-semibold">{t("apiTokens.onceTitle")}</span>
-          </Notice>
+          </Note>
           <Field label={t("apiTokens.token", { name: item.name })} hint={t("apiTokens.onceHint")}>
             <div className="flex gap-2">
               <Input value={token} readOnly onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" spellCheck={false} />

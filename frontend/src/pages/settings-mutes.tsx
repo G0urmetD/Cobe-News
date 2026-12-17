@@ -6,14 +6,13 @@ import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-mul
 import { ShieldError20Regular } from "@fluentui/react-icons/headless/svg/shield-error"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { Button } from "@/components/ui/button"
-import { EmptyState, Mono } from "@/components/cobe/common"
+import { EmptyState, Mono, Note } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { QueryError } from "@/components/cobe/query-state"
 import { useMuteActions } from "@/components/cobe/mute-menu"
 import { fmtDateTime } from "@/lib/format"
 import { remaining, useMutes } from "@/lib/reader-api"
 import { SettingsCard } from "@/pages/settings-shared"
-import { Note } from "@/pages/notify-parts"
 
 /** Settings → Benachrichtigungen → Stummschaltungen: the person's running mutes, what is left of each, "Aufheben". */
 export function MutesCard() {

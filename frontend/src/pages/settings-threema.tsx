@@ -25,6 +25,7 @@ import { confirmAction } from "@/components/cobe/confirm"
 import { Explained } from "@/components/cobe/explained"
 import { EnableCard, Field, ToggleRow } from "@/components/cobe/form"
 import { Ts } from "@/components/cobe/time"
+import { MessageBar, Note } from "@/components/cobe/common"
 import { ApiError, api } from "@/lib/api"
 import type { NotifyChannel } from "@/lib/admin-api"
 import { type ChannelForm, errorCategoryText, uiLang } from "@/lib/channels"
@@ -58,7 +59,6 @@ import {
 } from "@/lib/threema"
 import { iso } from "@/lib/bidi"
 import { SaveBar, SheetActions, SheetBody, SheetLoading, StaleNotice } from "@/pages/settings-shared"
-import { MessageBar, Note } from "@/pages/notify-parts"
 
 // Threema (0.1.61): the Gateway (admin, a drawer of Einstellungen › Kanäle & Regeln), the recipients of a "threema"
 // channel, the target of a "threema_bc" channel and a person's own link (Einstellungen › Benachrichtigungen).

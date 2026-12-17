@@ -7,12 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tone } from "@/components/cobe/badges"
 import { Explained } from "@/components/cobe/explained"
 import { Ts } from "@/components/cobe/time"
+import { MessageBar } from "@/components/cobe/common"
 import { api } from "@/lib/api"
 import type { RuleIn } from "@/lib/admin-api"
 import { DRY_DAYS, type DryDays, type DryRunResult, dryRunBody, matchParts, perDay } from "@/lib/delivery-log"
 import { errorText } from "@/lib/errors"
 import { NEWS_SEV_COLOR } from "@/lib/news-api"
-import { MessageBar } from "@/pages/notify-parts"
 
 /**
  * "Was hätte diese Regel ausgelöst?" – the rule as it is in the form (not saved) against what is stored of the last

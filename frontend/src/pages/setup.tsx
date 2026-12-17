@@ -10,7 +10,7 @@ import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-
 import { WindowConsole20Regular } from "@fluentui/react-icons/headless/svg/window-console"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { WarnNote } from "@/components/cobe/common"
+import { Note } from "@/components/cobe/common"
 import { Field } from "@/components/cobe/form"
 import { NewPasswordFields, TotpEnroll } from "@/components/cobe/mfa"
 import { AuthLayout } from "@/pages/auth-layout"
@@ -128,7 +128,9 @@ export function SetupPage() {
                 </Field>
               </div>
               <NewPasswordFields onValid={setPassword} autoFocus={false} />
-              <WarnNote className="text-muted-foreground">{t("setup.emergencyHint")}</WarnNote>
+              <Note kind="warning" className="text-muted-foreground">
+                {t("setup.emergencyHint")}
+              </Note>
             </div>
           )}
 

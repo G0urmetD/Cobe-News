@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tag } from "@/components/cobe/badges"
-import { EmptyState } from "@/components/cobe/common"
+import { EmptyState, Note } from "@/components/cobe/common"
 import { confirmAction } from "@/components/cobe/confirm"
 import { Explained } from "@/components/cobe/explained"
 import { EnableCard, Field, LockedFields, ToggleRow } from "@/components/cobe/form"
@@ -45,7 +45,7 @@ import { REMEMBER_DAYS, type RememberDays } from "@/lib/remember-device"
 import { withReauth } from "@/lib/reauth"
 import { type DirectoryKind, type DirectoryTestResult as TestResult, directoryTestError, directoryTestToast } from "@/lib/directory-test"
 import { type PasskeySettings, usePasskeySettings } from "@/lib/security-api"
-import { Notice, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
+import { NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 function TestOutcome({ r, kind }: { r: TestResult | null; kind: DirectoryKind }) {
   const { t } = useTranslation()
@@ -54,17 +54,17 @@ function TestOutcome({ r, kind }: { r: TestResult | null; kind: DirectoryKind })
   if (!r.ok)
     return (
       <div data-outcome>
-        <Notice tone="bad" role="status">
+        <Note kind="error" role="status">
           {directoryTestError(t, r.error)}
-        </Notice>
+        </Note>
       </div>
     )
   return (
     <div className="space-y-1.5" data-outcome>
-      <Notice tone="ok" role="status">
+      <Note kind="success" role="status">
         {t(`signin.${kind}.testOk`)}
-      </Notice>
-      {kind === "entra" && r.groups === "forbidden" && <Notice tone="warn">{t("signin.entra.groupsForbidden")}</Notice>}
+      </Note>
+      {kind === "entra" && r.groups === "forbidden" && <Note kind="warning">{t("signin.entra.groupsForbidden")}</Note>}
     </div>
   )
 }
@@ -126,7 +126,7 @@ function EndSessionsDialog({
           <DialogDescription className="[overflow-wrap:anywhere]">{text}</DialogDescription>
         </DialogHeader>
         {blocked ? (
-          <Notice tone="warn">{blocked}</Notice>
+          <Note kind="warning">{blocked}</Note>
         ) : (
           <>
             <ToggleRow label={t("signin.endSessions")} description={endHint} checked={end} onCheckedChange={setEnd} className="rounded-md border px-3" />
@@ -239,7 +239,7 @@ function ApprovalForm({ initial }: { initial: ApprovalSettings }) {
           onCheckedChange={setOn}
           className="py-0"
         />
-        {!initial.auto_signin && <Notice>{t("signin.approval.offAbout")}</Notice>}
+        {!initial.auto_signin && <Note>{t("signin.approval.offAbout")}</Note>}
       </SheetBody>
       <SheetActions>
         <span />
@@ -287,7 +287,7 @@ function ApprovalSwitchDialog({ initial, on, onConfirm, onClose }: { initial: Ap
               className="rounded-md border px-3"
             />
             {all && initial.accounts_admin + initial.raises > 0 && (
-              <Notice tone="warn">{t("signin.approval.approveAllAdmins", { count: initial.accounts_admin + initial.raises })}</Notice>
+              <Note kind="warning">{t("signin.approval.approveAllAdmins", { count: initial.accounts_admin + initial.raises })}</Note>
             )}
           </>
         )}
@@ -377,7 +377,7 @@ function LdapForm({ initial }: { initial: LdapSettings }) {
           {v.encryption === "none" ? (
             <ToggleRow
               label={t("signin.ldap.allowPlain")}
-              description={<Notice tone="warn">{t("signin.ldap.allowPlainHint")}</Notice>}
+              description={<Note kind="warning">{t("signin.ldap.allowPlainHint")}</Note>}
               checked={v.allow_plain}
               onCheckedChange={(x) => set({ allow_plain: x })}
               className="py-0"
@@ -434,7 +434,7 @@ function LdapForm({ initial }: { initial: LdapSettings }) {
           />
         </LockedFields>
         <TestOutcome r={result} kind="ldap" />
-        <Notice>{t("signin.ldap.about")}</Notice>
+        <Note>{t("signin.ldap.about")}</Note>
       </SheetBody>
       <SheetActions>
         <Button variant="outline" disabled={busy !== null || list.length === 0 || plainBlocked} onClick={() => void test()}>
@@ -554,7 +554,7 @@ function EntraForm({ initial }: { initial: EntraSettings }) {
           <EntraMfaFields mode={v.mfa_mode} context={v.auth_context} onChange={(p) => set(p)} />
         </LockedFields>
         <TestOutcome r={result} kind="entra" />
-        <Notice>{t("signin.entra.about")}</Notice>
+        <Note>{t("signin.entra.about")}</Note>
       </SheetBody>
       <SheetActions>
         <Button
@@ -605,7 +605,7 @@ function EntraMfaFields({ mode, context, onChange }: { mode: EntraMfaMode; conte
           />
         </Field>
       )}
-      {(mode !== "context" || !AUTH_CONTEXT.test(context)) && <Notice tone="warn">{t("signin.entra.noContext")}</Notice>}
+      {(mode !== "context" || !AUTH_CONTEXT.test(context)) && <Note kind="warning">{t("signin.entra.noContext")}</Note>}
     </div>
   )
 }
@@ -653,7 +653,7 @@ function SecondFactorForm({ initial }: { initial: MfaSettings }) {
           onCheckedChange={(x) => setV({ ...v, required_all: x })}
           className="py-0"
         />
-        <Notice>{t("signin.mfa.about")}</Notice>
+        <Note>{t("signin.mfa.about")}</Note>
         <ToggleRow
           label={t("signin.mfa.remember")}
           description={<Explained label={t("signin.mfa.rememberHint")} text={t("signin.mfa.rememberTip")} />}
@@ -823,9 +823,9 @@ export function MappingsPane() {
           {!usable ? (
             <p className="text-xs text-muted-foreground">{t(`signin.map.notConfigured.${source}`)}</p>
           ) : searchError ? (
-            <Notice tone="bad" role="alert">
+            <Note kind="error" role="alert">
               {searchError}
-            </Notice>
+            </Note>
           ) : searching && !groups ? (
             <SpinnerIos16Regular className="size-4 animate-spin text-muted-foreground" />
           ) : groups && groups.length === 0 ? (
@@ -959,7 +959,7 @@ function SessionsForm({ initial }: { initial: SessionSettings }) {
           max={30}
           onChange={(x) => setV({ ...v, temp_password_days: x })}
         />
-        <Notice>{t("signin.sessions.about")}</Notice>
+        <Note>{t("signin.sessions.about")}</Note>
       </SheetBody>
       <SheetActions>
         <span />
@@ -1005,9 +1005,9 @@ function PasskeysForm({ initial }: { initial: PasskeySettings }) {
           className="py-0"
         />
         {initial.available ? (
-          <Notice>{t("signin.passkeys.boundTo", { rp: initial.rp_id, origin: initial.origin })}</Notice>
+          <Note>{t("signin.passkeys.boundTo", { rp: initial.rp_id, origin: initial.origin })}</Note>
         ) : (
-          <Notice tone="warn">{t(`passkey.unavailable.${initial.reason ?? "bad_host"}`, { defaultValue: t("errors.passkey_unavailable") })}</Notice>
+          <Note kind="warning">{t(`passkey.unavailable.${initial.reason ?? "bad_host"}`, { defaultValue: t("errors.passkey_unavailable") })}</Note>
         )}
       </SheetBody>
       <SheetActions>

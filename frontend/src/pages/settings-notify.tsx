@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tone } from "@/components/cobe/badges"
 import { confirmAction } from "@/components/cobe/confirm"
-import { EmptyState, Section } from "@/components/cobe/common"
+import { EmptyState, Group, MessageBar, Note, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
 import { EnableCard, Field, LockedFields, ToggleRow } from "@/components/cobe/form"
@@ -40,7 +40,6 @@ import { DryRunPanel } from "@/pages/settings-dry-run"
 import { Loading, SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading, StaleNotice } from "@/pages/settings-shared"
 import { type RuleSystem, SEVERITY_KINDS, SYSTEM_KINDS, applicable, offSources, ruleSummary, useCatalogVendors } from "@/lib/rule-filters"
 import { SystemsPicker } from "@/components/cobe/systems-picker"
-import { Group, MessageBar, Note } from "@/pages/notify-parts"
 
 function SeverityPicker({ value, onChange }: { value: NewsSeverity[]; onChange: (v: NewsSeverity[]) => void }) {
   const { t } = useTranslation()

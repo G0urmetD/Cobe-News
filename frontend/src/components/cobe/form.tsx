@@ -37,7 +37,7 @@ export function ToggleRow({
           <Label htmlFor={id} className="text-sm font-medium">
             {label}
           </Label>
-          {description && <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>}
+          {description && <div className="text-xs leading-relaxed text-muted-foreground">{description}</div>}
         </div>
         <Switch
           id={id}
@@ -120,7 +120,7 @@ export function EnableCard({
         <Label htmlFor={id} className="text-sm font-semibold">
           {label}
         </Label>
-        {description && <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>}
+        {description && <div className="text-xs leading-relaxed text-muted-foreground">{description}</div>}
         {!checked && lockHint && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <LockClosed16Regular className="size-3.5" /> {t("form.enableFirst")}

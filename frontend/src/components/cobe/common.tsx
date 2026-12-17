@@ -1,12 +1,14 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { Checkmark16Regular } from "@fluentui/react-icons/headless/svg/checkmark"
+import { CheckmarkCircle16Filled } from "@fluentui/react-icons/headless/svg/checkmark-circle"
 import { ChevronRight12Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
 import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { ErrorCircle16Filled } from "@fluentui/react-icons/headless/svg/error-circle"
 import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
 import { MoreHorizontal16Regular } from "@fluentui/react-icons/headless/svg/more-horizontal"
-import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
+import { Warning16Filled } from "@fluentui/react-icons/headless/svg/warning"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -22,7 +24,11 @@ import { cn } from "@/lib/utils"
  * - FACT_LABEL: a muted 12 px label above a value;
  * - InfoTip: help next to a title instead of a sentence under it;
  * - CommandBar / MoreMenu: a row of commands, more of them behind "…";
- * - EmptyState / EmptyLine / WarnNote: empty lists and notes – one muted line, no tinted boxes.
+ * - EmptyState: an empty list – an icon, one line, at most one action;
+ * - Note / MessageBar / Group: the notes of a page –
+ *   - Note: a plain note, the icon in the colour of its kind and the text (info muted; success, warning, error);
+ *   - MessageBar: what needs attention or acting on – the only tinted box, with a title, actions and a role;
+ *   - Group: a titled part of a card's body, a heading and hairlines instead of a card inside the card.
  */
 
 /** A card (Fluent): 8 px corners (`rounded-xl` in this theme), a 1 px stroke, the card surface, no tint, no shadow. */
@@ -230,39 +236,124 @@ export function EmptyState({ icon: Icon, title, text, action }: { icon: React.El
   )
 }
 
-/** A note that needs attention (an ambiguous match, a missing prerequisite …): the warning icon and the text – no tinted box. */
-export function WarnNote({ children, className }: { children: React.ReactNode; className?: string }) {
+const NOTE_KIND = {
+  info: { icon: Info16Regular, tone: "" },
+  success: { icon: CheckmarkCircle16Filled, tone: "text-success" },
+  warning: { icon: Warning16Filled, tone: "text-warning" },
+  error: { icon: ErrorCircle16Filled, tone: "text-destructive" },
+} as const
+
+export type NoteKind = keyof typeof NOTE_KIND
+
+/**
+ * A plain note (a remark under a form, a passed or failed check, a warning in a line): the icon in the colour of its
+ * kind and the text – no box (Fluent: the state is the icon). `info` is muted help that stays visible; the other kinds
+ * keep the text in the foreground colour. `icon` replaces the kind's icon (a calendar, a product …). `role`: "status"
+ * for a live outcome, "alert" for what just went wrong.
+ */
+export function Note({
+  kind = "info",
+  icon: Icon = NOTE_KIND[kind].icon,
+  role,
+  className,
+  children,
+}: {
+  kind?: NoteKind
+  icon?: React.ElementType
+  role?: "alert" | "status"
+  className?: string
+  children: React.ReactNode
+}) {
   return (
-    <p className={cn("flex items-start gap-2 text-xs", className)}>
-      <Warning16Regular aria-hidden className="mt-px size-4 shrink-0 text-warning" />
-      <span className="min-w-0">{children}</span>
-    </p>
+    <div role={role} className={cn("flex items-start gap-2 text-xs leading-relaxed", kind === "info" ? "text-muted-foreground" : "text-foreground", className)}>
+      <Icon aria-hidden className={cn("mt-px size-4 shrink-0", NOTE_KIND[kind].tone)} />
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</div>
+    </div>
   )
 }
 
-/** An empty or failed list as a card: one muted line, its help in an (i), at most one action on the right. */
-export function EmptyLine({
-  text,
-  info,
-  action,
-  icon: Icon,
+const BAR = {
+  warning: { box: "border-warning/40 bg-warning/10", tone: "text-warning" },
+  error: { box: "border-destructive/40 bg-destructive/10", tone: "text-destructive" },
+  success: { box: "bg-card", tone: "text-success" },
+  info: { box: "bg-card", tone: "text-primary" },
+} as const
+
+/**
+ * A message bar (Fluent) for what needs attention or acting on: the icon in the colour of its kind, an optional title,
+ * the text and its actions below – a warning or an error tinted (the only tinted box), an info or a success on the
+ * card's ground. `icon` replaces the kind's icon (a spinner while waiting …). `role`: "alert" for what just went wrong,
+ * "status" for a live outcome (polite).
+ */
+export function MessageBar({
+  kind = "warning",
+  title,
+  children,
+  actions,
+  icon,
   className,
+  role,
 }: {
-  text: string
-  info?: React.ReactNode
-  action?: React.ReactNode
-  icon?: React.ElementType
+  kind?: NoteKind
+  title?: React.ReactNode
+  children?: React.ReactNode
+  actions?: React.ReactNode
+  icon?: React.ReactNode
   className?: string
+  role?: "alert" | "status"
 }) {
+  const b = BAR[kind]
+  const Icon = NOTE_KIND[kind].icon
   return (
-    <div className={cn(CARD, "flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5", className)}>
-      <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] text-muted-foreground">
-        {Icon && <Icon className="size-4 shrink-0" />}
-        <span className="min-w-0 break-words">{text}</span>
-        {info && <InfoTip>{info}</InfoTip>}
-      </p>
-      {action}
+    <div
+      role={role}
+      aria-live={role === "status" ? "polite" : undefined}
+      className={cn("flex items-start gap-2 rounded-md border px-3 py-2 text-xs leading-relaxed", b.box, className)}
+    >
+      {icon ?? <Icon aria-hidden className={cn("mt-px size-4 shrink-0", b.tone)} />}
+      <div className="min-w-0 flex-1 space-y-1 [overflow-wrap:anywhere]">
+        {title && <p className="font-semibold">{title}</p>}
+        {children}
+        {actions && <div className="flex flex-wrap items-center gap-2 pt-1">{actions}</div>}
+      </div>
     </div>
+  )
+}
+
+/**
+ * A titled part of a card's body (the ways, what comes, the state in this browser): the heading (14 px semibold, its
+ * help as an (i), small actions on the right) and the rows between hairlines (`rows`) – no frame of its own, so no
+ * card inside the card.
+ */
+export function Group({
+  title,
+  info,
+  actions,
+  rows = true,
+  className,
+  children,
+}: {
+  title: React.ReactNode
+  info?: React.ReactNode
+  actions?: React.ReactNode
+  /** the children are rows: a hairline above, below and between them */
+  rows?: boolean
+  className?: string
+  children: React.ReactNode
+}) {
+  const { t } = useTranslation()
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className={cn("min-w-0 space-y-1", className)}>
+      <div className="flex min-h-7 flex-wrap items-center gap-x-1 gap-y-1">
+        <h3 id={id} className="text-sm leading-5 font-semibold">
+          {title}
+        </h3>
+        {info && <InfoTip label={typeof title === "string" ? t("common.infoAbout", { title }) : undefined}>{info}</InfoTip>}
+        {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+      </div>
+      {rows ? <div className="divide-y border-y">{children}</div> : children}
+    </section>
   )
 }
 

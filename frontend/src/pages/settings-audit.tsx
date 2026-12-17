@@ -34,7 +34,7 @@ import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { EmptyState, Section } from "@/components/cobe/common"
+import { EmptyState, Note, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
 import { FilterChip } from "@/components/cobe/filter-chip"
@@ -88,7 +88,7 @@ import { fmtDateTime } from "@/lib/format"
 import { withReauth } from "@/lib/reauth"
 import { cn } from "@/lib/utils"
 import { Tag } from "@/components/cobe/badges"
-import { Loading, Notice, NumberField, SaveBar, StaleNotice } from "@/pages/settings-shared"
+import { Loading, NumberField, SaveBar, StaleNotice } from "@/pages/settings-shared"
 
 const GROUP_ICON: Record<AuditGroup, FluentIcon> = {
   accounts: People20Regular,
@@ -905,7 +905,7 @@ function RetentionPane() {
           max={s.keep_max}
           onChange={setDays}
         />
-        <Notice>{t("audit.retention.backup")}</Notice>
+        <Note>{t("audit.retention.backup")}</Note>
       </div>
       <div className="border-t px-4 py-3">
         <SaveBar onSave={() => void save()} busy={busy} disabled={!valid} dirty={days !== null && days !== s.keep_days} />

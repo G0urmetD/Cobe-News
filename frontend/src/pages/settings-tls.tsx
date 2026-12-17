@@ -10,9 +10,9 @@ import { copyWithToast } from "@/lib/clipboard"
 import { api, saveBlob } from "@/lib/api"
 import { useTls } from "@/lib/admin-api"
 import { errorText } from "@/lib/errors"
-import { FACT_LABEL, Section } from "@/components/cobe/common"
+import { FACT_LABEL, Note, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
-import { Loading, Notice } from "@/pages/settings-shared"
+import { Loading } from "@/pages/settings-shared"
 
 const SERIOUS = new Set(["missing", "expired", "name_mismatch"])
 
@@ -64,7 +64,7 @@ export function TlsPane() {
           <ul className="space-y-1.5">
             {(s.system ?? []).map((w) => (
               <li key={w.code}>
-                <Notice tone="warn">
+                <Note kind="warning">
                   {w.code === "secret_key_short" ? (
                     t(`system.warning.secretKeyShort.${w.source}`, { min: w.min })
                   ) : (
@@ -72,7 +72,7 @@ export function TlsPane() {
                       {t("system.warning.emergencyFailures", { count: w.failures })} <Ts at={w.at} rel />
                     </>
                   )}
-                </Notice>
+                </Note>
               </li>
             ))}
           </ul>
@@ -81,7 +81,7 @@ export function TlsPane() {
           <ul className="space-y-1.5">
             {s.problems.map((p) => (
               <li key={p}>
-                <Notice tone={SERIOUS.has(p) ? "bad" : "warn"}>{t(`tls.problem.${p}`, { host: s.hostname, defaultValue: p })}</Notice>
+                <Note kind={SERIOUS.has(p) ? "error" : "warning"}>{t(`tls.problem.${p}`, { host: s.hostname, defaultValue: p })}</Note>
               </li>
             ))}
           </ul>
@@ -163,7 +163,7 @@ export function TlsPane() {
             </dl>
           )
         )}
-        {s.mode !== "external" && <Notice className="border-t pt-4">{s.ours ? t("tls.selfsignedText") : t("tls.ownText")}</Notice>}
+        {s.mode !== "external" && <Note className="border-t pt-4">{s.ours ? t("tls.selfsignedText") : t("tls.ownText")}</Note>}
       </div>
     </Section>
   )

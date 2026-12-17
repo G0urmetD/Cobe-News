@@ -25,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tone } from "@/components/cobe/badges"
 import { OffPill } from "@/components/cobe/off-pill"
 import { confirmAction } from "@/components/cobe/confirm"
-import { EmptyState, Section } from "@/components/cobe/common"
+import { EmptyState, MessageBar, Note, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
 import { EnableCard, Field, LockedFields, ToggleRow } from "@/components/cobe/form"
@@ -56,7 +56,6 @@ import {
   useTeamsSettings,
 } from "@/lib/teams-api"
 import { IntegrationSheetContent, Loading, SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
-import { MessageBar, Note } from "@/pages/notify-parts"
 import { AbsenceEditor, AbsenceLine, TeamWeeklyPart } from "@/pages/settings-delivery"
 import { isoList } from "@/lib/bidi"
 

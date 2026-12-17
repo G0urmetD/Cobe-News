@@ -34,7 +34,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Tone } from "@/components/cobe/badges"
 import { confirmAction } from "@/components/cobe/confirm"
-import { EmptyState, Section } from "@/components/cobe/common"
+import { EmptyState, MessageBar, Note, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
 import { Field, ToggleRow } from "@/components/cobe/form"
@@ -72,7 +72,6 @@ import { IntegrationSheetContent, Loading, SaveBar, SheetActions, SheetBody, She
 import { iso } from "@/lib/bidi"
 import { threemaSummary } from "@/lib/threema"
 import { BroadcastFields, ThreemaChannelFields, ThreemaGatewayLine, ThreemaGatewayPane } from "@/pages/settings-threema"
-import { MessageBar, Note } from "@/pages/notify-parts"
 
 const ICON: Record<ChannelType, React.ElementType> = {
   email: Mail20Regular,

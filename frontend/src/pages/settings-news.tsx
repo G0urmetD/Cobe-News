@@ -7,7 +7,6 @@ import { CheckmarkCircle16Regular } from "@fluentui/react-icons/headless/svg/che
 import { ChevronRight16Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
 import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
 import { DismissCircle16Regular } from "@fluentui/react-icons/headless/svg/dismiss-circle"
-import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
 import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
@@ -27,11 +26,11 @@ import { confirmDiscard } from "@/lib/unsaved"
 import { type AdminNewsSource, NEWS_CATEGORIES, type NewsCategory, type NewsSettings, useAdminNews } from "@/lib/news-api"
 import { cn } from "@/lib/utils"
 import { useSection } from "@/lib/settings-api"
-import { refreshHealth } from "@/lib/source-health"
+import { refreshHealth, sourceErrorText } from "@/lib/source-health"
 import { StatusText, Tag } from "@/components/cobe/badges"
-import { CARD } from "@/components/cobe/common"
+import { Note } from "@/components/cobe/common"
 import { SourceLogo } from "@/pages/news"
-import { ConfigureLabel, IntegrationSheetContent, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
+import { ConfigureLabel, IntegrationSheetContent, IntegrationTile, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 /** The tile under Settings → Integrations: news on or off, how many sources, and the sheet to set them up. */
 export function NewsCard() {
@@ -58,33 +57,6 @@ export function NewsCard() {
       {/* mounted while it slides out; focus goes back to "Einrichten" (Radix: the element focused before) */}
       <NewsSheet open={open} onClose={() => setOpen(false)} />
     </>
-  )
-}
-
-/** An integration tile (news, Vendor News): a neutral card – the icon and the name, the description below, then
- *  `children` (the state and "Einrichten") at the bottom. */
-export function IntegrationTile({ id, icon: Icon, title, text, children }: { id: string; icon: React.ElementType; title: string; text: string; children: React.ReactNode }) {
-  return (
-    <article id={id} className={cn(CARD, "flex scroll-mt-24 flex-col gap-4 p-4")}>
-      <div className="flex items-start gap-3">
-        <Icon aria-hidden className="mt-px size-5 shrink-0 text-muted-foreground" />
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <h2 className="text-sm leading-5 font-semibold">{title}</h2>
-          <p className="text-[13px] text-muted-foreground">{text}</p>
-        </div>
-      </div>
-      {children}
-    </article>
-  )
-}
-
-/** A note at the end of a drawer (what the integration does, how to fix …): an (i) and muted text – no tinted box. */
-export function NoteLine({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="flex items-start gap-2 text-xs text-muted-foreground">
-      <Info16Regular aria-hidden className="mt-px size-4 shrink-0" />
-      <span className="min-w-0">{children}</span>
-    </p>
   )
 }
 
@@ -181,7 +153,7 @@ function NewsForm({ initial, busy, onSave }: { initial: NewsSettings; busy: bool
           />
         </LockedFields>
         <Sources enabled={initial.enabled} />
-        <NoteLine>{t("settings.news.about")}</NoteLine>
+        <Note>{t("settings.news.about")}</Note>
       </SheetBody>
       <SheetActions>
         <FetchNow enabled={initial.enabled} />
@@ -349,7 +321,7 @@ function SourceState({ s }: { s: AdminNewsSource }) {
       <p className="mt-0.5 flex items-start gap-1 text-xs text-warning">
         <DismissCircle16Regular className="mt-px size-3.5 shrink-0" />
         <span>
-          {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
+          {sourceErrorText(t, s.error)}
           {/* a retry time already past (the round has not come yet) is no information – only one still ahead is shown */}
           {s.next_fetch_at && new Date(s.next_fetch_at).getTime() > minute * 60_000 && (
             <span className="text-muted-foreground">
@@ -427,9 +399,7 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
             <DismissCircle16Regular aria-hidden className="mt-px size-4 shrink-0 text-destructive" />
           )}
           <span className="min-w-0 break-words">
-            {result.ok
-              ? t("settings.news.testOk", { count: result.entries, newest: result.newest })
-              : t(`settings.news.err.${result.error}`, { defaultValue: `${result.error}${result.detail ? `: ${result.detail}` : ""}` })}
+            {result.ok ? t("settings.news.testOk", { count: result.entries, newest: result.newest }) : sourceErrorText(t, `${result.error}: ${result.detail ?? ""}`)}
           </span>
         </p>
       )}

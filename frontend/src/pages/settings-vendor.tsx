@@ -24,7 +24,7 @@ import { EnableCard, Field, LockedFields, ToggleRow } from "@/components/cobe/fo
 import { confirmAction } from "@/components/cobe/confirm"
 import { Explained } from "@/components/cobe/explained"
 import { Term, type TermKey } from "@/components/cobe/glossary"
-import { EmptyState, MoreText, WarnNote } from "@/components/cobe/common"
+import { EmptyState, MoreText, Note } from "@/components/cobe/common"
 import { SubTabs } from "@/components/cobe/sub-tabs"
 import { Ts } from "@/components/cobe/time"
 import { api } from "@/lib/api"
@@ -44,9 +44,9 @@ import {
   refreshVendor,
   useVendorAdmin,
 } from "@/lib/vendor-api"
+import { sourceErrorText } from "@/lib/source-health"
 import { REVIEW_CHOICES } from "@/lib/version-review"
-import { IntegrationTile, NoteLine } from "@/pages/settings-news"
-import { ConfigureLabel, IntegrationSheetContent, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
+import { ConfigureLabel, IntegrationSheetContent, IntegrationTile, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 /** The tile under Settings → Integrations: Vendor News on or off, the sources' state, the sheet to set it up. */
 export function VendorCard() {
@@ -280,13 +280,13 @@ function CatalogCarePane({ enabled }: { enabled: boolean }) {
             ))}
           </ul>
         )}
-        <NoteLine>
+        <Note>
           {t("vendor.care.howToFix")}{" "}
           <Link to={docPath("vendor-news", "eintrag-korrigieren")} className="font-medium text-primary underline-offset-2 hover:underline">
             {t("vendor.care.howToFixLink")}
           </Link>
           .
-        </NoteLine>
+        </Note>
       </SheetBody>
       <SheetActions>
         <span />
@@ -434,7 +434,7 @@ function VendorForm({ data }: { data: VendorAdmin }) {
                   </p>
                   {s.error ? (
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-warning">
-                      <Warning16Regular aria-hidden className="size-4 shrink-0" /> {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
+                      <Warning16Regular aria-hidden className="size-4 shrink-0" /> {sourceErrorText(t, s.error)}
                       {s.next_fetch_at && (
                         <span className="text-muted-foreground">
                           · {t("settings.news.nextTry")} <Ts at={s.next_fetch_at} rel />
@@ -458,7 +458,7 @@ function VendorForm({ data }: { data: VendorAdmin }) {
             </ul>
           )}
         </section>
-        <NoteLine>{t("settings.vendor.about")}</NoteLine>
+        <Note>{t("settings.vendor.about")}</Note>
       </SheetBody>
       <SheetActions>
         <Button variant="outline" disabled={!data.settings.enabled || busy !== null} onClick={() => void run("fetch")}>
@@ -480,7 +480,7 @@ function QueryState({ s }: { s: VendorAdmin["sources"][number] }) {
   if (s.error)
     return (
       <p className="flex flex-wrap items-center gap-1 text-xs text-warning">
-        <Warning16Regular aria-hidden className="size-4 shrink-0" /> {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
+        <Warning16Regular aria-hidden className="size-4 shrink-0" /> {sourceErrorText(t, s.error)}
         {s.next_fetch_at && (
           <span className="text-muted-foreground">
             · {t("settings.news.nextTry")} <Ts at={s.next_fetch_at} rel />
@@ -558,7 +558,11 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
             <MoreText>{t("vendor.src.intro")}</MoreText>
           </p>
         </section>
-        {!data.settings.enabled && <WarnNote className="text-muted-foreground">{t("vendor.src.offVendor")}</WarnNote>}
+        {!data.settings.enabled && (
+          <Note kind="warning" className="text-muted-foreground">
+            {t("vendor.src.offVendor")}
+          </Note>
+        )}
         <LockedFields locked={!data.settings.enabled} className="divide-y rounded-md border px-3.5">
           {STRUCTURED_SOURCES.map((k) => {
             const queries = data.sources.filter((s) => s.key.startsWith(STRUCTURED_PREFIX[k]))

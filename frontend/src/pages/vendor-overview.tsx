@@ -37,7 +37,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Pill, TlpPill } from "@/components/cobe/badges"
+import { Pill, Tag, TlpPill } from "@/components/cobe/badges"
 import { confirmAction } from "@/components/cobe/confirm"
 import { MuteItems, type MuteTarget, MuteUntilDialog } from "@/components/cobe/mute-menu"
 import { ViewsMenu } from "@/components/cobe/views-menu"
@@ -624,25 +624,33 @@ export const ProductCard = memo(function ProductCard({ item, onOpen }: { item: O
       data-urgency={tier}
     >
       {accent && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ backgroundColor: `var(${accent})` }} />}
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs text-muted-foreground">{p.vendor}</p>
-          <h3 className="text-sm leading-snug font-semibold">
-            <button type="button" data-open onClick={() => onOpen(p.key)} className="text-left outline-none after:absolute after:inset-0 after:rounded-lg after:content-['']">
-              {p.label}
-            </button>
-          </h3>
-          <SameData names={item.same_data} />
-          <ProductChangedHint changed={item.changed} />
-          <ReaderPills item={item} />
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <div className="flex items-center gap-1">
-            <Pill color="--muted-foreground">{ct.cat(p.category)}</Pill>
-            <ProductMenu item={item} />
+      {/* the head: the name and, beside it, the category and the score – below the name when the card is narrow (the
+          tags wrap as a whole, nothing overlaps); the "…" stays top right */}
+      <div className="flex items-start gap-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1.5">
+          <div className="min-w-0 flex-[1_1_9rem]">
+            <p className="truncate text-xs text-muted-foreground" title={p.vendor}>
+              {p.vendor}
+            </p>
+            <h3 className="text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
+              <button type="button" data-open onClick={() => onOpen(p.key)} className="text-left outline-none after:absolute after:inset-0 after:rounded-lg after:content-['']">
+                {p.label}
+              </button>
+            </h3>
           </div>
-          {item.score && <ScorePill score={item.score} />}
+          <div className="flex max-w-full flex-wrap items-center gap-1.5">
+            <Tag className="max-w-full" title={ct.cat(p.category)}>
+              <span className="min-w-0 truncate">{ct.cat(p.category)}</span>
+            </Tag>
+            {item.score && <ScorePill score={item.score} />}
+          </div>
         </div>
+        <ProductMenu item={item} />
+      </div>
+      <div className="-mt-2 flex flex-col items-start gap-0.5 empty:hidden">
+        <SameData names={item.same_data} />
+        <ProductChangedHint changed={item.changed} />
+        <ReaderPills item={item} />
       </div>
       <ActionBlock item={item} />
       {versions.length > 0 ? (
@@ -715,9 +723,9 @@ function SameData({ names }: { names?: string[] }) {
       <TooltipTrigger asChild>
         <span
           tabIndex={0}
-          className="relative z-10 mt-0.5 inline-flex cursor-help items-center gap-1 text-[11px] text-muted-foreground underline decoration-dotted underline-offset-2"
+          className="relative z-10 mt-0.5 inline-flex max-w-full cursor-help items-start gap-1 rounded-sm text-[11px] text-muted-foreground underline decoration-dotted underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
-          <Copy16Regular className="size-3 shrink-0" /> {t("vendor.card.sameData", { names: names.join(", ") })}
+          <Copy16Regular className="mt-px size-3 shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">{t("vendor.card.sameData", { names: names.join(", ") })}</span>
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs leading-relaxed">{t("vendor.card.sameDataHelp")}</TooltipContent>

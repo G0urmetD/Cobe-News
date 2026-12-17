@@ -1,10 +1,6 @@
 import { createContext, useContext, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
-import { CheckmarkCircle16Filled } from "@fluentui/react-icons/headless/svg/checkmark-circle"
-import { ErrorCircle16Filled } from "@fluentui/react-icons/headless/svg/error-circle"
-import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
-import { Warning16Filled } from "@fluentui/react-icons/headless/svg/warning"
 import { Edit16Regular } from "@fluentui/react-icons/headless/svg/edit"
 import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
@@ -12,33 +8,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Field } from "@/components/cobe/form"
-import { Section } from "@/components/cobe/common"
+import { CARD, MessageBar, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Pending } from "@/components/cobe/query-state"
 import { useDirty } from "@/lib/unsaved"
 import { cn } from "@/lib/utils"
-
-const NOTICE = {
-  info: { icon: Info16Regular, cls: "text-muted-foreground" },
-  ok: { icon: CheckmarkCircle16Filled, cls: "text-success" },
-  warn: { icon: Warning16Filled, cls: "text-warning" },
-  bad: { icon: ErrorCircle16Filled, cls: "text-destructive" },
-} as const
-
-/**
- * A note in a settings form: the icon in the colour of its tone and the text – no tinted box (Fluent: the state is the
- * icon). `info` is muted help that stays visible (where it is, not hidden in an (i)), `ok` a passed check, `warn` a
- * warning, `bad` an error or a failed check.
- */
-export function Notice({ tone = "info", children, className, role }: { tone?: keyof typeof NOTICE; children: React.ReactNode; className?: string; role?: "alert" | "status" }) {
-  const { icon: Icon, cls } = NOTICE[tone]
-  return (
-    <div role={role} className={cn("flex items-start gap-2 text-xs leading-relaxed", tone === "info" ? "text-muted-foreground" : "text-foreground", className)}>
-      <Icon aria-hidden className={cn("mt-px size-4 shrink-0", cls)} />
-      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{children}</div>
-    </div>
-  )
-}
 
 /**
  * Save button of a settings form. With `dirty`: says "unsaved changes", is only active with changes, and leaving the
@@ -218,14 +192,32 @@ export function SheetLoading({ error, onRetry }: { error?: unknown; onRetry?: ()
 export function StaleNotice({ onReload }: { onReload: () => void }) {
   const { t } = useTranslation()
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border p-3 text-xs">
-      <span className="flex min-w-0 flex-1 items-start gap-2 leading-relaxed">
-        <Warning16Filled aria-hidden className="mt-px size-4 shrink-0 text-warning" />
-        {t("stale.notice")}
-      </span>
-      <Button variant="outline" size="sm" onClick={onReload}>
-        <ArrowSync16Regular /> {t("stale.reload")}
-      </Button>
-    </div>
+    <MessageBar
+      role="alert"
+      actions={
+        <Button variant="outline" size="sm" onClick={onReload}>
+          <ArrowSync16Regular /> {t("stale.reload")}
+        </Button>
+      }
+    >
+      {t("stale.notice")}
+    </MessageBar>
+  )
+}
+
+/** An integration tile (news, Vendor News): a neutral card – the icon and the name, the description below, then
+ *  `children` (the state and "Einrichten") at the bottom. */
+export function IntegrationTile({ id, icon: Icon, title, text, children }: { id: string; icon: React.ElementType; title: string; text: string; children: React.ReactNode }) {
+  return (
+    <article id={id} className={cn(CARD, "flex scroll-mt-24 flex-col gap-4 p-4")}>
+      <div className="flex items-start gap-3">
+        <Icon aria-hidden className="mt-px size-5 shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <h2 className="text-sm leading-5 font-semibold">{title}</h2>
+          <p className="text-[13px] text-muted-foreground">{text}</p>
+        </div>
+      </div>
+      {children}
+    </article>
   )
 }

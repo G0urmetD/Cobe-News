@@ -29,12 +29,12 @@ import { api } from "@/lib/api"
 import { errorCategoryText } from "@/lib/channels"
 import { errorText } from "@/lib/errors"
 import { PERSONAL_KINDS, type PersonalKind, type PersonalNotify, type WayState, upcoming, usePersonalNotify, wayState } from "@/lib/teams-api"
-import { Note } from "@/pages/notify-parts"
 import { SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 import { AbsencePart, QuietPart, WeeklyPart } from "@/pages/settings-delivery"
 import { isoList } from "@/lib/bidi"
 import { type RuleSystem, useCatalogVendors, vendorsOf } from "@/lib/rule-filters"
 import { SystemsPicker } from "@/components/cobe/systems-picker"
+import { Note } from "@/components/cobe/common"
 import { ThreemaLinkPanel } from "@/pages/settings-threema"
 
 const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const

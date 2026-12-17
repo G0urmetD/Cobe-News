@@ -9,12 +9,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Field, ToggleRow } from "@/components/cobe/form"
+import { MessageBar, Note } from "@/components/cobe/common"
 import { api } from "@/lib/api"
 import { errorText } from "@/lib/errors"
 import { PERSONAL_NEWS_KEY, type PersonalNews, personalNewsBody, usePersonalNews } from "@/lib/personal-news"
 import { NewsChoiceFields } from "@/pages/settings-notify"
 import { StateLine, ThreemaWayRow, WayLabel } from "@/pages/settings-personal"
-import { MessageBar, Note } from "@/pages/notify-parts"
 import { SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 /** Settings → Benachrichtigungen → "Security-Meldungen": a person's own security stories by e-mail or their Teams

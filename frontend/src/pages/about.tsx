@@ -256,12 +256,13 @@ function Items({ items }: { items: string[] }) {
   )
 }
 
-/** **bold** and `code` of a changelog line – as React elements; everything else is text, never markup. */
+/** **bold**, *italic* and `code` of a changelog line – as React elements; everything else is text, never markup. */
 function Inline({ text }: { text: string }) {
   return (
     <>
       {inlineTokens(text).map((tok, i) => {
-        const inner = tok.kind === "code" ? <code className="rounded-[3px] bg-(--code-bg) px-1 py-0.5 font-mono text-[12.5px] break-all">{tok.text}</code> : tok.text
+        const code = tok.kind === "code" ? <code className="rounded-[3px] bg-(--code-bg) px-1 py-0.5 font-mono text-[12.5px] break-all">{tok.text}</code> : tok.text
+        const inner = tok.italic ? <em>{code}</em> : code
         return tok.bold ? (
           <strong key={i} className="font-semibold">
             {inner}
