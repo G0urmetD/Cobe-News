@@ -8,12 +8,12 @@ import { ChevronRight16Regular } from "@fluentui/react-icons/headless/svg/chevro
 import { DocumentQuestionMark20Regular } from "@fluentui/react-icons/headless/svg/document-question-mark"
 import { Server20Regular } from "@fluentui/react-icons/headless/svg/server"
 import { ShieldCheckmark20Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
-import { Sparkle16Regular, Sparkle20Regular } from "@fluentui/react-icons/headless/svg/sparkle"
+import { Sparkle20Regular } from "@fluentui/react-icons/headless/svg/sparkle"
 import { SubtractCircle20Regular } from "@fluentui/react-icons/headless/svg/subtract-circle"
 import { Wrench20Regular } from "@fluentui/react-icons/headless/svg/wrench"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { EmptyState, LogoMark, PageHeader, Section } from "@/components/cobe/common"
-import { Pill } from "@/components/cobe/badges"
+import { CARD, EmptyState, LogoMark, PageHeader, Section } from "@/components/cobe/common"
+import { Tag } from "@/components/cobe/badges"
 import { Explained } from "@/components/cobe/explained"
 import { Pending } from "@/components/cobe/query-state"
 import { ToggleRow } from "@/components/cobe/form"
@@ -36,25 +36,25 @@ export function AboutPage() {
       <PageHeader title={t("about.title")} description={t("about.description")} />
 
       {/* the product and the build: the version is what support asks for first */}
-      <div className="mb-6 flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:gap-5">
+      <div className={cn(CARD, "mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-5")}>
         <div className="flex min-w-0 flex-1 items-center gap-4">
           <LogoMark className="size-14" />
           <div className="min-w-0">
-            <p className="text-lg font-semibold tracking-tight">Cobe News</p>
+            <p className="text-lg font-semibold">Cobe News</p>
             <p className="text-sm text-muted-foreground">{t("about.product")}</p>
           </div>
         </div>
         <div className="border-t pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5 sm:text-right">
-          <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <p className="text-xs text-muted-foreground">
             <Explained label={t("about.version")} text={t("about.versionHint")} />
           </p>
-          <p className="font-mono text-3xl font-semibold tracking-tight tabular" data-testid="about-version">
+          <p className="font-mono text-[28px] leading-9 font-semibold tabular" data-testid="about-version">
             {version}
           </p>
           {q.data.catalog_version && (
             <p className="mt-1 text-xs text-muted-foreground">
               <Explained label={t("about.catalogVersion")} text={t("about.catalogVersionHint")} />{" "}
-              <span className="font-mono text-foreground/80 tabular-nums" data-testid="about-catalog-version">
+              <span className="font-mono text-foreground tabular-nums" data-testid="about-catalog-version">
                 {q.data.catalog_version}
               </span>
             </p>
@@ -71,14 +71,13 @@ export function AboutPage() {
           className="mb-8"
           title={
             <span className="flex flex-wrap items-center gap-2">
-              <Sparkle16Regular className="size-4 text-primary" />
               {t("about.current", { version })}
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{t("about.running")}</span>
+              <Tag className="font-normal">{t("about.running")}</Tag>
             </span>
           }
           description={current.title || undefined}
         >
-          <Groups entry={current} className="px-5 py-4" />
+          <Groups entry={current} className="px-4 py-4" />
         </Section>
       ) : (
         <div className="mb-8">
@@ -91,13 +90,15 @@ export function AboutPage() {
       )}
 
       {older.length > 0 && (
-        <section aria-labelledby="about-older" className="space-y-2">
-          <h2 id="about-older" className="flex items-center gap-1 pb-1 text-sm font-semibold">
+        <section aria-labelledby="about-older" className={cn(CARD, "overflow-hidden")}>
+          <h2 id="about-older" className="flex min-h-11 items-center gap-1 border-b py-2 pr-3 pl-4 text-sm font-semibold">
             <Explained label={t("about.older")} text={t("about.changelogHint")} />
           </h2>
-          {older.map((e) => (
-            <OlderVersion key={e.version} entry={e} />
-          ))}
+          <div className="divide-y">
+            {older.map((e) => (
+              <OlderVersion key={e.version} entry={e} />
+            ))}
+          </div>
         </section>
       )}
     </div>
@@ -127,7 +128,7 @@ function UpdateCheck() {
   }
   const link = releaseLink(s) // an https address only, as the shell's notice
   return (
-    <div className="mb-6 rounded-xl border bg-card px-5 py-1">
+    <div className={cn(CARD, "mb-6 px-4 py-0.5")}>
       <ToggleRow label={t("update.check")} description={t("update.checkHint")} checked={s.enabled} disabled={busy} onCheckedChange={(v) => void toggle(v)}>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs">
           <dt className="text-muted-foreground">{t("update.latest")}</dt>
@@ -160,50 +161,51 @@ function UpdateCheck() {
 function OlderVersion({ entry }: { entry: ChangelogEntry }) {
   const [open, setOpen] = useState(false)
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="rounded-xl border bg-card">
+    <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger asChild>
         <button
           type="button"
-          className="flex w-full items-start gap-2 rounded-xl px-4 py-3 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex w-full items-start gap-2 px-4 py-2.5 text-left text-sm hover:bg-row-hover focus-visible:-outline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <ChevronRight16Regular className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
           <span className="shrink-0 font-mono font-semibold tabular">{entry.version}</span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-muted-foreground">{entry.title}</span>
+            <span className="block truncate">{entry.title}</span>
             <KindSummary entry={entry} />
           </span>
         </button>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <Groups entry={entry} className="border-t px-4 py-3" />
+        <Groups entry={entry} className="border-t px-4 py-3 pl-10" />
       </CollapsibleContent>
     </Collapsible>
   )
 }
 
-/** Colour and symbol of each kind of change – tokens only, so light and dark both work (docs/UX.md). */
-const KIND_STYLE: Record<ChangeKind, { color: string; icon: FluentIcon }> = {
-  neu: { color: "--primary", icon: Sparkle20Regular },
-  verbessert: { color: "--success", icon: ArrowTrending20Regular },
-  fixes: { color: "--warning", icon: Wrench20Regular },
-  sicherheit: { color: "--sev-critical", icon: ShieldCheckmark20Regular },
-  entfernt: { color: "--muted-foreground", icon: SubtractCircle20Regular },
-  betrieb: { color: "--chart-2", icon: Server20Regular },
+/** Symbol and colour of each kind of change – a class of the theme, so light and dark both work (docs/UX.md); blue
+ * stays for links, so "neu" and "entfernt" are neutral. */
+const KIND_STYLE: Record<ChangeKind, { tone: string; icon: FluentIcon }> = {
+  neu: { tone: "text-foreground", icon: Sparkle20Regular },
+  verbessert: { tone: "text-success", icon: ArrowTrending20Regular },
+  fixes: { tone: "text-warning", icon: Wrench20Regular },
+  sicherheit: { tone: "text-destructive", icon: ShieldCheckmark20Regular },
+  entfernt: { tone: "text-muted-foreground", icon: SubtractCircle20Regular },
+  betrieb: { tone: "text-muted-foreground", icon: Server20Regular },
 }
 
-function KindBadge({ kind }: { kind: ChangeKind }) {
+/** The heading of a kind: its symbol in its colour and the word – plain, 13 px semibold. */
+function KindHeading({ kind }: { kind: ChangeKind }) {
   const { t } = useTranslation()
-  const { color, icon: Icon } = KIND_STYLE[kind]
+  const { tone, icon: Icon } = KIND_STYLE[kind]
   return (
-    <Pill color={color}>
-      <Icon aria-hidden />
-      {t(`about.kind.${kind}`)}
-    </Pill>
+    <h3 className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold">
+      <Icon aria-hidden className={cn("size-4 shrink-0", tone)} />
+      <span>{t(`about.kind.${kind}`)}</span>
+    </h3>
   )
 }
 
-/** "3 neu · 5 Fixes" – a coloured dot per kind (the word says it too); only headings the changelog does not define:
- * "N Änderungen". */
+/** "3 neu · 5 Fixes" – the words alone (no coloured dots); only headings the changelog does not define: "N Änderungen". */
 function KindSummary({ entry }: { entry: ChangelogEntry }) {
   const { t } = useTranslation()
   const counts = kindCounts(entry)
@@ -216,11 +218,10 @@ function KindSummary({ entry }: { entry: ChangelogEntry }) {
       {counts.map(({ kind, count }, i) => (
         <span key={kind} className="inline-flex items-center gap-1.5 whitespace-nowrap">
           {i > 0 && (
-            <span aria-hidden className="text-muted-foreground/60">
+            <span aria-hidden className="text-muted-foreground">
               ·
             </span>
           )}
-          {kind !== "other" && <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: `var(${KIND_STYLE[kind].color})` }} />}
           {t(`about.count.${kind}`, { count })}
         </span>
       ))}
@@ -235,13 +236,7 @@ function Groups({ entry, className }: { entry: ChangelogEntry; className?: strin
     <div className={cn("space-y-4", className)}>
       {entryGroups(entry).map((g, i) => (
         <div key={i}>
-          {g.kind !== "other" ? (
-            <h3 className="mb-2">
-              <KindBadge kind={g.kind} />
-            </h3>
-          ) : (
-            g.heading && <h3 className="mb-2 text-xs font-semibold text-muted-foreground">{g.heading}</h3>
-          )}
+          {g.kind !== "other" ? <KindHeading kind={g.kind} /> : g.heading && <h3 className="mb-1.5 text-[13px] font-semibold">{g.heading}</h3>}
           <Items items={g.items} />
         </div>
       ))}
@@ -266,7 +261,7 @@ function Inline({ text }: { text: string }) {
   return (
     <>
       {inlineTokens(text).map((tok, i) => {
-        const inner = tok.kind === "code" ? <code className="rounded bg-muted px-1 py-0.5 font-mono text-[12.5px] break-all">{tok.text}</code> : tok.text
+        const inner = tok.kind === "code" ? <code className="rounded-[3px] bg-(--code-bg) px-1 py-0.5 font-mono text-[12.5px] break-all">{tok.text}</code> : tok.text
         return tok.bold ? (
           <strong key={i} className="font-semibold">
             {inner}

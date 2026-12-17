@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
+import { ErrorCircle16Regular } from "@fluentui/react-icons/headless/svg/error-circle"
 import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
@@ -132,9 +133,13 @@ function ReauthForm({
             />
           </Field>
         )}
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+            <ErrorCircle16Regular aria-hidden className="mt-0.5 size-4 shrink-0" /> <span className="min-w-0">{error}</span>
+          </p>
+        )}
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => close(false)}>
+          <Button type="button" variant="outline" onClick={() => close(false)}>
             {t("common.cancel")}
           </Button>
           <Button type="submit" disabled={busy || (req.totp && !/^\d{6}$/.test(code))}>
@@ -185,9 +190,13 @@ function ReauthForm({
           />
         </Field>
       )}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+          <ErrorCircle16Regular aria-hidden className="mt-0.5 size-4 shrink-0" /> <span className="min-w-0">{error}</span>
+        </p>
+      )}
       <DialogFooter>
-        <Button type="button" variant="ghost" onClick={() => close(false)}>
+        <Button type="button" variant="outline" onClick={() => close(false)}>
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!ready || busy}>

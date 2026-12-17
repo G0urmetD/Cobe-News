@@ -1,20 +1,18 @@
 import { useTranslation } from "react-i18next"
 import { ArrowDownload16Regular } from "@fluentui/react-icons/headless/svg/arrow-download"
 import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
-import { LockClosed16Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
-import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Pill } from "@/components/cobe/badges"
+import { StatusText, Tag, Tone } from "@/components/cobe/badges"
 import { Explained } from "@/components/cobe/explained"
 import { Ts } from "@/components/cobe/time"
 import { copyWithToast } from "@/lib/clipboard"
 import { api, saveBlob } from "@/lib/api"
 import { useTls } from "@/lib/admin-api"
 import { errorText } from "@/lib/errors"
-import { Section } from "@/components/cobe/common"
+import { FACT_LABEL, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
-import { Loading } from "@/pages/settings-shared"
+import { Loading, Notice } from "@/pages/settings-shared"
 
 const SERIOUS = new Set(["missing", "expired", "name_mismatch"])
 
@@ -47,27 +45,34 @@ export function TlsPane() {
       title={t("tls.title")}
       description={t("tls.hint")}
       actions={
-        <>
-          <HelpLink chapter="betrieb" section="https" topic={t("tls.title")} />
-          <Pill color={pill.color} dot>
+        // wraps on a phone: the state, the help and the download do not fit one line at 320 px
+        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+          <Tone color={pill.color} dot>
             {pill.text}
-          </Pill>
-        </>
+          </Tone>
+          <HelpLink chapter="betrieb" section="https" topic={t("tls.title")} />
+          {s.mode !== "external" && hasCert && (
+            <Button variant="outline" size="sm" onClick={() => void download()}>
+              <ArrowDownload16Regular /> {t("tls.download")}
+            </Button>
+          )}
+        </div>
       }
     >
-      <div className="space-y-4 p-5 text-sm">
+      <div className="space-y-4 p-4 text-sm">
         {(s.system ?? []).length > 0 && (
           <ul className="space-y-1.5">
             {(s.system ?? []).map((w) => (
-              <li key={w.code} className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-                <Warning16Regular className="size-4 shrink-0 text-warning" />
-                {w.code === "secret_key_short" ? (
-                  <span>{t(`system.warning.secretKeyShort.${w.source}`, { min: w.min })}</span>
-                ) : (
-                  <span>
-                    {t("system.warning.emergencyFailures", { count: w.failures })} <Ts at={w.at} rel />
-                  </span>
-                )}
+              <li key={w.code}>
+                <Notice tone="warn">
+                  {w.code === "secret_key_short" ? (
+                    t(`system.warning.secretKeyShort.${w.source}`, { min: w.min })
+                  ) : (
+                    <>
+                      {t("system.warning.emergencyFailures", { count: w.failures })} <Ts at={w.at} rel />
+                    </>
+                  )}
+                </Notice>
               </li>
             ))}
           </ul>
@@ -75,16 +80,8 @@ export function TlsPane() {
         {s.problems.length > 0 && (
           <ul className="space-y-1.5">
             {s.problems.map((p) => (
-              <li
-                key={p}
-                className={
-                  SERIOUS.has(p)
-                    ? "flex gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs"
-                    : "flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs"
-                }
-              >
-                <Warning16Regular className={SERIOUS.has(p) ? "size-4 shrink-0 text-destructive" : "size-4 shrink-0 text-warning"} />
-                <span>{t(`tls.problem.${p}`, { host: s.hostname, defaultValue: p })}</span>
+              <li key={p}>
+                <Notice tone={SERIOUS.has(p) ? "bad" : "warn"}>{t(`tls.problem.${p}`, { host: s.hostname, defaultValue: p })}</Notice>
               </li>
             ))}
           </ul>
@@ -95,20 +92,24 @@ export function TlsPane() {
           hasCert && (
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
               <div>
-                <dt className="text-xs text-muted-foreground">{t("tls.modeLabel")}</dt>
+                <dt className={FACT_LABEL}>{t("tls.modeLabel")}</dt>
                 <dd>
                   <code className="font-mono text-xs">TLS_MODE={s.mode}</code>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">{t("tls.validUntil")}</dt>
+                <dt className={FACT_LABEL}>{t("tls.validUntil")}</dt>
                 <dd className="flex flex-wrap items-center gap-2">
                   <Ts at={s.not_after!} />
-                  <Pill color={(s.days_left ?? 0) <= 30 ? "--warning" : "--muted-foreground"}>{t("tls.daysLeft", { count: s.days_left ?? 0 })}</Pill>
+                  {(s.days_left ?? 0) <= 30 ? (
+                    <StatusText state="warn">{t("tls.daysLeft", { count: s.days_left ?? 0 })}</StatusText>
+                  ) : (
+                    <span className="text-[13px] text-muted-foreground">{t("tls.daysLeft", { count: s.days_left ?? 0 })}</span>
+                  )}
                 </dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-xs text-muted-foreground">{t("tls.renewal")}</dt>
+                <dt className={FACT_LABEL}>{t("tls.renewal")}</dt>
                 <dd>
                   {s.renews_at ? (
                     <span>
@@ -120,27 +121,27 @@ export function TlsPane() {
                 </dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-xs text-muted-foreground">
+                <dt className={FACT_LABEL}>
                   <Explained label={t("tls.names")} text={t("tls.namesHint")} />
                 </dt>
                 <dd className="mt-1 flex flex-wrap gap-1.5">
                   {(s.names ?? []).map((n) => (
-                    <code key={n} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                    <Tag key={n} mono className="max-w-full truncate">
                       {n}
-                    </code>
+                    </Tag>
                   ))}
                 </dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-xs text-muted-foreground">{t("tls.issuer")}</dt>
+                <dt className={FACT_LABEL}>{t("tls.issuer")}</dt>
                 <dd className="font-mono text-xs break-all">{s.self_signed ? t("tls.issuerSelf") : s.issuer}</dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-xs text-muted-foreground">
+                <dt className={FACT_LABEL}>
                   <Explained label={t("tls.fingerprint")} text={t("tls.fingerprintHint")} />
                 </dt>
                 <dd className="flex items-start gap-2">
-                  <code className="min-w-0 flex-1 font-mono text-[11px] break-all">{s.fingerprint}</code>
+                  <code className="min-w-0 flex-1 font-mono text-xs break-all">{s.fingerprint}</code>
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -154,7 +155,7 @@ export function TlsPane() {
                 </dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-xs text-muted-foreground">
+                <dt className={FACT_LABEL}>
                   <Explained label="HSTS" text={t("tls.hstsHint")} />
                 </dt>
                 <dd className="text-xs">{s.hsts ? t("tls.hstsOn") : t("tls.hstsOff")}</dd>
@@ -162,19 +163,7 @@ export function TlsPane() {
             </dl>
           )
         )}
-        {s.mode !== "external" && (
-          <div className="flex flex-col gap-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <p className="flex gap-2">
-              <LockClosed16Regular className="mt-0.5 size-3.5 shrink-0" />
-              <span>{s.ours ? t("tls.selfsignedText") : t("tls.ownText")}</span>
-            </p>
-            {hasCert && (
-              <Button variant="outline" size="sm" onClick={() => void download()} className="shrink-0">
-                <ArrowDownload16Regular /> {t("tls.download")}
-              </Button>
-            )}
-          </div>
-        )}
+        {s.mode !== "external" && <Notice className="border-t pt-4">{s.ours ? t("tls.selfsignedText") : t("tls.ownText")}</Notice>}
       </div>
     </Section>
   )

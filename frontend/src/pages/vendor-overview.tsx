@@ -264,31 +264,37 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
       <StatusRow value={status} counts={counts} onChange={setStatus} />
       {fresh.length > 0 && <NewWithoutVersion items={fresh} onOpen={openVersions} />}
       {filter === "review" && <ReviewPanel onOpen={onOpen} />}
+      {/* two groups that wrap as wholes: the search with the list/cards switch, then filter and views – one row from
+          ~1024 px, two clean rows below (the search never clipped, no button alone on a row), down to 320 px */}
       <div className="flex flex-wrap items-center gap-2">
-        <SearchField value={search} onChange={setSearch} placeholder={t("vendor.searchFollowed")} />
-        <FilterMenu
-          uf={uf}
-          active={chips.length}
-          onChange={change}
-          unread={unreadTotal}
-          review={review?.enabled ? review.count : null}
-          scope={hasTeam ? { value: scope, onChange: setScope, teams } : null}
-        />
-        <ViewsMenu page="vendor" inline />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              className="size-9"
-              onClick={() => setLayout(layout === "list" ? "cards" : "list")}
-              aria-label={t(layout === "list" ? "vendor.layout.toCards" : "vendor.layout.toList")}
-            >
-              {layout === "list" ? <Grid16Regular /> : <TextBulletList16Regular />}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t(layout === "list" ? "vendor.layout.toCards" : "vendor.layout.toList")}</TooltipContent>
-        </Tooltip>
+        <div className="flex min-w-0 flex-1 basis-80 items-center gap-2">
+          <SearchField value={search} onChange={setSearch} label={t("vendor.searchFollowed")} placeholder={t("vendor.searchFollowedShort")} />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-9 shrink-0"
+                onClick={() => setLayout(layout === "list" ? "cards" : "list")}
+                aria-label={t(layout === "list" ? "vendor.layout.toCards" : "vendor.layout.toList")}
+              >
+                {layout === "list" ? <Grid16Regular /> : <TextBulletList16Regular />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t(layout === "list" ? "vendor.layout.toCards" : "vendor.layout.toList")}</TooltipContent>
+          </Tooltip>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <FilterMenu
+            uf={uf}
+            active={chips.length}
+            onChange={change}
+            unread={unreadTotal}
+            review={review?.enabled ? review.count : null}
+            scope={hasTeam ? { value: scope, onChange: setScope, teams } : null}
+          />
+          <ViewsMenu page="vendor" inline />
+        </div>
       </div>
       {(chips.length > 0 || toRead > 0) && (
         <div className="flex flex-wrap items-center gap-2">
@@ -422,11 +428,20 @@ function StatusRow({ value, counts, onChange }: { value: StatusFilter; counts: S
   )
 }
 
-function SearchField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+/** The search of the list: `label` names it for screen readers, the shorter `placeholder` fits the field from 320 px. */
+function SearchField({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label?: string }) {
   return (
-    <div className="relative min-w-0 flex-1 basis-full sm:basis-56">
+    <div className="relative min-w-0 flex-1">
       <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input type="search" value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} placeholder={placeholder} aria-label={placeholder} className="h-9 w-full pl-8" />
+      <Input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={80}
+        placeholder={placeholder}
+        aria-label={label ?? placeholder}
+        className="h-9 w-full pl-8"
+      />
     </div>
   )
 }
@@ -789,7 +804,9 @@ function FindingLine({
       onClick={() => onOpen(productKey, f.id)}
       aria-label={t("vendor.card.openFinding", { ident: f.ident })}
       className={cn(
-        "flex w-full min-w-0 items-center gap-1.5 rounded-sm px-1 py-0.5 text-left text-xs outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+        "relative flex w-full min-w-0 items-center gap-1.5 rounded-sm px-1 py-0.5 text-left text-xs outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+        // unread: a 3 px blue bar on the line's left edge (and the ident semibold) – no dot
+        f.unread && "pl-2 before:absolute before:inset-y-0.5 before:left-0 before:w-[3px] before:rounded-full before:bg-primary",
         confirmed && "opacity-60",
       )}
     >
@@ -805,7 +822,6 @@ function FindingLine({
       )}
       {confirmed && <ShieldCheckmark16Regular className="size-3 shrink-0 text-success" aria-label={t("confirm.short")} />}
       <span className={cn("line-clamp-1 min-w-0 text-muted-foreground", f.muted && !confirmed && "opacity-60")}>
-        {f.unread && <span aria-hidden className="mr-1 inline-block size-1.5 rounded-full bg-primary align-middle" />}
         {f.unread && <span className="sr-only">{t("reader.unread")}: </span>}
         <span className={cn("font-mono text-foreground/80", f.unread && "font-semibold text-foreground")}>{f.ident}</span> {f.headline || f.title}
       </span>

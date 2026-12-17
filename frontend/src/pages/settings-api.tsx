@@ -12,7 +12,6 @@ import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
 import { Key16Regular, Key20Regular } from "@fluentui/react-icons/headless/svg/key"
 import { LockClosed16Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
-import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,7 +19,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sheet } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Pill } from "@/components/cobe/badges"
+import { Tag, Tone } from "@/components/cobe/badges"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { EmptyState } from "@/components/cobe/common"
 import { Explained } from "@/components/cobe/explained"
 import { confirmAction } from "@/components/cobe/confirm"
@@ -65,7 +65,7 @@ import { copyWithToast } from "@/lib/clipboard"
 import { errorText } from "@/lib/errors"
 import { withReauth } from "@/lib/reauth"
 import { cn } from "@/lib/utils"
-import { IntegrationSheetContent, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
+import { IntegrationSheetContent, Notice, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 type ApiTab = "tokens" | "reference"
 
@@ -89,21 +89,19 @@ export function ApiSettings() {
 
 // ---------------------------------------------------------------- tokens
 
-/** A scope as a pill with its meaning on hover or focus. */
+/** A part with a tooltip: focusable, a visible outline on keyboard focus. */
+const FOCUS_TIP = "inline-flex cursor-help rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring"
+
+/** A scope as a tag with its meaning on hover or focus. */
 function ScopePill({ scope, plain = false }: { scope: string; plain?: boolean }) {
   const { t } = useTranslation()
   // inside a button (the folded operation): the meaning as a title, no second focus stop
-  if (plain)
-    return (
-      <Pill color="--primary" title={t(`apiTokens.scope.${scope}Hint`, { defaultValue: scope })}>
-        {t(`apiTokens.scope.${scope}`, { defaultValue: scope })}
-      </Pill>
-    )
+  if (plain) return <Tag title={t(`apiTokens.scope.${scope}Hint`, { defaultValue: scope })}>{t(`apiTokens.scope.${scope}`, { defaultValue: scope })}</Tag>
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="inline-flex cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-          <Pill color="--primary">{t(`apiTokens.scope.${scope}`, { defaultValue: scope })}</Pill>
+        <span tabIndex={0} className={FOCUS_TIP}>
+          <Tag>{t(`apiTokens.scope.${scope}`, { defaultValue: scope })}</Tag>
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs leading-relaxed">{t(`apiTokens.scope.${scope}Hint`, { defaultValue: scope })}</TooltipContent>
@@ -114,15 +112,15 @@ function ScopePill({ scope, plain = false }: { scope: string; plain?: boolean })
 function StatePill({ token }: { token: ApiToken }) {
   const { t } = useTranslation()
   const pill = (
-    <Pill color={TOKEN_STATE_COLOR[token.state]} dot>
+    <Tone color={TOKEN_STATE_COLOR[token.state]} dot>
       {t(`apiTokens.state.${token.state}`)}
-    </Pill>
+    </Tone>
   )
   if (token.state !== "orphaned") return pill
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="inline-flex cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <span tabIndex={0} className={FOCUS_TIP}>
           {pill}
         </span>
       </TooltipTrigger>
@@ -170,11 +168,11 @@ function TokensBody({ data, onCreate }: { data: TokenList; onCreate: () => void 
   return (
     <>
       <SheetBody>
-        <section aria-labelledby="api-what" className="space-y-1.5 rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
-          <p id="api-what" className="flex items-center gap-2 font-medium text-foreground">
-            <Info16Regular className="size-4 shrink-0" /> {t("apiTokens.what")}
-          </p>
-          <ul className="list-disc space-y-0.5 pl-5">
+        <section aria-labelledby="api-what" className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+          <h3 id="api-what" className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+            <Info16Regular aria-hidden className="size-4 shrink-0 text-muted-foreground" /> {t("apiTokens.what")}
+          </h3>
+          <ul className="list-disc space-y-0.5 pl-10">
             <li>
               {t("apiTokens.what.use")} <Term k="prometheus">Prometheus</Term>.
             </li>
@@ -189,7 +187,7 @@ function TokensBody({ data, onCreate }: { data: TokenList; onCreate: () => void 
         {data.items.length === 0 ? (
           <EmptyState icon={Key20Regular} title={t("apiTokens.empty")} text={t("apiTokens.emptyText")} />
         ) : (
-          <ul className="divide-y rounded-lg border">
+          <ul className="-mx-4 -mb-4 divide-y border-t">
             {sortTokens(data.items).map((tok) => (
               <TokenRow key={tok.id} token={tok} />
             ))}
@@ -234,7 +232,7 @@ function TokenRow({ token }: { token: ApiToken }) {
   }
   const by = token.created_by ? token.created_by.display_name || token.created_by.username : null
   return (
-    <li className={cn("flex flex-wrap items-start gap-x-3 gap-y-1.5 px-3 py-2.5", ended && "opacity-60")}>
+    <li className={cn("flex flex-wrap items-start gap-x-3 gap-y-1.5 py-2.5 pr-3 pl-4", ended && "opacity-60")}>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-medium [overflow-wrap:anywhere]">{token.name}</span>
@@ -246,7 +244,7 @@ function TokenRow({ token }: { token: ApiToken }) {
           ))}
           <StatePill token={token} />
         </div>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           {t("apiTokens.created")} <Ts at={token.created_at} />
           {by && <> {t("apiTokens.by", { name: by })}</>}
           {" · "}
@@ -383,7 +381,7 @@ function CreateTokenForm({ data, onClose }: { data: TokenList; onClose: () => vo
         </form>
       </SheetBody>
       <SheetActions>
-        <Button variant="ghost" onClick={onClose} disabled={busy}>
+        <Button variant="outline" onClick={onClose} disabled={busy}>
           {t("common.cancel")}
         </Button>
         <Button type="submit" form="api-token-form" disabled={!valid || busy}>
@@ -401,10 +399,10 @@ function MadeToken({ made, onClose }: { made: TokenMade; onClose: () => void }) 
   return (
     <>
       <SheetBody>
-        <div className="space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3" role="status">
-          <p className="flex items-start gap-2 text-xs font-medium">
-            <Warning16Regular className="mt-0.5 size-3.5 shrink-0 text-warning" /> {t("apiTokens.onceTitle")}
-          </p>
+        <div className="space-y-3" role="status">
+          <Notice tone="warn">
+            <span className="font-semibold">{t("apiTokens.onceTitle")}</span>
+          </Notice>
           <Field label={t("apiTokens.token", { name: item.name })} hint={t("apiTokens.onceHint")}>
             <div className="flex gap-2">
               <Input value={token} readOnly onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" spellCheck={false} />
@@ -429,18 +427,18 @@ function MadeToken({ made, onClose }: { made: TokenMade; onClose: () => void }) 
         </div>
         {item.scopes.includes("read") && (
           <section aria-labelledby="api-try" className="space-y-2">
-            <p id="api-try" className="text-sm font-medium">
+            <h3 id="api-try" className="text-sm font-semibold">
               {t("apiTokens.try")}
-            </p>
+            </h3>
             <CodeBlock lang="bash" text={curlExample(origin, token)} />
             <CodeBlock lang="powershell" text={powershellExample(origin, token)} />
           </section>
         )}
         {item.scopes.includes("metrics") && (
           <section aria-labelledby="api-prom" className="space-y-2">
-            <p id="api-prom" className="text-sm font-medium">
+            <h3 id="api-prom" className="text-sm font-semibold">
               <Term k="prometheus">Prometheus</Term> (prometheus.yml)
-            </p>
+            </h3>
             <p className="text-xs leading-relaxed text-muted-foreground">{t("apiTokens.promHint", { file: PROMETHEUS_TOKEN_FILE })}</p>
             <CodeBlock lang="yaml" text={prometheusExample(origin)} />
           </section>
@@ -472,7 +470,7 @@ function SpecText({ text, className }: { text: string; className?: string }) {
     <span className={className}>
       {codeSpans(text).map((p, i) =>
         p.code ? (
-          <code key={i} className="rounded bg-muted px-1 font-mono text-[0.92em]">
+          <code key={i} className="rounded-[3px] border bg-(--code-bg) px-1 font-mono text-[0.92em]">
             {p.text}
           </code>
         ) : (
@@ -494,18 +492,18 @@ function ReferenceBody({ doc }: { doc: OpenApiDoc }) {
   return (
     <>
       <SheetBody>
-        <div className="space-y-1.5 rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
-          <p className="flex items-center gap-2 font-medium text-foreground">
-            <LockClosed16Regular className="size-3.5 shrink-0" /> {t("apiRef.auth")}
-          </p>
+        <div className="space-y-1.5 border-b pb-4 text-xs leading-relaxed text-muted-foreground">
+          <h3 className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+            <LockClosed16Regular aria-hidden className="size-4 shrink-0 text-muted-foreground" /> {t("apiRef.auth")}
+          </h3>
           <p>
-            <code className="rounded bg-background/70 px-1.5 py-0.5 font-mono text-[11px] text-foreground">Authorization: Bearer cnt_…</code>
+            <code className="rounded-[3px] border bg-(--code-bg) px-1.5 py-0.5 font-mono text-xs text-foreground">Authorization: Bearer cnt_…</code>
           </p>
           <p>
             {t("apiRef.authRules")} <Term k="openapi">{t("apiRef.openapiFile")}</Term> {t("apiRef.authFile")}
           </p>
           <p>
-            {t("apiRef.base")} <code className="font-mono text-[11px] text-foreground">{origin}</code>
+            {t("apiRef.base")} <code className="font-mono text-xs text-foreground">{origin}</code>
           </p>
         </div>
         {groups.map((g) => (
@@ -513,7 +511,7 @@ function ReferenceBody({ doc }: { doc: OpenApiDoc }) {
             <h3 id={`api-tag-${g.tag}`} className="text-sm font-semibold">
               {g.tag}
             </h3>
-            <div className="space-y-2">
+            <div className="divide-y rounded-md border">
               {g.ops.map((o) => (
                 <OperationItem key={`${o.method} ${o.path}`} doc={doc} o={o} />
               ))}
@@ -538,16 +536,19 @@ function OperationItem({ doc, o }: { doc: OpenApiDoc; o: ApiOperation }) {
   const others = otherResponses(o.op, main?.status)
   const body = main?.schema ? schemaFields(doc, main.schema) : null
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="rounded-lg border">
+    <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger asChild>
         <button
           type="button"
-          className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg px-3 py-2.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-2.5 text-left text-sm outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <ChevronRight16Regular className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
-          <span className="rounded border border-success/40 bg-success/10 px-1.5 font-mono text-[11px] font-semibold text-success">{o.method}</span>
+          <Tag mono className="font-semibold">
+            {o.method}
+          </Tag>
           <span className="min-w-0 font-mono text-[12.5px] break-all">{o.path}</span>
-          <span className="min-w-0 flex-1 text-xs text-muted-foreground">{o.summary}</span>
+          {/* a phone: the summary on a line of its own under the path, not squeezed beside it */}
+          <span className="min-w-0 basis-full pl-6 text-xs text-muted-foreground sm:flex-1 sm:basis-0 sm:pl-0">{o.summary}</span>
           {o.scope && <ScopePill scope={o.scope} plain />}
         </button>
       </CollapsibleTrigger>
@@ -564,23 +565,23 @@ function OperationItem({ doc, o }: { doc: OpenApiDoc; o: ApiOperation }) {
             </p>
           )}
           <div className="space-y-1.5">
-            <p className="font-medium">{t("apiRef.params")}</p>
+            <h4 className="font-semibold">{t("apiRef.params")}</h4>
             {o.parameters.length === 0 ? <p className="text-muted-foreground">{t("apiRef.noParams")}</p> : <ParamTable o={o} />}
           </div>
           {main && (
             <div className="space-y-1.5">
-              <p className="font-medium">
+              <h4 className="font-semibold">
                 {t("apiRef.response", { status: main.status })}
                 {main.mediaType && <span className="ml-1.5 font-mono font-normal text-muted-foreground">{main.mediaType}</span>}
-                {body && <span className="ml-1.5 font-mono font-normal text-primary">{body.type}</span>}
-              </p>
+                {body && <span className="ml-1.5 font-mono font-normal text-muted-foreground">{body.type}</span>}
+              </h4>
               {main.description && main.description !== "Successful Response" && <p className="text-muted-foreground">{main.description}</p>}
               {body && body.fields.length > 0 && <FieldList fields={body.fields} />}
             </div>
           )}
           {others.length > 0 && (
             <div className="space-y-1">
-              <p className="font-medium">{t("apiRef.otherResponses")}</p>
+              <h4 className="font-semibold">{t("apiRef.otherResponses")}</h4>
               <ul className="space-y-0.5 text-muted-foreground">
                 {others.map((r) => (
                   <li key={r.code}>
@@ -599,40 +600,40 @@ function OperationItem({ doc, o }: { doc: OpenApiDoc; o: ApiOperation }) {
 function ParamTable({ o }: { o: ApiOperation }) {
   const { t } = useTranslation()
   return (
-    <div className="overflow-x-auto rounded-md border">
-      <table className="w-full min-w-[36rem] text-left">
-        <thead className="bg-muted/50 text-muted-foreground">
-          <tr>
-            <th className="px-2 py-1.5 font-medium">{t("apiRef.col.name")}</th>
-            <th className="px-2 py-1.5 font-medium">{t("apiRef.col.in")}</th>
-            <th className="px-2 py-1.5 font-medium">{t("apiRef.col.type")}</th>
-            <th className="px-2 py-1.5 font-medium">{t("apiRef.col.required")}</th>
-            <th className="px-2 py-1.5 font-medium">{t("apiRef.col.description")}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y">
+    <div className="rounded-md border">
+      <Table className="min-w-[36rem] text-xs">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-8 text-xs">{t("apiRef.col.name")}</TableHead>
+            <TableHead className="h-8 text-xs">{t("apiRef.col.in")}</TableHead>
+            <TableHead className="h-8 text-xs">{t("apiRef.col.type")}</TableHead>
+            <TableHead className="h-8 text-xs">{t("apiRef.col.required")}</TableHead>
+            <TableHead className="h-8 text-xs">{t("apiRef.col.description")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {o.parameters.map((p) => {
             const def = fmtDefault(p.schema?.default)
             const text = p.description ?? p.schema?.description ?? ""
             return (
-              <tr key={`${p.in}:${p.name}`} className="align-top">
-                <td className="px-2 py-1.5 font-mono">{p.name}</td>
-                <td className="px-2 py-1.5">{t(`apiRef.in.${p.in}`, { defaultValue: p.in })}</td>
-                <td className="px-2 py-1.5 font-mono [overflow-wrap:anywhere] text-primary">{describeType(p.schema)}</td>
-                <td className="px-2 py-1.5">{p.required ? t("apiRef.yes") : "–"}</td>
-                <td className="px-2 py-1.5 text-muted-foreground">
+              <TableRow key={`${p.in}:${p.name}`} className="align-top">
+                <TableCell className="align-top font-mono">{p.name}</TableCell>
+                <TableCell className="align-top">{t(`apiRef.in.${p.in}`, { defaultValue: p.in })}</TableCell>
+                <TableCell className="align-top font-mono whitespace-normal [overflow-wrap:anywhere] text-muted-foreground">{describeType(p.schema)}</TableCell>
+                <TableCell className="align-top">{p.required ? t("apiRef.yes") : "–"}</TableCell>
+                <TableCell className="min-w-56 align-top whitespace-normal text-muted-foreground">
                   {text && <SpecText text={text} />}
                   {def && (
                     <span className="block">
                       {t("apiRef.default")} <code className="font-mono text-foreground">{def}</code>
                     </span>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }
@@ -644,8 +645,8 @@ function FieldList({ fields, nested = false }: { fields: SchemaField[]; nested?:
       {fields.map((f) => (
         <li key={f.name}>
           <span className="font-mono text-foreground">{f.name}</span>
-          <span className="ml-1.5 font-mono [overflow-wrap:anywhere] text-primary">{f.type}</span>
-          {f.required && <span className="ml-1.5 text-[10px] tracking-wide text-muted-foreground uppercase">{t("apiRef.required")}</span>}
+          <span className="ml-1.5 font-mono [overflow-wrap:anywhere] text-muted-foreground">{f.type}</span>
+          {f.required && <span className="ml-1.5 text-muted-foreground">· {t("apiRef.required")}</span>}
           {f.description && (
             <span className="block text-muted-foreground">
               <SpecText text={f.description} />

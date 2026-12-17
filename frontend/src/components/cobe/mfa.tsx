@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import QRCode from "react-qr-code"
 import { CheckmarkCircle16Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { ErrorCircle16Regular } from "@fluentui/react-icons/headless/svg/error-circle"
 import { CircleHint16Regular } from "@fluentui/react-icons/headless/svg/circle-hint"
 import { SpinnerIos16Regular, SpinnerIos20Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { Button } from "@/components/ui/button"
@@ -31,7 +32,7 @@ export function PasswordChecklist({ rules }: { rules: { key: string; ok: boolean
     <div className="space-y-3">
       <div className="flex gap-1">
         {rules.map((_, i) => (
-          <span key={i} className={cn("h-1.5 flex-1 rounded-full transition-colors", i < score ? (score === rules.length ? "bg-success" : "bg-warning") : "bg-muted")} />
+          <span key={i} className={cn("h-1 flex-1 rounded-sm transition-colors", i < score ? (score === rules.length ? "bg-success" : "bg-warning") : "bg-muted")} />
         ))}
       </div>
       <ul className="grid gap-1.5 text-[13px] sm:grid-cols-2">
@@ -159,12 +160,16 @@ export function TotpEnroll<T>({
           <li>{t("setup.mfaStep2")}</li>
           <li>{t("setup.mfaStep3")}</li>
         </ol>
-        <div className="rounded-md border bg-surface-2 px-3 py-2 text-xs">
+        <div className="rounded-md border bg-(--code-bg) px-3 py-2 text-xs">
           <span className="text-muted-foreground">{t("setup.manualKey")}: </span>
-          <span className="font-mono tracking-wider break-all">{data.secret.replace(/(.{4})/g, "$1 ").trim()}</span>
+          <span className="font-mono tracking-wider break-words">{data.secret.replace(/(.{4})/g, "$1 ").trim()}</span>
         </div>
         <CodeInput value={code} onChange={setCode} onComplete={(v) => void confirm(v)} />
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+            <ErrorCircle16Regular aria-hidden className="mt-0.5 size-4 shrink-0" /> <span className="min-w-0">{error}</span>
+          </p>
+        )}
         <Button onClick={() => void confirm()} disabled={code.length < 6 || busy}>
           {busy && <SpinnerIos16Regular className="animate-spin" />} {t("auth.verify")}
         </Button>

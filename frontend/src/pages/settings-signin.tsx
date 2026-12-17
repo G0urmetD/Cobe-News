@@ -2,21 +2,18 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
 import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
-import { CheckmarkCircle16Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
 import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
 import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
-import { DismissCircle16Regular } from "@fluentui/react-icons/headless/svg/dismiss-circle"
 import { People20Regular } from "@fluentui/react-icons/headless/svg/people"
 import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
-import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Pill } from "@/components/cobe/badges"
+import { Tag } from "@/components/cobe/badges"
 import { EmptyState } from "@/components/cobe/common"
 import { confirmAction } from "@/components/cobe/confirm"
 import { Explained } from "@/components/cobe/explained"
@@ -43,31 +40,31 @@ import {
   useSessionSettings,
 } from "@/lib/admin-api"
 import { errorText } from "@/lib/errors"
+import { cn } from "@/lib/utils"
 import { REMEMBER_DAYS, type RememberDays } from "@/lib/remember-device"
 import { withReauth } from "@/lib/reauth"
 import { type DirectoryKind, type DirectoryTestResult as TestResult, directoryTestError, directoryTestToast } from "@/lib/directory-test"
 import { type PasskeySettings, usePasskeySettings } from "@/lib/security-api"
-import { NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
+import { Notice, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 function TestOutcome({ r, kind }: { r: TestResult | null; kind: DirectoryKind }) {
   const { t } = useTranslation()
   if (!r) return null
+  // data-outcome: the box the browser checks read (e2e/signin-settings.mjs)
   if (!r.ok)
     return (
-      <p className="flex items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs">
-        <DismissCircle16Regular className="size-4 shrink-0 text-destructive" /> {directoryTestError(t, r.error)}
-      </p>
+      <div data-outcome>
+        <Notice tone="bad" role="status">
+          {directoryTestError(t, r.error)}
+        </Notice>
+      </div>
     )
   return (
-    <div className="space-y-1.5">
-      <p className="flex items-center gap-1.5 rounded-lg border border-success/40 bg-success/10 p-2.5 text-xs">
-        <CheckmarkCircle16Regular className="size-4 shrink-0 text-success" /> {t(`signin.${kind}.testOk`)}
-      </p>
-      {kind === "entra" && r.groups === "forbidden" && (
-        <p className="flex items-center gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-          <Warning16Regular className="size-4 shrink-0 text-warning" /> {t("signin.entra.groupsForbidden")}
-        </p>
-      )}
+    <div className="space-y-1.5" data-outcome>
+      <Notice tone="ok" role="status">
+        {t(`signin.${kind}.testOk`)}
+      </Notice>
+      {kind === "entra" && r.groups === "forbidden" && <Notice tone="warn">{t("signin.entra.groupsForbidden")}</Notice>}
     </div>
   )
 }
@@ -129,12 +126,10 @@ function EndSessionsDialog({
           <DialogDescription className="[overflow-wrap:anywhere]">{text}</DialogDescription>
         </DialogHeader>
         {blocked ? (
-          <p className="flex gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-            <Warning16Regular className="size-4 shrink-0 text-warning" /> {blocked}
-          </p>
+          <Notice tone="warn">{blocked}</Notice>
         ) : (
           <>
-            <ToggleRow label={t("signin.endSessions")} description={endHint} checked={end} onCheckedChange={setEnd} className="rounded-lg border px-3" />
+            <ToggleRow label={t("signin.endSessions")} description={endHint} checked={end} onCheckedChange={setEnd} className="rounded-md border px-3" />
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
               {impact === null && <SpinnerIos16Regular className="size-3.5 animate-spin" />}
               {impact === null ? t("signin.impactLoading") : impact === "failed" ? t("signin.impactFailed") : impact}
@@ -142,7 +137,7 @@ function EndSessionsDialog({
           </>
         )}
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           {!blocked && (
@@ -244,7 +239,7 @@ function ApprovalForm({ initial }: { initial: ApprovalSettings }) {
           onCheckedChange={setOn}
           className="py-0"
         />
-        {!initial.auto_signin && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("signin.approval.offAbout")}</p>}
+        {!initial.auto_signin && <Notice>{t("signin.approval.offAbout")}</Notice>}
       </SheetBody>
       <SheetActions>
         <span />
@@ -289,17 +284,15 @@ function ApprovalSwitchDialog({ initial, on, onConfirm, onClose }: { initial: Ap
               description={t("signin.approval.approveAllHint", { admins: initial.accounts_admin + initial.raises })}
               checked={all}
               onCheckedChange={setAll}
-              className="rounded-lg border px-3"
+              className="rounded-md border px-3"
             />
             {all && initial.accounts_admin + initial.raises > 0 && (
-              <p className="flex gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-                <Warning16Regular className="size-4 shrink-0 text-warning" /> {t("signin.approval.approveAllAdmins", { count: initial.accounts_admin + initial.raises })}
-              </p>
+              <Notice tone="warn">{t("signin.approval.approveAllAdmins", { count: initial.accounts_admin + initial.raises })}</Notice>
             )}
           </>
         )}
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button onClick={() => onConfirm(on && all)}>{t("common.save")}</Button>
@@ -384,10 +377,10 @@ function LdapForm({ initial }: { initial: LdapSettings }) {
           {v.encryption === "none" ? (
             <ToggleRow
               label={t("signin.ldap.allowPlain")}
-              description={<span className="text-warning">{t("signin.ldap.allowPlainHint")}</span>}
+              description={<Notice tone="warn">{t("signin.ldap.allowPlainHint")}</Notice>}
               checked={v.allow_plain}
               onCheckedChange={(x) => set({ allow_plain: x })}
-              className="rounded-lg border border-warning/40 bg-warning/5 px-3"
+              className="py-0"
             />
           ) : (
             <ToggleRow
@@ -398,12 +391,7 @@ function LdapForm({ initial }: { initial: LdapSettings }) {
               className="py-0"
             >
               <Field label={t("signin.ldap.ca")} hint={t("signin.ldap.caHint")}>
-                <Textarea
-                  value={v.ca_cert}
-                  onChange={(e) => set({ ca_cert: e.target.value })}
-                  placeholder="-----BEGIN CERTIFICATE-----"
-                  className="bg-background font-mono text-[11px]"
-                />
+                <Textarea value={v.ca_cert} onChange={(e) => set({ ca_cert: e.target.value })} placeholder="-----BEGIN CERTIFICATE-----" className="font-mono text-xs" />
               </Field>
             </ToggleRow>
           )}
@@ -433,7 +421,7 @@ function LdapForm({ initial }: { initial: LdapSettings }) {
             <Textarea
               value={v.user_filter}
               onChange={(e) => set({ user_filter: e.target.value })}
-              className="min-h-12 font-mono text-[11px]"
+              className="min-h-12 font-mono text-xs"
               aria-invalid={!v.user_filter.includes("{username}")}
             />
           </Field>
@@ -446,7 +434,7 @@ function LdapForm({ initial }: { initial: LdapSettings }) {
           />
         </LockedFields>
         <TestOutcome r={result} kind="ldap" />
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("signin.ldap.about")}</p>
+        <Notice>{t("signin.ldap.about")}</Notice>
       </SheetBody>
       <SheetActions>
         <Button variant="outline" disabled={busy !== null || list.length === 0 || plainBlocked} onClick={() => void test()}>
@@ -519,7 +507,7 @@ function EntraForm({ initial }: { initial: EntraSettings }) {
         <EnableCard label={t("signin.entra.enabled")} description={t("signin.entra.enabledHint")} checked={v.enabled} onCheckedChange={(x) => set({ enabled: x })} />
         <LockedFields locked={!v.enabled} className="space-y-4">
           <Field label={<Explained label={t("signin.entra.redirect")} text={t("signin.entra.redirectHint")} />}>
-            <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2">
+            <div className="flex items-center gap-2 rounded-md border bg-(--code-bg) py-1 pr-1 pl-3">
               <code className="min-w-0 flex-1 font-mono text-xs break-all">{initial.redirect_uri}</code>
               <Button
                 type="button"
@@ -566,7 +554,7 @@ function EntraForm({ initial }: { initial: EntraSettings }) {
           <EntraMfaFields mode={v.mfa_mode} context={v.auth_context} onChange={(p) => set(p)} />
         </LockedFields>
         <TestOutcome r={result} kind="entra" />
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("signin.entra.about")}</p>
+        <Notice>{t("signin.entra.about")}</Notice>
       </SheetBody>
       <SheetActions>
         <Button
@@ -592,7 +580,7 @@ function EntraMfaFields({ mode, context, onChange }: { mode: EntraMfaMode; conte
   const { t } = useTranslation()
   const contextBad = context !== "" && !AUTH_CONTEXT.test(context)
   return (
-    <div className="space-y-3 rounded-lg border p-3">
+    <div className="space-y-3 border-t pt-4">
       <Field label={<Explained label={t("signin.entra.mfa")} text={t("signin.entra.mfaHint")} />} hint={t(`signin.entra.mfa.${mode}Hint`)}>
         <Select value={mode} onValueChange={(x) => onChange({ mfa_mode: x as EntraMfaMode })}>
           <SelectTrigger className="w-full sm:max-w-sm">
@@ -617,11 +605,7 @@ function EntraMfaFields({ mode, context, onChange }: { mode: EntraMfaMode; conte
           />
         </Field>
       )}
-      {(mode !== "context" || !AUTH_CONTEXT.test(context)) && (
-        <p className="flex items-start gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-          <Warning16Regular className="size-4 shrink-0 text-warning" /> {t("signin.entra.noContext")}
-        </p>
-      )}
+      {(mode !== "context" || !AUTH_CONTEXT.test(context)) && <Notice tone="warn">{t("signin.entra.noContext")}</Notice>}
     </div>
   )
 }
@@ -669,7 +653,7 @@ function SecondFactorForm({ initial }: { initial: MfaSettings }) {
           onCheckedChange={(x) => setV({ ...v, required_all: x })}
           className="py-0"
         />
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("signin.mfa.about")}</p>
+        <Notice>{t("signin.mfa.about")}</Notice>
         <ToggleRow
           label={t("signin.mfa.remember")}
           description={<Explained label={t("signin.mfa.rememberHint")} text={t("signin.mfa.rememberTip")} />}
@@ -678,7 +662,7 @@ function SecondFactorForm({ initial }: { initial: MfaSettings }) {
           className="border-t pt-4 pb-0"
         />
         {v.remember && (
-          <div className="space-y-3 rounded-lg border p-3">
+          <div className="space-y-3 border-l pl-4">
             <Field label={t("signin.mfa.rememberFor")} hint={t("signin.mfa.rememberForHint")}>
               <Select value={String(v.remember_days)} onValueChange={(x) => setV({ ...v, remember_days: Number(x) as RememberDays })}>
                 <SelectTrigger className="w-full sm:max-w-xs">
@@ -797,17 +781,17 @@ export function MappingsPane() {
         {q.data.length === 0 ? (
           <EmptyState icon={People20Regular} title={t("signin.map.emptyTitle")} text={t("signin.map.emptyText")} />
         ) : (
-          <ul className="divide-y rounded-lg border">
+          <ul className="-mx-4 -mt-4 divide-y border-b">
             {q.data.map((m) => (
-              <li key={m.id} className="flex items-center gap-3 px-3 py-2.5">
-                <Pill color="--muted-foreground">{m.source === "ldap" ? "AD" : "Entra"}</Pill>
+              <li key={m.id} className="flex items-center gap-3 py-2.5 pr-3 pl-4">
+                <Tag className="w-12 justify-center">{m.source === "ldap" ? "AD" : "Entra"}</Tag>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{m.group_name || m.group_id}</p>
-                  <p className="truncate font-mono text-[11px] text-muted-foreground" title={m.group_id}>
+                  <p className="truncate font-mono text-xs text-muted-foreground" title={m.group_id}>
                     {m.group_id}
                   </p>
                 </div>
-                <Pill color={m.role === "admin" ? "--sev-high" : "--primary"}>{t(`role.${m.role}`)}</Pill>
+                <span className="shrink-0 text-[13px]">{t(`role.${m.role}`)}</span>
                 <Button variant="ghost" size="icon-sm" aria-label={t("common.remove")} onClick={() => setRemoving({ id: m.id, name: m.group_name || m.group_id })}>
                   <Delete16Regular />
                 </Button>
@@ -815,8 +799,8 @@ export function MappingsPane() {
             ))}
           </ul>
         )}
-        <div className="space-y-3 rounded-lg border border-dashed p-3">
-          <p className="text-sm font-medium">{t("signin.map.addTitle")}</p>
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold">{t("signin.map.addTitle")}</h3>
           <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
             <Field label={t("signin.map.source")}>
               <Select value={source} onValueChange={(x) => chooseSource(x as "ldap" | "entra")}>
@@ -839,14 +823,16 @@ export function MappingsPane() {
           {!usable ? (
             <p className="text-xs text-muted-foreground">{t(`signin.map.notConfigured.${source}`)}</p>
           ) : searchError ? (
-            <p className="text-xs text-destructive">{searchError}</p>
+            <Notice tone="bad" role="alert">
+              {searchError}
+            </Notice>
           ) : searching && !groups ? (
             <SpinnerIos16Regular className="size-4 animate-spin text-muted-foreground" />
           ) : groups && groups.length === 0 ? (
             <p className="text-xs text-muted-foreground">{t("common.noResults")}</p>
           ) : (
             groups && (
-              <ul className="max-h-56 divide-y overflow-y-auto rounded-lg border" role="listbox" aria-label={t("signin.map.results")}>
+              <ul className="max-h-56 divide-y overflow-y-auto rounded-md border" role="listbox" aria-label={t("signin.map.results")}>
                 {groups.map((g) => (
                   <li key={g.id}>
                     <button
@@ -854,10 +840,14 @@ export function MappingsPane() {
                       role="option"
                       aria-selected={picked?.id === g.id}
                       onClick={() => setPicked(g)}
-                      className={"w-full px-3 py-2 text-left hover:bg-muted/50 " + (picked?.id === g.id ? "bg-primary/5 ring-1 ring-primary ring-inset" : "")}
+                      className={cn(
+                        "relative w-full px-3 py-2 text-left outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                        // the picked group: the selection colour and a blue bar on the left, as in the navigation
+                        picked?.id === g.id && "bg-selected before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-primary",
+                      )}
                     >
-                      <span className="block text-sm font-medium">{g.name}</span>
-                      <span className="block truncate text-[11px] text-muted-foreground">{g.path || g.description || g.id}</span>
+                      <span className={cn("block text-sm", picked?.id === g.id ? "font-semibold" : "font-medium")}>{g.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{g.path || g.description || g.id}</span>
                     </button>
                   </li>
                 ))}
@@ -969,7 +959,7 @@ function SessionsForm({ initial }: { initial: SessionSettings }) {
           max={30}
           onChange={(x) => setV({ ...v, temp_password_days: x })}
         />
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("signin.sessions.about")}</p>
+        <Notice>{t("signin.sessions.about")}</Notice>
       </SheetBody>
       <SheetActions>
         <span />
@@ -1015,12 +1005,9 @@ function PasskeysForm({ initial }: { initial: PasskeySettings }) {
           className="py-0"
         />
         {initial.available ? (
-          <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("signin.passkeys.boundTo", { rp: initial.rp_id, origin: initial.origin })}</p>
+          <Notice>{t("signin.passkeys.boundTo", { rp: initial.rp_id, origin: initial.origin })}</Notice>
         ) : (
-          <p className="flex items-start gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-            <Warning16Regular className="size-4 shrink-0 text-warning" />
-            {t(`passkey.unavailable.${initial.reason ?? "bad_host"}`, { defaultValue: t("errors.passkey_unavailable") })}
-          </p>
+          <Notice tone="warn">{t(`passkey.unavailable.${initial.reason ?? "bad_host"}`, { defaultValue: t("errors.passkey_unavailable") })}</Notice>
         )}
       </SheetBody>
       <SheetActions>

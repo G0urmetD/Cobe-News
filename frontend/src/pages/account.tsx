@@ -3,12 +3,14 @@ import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
 import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { ErrorCircle16Regular } from "@fluentui/react-icons/headless/svg/error-circle"
+import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
 import { Fingerprint16Regular } from "@fluentui/react-icons/headless/svg/fingerprint"
 import { Key16Regular } from "@fluentui/react-icons/headless/svg/key"
 import { Person20Regular } from "@fluentui/react-icons/headless/svg/person"
 import { Phone16Regular } from "@fluentui/react-icons/headless/svg/phone"
 import { PhoneDesktop20Regular } from "@fluentui/react-icons/headless/svg/phone-desktop"
-import { ShieldCheckmark16Regular, ShieldCheckmark20Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldCheckmark20Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
 import { ShieldProhibited20Regular } from "@fluentui/react-icons/headless/svg/shield-prohibited"
 import { SignOut20Regular } from "@fluentui/react-icons/headless/svg/sign-out"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
@@ -16,8 +18,9 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { Section } from "@/components/cobe/common"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { FACT_LABEL, Section } from "@/components/cobe/common"
+import { StatusText } from "@/components/cobe/badges"
 import { confirmAction } from "@/components/cobe/confirm"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Field } from "@/components/cobe/form"
@@ -30,7 +33,8 @@ import { useAuth } from "@/lib/auth"
 import { errorText } from "@/lib/errors"
 import { withReauth } from "@/lib/reauth"
 import { type Passkey, type RememberedDevice, type SessionRow, registerPasskey, useMyDevices, useMyPasskeys, useMySessions } from "@/lib/security-api"
-import { useTheme } from "@/lib/theme"
+import { type Theme, useTheme } from "@/lib/theme"
+import { setLanguage } from "@/i18n"
 import { passkeySupport } from "@/lib/webauthn"
 import { Loading } from "@/pages/settings-shared"
 
@@ -75,51 +79,73 @@ function ProfilePane() {
   const local = user.auth_source === "local"
   return (
     <>
-      <Section title={t("settings.profile.title")}>
-        <div className="grid gap-4 p-5 sm:grid-cols-2">
-          <Field label={t("settings.profile.name")}>
-            <Input value={user.display_name} disabled />
-          </Field>
-          <Field label={t("auth.username")}>
-            <Input value={user.username} disabled className="font-mono" />
-          </Field>
-          <Field label={t("shell.language")}>
-            <ToggleGroup type="single" variant="outline" value={i18n.language === "en" ? "en" : "de"} onValueChange={(v) => v && void i18n.changeLanguage(v)} className="w-full">
-              <ToggleGroupItem value="de" className="flex-1">
-                Deutsch
-              </ToggleGroupItem>
-              <ToggleGroupItem value="en" className="flex-1">
-                English
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </Field>
-          <Field label={t("shell.theme")}>
-            <ToggleGroup type="single" variant="outline" value={theme} onValueChange={(v) => v && setTheme(v)} className="w-full">
-              <ToggleGroupItem value="light" className="flex-1">
-                {t("shell.themeLight")}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="dark" className="flex-1">
-                {t("shell.themeDark")}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="system" className="flex-1">
-                {t("shell.themeSystem")}
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </Field>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
-          <p className="text-xs text-muted-foreground">
-            {local ? t("settings.profile.sourceLocal") : t(`account.pwDirectory.${user.auth_source}`)} · {t(`role.${user.role}`)}
-          </p>
-          {local && (
+      <Section
+        title={t("settings.profile.title")}
+        actions={
+          local && (
             <Button size="sm" variant="outline" onClick={() => setPwOpen(true)}>
               <Key16Regular /> {t("account.pwChange")}
             </Button>
-          )}
+          )
+        }
+      >
+        {/* who: read only – name and user name come from the account (or the directory) */}
+        <dl className="grid gap-x-6 gap-y-3 border-b p-5 sm:grid-cols-2">
+          <Fact label={t("settings.profile.name")}>{user.display_name}</Fact>
+          <Fact label={t("auth.username")}>
+            <span className="font-mono text-[13px]">{user.username}</span>
+          </Fact>
+          <Fact label={t("profile.account")}>{local ? t("settings.profile.sourceLocal") : t(`account.pwDirectory.${user.auth_source}`)}</Fact>
+          <Fact label={t("users.role")}>{t(`role.${user.role}`)}</Fact>
+        </dl>
+        {/* how the app looks for this person: remembered in this browser, as in the account menu */}
+        <div className="grid gap-4 p-5 sm:grid-cols-2">
+          <Field label={t("shell.language")}>
+            <Select value={i18n.language === "en" ? "en" : "de"} onValueChange={(v) => void setLanguage(v === "en" ? "en" : "de")}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="de">Deutsch</SelectItem>
+                <SelectItem value="en">English</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label={t("shell.theme")}>
+            <Select value={theme} onValueChange={(v) => setTheme(v as Theme)}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="light">{t("shell.themeLight")}</SelectItem>
+                <SelectItem value="dark">{t("shell.themeDark")}</SelectItem>
+                <SelectItem value="system">{t("shell.themeSystem")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
         </div>
       </Section>
       <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} />
     </>
+  )
+}
+
+/** A read-only value with its label above (a fact list). */
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-0.5">
+      <dt className={FACT_LABEL}>{label}</dt>
+      <dd className="text-sm [overflow-wrap:anywhere]">{children}</dd>
+    </div>
+  )
+}
+
+/** An error under a form: the icon and the text, read out at once. */
+function FormError({ children }: { children: React.ReactNode }) {
+  return (
+    <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+      <ErrorCircle16Regular aria-hidden className="mt-0.5 size-4 shrink-0" /> <span className="min-w-0">{children}</span>
+    </p>
   )
 }
 
@@ -148,19 +174,17 @@ function SecurityPane() {
       >
         {user.auth_source !== "entra" && (
           <ul className="divide-y">
-            <li className="flex flex-wrap items-center gap-3 px-5 py-3">
+            <li className="flex flex-wrap items-center gap-3 px-4 py-2.5">
               <Phone16Regular className="size-4 text-muted-foreground" />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{t("mfa.authenticator")}</p>
+                <p className="text-sm font-semibold">{t("mfa.authenticator")}</p>
                 <p className="text-xs text-muted-foreground">
                   {user.totp ? (user.role === "admin" ? t("account.totpRequired") : t("account.totpActive")) : t("account.totpOptional")}
                 </p>
               </div>
               {user.totp ? (
                 <>
-                  <span className="flex items-center gap-1 text-xs text-success">
-                    <ShieldCheckmark16Regular className="size-3.5" /> TOTP
-                  </span>
+                  <StatusText state="ok">TOTP</StatusText>
                   <Button variant="outline" size="sm" onClick={() => setEnrolling(true)}>
                     <Key16Regular /> {t("account.totpRenew")}
                   </Button>
@@ -171,9 +195,7 @@ function SecurityPane() {
                   )}
                 </>
               ) : (
-                <span className="flex items-center gap-1 text-xs text-warning">
-                  <ShieldProhibited20Regular className="size-3.5" /> {t("users.noTotp")}
-                </span>
+                <StatusText state="warn">{t("users.noTotp")}</StatusText>
               )}
             </li>
           </ul>
@@ -266,11 +288,7 @@ function PasskeysSection() {
   return (
     <>
       <Section
-        title={
-          <span className="inline-flex items-center gap-1.5">
-            <Fingerprint16Regular className="size-4" /> <Term k="passkey">{t("passkey.title")}</Term>
-          </span>
-        }
+        title={<Term k="passkey">{t("passkey.title")}</Term>}
         description={t("passkey.hint")}
         actions={
           <>
@@ -281,7 +299,11 @@ function PasskeysSection() {
           </>
         }
       >
-        {why && <p className="border-b bg-muted/40 px-5 py-2.5 text-xs text-muted-foreground">{why}</p>}
+        {why && (
+          <p className="flex items-start gap-2 border-b px-4 py-2.5 text-[13px] text-muted-foreground">
+            <Info16Regular aria-hidden className="mt-0.5 size-4 shrink-0" /> <span className="min-w-0">{why}</span>
+          </p>
+        )}
         {q.data ? (
           <PasskeyList items={q.data} onRename={setRenaming} onRemove={(p) => void remove(p)} empty={t("passkey.none")} />
         ) : (
@@ -337,9 +359,9 @@ function AddPasskeyDialog({ onClose, onAdded }: { onClose: () => void; onAdded: 
           <Field label={t("passkey.name")} hint={t("passkey.nameHint")} htmlFor="passkey-name">
             <Input id="passkey-name" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} autoFocus />
           </Field>
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <FormError>{error}</FormError>}
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={busy || !name.trim()}>
@@ -386,7 +408,7 @@ function RenamePasskeyDialog({ passkey, onClose, onDone }: { passkey: Passkey; o
             <Input id="passkey-rename" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} autoFocus />
           </Field>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose}>
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={busy || !name.trim() || name.trim() === passkey.name}>
@@ -442,8 +464,8 @@ function MySessions() {
       actions={<HelpLink chapter="erste-schritte" section="abmelden" topic={t("security.sessions")} />}
     >
       {q.data ? <SessionList rows={q.data} onEnd={(s) => void endOne(s)} busy={busy} /> : <Loading error={q.error} onRetry={q.refetch} />}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
-        <p className="text-xs text-muted-foreground">{t("security.sessionsFoot")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-2.5">
+        <p className="min-w-48 flex-1 text-xs text-muted-foreground">{t("security.sessionsFoot")}</p>
         <Button size="sm" variant="outline" disabled={!others || busy === "others"} onClick={() => void endOthers()}>
           {busy === "others" ? <SpinnerIos16Regular className="animate-spin" /> : <SignOut20Regular />} {t("security.endOthers")}
         </Button>
@@ -480,7 +502,7 @@ function MyDevices() {
   return (
     <Section title={t("security.devices")} description={t("security.devicesHint")}>
       <DeviceList rows={q.data} onForget={forgetOne} busy={busy} />
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t px-5 py-3">
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t px-4 py-2.5">
         <Button size="sm" variant="outline" disabled={busy === "all"} onClick={() => void forgetAll()}>
           {busy === "all" ? <SpinnerIos16Regular className="animate-spin" /> : <ShieldProhibited20Regular />} {t("security.forgetAll")}
         </Button>
@@ -531,7 +553,7 @@ function ChangePasswordDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               </Field>
             )}
             <DialogFooter>
-              <Button variant="ghost" onClick={() => onOpenChange(false)}>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
                 {t("common.cancel")}
               </Button>
               <Button disabled={!current || !next || (totp && code.length < 6) || busy} onClick={() => void change()}>
@@ -602,7 +624,7 @@ function Reauth<T>({
           <Input type="password" autoComplete="current-password" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
         </Field>
       )}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <FormError>{error}</FormError>}
       <DialogFooter>
         <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={busy || (byCode ? value.length < 6 : !value)}>
           {busy && <SpinnerIos16Regular className="animate-spin" />} {action}

@@ -21,7 +21,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Pill } from "@/components/cobe/badges"
+import { StatusText, Tone } from "@/components/cobe/badges"
 import { Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { confirmAction } from "@/components/cobe/confirm"
@@ -147,14 +147,14 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
       description={t("backup.desc")}
       actions={
         <>
-          <HelpLink chapter="sicherung" section="ueberblick" topic={t("backup.title")} />
-          <Pill color={STATE_COLOR[state]} dot>
+          <Tone color={STATE_COLOR[state]} dot>
             {stateText}
-          </Pill>
+          </Tone>
+          <HelpLink chapter="sicherung" section="ueberblick" topic={t("backup.title")} />
         </>
       }
     >
-      <div className="space-y-5 p-5 text-sm">
+      <div className="space-y-5 p-4 text-sm">
         {/* 1. does it work: the last backup */}
         <div>
           <p className="text-xs text-muted-foreground">{t("backup.last")}</p>
@@ -179,12 +179,12 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
               <KeyPill encrypted={!!last.encrypted} />
             </div>
           ) : (
-            <div role="alert" className="mt-1.5 flex gap-2 rounded-lg border border-sev-critical/40 bg-sev-critical/10 p-2.5 text-xs">
-              <Warning16Regular className="size-4 shrink-0 text-sev-critical" />
+            <div role="alert" className="mt-1.5 flex gap-2 text-xs">
+              <Warning16Regular className="mt-px size-4 shrink-0 text-destructive" />
               <span className="min-w-0 break-words">
                 {t("backup.failedAt")} <Ts at={last.at} /> – {t(backupErrorKey(last))}
                 {last.error && (
-                  <span className="mt-1 block font-mono text-[11px] text-muted-foreground" title={t("backup.errDetail")}>
+                  <span className="mt-1 block font-mono text-xs text-muted-foreground" title={t("backup.errDetail")}>
                     {last.error}
                   </span>
                 )}
@@ -201,14 +201,14 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
 
         {/* 4. background: the files and how to restore one */}
         <div className="@container space-y-2">
-          <p className="text-xs text-muted-foreground">
+          <h3 className="text-sm font-semibold">
             <Explained label={t("backup.files", { count: s.backups.length })} text={t("backup.filesHint", { dir: s.dir })} />
-          </p>
+          </h3>
           {s.backups.length === 0 ? (
             <p className="text-xs text-muted-foreground">{t("backup.filesEmpty")}</p>
           ) : (
-            <ul className={cn("divide-y rounded-lg border", FILE_GRID)}>
-              <li className={cn("hidden px-3 py-2 text-xs text-muted-foreground @2xl:grid", FILE_ROW)} aria-hidden>
+            <ul className={cn("divide-y rounded-md border", FILE_GRID)}>
+              <li className={cn("hidden px-3 py-2 text-xs font-semibold @2xl:grid", FILE_ROW)} aria-hidden>
                 <span>{t("backup.col.name")}</span>
                 <span>{t("backup.col.at")}</span>
                 <span className="text-right">{t("backup.col.size")}</span>
@@ -228,10 +228,10 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
         </div>
 
         {/* 5. download and restore: on the server only – and what the restore test is (a trial run, nothing changes) */}
-        <div className="space-y-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-          <p className="flex items-center gap-1.5 font-medium text-foreground">
-            <Server16Regular className="size-3.5 shrink-0" aria-hidden /> {t("backup.serverOnlyTitle")}
-          </p>
+        <div className="space-y-2 border-t pt-4 text-xs leading-relaxed [overflow-wrap:anywhere] text-muted-foreground">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <Server16Regular className="size-4 shrink-0 text-muted-foreground" aria-hidden /> {t("backup.serverOnlyTitle")}
+          </h3>
           <p>{t("backup.serverOnly", { dir: s.dir })}</p>
           <p>
             <Link to={docPath("sicherung", "schritt-fuer-schritt")} className="inline-flex items-center gap-1 font-medium text-primary underline-offset-2 hover:underline">
@@ -241,12 +241,14 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
           <p>{t("backup.restoreHint")}</p>
           {command.startsWith("read ") && <p>{t("backup.restoreEncHint")}</p>}
           <div className="flex items-start gap-2">
-            <pre className="min-w-0 flex-1 overflow-x-auto rounded bg-background/70 p-2 font-mono text-[11px] whitespace-pre-wrap break-all text-foreground">{command}</pre>
-            <Button variant="ghost" size="icon-sm" aria-label={t("backup.copyRestore")} title={t("backup.copyRestore")} onClick={() => void copyWithToast(command)}>
+            <pre className="min-w-0 flex-1 overflow-x-auto rounded-md border bg-(--code-bg) px-3 py-2 font-mono text-xs whitespace-pre-wrap break-all text-foreground">
+              {command}
+            </pre>
+            <Button variant="outline" size="icon-sm" aria-label={t("backup.copyRestore")} title={t("backup.copyRestore")} onClick={() => void copyWithToast(command)}>
               <Copy16Regular />
             </Button>
           </div>
-          <p className="flex gap-1.5 border-t border-border/60 pt-2">
+          <p className="flex gap-1.5 pt-1">
             <ShieldCheckmark16Regular className="mt-px size-3.5 shrink-0" aria-hidden />
             <span>
               {t("backup.restoreTestNote")}
@@ -258,7 +260,7 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
         <span className="min-w-0 flex-1 basis-64 text-xs text-muted-foreground">
           {s.running && s.running_since ? (
             <>
@@ -269,7 +271,7 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
               {note === "encrypted" ? (
                 <LockClosed16Regular className="mt-px size-3.5 shrink-0" aria-hidden />
               ) : note === "broken" ? (
-                <Warning16Regular className="mt-px size-3.5 shrink-0 text-sev-critical" aria-hidden />
+                <Warning16Regular className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
               ) : (
                 <Info16Regular className="mt-px size-3.5 shrink-0" aria-hidden />
               )}
@@ -347,8 +349,8 @@ function KeyNote({ s }: { s: BackupStatus }) {
   if (s.with_key) {
     const source = p.source === "file" ? `BACKUP_PASSPHRASE_FILE: ${p.file ?? ""}` : "BACKUP_PASSPHRASE"
     return (
-      <div className="flex gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-        <LockClosed16Regular className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+      <div className="flex gap-2 text-xs text-muted-foreground">
+        <LockClosed16Regular className="mt-px size-4 shrink-0" aria-hidden />
         <div className="min-w-0 space-y-1 break-words">
           <p>{t("backup.withKey", { source })}</p>
           {p.file_ignored && <p>{t("backup.withKeyIgnored")}</p>}
@@ -359,13 +361,13 @@ function KeyNote({ s }: { s: BackupStatus }) {
   }
   if (p.error) {
     return (
-      <div role="alert" className="flex gap-2 rounded-lg border border-sev-critical/40 bg-sev-critical/10 p-3 text-xs">
-        <Warning16Regular className="mt-0.5 size-3.5 shrink-0 text-sev-critical" aria-hidden />
+      <div role="alert" className="flex gap-2 text-xs">
+        <Warning16Regular className="mt-px size-4 shrink-0 text-destructive" aria-hidden />
         <div className="min-w-0 space-y-1 break-words">
           <p className="font-medium">{t("backup.passFile.title")}</p>
           <p>{t(`backup.passFile.${p.error}`, { defaultValue: t("backup.err.passphrase_file") })}</p>
           {p.detail && p.detail !== s.last?.error && (
-            <p className="font-mono text-[11px] text-muted-foreground" title={t("backup.errDetail")}>
+            <p className="font-mono text-xs text-muted-foreground" title={t("backup.errDetail")}>
               {p.detail}
             </p>
           )}
@@ -379,8 +381,8 @@ function KeyNote({ s }: { s: BackupStatus }) {
     )
   }
   return (
-    <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-      <Key16Regular className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+    <div className="flex gap-2 text-xs">
+      <Key16Regular className="mt-px size-4 shrink-0 text-warning" aria-hidden />
       <div className="min-w-0 space-y-1 break-words">
         <p>{t("backup.withoutKey")}</p>
         <p className="flex flex-wrap gap-x-4 gap-y-1">
@@ -404,7 +406,10 @@ function TapTip({ text, children, className }: { text: string; children: React.R
       <TooltipTrigger asChild>
         <button
           type="button"
-          className={cn("inline-flex max-w-full cursor-help rounded-full text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50", className)}
+          className={cn(
+            "inline-flex max-w-full cursor-help rounded-sm text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring",
+            className,
+          )}
           onPointerDown={(e) => {
             touch.current = e.pointerType !== "mouse"
           }}
@@ -426,19 +431,18 @@ function TapTip({ text, children, className }: { text: string; children: React.R
 
 function KeyPill({ encrypted }: { encrypted: boolean }) {
   const { t } = useTranslation()
-  // wraps onto a second line where the column is narrow (h-auto) – never wider than its cell
-  const wrap = "h-auto min-h-5 max-w-full rounded-[10px] py-0.5 leading-tight whitespace-normal"
+  // the state as an icon in its colour and the word – never wider than its cell (truncated, the tip says it all)
   return encrypted ? (
-    <TapTip text={t("backup.encryptedHint")}>
-      <Pill color="--success" fg="--success-fg" className={wrap}>
-        <LockClosed16Regular /> {t("backup.encrypted")}
-      </Pill>
+    <TapTip text={t("backup.encryptedHint")} className="min-w-0">
+      <StatusText icon={LockClosed16Regular} state="ok" className="max-w-full">
+        {t("backup.encrypted")}
+      </StatusText>
     </TapTip>
   ) : (
-    <TapTip text={t("backup.plainHint")}>
-      <Pill color="--muted-foreground" className={wrap}>
-        <Key16Regular /> {t("backup.plain")}
-      </Pill>
+    <TapTip text={t("backup.plainHint")} className="min-w-0">
+      <StatusText icon={Key16Regular} tone="muted" className="max-w-full">
+        {t("backup.plain")}
+      </StatusText>
     </TapTip>
   )
 }
@@ -519,9 +523,9 @@ function ExportPane() {
   }
   return (
     <Section title={t("backup.export.title")} description={t("backup.export.desc")} actions={<HelpLink chapter="sicherung" section="export" topic={t("backup.export.title")} />}>
-      <div className="space-y-3 p-5 text-sm">
-        <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-          <Warning16Regular className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+      <div className="space-y-3 p-4 text-sm">
+        <div className="flex gap-2 text-xs">
+          <Warning16Regular className="mt-px size-4 shrink-0 text-warning" aria-hidden />
           <span className="min-w-0">
             {t("backup.export.notBackup")}{" "}
             <Link to="?" className="inline-flex items-center gap-0.5 font-medium whitespace-nowrap text-primary underline-offset-2 hover:underline">
@@ -530,12 +534,12 @@ function ExportPane() {
           </span>
         </div>
         <p className="text-muted-foreground">{t("backup.export.what")}</p>
-        <p className="flex gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-          <LockClosed16Regular className="mt-0.5 size-3.5 shrink-0" />
+        <p className="flex gap-2 text-xs text-muted-foreground">
+          <LockClosed16Regular className="mt-px size-4 shrink-0" />
           <span>{t("backup.export.noSecrets")}</span>
         </p>
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t px-5 py-3">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3">
         <Button variant="outline" onClick={() => void run("json")} disabled={!!busy} title={busy ? t("backup.export.running") : undefined}>
           {busy === "json" ? <SpinnerIos16Regular className="animate-spin" /> : <DocumentData16Regular />} {t("backup.export.json")}
         </Button>

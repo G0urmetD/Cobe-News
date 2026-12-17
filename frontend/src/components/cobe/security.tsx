@@ -8,10 +8,9 @@ import { Key16Regular } from "@fluentui/react-icons/headless/svg/key"
 import { Phone20Regular } from "@fluentui/react-icons/headless/svg/phone"
 import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
 import { SignOut20Regular } from "@fluentui/react-icons/headless/svg/sign-out"
-import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Pill } from "@/components/cobe/badges"
+import { StatusText, Tag } from "@/components/cobe/badges"
 import { Ts } from "@/components/cobe/time"
 import { ApiError } from "@/lib/api"
 import { errorText } from "@/lib/errors"
@@ -44,22 +43,20 @@ export function passkeyErrorText(t: TFunction, e: unknown): string {
 
 export function PasskeyList({ items, onRename, onRemove, empty }: { items: Passkey[]; onRename?: (p: Passkey) => void; onRemove: (p: Passkey) => void; empty: string }) {
   const { t } = useTranslation()
-  if (!items.length) return <p className="px-5 py-4 text-sm text-muted-foreground">{empty}</p>
+  if (!items.length) return <p className="px-4 py-3 text-[13px] text-muted-foreground">{empty}</p>
   return (
     <ul className="divide-y">
       {items.map((p) => (
-        <li key={p.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+        <li key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
           <Fingerprint16Regular className="size-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-0">
-            <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+            <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
               <span className="min-w-0 [overflow-wrap:anywhere]">{p.name}</span>
               {p.sign_count_warning_at && (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span tabIndex={0} className="inline-flex">
-                      <Pill color="--warning">
-                        <Warning16Regular /> {t("passkey.cloneWarning")}
-                      </Pill>
+                    <span tabIndex={0} className="inline-flex rounded-sm font-normal outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
+                      <StatusText state="warn">{t("passkey.cloneWarning")}</StatusText>
                     </span>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-xs leading-relaxed">{t("passkey.cloneWarningText")}</TooltipContent>
@@ -107,21 +104,21 @@ export function SessionList({ rows, onEnd, busy }: { rows: SessionRow[]; onEnd: 
         const d = parseUserAgent(s.user_agent)
         const Icon = d.mobile ? Phone20Regular : Desktop20Regular
         return (
-          <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+          <li key={s.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
             <Icon className="size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-0">
-              <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+              <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
                 <span className="min-w-0 [overflow-wrap:anywhere]">{deviceLabel(t, s.user_agent)}</span>
-                {s.current && <Pill color="--primary">{t("security.thisSession")}</Pill>}
+                {s.current && <Tag className="font-normal">{t("security.thisSession")}</Tag>}
                 {s.stage !== "active" && (
-                  <Pill color="--warning" title={t("security.pendingHint")}>
+                  <StatusText state="warn" title={t("security.pendingHint")} className="font-normal">
                     {t("security.pending")}
-                  </Pill>
+                  </StatusText>
                 )}
               </p>
               <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                 <span className="inline-flex items-center gap-1">
-                  <Key16Regular className="size-3" /> {methodText(t, s)}
+                  <Key16Regular aria-hidden className="size-3.5" /> {methodText(t, s)}
                 </span>
                 {s.ip && (
                   <>
@@ -155,12 +152,12 @@ export function DeviceList({ rows, onForget, busy }: { rows: RememberedDevice[];
   return (
     <ul className="divide-y">
       {rows.map((d) => (
-        <li key={d.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+        <li key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
           <ShieldCheckmark16Regular className="size-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-0">
-            <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+            <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
               <span className="min-w-0 [overflow-wrap:anywhere]">{deviceLabel(t, d.user_agent)}</span>
-              {d.current && <Pill color="--primary">{t("security.thisDevice")}</Pill>}
+              {d.current && <Tag className="font-normal">{t("security.thisDevice")}</Tag>}
             </p>
             <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
               {t("security.rememberedSince")} <Ts at={d.created_at} rel /> · {t("security.rememberedUntil")} <Ts at={d.expires_at} />

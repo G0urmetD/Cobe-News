@@ -20,6 +20,7 @@ const vendorDe: Record<string, string> = {
     "Im Katalog bei den Produkten, die ihr einsetzt, „folgen“ einschalten und die installierten Versionen eintragen – z. B. PAN-OS 11.2.4-h23. Ohne Version erscheinen alle Schwachstellen des Produkts.",
   "vendor.openCatalog": "Katalog öffnen",
   "vendor.searchFollowed": "Produkt oder Version suchen …",
+  "vendor.searchFollowedShort": "Produkt oder Version",
   "vendor.searchCatalog": "Produkt, Hersteller oder CPE suchen …",
   "vendor.firstFetch": "Erster Abruf läuft – die NVD erlaubt ohne API-Schlüssel nur 5 Anfragen pro 30 Sekunden.",
   "vendor.firstFetchFailed": "Abruf fehlgeschlagen – bisher hat keine Quelle geantwortet. Die Fehler stehen unter Einstellungen → Vendor News.",

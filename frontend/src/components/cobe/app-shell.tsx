@@ -291,7 +291,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const counts = useReaderCounts(readScope(user?.id)).data
   const n = counts?.news_enabled ? counts.news : 0
   const nv = counts?.vendor_enabled === false ? 0 : (counts?.vendor ?? 0)
-  // followed products a vulnerability affects – the tone of the "Vendor News" badge (and a dot when nothing is
+  // followed products a vulnerability affects – the tone of the "Vendor News" badge (and its number when nothing is
   // unread): red only when an exploited vulnerability affects a version – not for a "possibly" one (as the cards)
   const vendor = useQuery({
     queryKey: ["vendor", "badge"],
@@ -299,7 +299,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     refetchInterval: 5 * 60_000,
     staleTime: 60_000,
   }).data
-  // Vendor News switched off: no number, no dot (the server answers zero then, too)
+  // Vendor News switched off: no number (the server answers zero then, too)
   const vendorOn = vendor?.enabled !== false && counts?.vendor_enabled !== false
   const hit = vendorOn ? (vendor?.affected ?? 0) : 0
   const exploited = vendorOn && (vendor?.exploited ?? false)
@@ -311,7 +311,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         title: [t("nav.badge.vendorUnread", { count: nv }), hit ? t("nav.badge.vendor", { count: hit }) : ""].filter(Boolean).join(" · "),
       }
     : hit
-      ? { value: "●", tone: vendorTone, title: t("nav.badge.vendor", { count: hit }) }
+      ? // nothing unread: the number of followed products a vulnerability affects – a count in the same pill, no dot
+        { value: badgeText(hit) ?? "", tone: vendorTone, title: t("nav.badge.vendor", { count: hit }) }
       : undefined
   const settingsHere = pathname.startsWith("/settings") && !pathname.startsWith("/settings/profile")
   return (

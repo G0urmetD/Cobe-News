@@ -743,7 +743,8 @@ function SeverityTag({ s }: { s: NewsSeverity }) {
 }
 
 /** One story. The title is the button that opens it (a real one – keyboard and screen readers); the whole card is its
- *  click area. The read button above it toggles on its own, the menu beside it mutes. Unread: a dot and a bold title;
+ *  click area. The read button above it toggles on its own, the menu beside it mutes. Unread: a 3 px blue bar on the
+ *  card's left edge and a semibold title (read: the normal weight);
  *  muted (shown with "Stummgeschaltete zeigen"): dimmed. Memoised: marking one card re-renders only that one. */
 const NewsCard = memo(function NewsCard({ n, onOpen, onToggle }: { n: NewsItem; onOpen: (id: string) => void; onToggle: (n: NewsItem, read: boolean) => void }) {
   const { t } = useTranslation()
@@ -752,7 +753,7 @@ const NewsCard = memo(function NewsCard({ n, onOpen, onToggle }: { n: NewsItem; 
     <article
       className={cn(
         // not drawn while far out of sight (the browser keeps its place by the size it had) – thousands of cards stay light
-        "group relative flex min-h-52 flex-col gap-2 rounded-lg border bg-card p-4 text-left transition-[box-shadow,border-color] [contain-intrinsic-size:auto_13rem] [content-visibility:auto] hover:border-stroke-acc hover:shadow-card has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-solid has-[[data-open]:focus-visible]:outline-ring",
+        "group relative flex min-h-52 flex-col gap-2 rounded-lg border bg-card p-4 text-left before:pointer-events-none before:absolute before:-inset-y-px before:-left-px before:w-[3px] before:rounded-l-lg before:content-[''] data-unread:before:bg-primary transition-[box-shadow,border-color] [contain-intrinsic-size:auto_13rem] [content-visibility:auto] hover:border-stroke-acc hover:shadow-card has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-solid has-[[data-open]:focus-visible]:outline-ring",
         n.muted && "opacity-55",
       )}
       data-unread={unread || undefined}
@@ -772,10 +773,9 @@ const NewsCard = memo(function NewsCard({ n, onOpen, onToggle }: { n: NewsItem; 
         </button>
         <StoryMenu n={n} onToggle={onToggle} />
       </div>
-      <h3 className={cn("line-clamp-3 text-sm leading-snug", unread ? "font-semibold" : "font-normal text-foreground/85")}>
+      <h3 className={cn("line-clamp-3 text-sm leading-snug", unread ? "font-semibold" : "font-normal")}>
         <button type="button" data-open onClick={() => onOpen(n.id)} className="text-left outline-none after:absolute after:inset-0 after:rounded-lg after:content-['']">
-          {/* the unread mark inside the button: beside the title's first line, not on a line of its own */}
-          {unread && <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-primary align-middle" />}
+          {/* unread: the bar on the card's edge shows it – the word for screen readers, inside the button */}
           {unread && <span className="sr-only">{t("reader.unread")}: </span>}
           {n.title}
         </button>
@@ -939,7 +939,7 @@ function NewsDrawer({
               {d.summary && <p className="text-sm leading-relaxed font-medium">{d.summary}</p>}
               {d.content_html && (
                 <div
-                  className="space-y-3 text-sm leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-code-bg [&_pre]:p-2 [&_ul]:list-disc"
+                  className="space-y-3 text-sm leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-(--code-bg) [&_pre]:p-2 [&_ul]:list-disc"
                   // sanitised on the server (nh3: structure and links only, no images, no scripts)
                   dangerouslySetInnerHTML={{ __html: d.content_html }}
                 />
