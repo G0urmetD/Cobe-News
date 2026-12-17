@@ -42,7 +42,7 @@ export function CveChips({ cves, shown, origin, className }: { cves: string[]; s
               e.stopPropagation()
               setAll((v) => !v)
             }}
-            className="rounded text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="rounded-sm text-xs font-medium text-primary outline-none hover:underline focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
           >
             {all ? t("details.fewerCves") : t("details.moreCves", { count: more })}
           </button>

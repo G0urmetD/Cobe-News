@@ -14,6 +14,7 @@ import { errorText } from "@/lib/errors"
 import { PERSONAL_NEWS_KEY, type PersonalNews, personalNewsBody, usePersonalNews } from "@/lib/personal-news"
 import { NewsChoiceFields } from "@/pages/settings-notify"
 import { StateLine, ThreemaWayRow, WayLabel } from "@/pages/settings-personal"
+import { MessageBar, Note } from "@/pages/notify-parts"
 import { SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 /** Settings → Benachrichtigungen → "Security-Meldungen": a person's own security stories by e-mail or their Teams
@@ -70,8 +71,8 @@ function PersonalNewsForm({ initial }: { initial: PersonalNews }) {
   return (
     <>
       <SheetBody>
-        {!initial.available && <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">{t("personalNews.adminOff")}</p>}
-        <section aria-label={t("personal.ways")} className="divide-y rounded-lg border px-3">
+        {!initial.available && <MessageBar>{t("personalNews.adminOff")}</MessageBar>}
+        <section aria-label={t("personal.ways")} className="divide-y border-y">
           {/* a way the admin does not allow (any more): shown only while it is on – to switch it off */}
           {(initial.allowed.email || initial.email.on) && (
             <div>
@@ -131,7 +132,7 @@ function PersonalNewsForm({ initial }: { initial: PersonalNews }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <NewsChoiceFields value={v} onChange={(x) => setV({ ...v, ...x })} laterHint="personalNews" />
         </div>
-        <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">{t("personalNews.about")}</p>
+        <Note>{t("personalNews.about")}</Note>
       </SheetBody>
       <SheetActions>
         <SaveBar busy={busy} dirty={dirty} disabled={needsUrl} onSave={() => void save()} />

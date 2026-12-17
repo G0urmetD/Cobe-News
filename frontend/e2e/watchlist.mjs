@@ -295,7 +295,7 @@ async function newMarks(browser, T) {
   await page.reload()
   await settle(page)
   const pill = row(page, FIXED).getByText(T.newPill, { exact: true })
-  const tint = /bg-primary/.test((await row(page, FIXED).getAttribute("class")) ?? "")
+  const tint = (await row(page, FIXED).getAttribute("data-new")) === "true" // marked: the brand bar on the left
   const second = (await pill.count()) === 1
   // the list comes again during this visit (a CVE added through the field): the marks stay
   await page.getByLabel(T.add, { exact: true }).fill(OTHERS)

@@ -46,7 +46,7 @@ export function ForwardButton({
       <Tooltip>
         <TooltipTrigger asChild>
           {/* a disabled button gets no pointer events: the wrapper carries the tooltip (and the focus) */}
-          <span tabIndex={0} className="inline-flex cursor-not-allowed rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+          <span tabIndex={0} className="inline-flex cursor-not-allowed rounded-md outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
             {button}
           </span>
         </TooltipTrigger>

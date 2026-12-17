@@ -18,7 +18,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Pill } from "@/components/cobe/badges"
+import { Tone } from "@/components/cobe/badges"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
 import { Field, ToggleRow } from "@/components/cobe/form"
@@ -29,6 +29,7 @@ import { api } from "@/lib/api"
 import { errorCategoryText } from "@/lib/channels"
 import { errorText } from "@/lib/errors"
 import { PERSONAL_KINDS, type PersonalKind, type PersonalNotify, type WayState, upcoming, usePersonalNotify, wayState } from "@/lib/teams-api"
+import { Note } from "@/pages/notify-parts"
 import { SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 import { AbsencePart, QuietPart, WeeklyPart } from "@/pages/settings-delivery"
 import { isoList } from "@/lib/bidi"
@@ -172,27 +173,25 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
     <>
       <SheetBody>
         <section aria-labelledby="personal-products" className="space-y-2">
-          <p id="personal-products" className="text-sm font-medium">
+          <p id="personal-products" className="text-sm font-semibold">
             <Explained label={t("personal.products")} text={t("personal.productsExplain")} />
           </p>
           {initial.products.length === 0 ? (
-            <p className="flex items-center gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-              <BoxMultiple20Regular className="size-4 shrink-0" /> {initial.in_team === false ? t("personal.noTeamWatch") : t("personal.noProducts")}
-            </p>
+            <Note icon={BoxMultiple20Regular}>{initial.in_team === false ? t("personal.noTeamWatch") : t("personal.noProducts")}</Note>
           ) : (
             <ul className="flex flex-wrap gap-1.5">
               {initial.products.map((p) => (
                 <li key={p.key}>
-                  <Pill color="--primary" title={t("personal.fromTeams", { teams: isoList(p.teams) })} className="h-auto max-w-full py-0.5 whitespace-normal">
+                  <Tone color="--primary" title={t("personal.fromTeams", { teams: isoList(p.teams) })} className="h-auto max-w-full py-0.5 whitespace-normal">
                     <span className="[overflow-wrap:anywhere]">{p.label}</span>
-                  </Pill>
+                  </Tone>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <section aria-label={t("personal.ways")} className="divide-y rounded-lg border px-3">
+        <section aria-label={t("personal.ways")} className="divide-y border-y">
           <Way icon={Mail20Regular} title={t("personal.email.title")} allowed={allowed.email} state={initial.email.state} on={initial.email.on}>
             <ToggleRow
               label={<WayLabel icon={Mail20Regular} text={t("personal.email.title")} />}
@@ -269,8 +268,8 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
           )}
         </section>
 
-        <section aria-labelledby="personal-what" className="rounded-lg border px-3">
-          <p id="personal-what" className="pt-3 text-sm font-medium">
+        <section aria-labelledby="personal-what" className="border-y">
+          <p id="personal-what" className="pt-3 text-sm font-semibold">
             {t("personal.what")}
           </p>
           <div className="divide-y">
@@ -327,7 +326,7 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
             </div>
           )}
         </section>
-        <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">{t("personal.onlyNew")}</p>
+        <Note>{t("personal.onlyNew")}</Note>
       </SheetBody>
       <SheetActions>
         <span className="text-xs text-muted-foreground">{t("personal.digest")}</span>
@@ -388,7 +387,9 @@ function Way({
           <WayLabel icon={Icon} text={title} />
         </span>
         <span className="flex min-w-0 flex-col items-end gap-1 text-right">
-          <Pill color="--muted-foreground">{t("personal.adminOff")}</Pill>
+          <Tone color="--muted-foreground" dot>
+            {t("personal.adminOff")}
+          </Tone>
           <span className="text-xs text-muted-foreground">{offText ?? t("personal.adminOffHint")}</span>
         </span>
       </div>

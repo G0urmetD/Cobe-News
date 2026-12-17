@@ -33,7 +33,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Pill } from "@/components/cobe/badges"
+import { Tone } from "@/components/cobe/badges"
 import { EmptyState, Mono, PageHeader } from "@/components/cobe/common"
 import { confirmAction } from "@/components/cobe/confirm"
 import { HelpLink } from "@/components/cobe/doc-markdown"
@@ -92,6 +92,8 @@ import {
   withGroupBy,
 } from "@/lib/watch-api"
 import { PlainCard, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
+import { Note } from "@/pages/notify-parts"
+import { PIVOT_GROUP, PIVOT_ITEM, PivotCount } from "@/components/cobe/sub-tabs"
 
 // ---------------------------------------------------------------- Beobachtete CVEs
 
@@ -228,7 +230,7 @@ function WhatHelp() {
           box.current?.focus()
         }}
       >
-        <p className="text-sm font-medium">{t("watch.what")}</p>
+        <p className="text-sm font-semibold">{t("watch.what")}</p>
         <ul className="list-disc space-y-0.5 pl-5 text-muted-foreground">
           <li>{t("watch.what.fix")}</li>
           <li>
@@ -258,9 +260,9 @@ function NotifyHint({ data }: { data: WatchList }) {
   const action = watchHintAction(data.notify.reason, personal.data?.available ?? false)
   if (!key || !action) return null
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-warning/30 bg-warning/10 px-3 py-1.5 text-xs" role="status" title={t(key)}>
-      <AlertOff16Regular className="size-3.5 shrink-0 text-warning" aria-hidden />
-      <span className="font-medium">{t("watch.notifyOff")}</span>
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs" role="status" title={t(key)}>
+      <AlertOff16Regular className="size-4 shrink-0 text-warning" aria-hidden />
+      <span className="font-semibold">{t("watch.notifyOff")}</span>
       {action === "link" ? (
         <Link to="/settings/notifications?tab=vendor" className="font-medium text-primary underline-offset-2 hover:underline">
           {t("watch.hint.toWays")}
@@ -372,29 +374,27 @@ function WatchBody({ data, seenBefore, onChanged }: { data: WatchList; seenBefor
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ToggleGroup
           type="single"
-          variant="outline"
-          size="sm"
           spacing={1}
           value={filter}
           onValueChange={(v) => v && setFilter(v as WatchFilter)}
           aria-label={t("watch.filter.label")}
-          className="flex-wrap"
+          className={cn(PIVOT_GROUP, "flex-wrap")}
         >
           {WATCH_FILTERS.map((f) => (
             <ToggleGroupItem
               key={f}
               value={f}
               title={f === "epss" ? t("watch.filter.epssHint") : undefined}
-              className="h-8 gap-1.5 rounded-full px-3 data-[state=on]:border-primary/50 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
+              className={cn(PIVOT_ITEM, "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring")}
             >
               {t(`watch.filter.${f}`)}
-              <span className="text-xs font-normal text-muted-foreground tabular-nums">{counts[f]}</span>
+              <PivotCount n={counts[f]} />
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex items-center gap-2" title={t(`watch.groupBy.hint.${groupBy}`)}>
-            <span id="watch-group-by-label" className="text-xs text-muted-foreground">
+            <span id="watch-group-by-label" className="text-[13px] text-muted-foreground">
               {t("watch.groupBy.label")}
             </span>
             <Select value={groupBy} onValueChange={(v) => setGroupBy(v as WatchGroupBy)}>
@@ -411,7 +411,7 @@ function WatchBody({ data, seenBefore, onChanged }: { data: WatchList; seenBefor
             </Select>
           </div>
           <div className="flex items-center gap-2">
-            <span id="watch-sort-label" className="text-xs text-muted-foreground">
+            <span id="watch-sort-label" className="text-[13px] text-muted-foreground">
               {t("watch.sort.label")}
             </span>
             <Select value={sort} onValueChange={(v) => setParam("sort", v, "last")}>
@@ -441,7 +441,7 @@ function WatchBody({ data, seenBefore, onChanged }: { data: WatchList; seenBefor
         />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card">
-          <div className={cn("hidden border-b px-3 py-2 text-xs font-medium text-muted-foreground", GRID)}>
+          <div className={cn("hidden min-h-10 border-b border-input px-3 py-2 text-[13px] font-semibold text-foreground", GRID)}>
             <span>{t("watch.col.cve")}</span>
             <span>{t("watch.col.severity")}</span>
             <span>
@@ -560,20 +560,20 @@ function WatchGroupSection({
     }
   }
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={cn(focus && "bg-primary/[0.03]")}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-muted/40 px-3 py-2">
+    <section id={id} aria-labelledby={`${id}-title`} className={cn(focus && "bg-row-sel")}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
         <button
           type="button"
           onClick={() => onCollapse(g.key)}
           aria-expanded={!collapsed}
           aria-controls={panel}
           aria-label={t(collapsed ? "watch.group.expand" : "watch.group.collapse", { title })}
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <ChevronDown16Regular className={cn("size-4 transition-transform", collapsed && "-rotate-90")} />
         </button>
-        <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-label={t(`watch.group.kind.${kind}`)} />
-        <h3 id={`${id}-title`} className="min-w-[12rem] flex-1 text-sm font-medium [overflow-wrap:anywhere] sm:min-w-0 sm:flex-none" title={hint}>
+        <Icon className="size-4 shrink-0 text-muted-foreground" aria-label={t(`watch.group.kind.${kind}`)} />
+        <h3 id={`${id}-title`} className="min-w-[12rem] flex-1 text-sm font-semibold [overflow-wrap:anywhere] sm:min-w-0 sm:flex-none" title={hint}>
           {link ? (
             <Link to={link} className="underline-offset-2 hover:underline" title={t(`watch.group.open.${kind}`)}>
               {title}
@@ -590,26 +590,26 @@ function WatchGroupSection({
           {kind === "name" && pr && <NameSource source={pr.source} />}
           {kind === "product" && pr?.followed && (
             <span title={t("watch.group.followedHint")}>
-              <Pill color="--success">{t("watch.group.followed")}</Pill>
+              <Tone color="--success">{t("watch.group.followed")}</Tone>
             </span>
           )}
           {g.counts.kev > 0 && (
             <span title={t("watch.tile.kev")}>
-              <Pill color="--sev-critical">
+              <Tone color="--sev-critical">
                 <Fire16Regular /> KEV {g.counts.kev}
-              </Pill>
+              </Tone>
             </span>
           )}
           {g.counts.nofix > 0 && (
-            <Pill color="--muted-foreground">
+            <Tone color="--muted-foreground">
               {t("watch.tile.nofix")} {g.counts.nofix}
-            </Pill>
+            </Tone>
           )}
           {g.counts.new > 0 && (
             <span title={t("watch.newHint")}>
-              <Pill color="--primary">
+              <Tone color="--primary">
                 {t("watch.new")} {g.counts.new}
-              </Pill>
+              </Tone>
             </span>
           )}
         </span>
@@ -661,7 +661,7 @@ function OtherProducts({ w, withLabel }: { w: WatchItem; withLabel: boolean }) {
       <TooltipTrigger asChild>
         <span
           tabIndex={0}
-          className="min-w-0 cursor-help truncate rounded-sm text-xs text-muted-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="min-w-0 cursor-help truncate rounded-sm text-xs text-muted-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           {withLabel ? `${p.label} ${more}` : more}
         </span>
@@ -694,17 +694,17 @@ function WatchTiles({
       onClick={() => onFilter(f)}
       aria-pressed={filter === f}
       className={cn(
-        "flex min-w-0 flex-col items-start gap-1 rounded-xl border bg-card px-3.5 py-3 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50",
-        filter === f && "border-primary/50 bg-accent/60",
+        "flex min-w-0 flex-col items-start gap-0 rounded-md border bg-card px-3.5 py-2.5 text-left outline-none transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+        filter === f && "border-stroke-acc bg-selected",
       )}
     >
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="flex items-baseline gap-1.5">
-        <span className="text-2xl font-semibold tabular-nums" style={tone ? { color: `var(${tone})` } : undefined}>
+      <span className="flex flex-wrap items-baseline gap-x-1.5">
+        <span className="text-2xl leading-[30px] font-semibold tabular-nums" style={tone ? { color: `var(${tone})` } : undefined}>
           {value}
         </span>
         {extra && <span className="text-xs text-muted-foreground">{extra}</span>}
       </span>
+      <span className="text-[13px] text-muted-foreground">{label}</span>
     </button>
   )
   return (
@@ -721,9 +721,9 @@ function SevCell({ s }: { s: string }) {
   const { t } = useTranslation()
   const sev = (s in NEWS_SEV_COLOR ? s : "info") as NewsSeverity
   return (
-    <Pill color={NEWS_SEV_COLOR[sev]} dot>
+    <Tone color={NEWS_SEV_COLOR[sev]} dot>
       {t(`news.sev.${sev}`)}
-    </Pill>
+    </Tone>
   )
 }
 
@@ -732,11 +732,11 @@ function KevCell({ kev }: { kev: NonNullable<WatchItem["kev"]> }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="inline-flex max-w-full cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-          <Pill color="--sev-critical" className="max-w-full">
+        <span tabIndex={0} className="inline-flex max-w-full cursor-help rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
+          <Tone color="--sev-critical" className="max-w-full">
             <Fire16Regular /> <span className="truncate">KEV · {fmtDayFrom(kev.added)}</span>
             {kev.ransomware && <ShieldError16Regular aria-label={t("vendor.ransomware")} />}
-          </Pill>
+          </Tone>
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs leading-relaxed">
@@ -778,12 +778,12 @@ function EpssCell({ w }: { w: WatchItem }) {
 
 function FixCell({ w }: { w: WatchItem }) {
   const { t } = useTranslation()
-  if (w.fixed_count === 0) return <Pill color="--muted-foreground">{t("watch.noFix")}</Pill>
+  if (w.fixed_count === 0) return <Tone color="--muted-foreground">{t("watch.noFix")}</Tone>
   return (
-    <Pill color="--success" title={w.fixed.join("\n")} className="max-w-full">
+    <Tone color="--success" title={w.fixed.join("\n")} className="max-w-full">
       <ShieldCheckmark16Regular /> <span className="truncate font-mono text-[11px]">{w.fixed[0]}</span>
       {w.fixed_count > 1 && <span className="shrink-0">+{w.fixed_count - 1}</span>}
-    </Pill>
+    </Tone>
   )
 }
 
@@ -814,10 +814,10 @@ function WatchRow({
   const muted = useMuteOf()("cve", w.cve)
   const panel = `watch-panel-${w.cve}`
   return (
-    <li id={`watch-${w.cve}`} className={cn(isNew && "bg-primary/[0.04]", focus && "bg-primary/5")}>
+    <li id={`watch-${w.cve}`} data-new={isNew || undefined} className={cn(isNew && "shadow-[inset_3px_0_0_0_var(--primary)]", focus && "bg-row-sel")}>
       {/* the row is its click area; the chevron is the real control (keyboard, screen readers) – copy and tooltips inside stay their own */}
       <div
-        className={cn("relative flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1.5 py-2.5 pr-11 pl-3 hover:bg-muted/30 lg:pr-3", GRID)}
+        className={cn("relative flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1.5 py-2.5 pr-11 pl-3 hover:bg-row-hover lg:pr-3", GRID)}
         onClick={(e) => {
           // a control inside the row (copy, a tooltip's term) is its own – only those within this row count
           const hit = (e.target as HTMLElement).closest("button, a, [tabindex]")
@@ -830,14 +830,14 @@ function WatchRow({
             <Mono value={w.cve} className="font-medium" />
             {isNew && (
               <span title={t("watch.newHint")}>
-                <Pill color="--primary">{t("watch.new")}</Pill>
+                <Tone color="--primary">{t("watch.new")}</Tone>
               </span>
             )}
             {muted && (
               <span title={t("reader.mute.watchHelp", { date: fmtDate(muted.until) })}>
-                <Pill color="--muted-foreground">
+                <Tone color="--muted-foreground">
                   <AlertOff16Regular /> {t("reader.mute.badge")}
-                </Pill>
+                </Tone>
               </span>
             )}
             {w.exploits && w.exploits.length > 0 && <ExploitHints hints={w.exploits.map((x) => ({ ...x, cve: w.cve }))} links={false} />}
@@ -876,13 +876,13 @@ function WatchRow({
           aria-expanded={open}
           aria-controls={panel}
           aria-label={t("watch.toggle", { cve: w.cve })}
-          className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 lg:static lg:size-7"
+          className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring lg:static lg:size-7"
         >
           <ChevronDown16Regular className={cn("size-4 transition-transform", open && "rotate-180")} />
         </button>
       </div>
       {open && (
-        <div id={panel} className="border-t bg-muted/20 px-3 py-3 lg:px-4">
+        <div id={panel} className="border-t px-3 py-3 lg:px-4">
           <WatchDetails w={w} onChanged={onChanged} />
         </div>
       )}
@@ -971,11 +971,7 @@ function WatchDetails({ w, onChanged }: { w: WatchItem; onChanged: () => void })
 
 function Dot({ icon: Icon, tone }: { icon: React.ElementType; tone: string }) {
   return (
-    <span
-      aria-hidden
-      className="absolute top-0 -left-[1.6rem] flex size-5 items-center justify-center rounded-full border bg-card"
-      style={{ color: `var(${tone})`, borderColor: `color-mix(in oklch, var(${tone}) 35%, transparent)` }}
-    >
+    <span aria-hidden className="absolute top-0 -left-[1.6rem] flex size-5 items-center justify-center rounded-full border bg-card" style={{ color: `var(${tone})` }}>
       <Icon className="size-3" />
     </span>
   )
@@ -1036,15 +1032,13 @@ function TimelineEntry({ e }: { e: WatchEvent }) {
 function WatchEmpty({ data, onAdded }: { data: WatchList; onAdded: () => void }) {
   const { t } = useTranslation()
   return (
-    <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-12 text-center">
-      <span aria-hidden className="inline-flex items-center gap-1.5 rounded-lg border bg-card px-2.5 py-1.5 font-mono text-[12.5px] shadow-xs">
+    <div className="flex flex-col items-center gap-4 rounded-xl border bg-card px-6 py-12 text-center">
+      <span aria-hidden className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2.5 py-1.5 font-mono text-[12.5px]">
         CVE-2026-12345
-        <span className="rounded bg-warning/15 p-0.5 text-warning">
-          <Star16Regular className="size-3.5 fill-current" />
-        </span>
+        <Star16Regular className="size-3.5 fill-current text-warning" />
       </span>
       <div className="max-w-md space-y-1">
-        <p className="font-medium">{t("watch.emptyTitle")}</p>
+        <p className="font-semibold">{t("watch.emptyTitle")}</p>
         <p className="text-sm text-muted-foreground">{t("watch.emptyLead")}</p>
       </div>
       <AddCve data={data} onAdded={onAdded} />
@@ -1112,14 +1106,11 @@ function CalendarBody() {
   return (
     <>
       <SheetBody>
-        <p className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
-          <CalendarLtr16Regular className="mt-0.5 size-4 shrink-0" />
-          <span>
-            {scope} {t("cal.entries", { count: d.entries })} {t("cal.content")}
-          </span>
-        </p>
+        <Note icon={CalendarLtr16Regular}>
+          {scope} {t("cal.entries", { count: d.entries })} {t("cal.content")}
+        </Note>
         {url ? (
-          <div className="space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3" role="status">
+          <div className="space-y-2 rounded-md border border-warning/40 bg-warning/10 p-3" role="status">
             <Field label={t("cal.url")} hint={t("cal.onceHint")}>
               <div className="flex gap-2">
                 <Input value={url} readOnly onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" aria-label={t("cal.url")} />
@@ -1150,7 +1141,7 @@ function CalendarBody() {
           <EmptyState icon={CalendarAdd20Regular} title={t("cal.none")} text={t("cal.noneText")} />
         )}
         <section aria-labelledby="cal-outlook" className="space-y-1 text-xs leading-relaxed text-muted-foreground">
-          <p id="cal-outlook" className="text-sm font-medium text-foreground">
+          <p id="cal-outlook" className="text-sm font-semibold text-foreground">
             {t("cal.outlook")}
           </p>
           <ol className="list-decimal space-y-0.5 pl-5">

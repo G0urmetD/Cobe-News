@@ -58,7 +58,7 @@ export function WatchStar({ cve, origin, className }: { cve: string; origin?: Wa
           aria-pressed={on}
           aria-label={label}
           className={cn(
-            "relative z-10 shrink-0 rounded p-0.5 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50",
+            "relative z-10 shrink-0 rounded-sm p-0.5 transition-colors outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-50",
             on ? "text-warning" : "text-muted-foreground opacity-60 hover:text-foreground hover:opacity-100",
             className,
           )}
