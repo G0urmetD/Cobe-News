@@ -117,7 +117,7 @@
   --row-hover: #f5f5f5;
   --row-sel: #ebf3fc;
   --text-3: #707070;
-  /* the Cobe News mark (header, sign-in, about) – public/favicon.svg carries the same two colours */
+  /* the Cobe News mark (header, sign-in, about) – public/favicon.svg and favicon-dark.svg carry the same two colours */
   --logo: #0f6c81;
   --code-bg: #f5f5f5;
   --scrim: rgb(0 0 0 / 0.24);

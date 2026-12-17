@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 24 24">
-  <!-- Cobe News: a tile with a quarter-circle cut out at the top right and a dot in that corner -->
-  <style>path,circle{fill:#0f6c81}@media (prefers-color-scheme:dark){path,circle{fill:#5bb8cc}}</style>
-  <path d="M8 4H18A10 10 0 0 0 28 14V24A4 4 0 0 1 24 28H8A4 4 0 0 1 4 24V8A4 4 0 0 1 8 4Z"/>
-  <circle cx="25.5" cy="6.5" r="2.5"/>
+  <!-- Cobe News: a tile with a quarter-circle cut out at the top right and a dot in that corner (light tab bars; colours as
+       attributes, no <style> – the page's CSP also covers the SVG) -->
+  <path fill="#0f6c81" d="M8 4H18A10 10 0 0 0 28 14V24A4 4 0 0 1 24 28H8A4 4 0 0 1 4 24V8A4 4 0 0 1 8 4Z"/>
+  <circle fill="#0f6c81" cx="25.5" cy="6.5" r="2.5"/>
 </svg>
