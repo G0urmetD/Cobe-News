@@ -223,7 +223,7 @@ gleich – du brauchst nur deine Threema-ID.
 - **Kein Code angekommen?** Ist in der Threema-App *Einstellungen → Datenschutz → Unbekannte blockieren* an (bei Threema
   Work auch von der Firma vorgegeben), verwirft die App Nachrichten der Gateway-ID still – Threema meldet sie Cobe News
   trotzdem als gesendet. Die Gateway-ID (`*` und 7 Zeichen – sie steht beim Weg Threema, solange der Code unterwegs ist)
-  als Kontakt speichern oder in die Ausnahmeliste aufnehmen, dann einen neuen Code anfordern.
+  in Threema als Kontakt hinzufügen (Kontakt per Threema-ID), dann einen neuen Code anfordern.
 
 ### Was kommt und wann {#meine-produkte-was}
 
@@ -899,8 +899,8 @@ Er braucht das eingerichtete und eingeschaltete [Threema Gateway](#threema-gatew
 4. Den Code eintragen und „Bestätigen“. Erst dann bekommt die ID Meldungen.
 
 Kommt kein Code an, blockiert die App der Person vermutlich Unbekannte (*Einstellungen → Datenschutz → Unbekannte
-blockieren*, bei Threema Work evtl. von der Firma vorgegeben): Sie speichert die Gateway-ID als Kontakt oder nimmt sie in
-die Ausnahmeliste auf, dann einen neuen Code senden. Threema meldet solche Nachrichten als gesendet – Cobe News sieht
+blockieren*, bei Threema Work evtl. von der Firma vorgegeben): Sie fügt die Gateway-ID in Threema als Kontakt hinzu
+(Kontakt per Threema-ID), dann einen neuen Code senden. Threema meldet solche Nachrichten als gesendet – Cobe News sieht
 das nicht.
 
 - Beim Bestätigen merkt sich Cobe News den **Schlüssel** der ID. Ändert er sich, geht an diese ID nichts mehr: Sie wird

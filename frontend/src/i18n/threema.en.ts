@@ -223,7 +223,7 @@ const threemaEn: Record<string, string> = {
   "threema.link.sendCode": "Send code",
   "threema.link.codeSent": "Code sent to {{id}} – it arrives as a Threema message.",
   "threema.link.waiting": "A code is on its way to {{id}}.",
-  "threema.link.blockUnknown": "Nothing arrived? The message comes from {{sender}}. If your Threema app blocks unknown senders (Settings › Privacy), save {{sender}} as a contact or add it to the exclusion list and ask for a new code.",
+  "threema.link.blockUnknown": "Nothing arrived? The message comes from {{sender}}. If your Threema app blocks unknown senders (Settings › Privacy), add {{sender}} as a contact in Threema (add a contact by Threema ID) and ask for a new code.",
   "threema.link.code": "Code from Threema",
   "threema.link.confirm": "Link",
   "threema.link.linked": "Threema ID linked.",

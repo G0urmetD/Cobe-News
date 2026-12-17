@@ -647,7 +647,8 @@ async def forward(body: ForwardIn, user: Reader, db: Db) -> dict:
         t = await notify.prepare(db, ch)
         smtp = await settings_store.get(db, "smtp") if ch.type == "email" else None
         await dbm.release(db)  # nothing open while the channel is asked
-        async with asyncio.timeout(DEADLINE):
+        t.deadline = asyncio.get_running_loop().time() + DEADLINE
+        async with asyncio.timeout_at(t.deadline):
             await deliver(t, msg, body.lang, smtp)
     except (notify.NotifyError, TimeoutError) as exc:
         await _recipients(db, t)

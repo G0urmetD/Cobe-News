@@ -77,6 +77,13 @@ def _under(name: str, limit: tuple[int, float]) -> bool:
     return True
 
 
+def _give_back(name: str) -> None:
+    """The last request counted by _under given back – it certainly did not go out."""
+    q = _asked.get(name)
+    if q:
+        q.pop()
+
+
 def _hash(user_id: uuid.UUID, code: str) -> str:
     return token_hash(f"threema-link:{user_id}:{code}")
 
@@ -162,6 +169,7 @@ async def start(db: AsyncSession, user_id: uuid.UUID, lang: str, raw_id: str) ->
     await db.flush()
     res = await threema.send_text(gw, tid, CODE_TEXT[lang if lang in CODE_TEXT else "de"].format(code=f"{code[:4]} {code[4:]}"), expected_key=pub)
     if not res.ok and not res.maybe:  # a code that may have arrived counts – the person can still ask for a new one
+        _give_back(f"id:{tid}")  # certainly not sent (also a failed key lookup): not one of the ID's codes of the hour
         raise _gateway_error(res.error or "http")
     return p
 

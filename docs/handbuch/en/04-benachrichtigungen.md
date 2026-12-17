@@ -213,8 +213,8 @@ your Threema ID.
 - If an admin changes the Gateway ID, all links end – you then link again.
 - **No code arrived?** If *Settings → Privacy → Block unknown* is on in the Threema app (with Threema Work possibly set
   by your company), the app silently drops the Gateway ID's messages – Threema still reports them to Cobe News as sent.
-  Save the Gateway ID (`*` and 7 characters – shown at the Threema way while the code is on its way) as a contact or add
-  it to the exclusion list, then ask for a new code.
+  Add the Gateway ID (`*` and 7 characters – shown at the Threema way while the code is on its way) as a contact in
+  Threema (add a contact by Threema ID), then ask for a new code.
 
 ### What comes and when {#meine-produkte-was}
 
@@ -864,8 +864,8 @@ set-up and switched-on [Threema Gateway](#threema-gateway).
 4. Enter the code and click "Confirm". Only then does the ID get stories.
 
 If no code arrives, the person's app probably blocks unknown senders (*Settings → Privacy → Block unknown*, with Threema
-Work possibly set by the company): they save the Gateway ID as a contact or add it to the exclusion list, then send a
-new code. Threema reports such messages as sent – Cobe News cannot see it.
+Work possibly set by the company): they add the Gateway ID as a contact in Threema (add a contact by Threema ID), then
+send a new code. Threema reports such messages as sent – Cobe News cannot see it.
 
 - When confirming, Cobe News remembers the **key** of the ID. If it changes, nothing goes to that ID any more: it is
   **paused** ("paused – key changed") until it is confirmed with a new code. The other recipients still get the story.

@@ -1569,6 +1569,9 @@ class Target:
     bc_identity: str = ""
     bc_kind: str = ""
     bc_target: str = ""
+    # the event loop time this attempt must be done by (its asyncio timeout): a Threema request is not started too close
+    # to it (threema.send_bulk START_MARGIN) – cut off while connecting, nothing would have gone out but all count as sent
+    deadline: float | None = None
 
     def secrets(self) -> tuple[str, ...]:
         """What must never show up in a stored error text (app/delivery_log.sanitize)."""
@@ -2735,6 +2738,7 @@ async def _run(db: AsyncSession, gate: asyncio.Lock, job: _Job, smtp: dict) -> i
         started = time.monotonic()
         if job.target is not None:
             try:
+                job.target.deadline = deadline
                 async with asyncio.timeout_at(deadline):
                     await deliver(job.target, m.stories, m.total, m.lang, m.label, rules=m.rules, smtp=smtp, key=m.key, rule_ids=[r["id"] for r in m.by], refs=m.refs)
             except NotifyError as exc:
@@ -2843,7 +2847,8 @@ async def send_test(db: AsyncSession, ch: NotifyChannel, lang: str = "de") -> No
     try:
         t = await prepare(db, ch)
         await dbm.release(db)  # nothing open while the channel is asked
-        async with asyncio.timeout(CHANNEL_DEADLINE):
+        t.deadline = asyncio.get_running_loop().time() + CHANNEL_DEADLINE
+        async with asyncio.timeout_at(t.deadline):
             await deliver(t, [story], 1, lang, ch.name, rules=[], smtp=smtp, test=True)
     except TimeoutError as exc:
         err = NotifyError("timeout")
@@ -2947,7 +2952,8 @@ async def resend(db: AsyncSession, ch: NotifyChannel, row, actor=None) -> Notify
     try:
         t = await prepare(db, ch)
         await dbm.release(db)  # nothing open while the channel is asked
-        async with asyncio.timeout(CHANNEL_DEADLINE):
+        t.deadline = asyncio.get_running_loop().time() + CHANNEL_DEADLINE
+        async with asyncio.timeout_at(t.deadline):
             await deliver(t, m.stories, m.total, m.lang, m.label, rules=m.rules, smtp=smtp, key=m.key, rule_ids=[str(r.get("id") or "") for r in m.by], refs=m.refs)
     except NotifyError as exc:
         err = exc

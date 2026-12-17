@@ -7,6 +7,7 @@ neither send a message twice nor lose it. Everything goes to the fake Gateway of
 import asyncio
 import base64
 import json
+import uuid
 from urllib.parse import parse_qs
 
 import httpx
@@ -146,6 +147,7 @@ async def test_a_channel_round_cut_off_while_the_bulk_request_is_out_does_not_se
 
     monkeypatch.setattr(threema, "transport", httpx.MockTransport(handler))
     monkeypatch.setattr(notify, "CHANNEL_DEADLINE", 0.5)
+    monkeypatch.setattr(threema, "START_MARGIN", 0.0)  # started although the deadline is close – cut off while out
     await _dispatch()
     assert sum("Lücke langsam" in t for t in gw.texts(ANNA)) == 1
     slow["on"] = False
@@ -257,3 +259,116 @@ async def test_a_bulk_error_code_counts_as_a_number_also_as_a_string(admin_clien
     out = await threema.send_bulk(g, [(ANNA, "x"), (BERT, "y")])
     assert [(r.ok, r.error, r.maybe) for r in out] == [(False, "no_credits", False), (False, "rate_limited", False)]
     assert g.credits_zero
+
+
+async def test_a_round_cut_off_in_a_later_chunk_keeps_what_the_first_one_said(admin_client, gw, monkeypatch):
+    """Two requests (one recipient each): the first answered with a certain refusal (429 for Anna), the deadline cuts
+    the second off while it is out. Anna was certainly not reached – she gets it on the retry; Bert may have it – he is
+    counted as reached and gets no second copy."""
+    await _set_up(admin_client, gw)
+    cid = await _threema_channel(admin_client)
+    await _verified(admin_client, gw, cid, ANNA)
+    await _verified(admin_client, gw, cid, BERT)
+    src = await _source()
+    await _rule(admin_client, "Alles", [cid], severities=[])
+    await _stories(src, "high", title="Lücke zwei Teile")
+    gw.bulk_errors[ANNA] = 429
+    slow = {"on": True}
+
+    async def handler(req: httpx.Request) -> httpx.Response:
+        resp = gw.handler(req)
+        if req.url.path == "/send_e2e_bulk" and slow["on"] and BERT in req.content.decode():
+            await asyncio.sleep(5)
+        return resp
+
+    monkeypatch.setattr(threema, "transport", httpx.MockTransport(handler))
+    monkeypatch.setattr(threema, "BULK_MAX", 1)
+    monkeypatch.setattr(threema, "START_MARGIN", 0.0)
+    monkeypatch.setattr(notify, "CHANNEL_DEADLINE", 0.5)
+    await _dispatch()
+    assert sum("Lücke zwei Teile" in t for t in gw.texts(ANNA)) == 0 and sum("Lücke zwei Teile" in t for t in gw.texts(BERT)) == 1
+    gw.bulk_errors.clear()
+    slow["on"] = False
+    monkeypatch.setattr(notify, "CHANNEL_DEADLINE", 90.0)
+    await _unpause()
+    await _dispatch()
+    assert sum("Lücke zwei Teile" in t for t in gw.texts(ANNA)) == 1  # the retry reached her
+    assert sum("Lücke zwei Teile" in t for t in gw.texts(BERT)) == 1  # not a second copy
+
+
+async def test_no_request_is_started_too_close_to_the_deadline(admin_client, gw, monkeypatch):
+    """With less than START_MARGIN left nothing is started (cut off while connecting, nothing would leave but all would
+    count as sent): not sent, tried again – and then sent once."""
+    await _set_up(admin_client, gw)
+    cid = await _threema_channel(admin_client)
+    await _verified(admin_client, gw, cid, ANNA)
+    src = await _source()
+    await _rule(admin_client, "Alles", [cid], severities=[])
+    await _stories(src, "high", title="Lücke knapp")
+    monkeypatch.setattr(notify, "CHANNEL_DEADLINE", threema.START_MARGIN - 1)
+    await _dispatch()
+    assert not [r for r in gw.requests if r.url.path == "/send_e2e_bulk"]
+    ch = next(x for x in (await admin_client.get("/api/admin/notify/channels")).json() if x["id"] == cid)
+    assert ch["last_error"].startswith("timeout") and ch["failures"] == 1
+    monkeypatch.setattr(notify, "CHANNEL_DEADLINE", 90.0)
+    await _unpause()
+    await _dispatch()
+    assert sum("Lücke knapp" in t for t in gw.texts(ANNA)) == 1
+
+
+# ---------------------------------------------------------------- a key lookup that times out is no "maybe sent"
+
+
+async def test_a_lookup_timeout_before_a_personal_message_is_not_sent_and_tried_again(admin_client, gw):
+    await _set_up(admin_client, gw)
+    gw.person(ANNA)
+    g = await _gateway()
+    key = bytes(gw.people[ANNA].public_key).hex()
+    threema.reset()  # no cached key: the send asks for it first
+    gw.lookup_timeout[ANNA] = 0
+    res = await threema.send_text(g, ANNA, "x", expected_key=bytes.fromhex(key))
+    assert not res.ok and res.error == "timeout" and not res.maybe  # only the lookup: nothing went out
+    err = await threema_link.send(g, ANNA, key, "x")
+    assert err is not None and err.category in personal.RETRY  # not "sent" – tried again
+    assert not [r for r in gw.requests if r.url.path == "/send_e2e"]
+    out = await threema.send_bulk(g, [(ANNA, "x")], expected_keys={ANNA: bytes.fromhex(key)})
+    assert not out[0].ok and not out[0].maybe
+
+
+async def test_a_lookup_timeout_while_sending_a_link_code_sends_nothing_and_costs_no_code(admin_client, reader_client, gw, monkeypatch):
+    from test_threema import _personal_on
+
+    await _personal_on()
+    await _set_up(admin_client, gw)
+    gw.person(ANNA)
+    monkeypatch.setattr(threema, "PINNED_TTL", 0.0)  # the code's send asks for the key again – and that one times out
+    gw.lookup_timeout[ANNA] = 1
+    r = await reader_client.post("/api/me/threema/link", json={"threema_id": ANNA, "lang": "de"})
+    assert r.status_code == 502 and r.json()["detail"]["code"] == "threema_unreachable"
+    assert gw.texts(ANNA) == [] and (await reader_client.get("/api/me/threema")).json()["state"] == "none"
+    del gw.lookup_timeout[ANNA]
+    for _ in range(threema_link.LINKS_PER_ID[0]):  # the failed one did not count against the ID's hour
+        r = await reader_client.post("/api/me/threema/link", json={"threema_id": ANNA, "lang": "de"})
+        assert r.status_code == 200, r.text
+    assert len(gw.texts(ANNA)) == threema_link.LINKS_PER_ID[0]
+
+
+async def test_a_lookup_timeout_while_sending_a_recipient_code_sends_nothing_and_costs_no_code(admin_client, gw, monkeypatch):
+    from app import threema_channel
+
+    await _set_up(admin_client, gw)
+    cid = await _threema_channel(admin_client)
+    gw.person(ANNA)
+    r = await admin_client.post(f"/api/admin/notify/channels/{cid}/threema", json={"threema_id": ANNA})
+    rid = r.json()["items"][0]["id"]
+    monkeypatch.setattr(threema, "PINNED_TTL", 0.0)
+    gw.lookup_timeout[ANNA] = 1  # send_code's own lookup answers, the send's one times out
+    r = await admin_client.post(f"/api/admin/notify/channels/{cid}/threema/{rid}/code", json={"lang": "de"})
+    assert r.status_code == 502 and r.json()["detail"]["code"] == "threema_timeout"
+    assert gw.texts(ANNA) == []
+    item = (await admin_client.get(f"/api/admin/notify/channels/{cid}/threema")).json()["items"][0]
+    assert item["status"] == "new" and item["code_expires_at"] is None
+    assert not threema_channel._codes.get(uuid.UUID(cid))  # not counted against the channel's hour
+    del gw.lookup_timeout[ANNA]
+    r = await admin_client.post(f"/api/admin/notify/channels/{cid}/threema/{rid}/code", json={"lang": "de"})  # no wait
+    assert r.status_code == 200 and r.json()["items"][0]["status"] == "code_sent" and len(gw.texts(ANNA)) == 1
