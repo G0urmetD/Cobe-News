@@ -7,6 +7,7 @@ import { CheckmarkCircle16Regular } from "@fluentui/react-icons/headless/svg/che
 import { ChevronRight16Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
 import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
 import { DismissCircle16Regular } from "@fluentui/react-icons/headless/svg/dismiss-circle"
+import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
 import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
@@ -27,7 +28,8 @@ import { type AdminNewsSource, NEWS_CATEGORIES, type NewsCategory, type NewsSett
 import { cn } from "@/lib/utils"
 import { useSection } from "@/lib/settings-api"
 import { refreshHealth } from "@/lib/source-health"
-import { Pill } from "@/components/cobe/badges"
+import { StatusText, Tag } from "@/components/cobe/badges"
+import { CARD } from "@/components/cobe/common"
 import { SourceLogo } from "@/pages/news"
 import { ConfigureLabel, IntegrationSheetContent, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
@@ -41,32 +43,48 @@ export function NewsCard() {
   const broken = on.filter((s) => s.error).length
   return (
     <>
-      <article id="news" className="flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
-            <News20Regular className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">{t("nav.news")}</p>
-            <p className="text-xs text-muted-foreground">{t("settings.news.desc")}</p>
-          </div>
-        </div>
+      <IntegrationTile id="news" icon={News20Regular} title={t("nav.news")} text={t("settings.news.desc")}>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
-            <Pill color={data?.settings.enabled ? "--success" : "--muted-foreground"} dot>
-              {data?.settings.enabled ? t("settings.news.on") : t("settings.news.off")}
-            </Pill>
-            {data?.settings.enabled && <Pill color="--muted-foreground">{t("settings.news.sourcesOn", { count: on.length })}</Pill>}
-            {data?.settings.enabled && broken > 0 && <Pill color="--warning">{t("settings.news.broken", { count: broken })}</Pill>}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusText state={data?.settings.enabled ? "ok" : "off"}>{data?.settings.enabled ? t("settings.news.on") : t("settings.news.off")}</StatusText>
+            {data?.settings.enabled && <span className="text-[13px] text-muted-foreground">{t("settings.news.sourcesOn", { count: on.length })}</span>}
+            {data?.settings.enabled && broken > 0 && <StatusText state="warn">{t("settings.news.broken", { count: broken })}</StatusText>}
           </div>
-          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          <Button variant="outline" size="sm" className="ml-auto" onClick={() => setOpen(true)}>
             <ConfigureLabel />
           </Button>
         </div>
-      </article>
+      </IntegrationTile>
       {/* mounted while it slides out; focus goes back to "Einrichten" (Radix: the element focused before) */}
       <NewsSheet open={open} onClose={() => setOpen(false)} />
     </>
+  )
+}
+
+/** An integration tile (news, Vendor News): a neutral card – the icon and the name, the description below, then
+ *  `children` (the state and "Einrichten") at the bottom. */
+export function IntegrationTile({ id, icon: Icon, title, text, children }: { id: string; icon: React.ElementType; title: string; text: string; children: React.ReactNode }) {
+  return (
+    <article id={id} className={cn(CARD, "flex scroll-mt-24 flex-col gap-4 p-4")}>
+      <div className="flex items-start gap-3">
+        <Icon aria-hidden className="mt-px size-5 shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <h2 className="text-sm leading-5 font-semibold">{title}</h2>
+          <p className="text-[13px] text-muted-foreground">{text}</p>
+        </div>
+      </div>
+      {children}
+    </article>
+  )
+}
+
+/** A note at the end of a drawer (what the integration does, how to fix …): an (i) and muted text – no tinted box. */
+export function NoteLine({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex items-start gap-2 text-xs text-muted-foreground">
+      <Info16Regular aria-hidden className="mt-px size-4 shrink-0" />
+      <span className="min-w-0">{children}</span>
+    </p>
   )
 }
 
@@ -136,7 +154,7 @@ function NewsForm({ initial, busy, onSave }: { initial: NewsSettings; busy: bool
     <>
       <SheetBody>
         <EnableCard label={t("settings.news.enabled")} description={t("settings.news.enabledHint")} checked={v.enabled} onCheckedChange={(x) => setV({ ...v, enabled: x })} />
-        <LockedFields locked={!v.enabled}>
+        <LockedFields locked={!v.enabled} className="space-y-4">
           <NumberField
             label={t("settings.news.every")}
             hint={t("settings.news.everyHint")}
@@ -163,7 +181,7 @@ function NewsForm({ initial, busy, onSave }: { initial: NewsSettings; busy: bool
           />
         </LockedFields>
         <Sources enabled={initial.enabled} />
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("settings.news.about")}</p>
+        <NoteLine>{t("settings.news.about")}</NoteLine>
       </SheetBody>
       <SheetActions>
         <FetchNow enabled={initial.enabled} />
@@ -244,14 +262,10 @@ function Sources({ enabled }: { enabled: boolean }) {
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                   <SourceName s={s} />
-                  {s.lang && (
-                    <Pill color="--muted-foreground" title={t(`settings.news.lang.${s.lang}`)}>
-                      {s.lang.toUpperCase()}
-                    </Pill>
-                  )}
-                  {!s.builtin && <Pill color="--muted-foreground">{t("settings.news.own")}</Pill>}
+                  {s.lang && <Tag title={t(`settings.news.lang.${s.lang}`)}>{s.lang.toUpperCase()}</Tag>}
+                  {!s.builtin && <Tag>{t("settings.news.own")}</Tag>}
                 </p>
-                <p className="truncate font-mono text-[11px] text-muted-foreground" title={s.url}>
+                <p className="truncate font-mono text-xs text-muted-foreground" title={s.url}>
                   {s.url}
                 </p>
                 {enabled && s.enabled && <SourceState s={s} />}
@@ -298,11 +312,11 @@ function SourceGroup({ category, sources, children }: { category: NewsCategory; 
   const [open, setOpen] = useState(on > 0 || category === "custom")
   const hint = category === "catalog" || category === "vendor" ? t(`settings.news.catHint.${category}`) : null
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="rounded-lg border">
+    <Collapsible open={open} onOpenChange={setOpen} className="rounded-md border">
       <CollapsibleTrigger asChild>
         <button
           type="button"
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold outline-none hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           <ChevronRight16Regular className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
           <span className="flex-1">{t(`settings.news.cat.${category}`)}</span>
@@ -387,8 +401,8 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
     }
   }
   return (
-    <div className="space-y-3 rounded-lg border border-dashed p-3">
-      <p className="text-sm font-medium">{t("settings.news.addTitle")}</p>
+    <div className="space-y-3 border-t pt-4">
+      <h3 className="text-sm font-semibold">{t("settings.news.addTitle")}</h3>
       <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
         <Field label={t("settings.news.name")}>
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="CERT Blog" maxLength={100} />
@@ -406,10 +420,17 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
         </Field>
       </div>
       {result && (
-        <p className={result.ok ? "text-xs text-success" : "text-xs text-destructive"}>
-          {result.ok
-            ? t("settings.news.testOk", { count: result.entries, newest: result.newest })
-            : t(`settings.news.err.${result.error}`, { defaultValue: `${result.error}${result.detail ? `: ${result.detail}` : ""}` })}
+        <p role="status" className="flex items-start gap-1.5 text-xs">
+          {result.ok ? (
+            <CheckmarkCircle16Regular aria-hidden className="mt-px size-4 shrink-0 text-success" />
+          ) : (
+            <DismissCircle16Regular aria-hidden className="mt-px size-4 shrink-0 text-destructive" />
+          )}
+          <span className="min-w-0 break-words">
+            {result.ok
+              ? t("settings.news.testOk", { count: result.entries, newest: result.newest })
+              : t(`settings.news.err.${result.error}`, { defaultValue: `${result.error}${result.detail ? `: ${result.detail}` : ""}` })}
+          </span>
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">

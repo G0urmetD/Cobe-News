@@ -20,6 +20,7 @@ const vendorEn: Record<string, string> = {
     "In the catalogue, switch on “follow” for the products you run and enter the installed versions – e.g. PAN-OS 11.2.4-h23. Without a version every vulnerability of the product is shown.",
   "vendor.openCatalog": "Open catalogue",
   "vendor.searchFollowed": "Search product or version …",
+  "vendor.searchFollowedShort": "Product or version",
   "vendor.searchCatalog": "Search product, vendor or CPE …",
   "vendor.firstFetch": "First fetch running – without an API key NVD allows only 5 requests per 30 seconds.",
   "vendor.firstFetchFailed": "Fetching failed – no source has answered yet. The errors are under Settings → Vendor News.",

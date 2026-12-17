@@ -87,7 +87,8 @@ import { errorText, isStale } from "@/lib/errors"
 import { fmtDateTime } from "@/lib/format"
 import { withReauth } from "@/lib/reauth"
 import { cn } from "@/lib/utils"
-import { Loading, NumberField, SaveBar, StaleNotice } from "@/pages/settings-shared"
+import { Tag } from "@/components/cobe/badges"
+import { Loading, Notice, NumberField, SaveBar, StaleNotice } from "@/pages/settings-shared"
 
 const GROUP_ICON: Record<AuditGroup, FluentIcon> = {
   accounts: People20Regular,
@@ -192,7 +193,7 @@ function EntriesPane() {
       <div
         role="search"
         aria-label={t("audit.filter.label")}
-        className="grid gap-2 border-b px-5 py-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)]"
+        className="grid gap-2 border-b px-4 py-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)]"
       >
         <Select value={filters.group || ALL} onValueChange={(v) => set({ group: v === ALL ? "" : v })}>
           <SelectTrigger className="w-full" aria-label={t("audit.filter.group")}>
@@ -251,7 +252,7 @@ function EntriesPane() {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2 xl:col-span-4">
           <label className="flex h-8 items-center gap-2 text-sm whitespace-nowrap" title={t("audit.filter.notableHint")}>
             <Switch checked={filters.notable} onCheckedChange={(v) => set({ notable: v })} aria-describedby="audit-notable-hint" />
-            <ShieldError16Regular className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
+            <ShieldError16Regular className="size-4 text-warning" aria-hidden />
             {t("audit.filter.notable")}
             <span id="audit-notable-hint" className="sr-only">
               {t("audit.filter.notableHint")}
@@ -264,7 +265,7 @@ function EntriesPane() {
       </div>
 
       {chips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b bg-muted/30 px-5 py-2 text-sm" aria-label={t("audit.chip.label")} role="group">
+        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm" aria-label={t("audit.chip.label")} role="group">
           {chips.map((c) => (
             <FilterChip
               key={c.key}
@@ -286,11 +287,11 @@ function EntriesPane() {
       )}
 
       {!q.data ? (
-        <div className="p-5">
+        <div className="p-4">
           <Loading error={q.error} onRetry={() => void q.refetch()} />
         </div>
       ) : items.length === 0 ? (
-        <div className="p-5">
+        <div className="p-4">
           <EmptyState
             icon={DocumentBulletList20Regular}
             title={filtered ? t("audit.empty.filtered") : t("audit.empty.title")}
@@ -301,7 +302,7 @@ function EntriesPane() {
         <>
           <div
             aria-hidden
-            className="hidden border-b px-5 py-2 text-xs font-medium text-muted-foreground md:grid md:grid-cols-[8.5rem_minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_7.5rem_1rem] md:gap-3"
+            className="hidden border-b px-4 py-2 text-[13px] font-semibold md:grid md:grid-cols-[8.5rem_minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_7.5rem_1rem] md:gap-3"
           >
             <span>{t("audit.col.time")}</span>
             <span>{t("audit.col.actor")}</span>
@@ -317,7 +318,7 @@ function EntriesPane() {
               <EntryRow key={e.id} e={e} open={open.has(e.id)} onToggle={() => toggle(e.id)} chain={chain} set={set} />
             ))}
           </ul>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-xs text-muted-foreground">
             <span role="status">{t("audit.count", { count: items.length })}</span>
             {q.hasNextPage && (
               <Button variant="outline" size="sm" onClick={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage}>
@@ -364,7 +365,10 @@ function RangeControl({ filters, set }: { filters: AuditFilters; set: SetFilter 
                 type="button"
                 aria-pressed={on}
                 onClick={() => pick(r)}
-                className={cn("rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50", on && "bg-muted font-medium")}
+                className={cn(
+                  "rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+                  on && "bg-selected font-semibold",
+                )}
               >
                 {r ? t(`audit.range.${r}`) : t("audit.range.all")}
               </button>
@@ -372,7 +376,7 @@ function RangeControl({ filters, set }: { filters: AuditFilters; set: SetFilter 
           })}
         </div>
         <div className="space-y-2 border-t pt-3">
-          <p className="text-xs font-medium text-muted-foreground">{t("audit.range.custom")}</p>
+          <p className="text-xs font-semibold">{t("audit.range.custom")}</p>
           <label className="grid gap-1 text-xs text-muted-foreground">
             {t("audit.filter.from")}
             <Input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value, range: "" })} />
@@ -399,13 +403,7 @@ function ChainBadge({ chain }: { chain: AuditChain | undefined }) {
   const Icon = chain.busy ? SpinnerIos20Regular : ok ? ShieldCheckmark20Regular : ShieldError20Regular
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      <span
-        className={cn(
-          "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs whitespace-nowrap",
-          ok ? "text-emerald-700 dark:text-emerald-400" : "bg-destructive/10 font-medium text-destructive",
-        )}
-        role="status"
-      >
+      <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs whitespace-nowrap", ok ? "text-success" : "font-semibold text-destructive")} role="status">
         <Icon className={cn("size-3.5 shrink-0", chain.busy && "animate-spin")} aria-hidden />
         <Explained
           label={
@@ -444,13 +442,7 @@ function LockBadge({ lock }: { lock: AuditLock | undefined }) {
     .join(" – ")
   const Icon = lock.active ? LockClosed20Regular : LockOpen20Regular
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs whitespace-nowrap",
-        lock.active ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground",
-      )}
-      role="status"
-    >
+    <span className={cn("inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs whitespace-nowrap", lock.active ? "text-success" : "text-muted-foreground")} role="status">
       <Icon className="size-3.5 shrink-0" aria-hidden />
       <Explained
         label={
@@ -478,7 +470,7 @@ function EntryRow({ e, open, onToggle, chain, set }: { e: AuditEntry; open: bool
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={id}
-        className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-5 py-3 text-left text-sm outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset md:grid-cols-[8.5rem_minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_7.5rem_1rem] md:items-center"
+        className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 px-4 py-3 text-left text-sm outline-none hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring md:grid-cols-[8.5rem_minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1.2fr)_7.5rem_1rem] md:items-center"
       >
         {/* mobile: the action first, the time at the right; md+: one row per entry in the table's columns */}
         <span className="col-start-2 row-start-1 text-xs whitespace-nowrap text-muted-foreground md:col-start-1 md:text-sm">
@@ -493,10 +485,10 @@ function EntryRow({ e, open, onToggle, chain, set }: { e: AuditEntry; open: bool
         <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 font-medium md:col-start-3">
           <Icon className="size-4 shrink-0 text-muted-foreground" aria-label={t(`audit.group.${e.group}`)} />
           <span className="truncate">{actionText(t, e.action)}</span>
-          {e.notable && <Warning16Regular className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-label={t("audit.notable")} />}
+          {e.notable && <Warning16Regular className="size-3.5 shrink-0 text-warning" aria-label={t("audit.notable")} />}
           {n > 0 && (
             // compact: the column is narrow – the number, the words for screen readers and on hover
-            <span className="shrink-0 rounded-full bg-muted px-1.5 text-[11px] font-normal text-muted-foreground tabular-nums" title={t("audit.changes", { count: n })}>
+            <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums" title={t("audit.changes", { count: n })}>
               <span aria-hidden>±{n}</span>
               <span className="sr-only">{t("audit.changes", { count: n })}</span>
             </span>
@@ -520,7 +512,7 @@ function EntryRow({ e, open, onToggle, chain, set }: { e: AuditEntry; open: bool
 function ValueActions({ value, onFilter, href, copy }: { value: string; onFilter?: () => void; href?: string | null; copy?: string | null }) {
   const { t } = useTranslation()
   const cls =
-    "inline-flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+    "inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
   return (
     <span className="inline-flex shrink-0 items-center opacity-0 transition-opacity group-focus-within/v:opacity-100 group-hover/v:opacity-100 [@media(hover:none)]:opacity-100">
       {onFilter && (
@@ -583,8 +575,8 @@ function Row({ label, children }: { label: React.ReactNode; children: React.Reac
 
 function Part({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("min-w-0 rounded-lg border bg-background px-3 py-2.5", className)} aria-label={title}>
-      <h4 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h4>
+    <section className={cn("min-w-0", className)} aria-label={title}>
+      <h4 className="mb-1 text-[13px] font-semibold">{title}</h4>
       {children}
     </section>
   )
@@ -604,7 +596,7 @@ function EntryDetails({ id, e, chain, set }: { id: string; e: AuditEntry; chain:
   const state = chainOf(e, chain)
   const notRecorded = <span className="text-muted-foreground">{t("audit.who.notRecorded")}</span>
   return (
-    <div id={id} className="space-y-3 border-t bg-muted/30 px-5 py-3 text-sm">
+    <div id={id} className="space-y-4 border-t px-4 py-4 text-sm">
       <div className="grid gap-3 md:grid-cols-2">
         <Part title={t("audit.sec.who")}>
           <dl>
@@ -616,11 +608,7 @@ function EntryDetails({ id, e, chain, set }: { id: string; e: AuditEntry; chain:
                 {e.actor.role ? (
                   <span className="inline-flex flex-wrap items-center gap-1.5">
                     {t(`audit.role.${e.actor.role}`, { defaultValue: e.actor.role })}
-                    {e.actor.emergency && (
-                      <span className="rounded-full bg-amber-100 px-1.5 text-[11px] font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">
-                        {t("audit.who.emergency")}
-                      </span>
-                    )}
+                    {e.actor.emergency && <Tag>{t("audit.who.emergency")}</Tag>}
                   </span>
                 ) : (
                   notRecorded
@@ -754,8 +742,8 @@ function EntryDetails({ id, e, chain, set }: { id: string; e: AuditEntry; chain:
                 {e.anomalies && e.anomalies.length > 0 ? (
                   <ul className="space-y-0.5">
                     {e.anomalies.map((a) => (
-                      <li key={a} className="flex items-start gap-1.5 text-amber-800 dark:text-amber-300">
-                        <Warning16Regular className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                      <li key={a} className="flex items-start gap-1.5">
+                        <Warning16Regular className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
                         {t(`audit.anomaly.${a}`, { defaultValue: a })}
                       </li>
                     ))}
@@ -774,7 +762,7 @@ function EntryDetails({ id, e, chain, set }: { id: string; e: AuditEntry; chain:
           {t("audit.details.entry", { id: e.id })}
           <button
             type="button"
-            className="inline-flex size-6 items-center justify-center rounded outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="inline-flex size-6 items-center justify-center rounded-sm outline-none hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
             onClick={() => void copyWithToast(entryJson(full.data ?? e), t("audit.copied"))}
             aria-label={t("audit.act.json")}
             title={t("audit.act.json")}
@@ -784,7 +772,7 @@ function EntryDetails({ id, e, chain, set }: { id: string; e: AuditEntry; chain:
         </span>
         <Ts at={e.at} zone />
         {e.app_version && <span>{t("audit.foot.version", { version: e.app_version })}</span>}
-        <span className={cn("inline-flex items-center gap-1", state === "ok" && "text-emerald-700 dark:text-emerald-400", state === "problem" && "font-medium text-destructive")}>
+        <span className={cn("inline-flex items-center gap-1", state === "ok" && "text-success", state === "problem" && "font-semibold text-destructive")}>
           {state === "ok" ? (
             <ShieldCheckmark16Regular className="size-3.5" aria-hidden />
           ) : state === "problem" ? (
@@ -814,12 +802,12 @@ function ContextState({ loading }: { loading: boolean }) {
   )
 }
 
-/** Before and after – a secret only as "changed", a value coloured: the old one struck through, the new one green. */
+/** Before and after – a secret only as "changed"; the old value muted and struck through, the new one in the text colour. */
 function Changes({ changes }: { changes: ReturnType<typeof detailRows>["changes"] }) {
   const { t, i18n } = useTranslation()
   return (
-    <div className="mt-2 overflow-hidden rounded-lg border">
-      <div aria-hidden className="hidden grid-cols-[minmax(0,12rem)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground sm:grid">
+    <div className="mt-2 overflow-hidden rounded-md border bg-card">
+      <div aria-hidden className="hidden grid-cols-[minmax(0,12rem)_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b px-3 py-1.5 text-xs font-semibold sm:grid">
         <span>{t("audit.details.field")}</span>
         <span>{t("audit.details.from")}</span>
         <span>{t("audit.details.to")}</span>
@@ -835,11 +823,11 @@ function Changes({ changes }: { changes: ReturnType<typeof detailRows>["changes"
               </dd>
             ) : (
               <>
-                <dd className="rounded bg-red-50 px-1.5 text-red-800 line-through decoration-red-800/40 [overflow-wrap:anywhere] dark:bg-red-500/10 dark:text-red-300 dark:decoration-red-300/40">
+                <dd className="text-muted-foreground line-through decoration-muted-foreground/60 [overflow-wrap:anywhere]">
                   <span className="sr-only">{t("audit.details.from")}: </span>
                   <bdi>{fmtField(t, c.field, c.from, i18n.language)}</bdi>
                 </dd>
-                <dd className="rounded bg-emerald-50 px-1.5 text-emerald-900 [overflow-wrap:anywhere] dark:bg-emerald-500/10 dark:text-emerald-300">
+                <dd className="font-medium [overflow-wrap:anywhere]">
                   <span className="sr-only">{t("audit.details.to")}: </span>
                   <span aria-hidden className="sm:hidden">
                     →{" "}
@@ -867,7 +855,7 @@ function RetentionPane() {
   if (!q.data) {
     return (
       <Section title={t("audit.retention.title")} description={t("audit.retention.desc")}>
-        <div className="p-5">
+        <div className="p-4">
           <Loading error={q.error} onRetry={() => void q.refetch()} />
         </div>
       </Section>
@@ -898,7 +886,7 @@ function RetentionPane() {
       description={t("audit.retention.desc")}
       actions={<HelpLink chapter="betrieb" section="protokoll-aufbewahrung" topic={t("audit.retention.title")} />}
     >
-      <div className="space-y-4 p-5">
+      <div className="space-y-4 p-4">
         {stale && (
           <StaleNotice
             onReload={() => {
@@ -917,12 +905,9 @@ function RetentionPane() {
           max={s.keep_max}
           onChange={setDays}
         />
-        <p className="flex gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-          <DatabaseArrowDown20Regular className="mt-0.5 size-3.5 shrink-0" />
-          <span>{t("audit.retention.backup")}</span>
-        </p>
+        <Notice>{t("audit.retention.backup")}</Notice>
       </div>
-      <div className="border-t px-5 py-3">
+      <div className="border-t px-4 py-3">
         <SaveBar onSave={() => void save()} busy={busy} disabled={!valid} dirty={days !== null && days !== s.keep_days} />
       </div>
     </Section>

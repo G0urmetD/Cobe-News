@@ -11,7 +11,7 @@ import { Open16Regular } from "@fluentui/react-icons/headless/svg/open"
 import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
 import { Warning20Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Pill } from "@/components/cobe/badges"
+import { Tag } from "@/components/cobe/badges"
 import { copyWithToast } from "@/lib/clipboard"
 import { type Block, type CalloutKind, type Inline, fillLive, parseInline } from "@/lib/docs-markdown"
 import { docPath, sectionDomId } from "@/lib/docs"
@@ -67,8 +67,8 @@ function SectionHeading({ level, id, text, admin, chapter, live }: { level: 2 | 
     <H
       id={sectionDomId(id)}
       className={cn(
-        "group/h flex scroll-mt-20 flex-wrap items-center gap-x-2 gap-y-1 font-semibold tracking-tight",
-        level === 2 ? "border-t pt-6 text-lg first:border-t-0 first:pt-0" : "pt-2 text-base",
+        "group/h flex scroll-mt-20 flex-wrap items-center gap-x-2 gap-y-1 font-semibold",
+        level === 2 ? "pt-5 text-base leading-6 first:pt-0" : "pt-2 text-sm leading-5",
       )}
     >
       <span className="min-w-0 break-words">
@@ -80,7 +80,7 @@ function SectionHeading({ level, id, text, admin, chapter, live }: { level: 2 | 
         onClick={copyLink}
         aria-label={t("docs.copyLink")}
         title={t("docs.copyLink")}
-        className="rounded p-1 text-muted-foreground opacity-40 transition-opacity group-hover/h:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="rounded p-1 text-muted-foreground opacity-40 transition-opacity group-hover/h:opacity-100 hover:bg-hover hover:text-foreground focus-visible:opacity-100 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         <Link16Regular className="size-3.5" />
       </button>
@@ -93,10 +93,10 @@ export function AdminPill() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-          <Pill color="--chart-2">
+        <span tabIndex={0} className="inline-flex rounded-sm font-normal outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
+          <Tag>
             <ShieldCheckmark16Regular aria-hidden /> {t("docs.adminOnly")}
-          </Pill>
+          </Tag>
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs leading-relaxed">{t("docs.adminOnlyHint")}</TooltipContent>
@@ -141,21 +141,21 @@ export function CodeBlock({ lang, text }: { lang: string; text: string }) {
       setTimeout(() => setCopied(false), 1200)
     })
   return (
-    <div className="min-w-0 overflow-hidden rounded-lg border bg-muted/40">
-      <div className="flex items-center justify-between gap-2 border-b bg-muted/50 py-1 pr-1 pl-3">
-        <span className="font-mono text-[11px] text-muted-foreground uppercase">{lang || "text"}</span>
+    <div className="min-w-0 overflow-hidden rounded-md border bg-(--code-bg)">
+      <div className="flex h-8 items-center justify-between gap-2 border-b pr-1 pl-3">
+        <span className="font-mono text-xs text-muted-foreground">{lang || "text"}</span>
         <button
           type="button"
           onClick={copy}
           aria-label={t("docs.copyCode")}
           title={t("docs.copyCode")}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-xs text-muted-foreground hover:bg-hover hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           {copied ? <Checkmark16Regular className="size-3.5" /> : <Copy16Regular className="size-3.5" />}
           <span>{t("common.copy")}</span>
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 font-mono text-[12.5px] leading-relaxed">
+      <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[12.5px] leading-relaxed">
         <code>{text}</code>
       </pre>
     </div>
@@ -167,12 +167,12 @@ function DocTable({ block, live }: { block: Extract<Block, { t: "table" }>; live
   const align = (n: number) => (block.align[n] === "right" ? "text-right" : block.align[n] === "center" ? "text-center" : "text-left")
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-lg border sm:block">
+      <div className="hidden overflow-x-auto sm:block">
         <table className="w-full border-collapse text-sm">
-          <thead className="bg-muted/50">
-            <tr>
+          <thead>
+            <tr className="border-b border-input">
               {block.head.map((c, n) => (
-                <th key={n} scope="col" className={cn("border-b px-3 py-2 align-bottom text-xs font-semibold", align(n))}>
+                <th key={n} scope="col" className={cn("px-2 py-2 align-bottom text-[13px] font-semibold first:pl-0", align(n))}>
                   <Inlines c={c} live={live} />
                 </th>
               ))}
@@ -182,7 +182,7 @@ function DocTable({ block, live }: { block: Extract<Block, { t: "table" }>; live
             {block.rows.map((row, r) => (
               <tr key={r} className="border-b last:border-b-0">
                 {row.map((c, n) => (
-                  <td key={n} className={cn("px-3 py-2 align-top break-words", align(n))}>
+                  <td key={n} className={cn("px-2 py-2 align-top break-words first:pl-0", align(n))}>
                     <Inlines c={c} live={live} />
                   </td>
                 ))}
@@ -191,12 +191,12 @@ function DocTable({ block, live }: { block: Extract<Block, { t: "table" }>; live
           </tbody>
         </table>
       </div>
-      <div className="space-y-2 sm:hidden">
+      <div className="divide-y border-y sm:hidden">
         {block.rows.map((row, r) => (
-          <dl key={r} className="space-y-1.5 rounded-lg border p-3">
+          <dl key={r} className="space-y-1.5 py-3">
             {row.map((c, n) => (
               <div key={n} className="min-w-0">
-                <dt className="text-[11px] font-medium text-muted-foreground uppercase">
+                <dt className="text-xs text-muted-foreground">
                   <Inlines c={block.head[n]} live={live} />
                 </dt>
                 <dd className="break-words">
@@ -211,8 +211,9 @@ function DocTable({ block, live }: { block: Extract<Block, { t: "table" }>; live
   )
 }
 
+// the colour is on the icon and the bar on the left only – no tinted box
 const CALLOUT: Record<CalloutKind, { color: string; icon: React.ElementType }> = {
-  note: { color: "--primary", icon: Info20Regular },
+  note: { color: "--muted-foreground", icon: Info20Regular },
   tip: { color: "--success", icon: Lightbulb20Regular },
   warning: { color: "--warning", icon: Warning20Regular },
 }
@@ -221,13 +222,9 @@ function Callout({ kind, blocks, chapter, live }: { kind: CalloutKind; blocks: B
   const { t } = useTranslation()
   const { color, icon: Icon } = CALLOUT[kind]
   return (
-    <div
-      role="note"
-      className="rounded-lg border border-l-4 p-3"
-      style={{ borderLeftColor: `var(${color})`, backgroundColor: `color-mix(in oklch, var(${color}) 6%, transparent)` }}
-    >
-      <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold" style={{ color: `var(${color})` }}>
-        <Icon className="size-3.5" aria-hidden /> {t(`docs.callout.${kind}`)}
+    <div role="note" className="border-l-[3px] py-0.5 pl-4" style={{ borderLeftColor: `var(${color})` }}>
+      <p className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold">
+        <Icon className="size-4" aria-hidden style={{ color: `var(${color})` }} /> {t(`docs.callout.${kind}`)}
       </p>
       <DocBlocks blocks={blocks} chapter={chapter} live={live} />
     </div>
@@ -264,7 +261,7 @@ function InlineNode({ x, live }: { x: Inline; live: Record<string, string> }) {
       )
     case "code":
       // {{name}} in `code` is the installation's value too (as in code blocks)
-      return <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.86em] break-words">{fillLive(x.v, live)}</code>
+      return <code className="rounded-[3px] border bg-(--code-bg) px-1 py-px font-mono text-[0.86em] break-words">{fillLive(x.v, live)}</code>
     case "live":
       return Object.hasOwn(live, x.name) ? <LiveValue value={live[x.name]} /> : <>{`{{${x.name}}}`}</>
     case "term":
@@ -296,7 +293,7 @@ function DocTerm({ k, label }: { k: string; label: React.ReactNode }) {
       <TooltipTrigger asChild>
         <span
           tabIndex={0}
-          className="cursor-help underline decoration-muted-foreground/60 decoration-dotted underline-offset-4 outline-none focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="cursor-help underline decoration-muted-foreground/60 decoration-dotted underline-offset-4 focus-visible:rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
           {label}
         </span>
@@ -321,10 +318,10 @@ function LiveValue({ value }: { value: string }) {
       setTimeout(() => setCopied(false), 1200)
     })
   return (
-    <span className="inline-flex max-w-full items-center gap-1 rounded-md border border-primary/30 bg-primary/5 py-0.5 pr-0.5 pl-1.5 align-middle font-mono text-[0.86em]">
+    <span className="inline-flex max-w-full items-center gap-1 rounded-[3px] border bg-(--code-bg) py-0.5 pr-0.5 pl-1.5 align-middle font-mono text-[0.86em]">
       <Tooltip>
         <TooltipTrigger asChild>
-          <span tabIndex={0} className="min-w-0 break-all outline-none focus-visible:ring-2 focus-visible:ring-ring/50" data-testid="doc-live">
+          <span tabIndex={0} className="min-w-0 break-all outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring" data-testid="doc-live">
             {value}
           </span>
         </TooltipTrigger>
@@ -339,7 +336,7 @@ function LiveValue({ value }: { value: string }) {
         onClick={copy}
         aria-label={t("common.copy")}
         title={t("common.copy")}
-        className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-hover hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
       >
         {copied ? <Checkmark16Regular className="size-3.5" /> : <Copy16Regular className="size-3.5" />}
       </button>
@@ -356,7 +353,7 @@ export function HelpLink({ chapter, section, topic }: { chapter: string; section
       to={docPath(chapter, section)}
       aria-label={label}
       title={label}
-      className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground hover:bg-hover hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
     >
       <BookOpen16Regular className="size-3.5" aria-hidden /> {t("docs.help")}
     </Link>

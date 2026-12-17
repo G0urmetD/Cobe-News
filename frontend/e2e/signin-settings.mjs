@@ -228,7 +228,7 @@ try {
   // the boxes of the card (the test's details; 0.1.42: also the MFA proof hint of Entra) – their text
   const box = (card) =>
     card
-      .locator("p.rounded-lg.border")
+      .locator("[data-outcome]")
       .allTextContents()
       .then((all) => all.join("\n"))
       .catch(() => "")

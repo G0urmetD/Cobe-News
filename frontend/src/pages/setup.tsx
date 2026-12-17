@@ -73,7 +73,8 @@ export function SetupPage() {
                 >
                   {i < idx ? <Checkmark16Regular className="size-3.5" /> : i + 1}
                 </span>
-                <span className={cn("hidden min-w-0 truncate text-[13px] lg:block", i === idx ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                {/* the names from lg; below only the numbers – screen readers still hear each step's name */}
+                <span className={cn("sr-only min-w-0 truncate text-[13px] lg:not-sr-only", i === idx ? "font-semibold text-foreground" : "text-muted-foreground")}>
                   {t(`setup.step.${s}`)}
                 </span>
                 {i < VISIBLE.length - 1 && <span className={cn("h-px min-w-3 flex-1", i < idx ? "bg-primary" : "bg-border")} />}
@@ -86,11 +87,13 @@ export function SetupPage() {
           {step === "token" && (
             <div className="space-y-6">
               <Header title={t("setup.tokenTitle")} text={t("setup.tokenText")} />
-              <div className="rounded-md border bg-surface-2 p-4 font-mono text-xs leading-relaxed">
-                <div className="mb-2 flex items-center gap-2 font-sans text-xs font-medium text-muted-foreground">
-                  <WindowConsole20Regular className="size-3.5" /> {t("setup.tokenWhere")}
-                </div>
-                docker compose logs app | grep -A1 "Setup token"
+              <div className="space-y-1.5">
+                <p className="flex items-center gap-1.5 text-[13px] font-medium">
+                  <WindowConsole20Regular aria-hidden className="size-4 shrink-0 text-muted-foreground" /> {t("setup.tokenWhere")}
+                </p>
+                <pre className="rounded-md border bg-(--code-bg) px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  {'docker compose logs app | grep -A1 "Setup token"'}
+                </pre>
               </div>
               <Field label={t("setup.token")} htmlFor="setup-token" hint={t("setup.tokenHint")}>
                 <Input
@@ -139,7 +142,7 @@ export function SetupPage() {
           {step === "done" && (
             <div className="flex flex-col items-center gap-4 py-6 text-center">
               <CheckmarkCircle24Regular className="size-8 text-success" aria-hidden />
-              <h2 className="text-xl font-semibold">{t("setup.doneTitle")}</h2>
+              <h1 className="text-xl font-semibold">{t("setup.doneTitle")}</h1>
               <p className="max-w-md text-sm text-muted-foreground">{t("setup.doneText")}</p>
               <Button size="lg" className="mt-2" onClick={() => void auth.refresh()}>
                 <News16Regular /> {t("setup.toNews")}
@@ -173,7 +176,7 @@ export function SetupPage() {
 function Header({ title, text }: { title: string; text: string }) {
   return (
     <div className="space-y-1.5">
-      <h2 className="text-xl leading-7 font-semibold">{title}</h2>
+      <h1 className="text-xl leading-7 font-semibold">{title}</h1>
       <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
     </div>
   )
