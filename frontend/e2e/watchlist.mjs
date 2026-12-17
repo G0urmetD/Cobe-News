@@ -295,7 +295,7 @@ async function newMarks(browser, T) {
   await page.reload()
   await settle(page)
   const pill = row(page, FIXED).getByText(T.newPill, { exact: true })
-  const tint = /bg-primary/.test((await row(page, FIXED).getAttribute("class")) ?? "")
+  const tint = (await row(page, FIXED).getAttribute("data-new")) === "true" // marked: the brand bar on the left
   const second = (await pill.count()) === 1
   // the list comes again during this visit (a CVE added through the field): the marks stay
   await page.getByLabel(T.add, { exact: true }).fill(OTHERS)
@@ -335,10 +335,13 @@ async function watcher(browser, lang, width, theme, admin) {
   await page.goto(`${BASE}/watch`)
   await settle(page)
 
-  // head
-  const lead = main.locator("h1 + p")
-  const tip = await lead.innerText()
+  // head: the tip with the star sits in the (i) beside the title
+  const info = main.locator("h1").first().locator("xpath=..").getByRole("button").first()
+  await info.click()
+  const lead = page.locator("[data-slot=popover-content]").first()
+  const tip = await lead.innerText().catch(() => "")
   const star = await lead.locator("svg").count()
+  await page.keyboard.press("Escape")
   const input = page.getByLabel(T.add, { exact: true })
   const button = page.getByRole("button", { name: T.watchButton, exact: true })
   const help = page.getByRole("button", { name: T.what, exact: true })

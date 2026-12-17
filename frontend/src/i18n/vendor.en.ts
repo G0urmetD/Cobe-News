@@ -20,6 +20,7 @@ const vendorEn: Record<string, string> = {
     "In the catalogue, switch on “follow” for the products you run and enter the installed versions – e.g. PAN-OS 11.2.4-h23. Without a version every vulnerability of the product is shown.",
   "vendor.openCatalog": "Open catalogue",
   "vendor.searchFollowed": "Search product or version …",
+  "vendor.searchFollowedShort": "Product or version",
   "vendor.searchCatalog": "Search product, vendor or CPE …",
   "vendor.firstFetch": "First fetch running – without an API key NVD allows only 5 requests per 30 seconds.",
   "vendor.firstFetchFailed": "Fetching failed – no source has answered yet. The errors are under Settings → Vendor News.",
@@ -506,6 +507,10 @@ const vendorEn: Record<string, string> = {
   "vendor.action.eolPastTo": "No support any more – plan the change to {{line}}",
   "vendor.action.eolSoon": "Support ends {{when}} – plan the change",
   "vendor.action.ok": "All up to date",
+  "vendor.toVersion": "Add version",
+  "vendor.action.loading": "Loading data – the vulnerabilities follow after the first fetch",
+  "vendor.newNoVersion.title": "Newly followed – no version yet",
+  "vendor.newNoVersion.text": "Without a version Cobe News shows every vulnerability of the product; with one it checks exactly which affect you.",
   "vendor.action.versionOk": "no known vulnerability",
   "vendor.action.help":
     "Target version: the smallest version of your release line that closes most of the vulnerabilities affecting this version – checked with the same data as your version (hotfixes, builds). If the line has no fix, the newer line is shown.",

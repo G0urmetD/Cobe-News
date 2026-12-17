@@ -2,6 +2,73 @@
 
 Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 
+## 0.1.62 – Neues Aussehen, neues Logo, Vorabversionen
+
+### Neu
+- **Neues Aussehen**: Cobe News sieht aus wie ein modernes Verwaltungsportal – neutrale Flächen, Blau nur für Aktionen, Links und Auswahl, Kopfzeile mit Logo, Aktivität (Admins), Einstellungen und Kontomenü, links die Navigation mit Auswahlbalken, Seitenkopf mit Pfad, Titel und ⓘ statt langer Erklärsätze, Aktionen oben rechts. Schwere als farbiges Quadrat mit Text, Zustände als Symbol mit Text; Hinweise als schlichte Zeilen, Warnungen und Fehler als Meldungsleisten. Neue Symbole (Fluent) und die Systemschrift (Segoe UI auf Windows).
+- **Neues Logo**: eine Kachel mit Viertelkreis-Ausschnitt und Punkt – in der Kopfzeile, bei der Anmeldung, als Favicon (hell und dunkel nach dem System) und im App-Symbol für Benachrichtigungen.
+- **Kontomenü** oben rechts: Profil, Sprache, Darstellung, Handbuch, Version und Abmelden; die Einstellungen über das Zahnrad (Admins). Auf dem Telefon stehen Sprache, Darstellung, die Einstellungen und der Hinweis auf eine neue Version direkt im Menü.
+- **Vorabversionen auf GitHub**: Ein Tag `v0.1.62-rc.1` baut, prüft und signiert wie ein Release, die Images heißen aber nur `…:0.1.62-rc.1` (nie `:0.1.62`, nie `:latest`) und der GitHub-Release ist als Pre-release markiert – zum Testen von Dingen, die sich vorab nicht selbst prüfen lassen (BETRIEB.md, Release).
+
+### Verbessert
+- **Anmeldung und Einrichtung ohne Sprach- und Darstellungsumschalter**: Vor der Anmeldung gilt eine im Browser getroffene Wahl, sonst die Browsersprache (Englisch für „en…“, sonst Deutsch); die Darstellung folgt dem System. Geändert wird beides angemeldet im Kontomenü oder im Profil – erst dann wird es gespeichert.
+- **News**: ungelesene Meldungen mit blauem Balken am Rand und fettem Titel statt eines Punkts; kritische Meldungen ohne roten Rahmen.
+- **Vendor News**: Kacheln und Produktkarten neu geordnet (Kategorie und Bewertung rutschen bei wenig Platz unter den Namen, nichts überlappt mehr); in der Navigation die Zahl der betroffenen gefolgten Produkte statt eines roten Punkts (in derselben Auswahl „Mein Team / Alle“ wie die Seite); Such- und Filterzeile auf Tablet und Telefon zweizeilig.
+- **Einstellungen**: Bereichsliste links ab 1280 px, darunter eine Bereichsauswahl; alle Bereiche ohne getönte Kästen und Großbuchstaben-Beschriftungen, Listen bis an den Rand ihrer Karte, Tastaturfokus überall sichtbar, auf dem Telefon nichts mehr seitlich zu scrollen (u. a. TLS, Sicherung).
+- **Fehler der Quellen lesbar**: statt Codes wie „http_5xx:503“ ein Text wie „Serverfehler bei der Quelle (HTTP 503) – meist vorübergehend“.
+- **Protokoll**: Änderungen zeigen den alten Wert durchgestrichen und den neuen daneben statt rot/grün.
+
+### Fixes
+- Das Sicherheitsfenster eines anderen Benutzers hieß „Meine Sitzungen“.
+- Eine im Profil gewählte Sprache wurde nicht gespeichert.
+- Im Änderungsverlauf (Info-Seite) erschienen Sternchen statt kursiver Menüpfade.
+
+### Sicherheit
+- **Abhängigkeiten aktualisiert**, u. a. react-router 8.5.5 (Denial of Service über das Routen-Manifest, Prototype Pollution) und vite 8.4.4 (Codeausführung über den Entwicklungsserver – betrifft nur die Entwicklung, nicht das Image); dazu TypeScript 7, vitest 5, i18next 27, radix-ui 1.9, FastAPI 0.168, SQLAlchemy 2.1.10, cryptography 51 und frische Basis-Images (Node 24.24, PostgreSQL 18.7, nginx 1.30.9). `npm audit` und `uv audit` ohne Befund.
+
+### Betrieb
+- Keine Migration, keine neue Variable. **Zurück auf 0.1.61** wie bei jedem Update (Images der Vorversion).
+
+## 0.1.61 – Threema als Benachrichtigungskanal
+
+### Neu
+- **Threema Gateway** (*Einstellungen → Kanäle & Regeln*, Zeile über den Kanälen): Admins richten einmal die Gateway-ID der Organisation im End-to-End-Modus ein – Schlüsselpaar in der App erzeugen oder einen vorhandenen privaten Schlüssel eintragen (Ersetzen fragt nach), Gateway-ID und API-Secret, Schalter an/aus und „Über den Proxy“. „Prüfen“ zeigt die Credits und ob der Schlüssel zu dem bei Threema passt, optional mit einer Testnachricht an eine eigene ID. Unter der Warngrenze (ab Werk 500 Credits) warnt die Zeile.
+- **Kanal „Threema“**: Regeln schicken Ende-zu-Ende-verschlüsselt an bis zu 50 Threema-IDs (auch Threema Work). Jede ID gilt erst, wenn die Person den Code aus einer Threema-Nachricht nennt und der Admin ihn bestätigt; der Schlüssel der ID wird dabei festgehalten. Ändert er sich, pausiert nur dieser Empfänger, bis er neu bestätigt ist.
+- **Kanal „Threema Broadcast“**: an eine Verteilerliste oder Gruppe von Threema Broadcast – API-Schlüssel eintragen, „Laden“, Broadcast-ID und Ziel aus der Liste wählen.
+- **Persönlicher Weg Threema**: Jede Person verknüpft ihre eigene Threema-ID mit einem Code und bekommt darüber Hersteller-News ihrer Produkte, beobachtete CVEs und Security-Meldungen nach eigener Auswahl. „Trennen“ beendet die Verknüpfung; ändert sich der Schlüssel der ID, endet sie von selbst. Admins geben den Weg unter *Einstellungen → Teams → Einstellungen* frei (ab Werk aus). Auch die tägliche Zusammenfassung der Ruhezeiten kann per Threema kommen.
+
+### Verbessert
+- **Zustellung je Empfänger**: Scheitert ein Threema-Kanal sicher nur an einzelnen IDs (gebremst, keine Verbindung, Fehler je Empfänger), wiederholt Cobe News es später nur für diese. Bleibt die Antwort nach dem Senden aus oder ist unlesbar, zählt die Nachricht als gesendet und geht nicht noch einmal hinaus (auch bei Threema Broadcast) – lieber eine verlorene als eine doppelte. Fehlende Credits zeigt der Kanal als „Keine Threema-Credits mehr“; die Credits werden danach alle 15 Minuten neu abgefragt.
+- **Sicher nicht gesendet heißt: später noch einmal**: Kommt keine Verbindung zustande oder scheitert schon die Abfrage des Empfängerschlüssels, versucht Cobe News es später erneut – auch beim persönlichen Weg. Ein Bestätigungscode, der sicher nicht hinausging, zählt nicht gegen die Code-Grenzen. Reicht die Zeit einer Zustellrunde nicht mehr für eine neue Anfrage, startet sie erst in der nächsten Runde.
+- **Absender freigeben**: Blockiert die Threema-App unbekannte Absender (bei Threema Work oft von der Firma vorgegeben), verwirft sie die Nachrichten still, obwohl Threema „gesendet“ meldet. Beim Verknüpfen zeigt Cobe News deshalb die Gateway-ID als Absender und den Hinweis, sie in Threema als Kontakt zu speichern; Handbuch und Betriebsdoku beschreiben es.
+- **Zustellprotokoll und Fehler** kennen die neuen Kanäle; Hilfe und Handbuch (Benachrichtigungen, Anmeldung, Betrieb) beschreiben Gateway, Kanäle und persönlichen Weg.
+
+### Sicherheit
+- **Ende-zu-Ende verschlüsselt**: Cobe News verschlüsselt jede Threema-Nachricht selbst (NaCl, PyNaCl 1.6.2); Threema sieht den Text nicht. Text aus Feeds kann kein Threema-Format und keine Erwähnung auslösen.
+- **Privater Schlüssel des Gateways**: Ein in der App erzeugter privater Schlüssel wird genau einmal zum Sichern angezeigt – Threema behält den Schlüssel einer Gateway-ID für immer, ohne ihn ist die ID verloren. Ist der Schlüssel des eingeschalteten Gateways bei Threema bestätigt, lässt er sich nicht ersetzen; nach einem Ersetzen sendet Cobe News nichts, bis „Prüfen“ die Übereinstimmung zeigt. Eine Ablehnung beim Senden (HTTP 400) pausiert keine Empfänger und beendet keine Verknüpfungen.
+- **Geheimnisse**: API-Secret und privater Schlüssel des Gateways sowie der Broadcast-API-Schlüssel liegen verschlüsselt wie alle Geheimnisse, gehen nie an den Browser zurück und erscheinen nie in Fehlern, Logs oder im Protokoll. Ein Wechsel der Gateway-ID pausiert alle Empfänger und beendet alle persönlichen Verknüpfungen – ein neuer Absender braucht neue Bestätigungen.
+- **Feste Ziele**: nur `https://msgapi.threema.ch` und `https://broadcast.threema.ch`, TLS geprüft, nur öffentliche Adressen, keine Weiterleitungen, Zeitlimits. Codes sind begrenzt (Kanal: einer pro Minute je Empfänger, 20 pro Stunde; persönlich: fünf pro Stunde je Person, drei pro Stunde je ID), gelten 10 Minuten und verfallen nach fünf falschen Versuchen; gespeichert wird nur ihr Hash. Änderungen am Gateway sowie Hinzufügen, Bestätigen und Entfernen von Empfängern stehen im Protokoll.
+
+### Betrieb
+- **Neuer ausgehender Verkehr nur, wenn Threema eingerichtet ist**: https zu `msgapi.threema.ch` (Versand, Schlüssel, Credits – die Credits alle sechs Stunden, solange das Gateway an ist) und zu `broadcast.threema.ch`; über `HTTPS_PROXY`, wenn gesetzt (Schalter „Über den Proxy“, ab Werk an). Eingehend nichts, keine neue Variable in der `.env`.
+- **Migration 0050**: zwei neue Tabellen (`notify_threema_recipients`, `person_threema`) und neue Spalten in `person_notify` und `person_news`, die aus starten – bestehende Daten ändern sich nicht. **Zurück auf 0.1.60** wie bei jedem Update (Images der Vorversion, Datenbank aus dem Backup vor dem Update); der Downgrade der Migration entfernt die Tabellen, Spalten und alle Threema-Kanäle.
+
+## 0.1.60 – Neu gefolgte Produkte direkt zur Version, Sicherung ohne Speicherabbruch
+
+### Neu
+- **„Version eintragen“ direkt nach dem Folgen**: Wer im Katalog einem Produkt folgt (kein Cloud-Dienst), bekommt in der Meldung den Knopf „Version eintragen“ – er öffnet das Produkt gleich im Reiter „Versionen“.
+- **Abschnitt „Neu gefolgt – noch ohne Version“**: Über der Übersicht stehen für Admins die Produkte, denen in den letzten 14 Tagen gefolgt wurde (auch wieder eingeschaltete) und die noch keine Version haben – unabhängig von Filtern und Status-Leiste, je mit dem Weg zum Versionsformular. Mit der ersten Version verschwindet das Produkt dort.
+
+### Fixes
+- **Kein „Alles aktuell“ vor dem ersten Abruf**: Ein gerade gefolgtes Produkt stand bis zum ersten Abruf seiner Quellen grün unter „Alles aktuell“ (z. B. Exchange Online), obwohl noch nichts bekannt war. Jetzt zeigt die Karte (auch in der Listenansicht) „Daten werden geladen“ und zählt unter „Möglicherweise“, bis die NVD-, CSAF- und Hersteller-Abfragen des Produkts einmal geantwortet haben (eine Quelle, die uns dauerhaft ablehnt, nach drei Versuchen).
+- **Sicherung beendete die App**: Die Sicherung läuft im App-Container und braucht dort einen zweiten Prozess und 128 MiB für die Verschlüsselung. Mit der Standard-Grenze von 512 MiB beendete Docker die App dabei manchmal (Speicher voll) – die Sicherung brach ab, die App startete neu. Die Standard-Grenze `APP_MEM` ist jetzt 768m; wer `APP_MEM` selbst gesetzt hat, prüft den Wert.
+
+### Sicherheit
+- **Basis-Images aktualisiert**: Node-, Python-, PostgreSQL- und nginx-Image auf dem neuesten Stand ihrer Linie (neue Digests).
+
+### Betrieb
+- Keine Migration. **Zurück auf 0.1.59** wie bei jedem Update (Images der Vorversion, Datenbank aus dem Backup vor dem Update).
+
 ## 0.1.59 – Release-Linien vollständig und nach Versionsnummer
 
 ### Neu

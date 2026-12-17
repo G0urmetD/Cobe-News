@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router"
-import { BookOpen, ChevronLeft, ChevronRight, FileQuestion, Search, SearchX, ShieldCheck, X } from "lucide-react"
+import { BookOpen20Regular } from "@fluentui/react-icons/headless/svg/book-open"
+import { ChevronLeft20Regular } from "@fluentui/react-icons/headless/svg/chevron-left"
+import { ChevronRight20Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
+import { DocumentQuestionMark20Regular } from "@fluentui/react-icons/headless/svg/document-question-mark"
+import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
+import { SearchInfo20Regular } from "@fluentui/react-icons/headless/svg/search-info"
+import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { EmptyState, PageHeader } from "@/components/cobe/common"
+import { CARD, EmptyState, PageHeader } from "@/components/cobe/common"
 import { AdminPill, DocBlocks } from "@/components/cobe/doc-markdown"
 import { Pending } from "@/components/cobe/query-state"
 import { type Block, type SearchHit, highlightParts, parseMarkdown, searchSections, sectionTexts } from "@/lib/docs-markdown"
@@ -52,7 +59,7 @@ export function DocsPage() {
   }, [hash, index, query])
 
   if (!q.data) return <Pending error={q.error} onRetry={() => void q.refetch()} />
-  if (parsed.length === 0) return <EmptyState icon={BookOpen} title={t("docs.empty")} text={t("docs.emptyText")} />
+  if (parsed.length === 0) return <EmptyState icon={BookOpen20Regular} title={t("docs.empty")} text={t("docs.emptyText")} />
   if (!chapterId) return <Navigate to={`${docPath(parsed[0].chapter.id)}${hash}`} replace />
   const current = index >= 0 ? parsed[index] : null
 
@@ -81,7 +88,7 @@ export function DocsPage() {
             </>
           ) : (
             <EmptyState
-              icon={FileQuestion}
+              icon={DocumentQuestionMark20Regular}
               title={t("docs.notFound")}
               text={t("docs.notFoundText")}
               action={
@@ -101,7 +108,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
   const { t } = useTranslation()
   return (
     <div className="relative w-full max-w-md">
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
       <Input
         type="search"
         value={value}
@@ -110,7 +117,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
         maxLength={100}
         placeholder={t("docs.searchPlaceholder")}
         aria-label={t("docs.search")}
-        className="h-9 pr-9 pl-8 placeholder:text-muted-foreground/60 [&::-webkit-search-cancel-button]:hidden"
+        className="h-8 pr-9 pl-8 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
@@ -118,9 +125,9 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
           onClick={() => onChange("")}
           aria-label={t("docs.clearSearch")}
           title={t("docs.clearSearch")}
-          className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-hover hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
-          <X className="size-3.5" />
+          <Dismiss16Regular className="size-3.5" />
         </button>
       )}
     </div>
@@ -132,7 +139,7 @@ function ChapterNav({ chapters, active, hash }: { chapters: DocChapter[]; active
   const { t } = useTranslation()
   return (
     <nav aria-label={t("docs.chapters")} className="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100svh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-      <p className="px-2 pb-2 text-xs font-medium text-muted-foreground">{t("docs.chapters")}</p>
+      <p className="flex h-8 items-center px-2 text-xs font-semibold text-muted-foreground">{t("docs.chapters")}</p>
       <ol className="space-y-0.5">
         {chapters.map((c, i) => {
           const open = c.id === active
@@ -142,11 +149,13 @@ function ChapterNav({ chapters, active, hash }: { chapters: DocChapter[]; active
                 to={docPath(c.id)}
                 aria-current={open && !hash ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors",
-                  open ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  "relative flex min-h-9 items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-hover focus-visible:-outline-offset-2 active:bg-pressed outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+                  // the open chapter: a blue bar on the left, as in the settings list
+                  "before:absolute before:inset-y-[9px] before:left-0 before:w-[3px] before:rounded-full",
+                  open && "bg-selected font-semibold before:bg-primary",
                 )}
               >
-                <span className="w-4 shrink-0 text-right text-xs tabular-nums opacity-70">{i + 1}</span>
+                <span className="w-4 shrink-0 text-right text-xs font-normal text-muted-foreground tabular-nums">{i + 1}</span>
                 <span className="min-w-0 flex-1">{c.title}</span>
                 {c.audience === "admin" && <AdminMark />}
               </Link>
@@ -160,8 +169,8 @@ function ChapterNav({ chapters, active, hash }: { chapters: DocChapter[]; active
                           to={docPath(c.id, s.id)}
                           aria-current={hash === `#${s.id}` ? "location" : undefined}
                           className={cn(
-                            "flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] transition-colors",
-                            hash === `#${s.id}` ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+                            "flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] hover:bg-hover hover:text-foreground focus-visible:-outline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+                            hash === `#${s.id}` ? "font-semibold text-foreground" : "text-muted-foreground",
                           )}
                         >
                           <span className="min-w-0 flex-1">{s.title}</span>
@@ -185,7 +194,7 @@ function AdminMark() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <ShieldCheck className="size-3.5 shrink-0 text-chart-2" aria-label={t("docs.adminOnly")} />
+        <ShieldCheckmark16Regular className="size-3.5 shrink-0 text-muted-foreground" aria-label={t("docs.adminOnly")} />
       </TooltipTrigger>
       <TooltipContent>{t("docs.adminOnly")}</TooltipContent>
     </Tooltip>
@@ -199,7 +208,7 @@ function MobileNav({ chapters, current }: { chapters: DocChapter[]; current: Doc
   const { hash } = useLocation()
   const START = "__start"
   return (
-    <div className="mb-6 grid gap-2 sm:grid-cols-2 lg:hidden">
+    <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:hidden">
       <Select value={current.id} onValueChange={(v) => navigate(docPath(v))}>
         <SelectTrigger className="w-full" aria-label={t("docs.chapter")}>
           <SelectValue />
@@ -250,13 +259,13 @@ function Chapter({
 }) {
   const { t } = useTranslation()
   return (
-    <article aria-labelledby="doc-chapter-title" className="min-w-0" data-testid="doc-chapter">
-      <header className="mb-6 space-y-2 border-b pb-5">
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+    <article aria-labelledby="doc-chapter-title" className={cn(CARD, "min-w-0 px-4 py-5 sm:px-8 sm:py-7")} data-testid="doc-chapter">
+      <header className="mb-6 space-y-1.5 border-b pb-5">
+        <p className="text-[13px] text-muted-foreground">
           {t("docs.chapter")} {number}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="doc-chapter-title" className="text-xl font-semibold tracking-tight">
+          <h2 id="doc-chapter-title" className="text-xl leading-7 font-semibold">
             {chapter.title}
           </h2>
           {chapter.audience === "admin" && <AdminPill />}
@@ -265,7 +274,7 @@ function Chapter({
         {fallback && <p className="text-xs text-muted-foreground">{t("docs.fallback")}</p>}
       </header>
       <DocBlocks blocks={blocks} chapter={chapter.id} live={live} />
-      <nav aria-label={t("docs.chapters")} className="mt-10 grid gap-3 border-t pt-5 sm:grid-cols-2">
+      <nav aria-label={t("docs.chapters")} className="mt-8 grid gap-3 border-t pt-5 sm:grid-cols-2">
         {prev ? <PrevNext chapter={prev} dir="prev" /> : <span />}
         {next && <PrevNext chapter={next} dir="next" />}
       </nav>
@@ -275,19 +284,19 @@ function Chapter({
 
 function PrevNext({ chapter, dir }: { chapter: DocChapter; dir: "prev" | "next" }) {
   const { t } = useTranslation()
-  const Icon = dir === "prev" ? ChevronLeft : ChevronRight
+  const Icon = dir === "prev" ? ChevronLeft20Regular : ChevronRight20Regular
   return (
     <Link
       to={docPath(chapter.id)}
       className={cn(
-        "flex items-center gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+        "flex items-center gap-2 rounded-md border p-3 text-sm hover:bg-hover active:bg-pressed outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
         dir === "next" && "justify-end text-right sm:col-start-2",
       )}
     >
       {dir === "prev" && <Icon className="size-4 shrink-0 text-muted-foreground" />}
       <span className="min-w-0">
         <span className="block text-xs text-muted-foreground">{t(dir === "prev" ? "docs.prev" : "docs.next")}</span>
-        <span className="block font-medium">{chapter.title}</span>
+        <span className="block font-semibold text-primary">{chapter.title}</span>
       </span>
       {dir === "next" && <Icon className="size-4 shrink-0 text-muted-foreground" />}
     </Link>
@@ -297,23 +306,23 @@ function PrevNext({ chapter, dir }: { chapter: DocChapter; dir: "prev" | "next" 
 function Results({ hits, query, chapters, onOpen }: { hits: SearchHit[]; query: string; chapters: DocChapter[]; onOpen: () => void }) {
   const { t } = useTranslation()
   if (query.trim().length < 2) return <p className="text-sm text-muted-foreground">{t("docs.searchShort")}</p>
-  if (hits.length === 0) return <EmptyState icon={SearchX} title={t("docs.noResults")} text={t("docs.noResultsText")} />
+  if (hits.length === 0) return <EmptyState icon={SearchInfo20Regular} title={t("docs.noResults")} text={t("docs.noResultsText")} />
   const titleOf = (id: string) => chapters.find((c) => c.id === id)?.title ?? id
   return (
     <section aria-label={t("docs.search")}>
-      <p className="mb-3 text-xs text-muted-foreground" role="status">
+      <p className="mb-2 text-[13px] text-muted-foreground" role="status">
         {t("docs.results", { count: hits.length })}
       </p>
-      <ul className="space-y-2" data-testid="doc-results">
+      <ul className={cn(CARD, "divide-y overflow-hidden")} data-testid="doc-results">
         {hits.map((h) => (
           <li key={`${h.chapter}#${h.section}`}>
             <Link
               to={docPath(h.chapter, h.section || undefined)}
               onClick={onOpen}
-              className="block rounded-lg border p-3 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="block px-4 py-3 hover:bg-row-hover focus-visible:-outline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
             >
               <span className="block text-xs text-muted-foreground">{titleOf(h.chapter)}</span>
-              <span className="block text-sm font-medium">
+              <span className="block text-sm font-semibold text-primary">
                 <Marked text={h.title} query={query} />
               </span>
               {h.snippet && (
@@ -335,7 +344,7 @@ function Marked({ text, query }: { text: string; query: string }) {
     <>
       {highlightParts(text, query).map((p, i) =>
         p.hit ? (
-          <mark key={i} className="rounded-sm bg-warning/25 px-0.5 text-foreground">
+          <mark key={i} className="bg-transparent font-semibold text-inherit underline decoration-1 underline-offset-2">
             {p.text}
           </mark>
         ) : (

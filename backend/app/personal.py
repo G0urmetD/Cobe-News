@@ -1,5 +1,6 @@
 """Personal notifications: the Vendor News of a person's own products ("Hersteller-News meiner Produkte"), by e-mail,
-desktop push and a Microsoft Teams Workflows webhook of their own.
+desktop push, a Microsoft Teams Workflows webhook of their own and their own Threema ID (0.1.61, app/threema_link.py –
+through the organisation's Threema Gateway, end-to-end encrypted, only to the key pinned when the person linked it).
 
 - **Routing.** A team's product goes to all its members (team_products.all_members, the default) or to the chosen ones
   (team_product_members). A new Vendor News event of a product goes to the people of every team that has it – while
@@ -44,7 +45,9 @@ desktop push and a Microsoft Teams Workflows webhook of their own.
   person's input: https on the Teams / Power Automate hosts only (TEAMS_HOSTS), public addresses only – never
   WEBHOOK_PRIVATE_NETS (notify.PUBLIC_ONLY), also through HTTPS_PROXY as far as this server can resolve the name
   (post_teams) –, encrypted at rest (crypto) and never sent back or logged. Desktop push
-  through the person's Web Push subscriptions (webpush.py).
+  through the person's Web Push subscriptions (webpush.py). Threema through the Gateway (threema.py: msgapi.threema.ch
+  only) to the person's linked ID – a changed key or an ID Threema no longer knows ends the link (nothing is sent to a
+  key nobody confirmed); the rows fail, the person sees why and links again.
 """
 
 import asyncio
@@ -63,7 +66,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app import db as dbm
-from app import concerns, delivery_log, finding_confirm, netaddr, notify, quiet, reader, teams, webpush
+from app import concerns, delivery_log, finding_confirm, netaddr, notify, quiet, reader, teams, threema, threema_link, webpush
 from app import systems as systems_svc
 from app import settings as settings_store
 from app.config import get_config
@@ -74,6 +77,7 @@ from app.models import (
     PersonDelivery,
     PersonNotify,
     PersonRoute,
+    PersonThreema,
     PushSubscription,
     TeamMember,
     TeamProduct,
@@ -85,7 +89,7 @@ from app.models import (
 
 log = logging.getLogger("cobe_news.personal")
 
-WAYS = ("email", "desktop", "teams")
+WAYS = ("email", "desktop", "teams", "threema")
 KINDS = ("vendor_vuln", "vendor_version", "vendor_change")
 DEFAULT_KINDS = ("vendor_vuln", "vendor_version")  # "Advisory geändert" only when the person picks it
 SEVERITIES = ("critical", "high", "medium", "low", "info")
@@ -110,7 +114,7 @@ PER_GROUP = 2000  # open rows of one person and way checked in one round (the ol
 IN_CHUNK = 5000  # ids in one IN list (the driver's limit on parameters is 32767)
 # failures after which the message certainly never arrived: tried again (the welcome e-mail's list, plus an answer of
 # the service that refused it – an HTTP error status or a rate limit – and a target refused before connecting)
-RETRY = teams.WELCOME_RETRY | {"rate_limited", "http", "host_not_allowed", "invalid_url"}
+RETRY = teams.WELCOME_RETRY | {"rate_limited", "http", "host_not_allowed", "invalid_url", "no_credits"}
 
 LABELS = {
     "de": {
@@ -163,6 +167,8 @@ async def allowed(db: AsyncSession) -> dict[str, bool]:
         "email": bool(conf.get("personal_email")),
         "desktop": bool(conf.get("personal_desktop")) and get_config().web_push,
         "teams": bool(conf.get("personal_teams")),
+        # Threema: also the Gateway set up and switched on (app/threema.py)
+        "threema": bool(conf.get("personal_threema")) and threema.ready(await threema.config(db)),
     }
 
 
@@ -346,10 +352,10 @@ def _deputy_ok(pa, team_id, at, cover: dict[str, datetime | None]):  # noqa: ANN
     a member of that team since before the event, not away then themselves (no chains), with a way of their own the
     deputy routes (_deputy_routes) carry it on – allowed by an admin (`cover`, since before the event), switched on
     before the event, and usable the way the round sends (_prepare): e-mail with an address, desktop with a browser
-    subscribed, Teams with a URL. No such way: nobody would get it (the round skips the deputy's row as no_address,
+    subscribed, Teams with a URL, Threema with a linked ID. No such way: nobody would get it (the round skips the deputy's row as no_address,
     no_device, no_url) – the member keeps it."""
     du, dm, dp, away = aliased(User), aliased(TeamMember), aliased(PersonNotify), aliased(PersonAbsence)
-    eu, ps = aliased(User), aliased(PushSubscription)
+    eu, ps, pt = aliased(User), aliased(PushSubscription), aliased(PersonThreema)
     carried = []
     for way, after in cover.items():
         since = getattr(dp, f"{way}_since")
@@ -362,6 +368,8 @@ def _deputy_ok(pa, team_id, at, cover: dict[str, datetime | None]):  # noqa: ANN
             one.append(exists().where(ps.user_id == dp.user_id).correlate_except(ps))
         elif way == "teams":
             one.append(dp.teams_url_enc.is_not(None))
+        elif way == "threema":
+            one.append(exists().where(pt.user_id == dp.user_id, pt.status == "active").correlate_except(pt))
         carried.append(and_(*one))
     # nested two levels deep: correlated explicitly (everything but the subquery's own table comes from outside)
     return and_(
@@ -554,6 +562,15 @@ def render_teams(events: list[VendorEvent], lang: str, *, test: bool = False, tz
     return notify.render_teams(LABELS[lang]["label"], stories, len(events) or 1, lang, test=test, tz=tz)
 
 
+def render_threema(events: list[VendorEvent], lang: str, tz: str | None = None) -> str:
+    """The person's Threema message – cut and ordered as the mail (_ordered), times in their zone (`tz`)."""
+    lang = _lang(lang)
+    pairs = _ordered(events, lang)
+    shown = [s for _, s in pairs[:LIST]]
+    refs = [(notify._ref_kind(s), s.id) for _, s in pairs]
+    return notify.render_threema(LABELS[lang]["label"], shown, len(events), lang, refs=refs, footer=LABELS[lang]["footer"][:1], tz=tz)
+
+
 def push_payloads(events: list[VendorEvent], lang: str) -> list[dict]:
     """One event: itself (product, title, severity, a link to it in Vendor News); more: one summary."""
     lang = _lang(lang)
@@ -624,6 +641,8 @@ class _Job:
     subs: list[PushSubscription] = field(default_factory=list)
     error: notify.NotifyError | None = None  # could not even be set up (the URL unreadable)
     tz: str = quiet.DEFAULT_TZ  # the person's zone (the mail's times)
+    threema_id: str = ""  # Threema: the linked ID and the key pinned for it
+    threema_key: str = ""
 
 
 _LATE = object()  # a message not started before the round's deadline: claimed, certainly not sent
@@ -697,7 +716,12 @@ async def _sweep(db: AsyncSession, ways: dict[str, bool], now: datetime) -> None
     if off:
         await db.execute(skip("way_off", PersonDelivery.way.in_(off)))
     await db.execute(skip("inactive", PersonDelivery.user_id.in_(select(User.id).where(User.is_active.is_(False)))))
-    on = case((PersonDelivery.way == "email", PersonNotify.email_on), (PersonDelivery.way == "desktop", PersonNotify.desktop_on), else_=PersonNotify.teams_on)
+    on = case(
+        (PersonDelivery.way == "email", PersonNotify.email_on),
+        (PersonDelivery.way == "desktop", PersonNotify.desktop_on),
+        (PersonDelivery.way == "threema", PersonNotify.threema_on),
+        else_=PersonNotify.teams_on,
+    )
     await db.execute(skip("off", ~exists().where(PersonNotify.user_id == PersonDelivery.user_id, on.is_(True))))
     await db.execute(skip("expired", PersonDelivery.event_id.in_(select(VendorEvent.id).where(VendorEvent.created_at <= now - MAX_AGE))))
     await db.commit()
@@ -761,6 +785,7 @@ async def _candidates(db: AsyncSession, now: datetime, limit: int, holds: list[H
     nxt = case(
         (g.c.way == "email", func.jsonb_extract_path_text(PersonNotify.state_email, "next_try_at")),
         (g.c.way == "desktop", func.jsonb_extract_path_text(PersonNotify.state_desktop, "next_try_at")),
+        (g.c.way == "threema", func.jsonb_extract_path_text(PersonNotify.state_threema, "next_try_at")),
         else_=func.jsonb_extract_path_text(PersonNotify.state_teams, "next_try_at"),
     )
     # a value that is no timestamp counts as no pause (CASE: the cast is only tried on one that looks like one)
@@ -829,7 +854,12 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
     await _skip_rows(db, [g for g in gone if (g[0], g[1]) not in hushed and g[0] in confirmed], "confirmed")
     await _skip_rows(db, [g for g in gone if (g[0], g[1]) not in hushed and g[0] not in confirmed], "not_routed")
     jobs: list[_Job] = []
-    no: dict[str, list[tuple[uuid.UUID, str]]] = {"no_address": [], "no_device": [], "no_url": []}
+    no: dict[str, list[tuple[uuid.UUID, str]]] = {"no_address": [], "no_device": [], "no_url": [], "no_threema": []}
+    links: dict[uuid.UUID, PersonThreema] = {}
+    if any(way == "threema" for _, way in still):
+        gw_id = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "") or ""
+        want_links = sorted({uid for uid, way in still if way == "threema"})
+        links = {p.user_id: p for p in await db.scalars(select(PersonThreema).where(PersonThreema.user_id.in_(want_links))) if threema_link.active(p, gw_id)}
     desktop = sorted({uid for uid, way in still if way == "desktop"})
     subs: dict[uuid.UUID, list[PushSubscription]] = {}
     if desktop:
@@ -851,6 +881,12 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
             job.subs = [s for s in mine_subs if s.next_try_at is None or s.next_try_at <= now]
             if not job.subs:
                 continue  # every browser is pausing: the next round
+        elif way == "threema":
+            link = links.get(uid)
+            if link is None:  # not linked (or the link ended: a changed key, another Gateway ID)
+                no["no_threema"].append((uid, way))
+                continue
+            job.threema_id, job.threema_key = link.threema_id, link.public_key or ""
         else:
             try:
                 job.url = decrypt_str(p.teams_url_enc) if p.teams_url_enc else ""
@@ -863,6 +899,8 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
     await _skip_groups(db, no["no_address"], "no_address", now)
     await _skip_groups(db, no["no_device"], "no_device", now)
     await _skip_groups(db, no["no_url"], "no_url")
+    if no["no_threema"]:
+        await _skip_groups(db, no["no_threema"], "no_threema", now)
     # the claim: per person and way the most severe and newest first, at most CLAIM_MAX – the rest waits for the next round
     top: list[tuple[uuid.UUID, uuid.UUID, str]] = []
     for job in jobs:
@@ -891,12 +929,16 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
     return out
 
 
-async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None) -> tuple[notify.NotifyError | None, list]:
+async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None, gw: threema.Gateway | None = None) -> tuple[notify.NotifyError | None, list]:
     """One message (or one per browser) – no database work. (outcome, [(subscription, its outcome)])."""
     if job.error is not None:
         return job.error, []
     try:
         async with asyncio.timeout(SEND_DEADLINE):
+            if job.way == "threema":
+                if gw is None:
+                    return notify.NotifyError("not_configured"), []
+                return await threema_link.send(gw, job.threema_id, job.threema_key, render_threema(job.events, job.lang, job.tz)), []
             if job.way == "email":
                 subject, text_, html = render_mail(job.events, job.lang, job.tz)
                 await notify.send_mail(smtp, [job.address], subject, text_, html)
@@ -924,7 +966,7 @@ async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None) -> tuple[notif
     return None, []
 
 
-async def _send_batch(jobs: list[_Job], smtp: dict, key: webpush.Vapid | None, deadline: float) -> list:
+async def _send_batch(jobs: list[_Job], smtp: dict, key: webpush.Vapid | None, deadline: float, gw: threema.Gateway | None = None) -> list:
     """CONCURRENCY messages at a time, each within SEND_DEADLINE; one not started before `deadline` is not sent at all
     (_LATE). No database work."""
     gate = asyncio.Semaphore(CONCURRENCY)
@@ -933,7 +975,7 @@ async def _send_batch(jobs: list[_Job], smtp: dict, key: webpush.Vapid | None, d
         async with gate:
             if time.monotonic() >= deadline:
                 return _LATE
-            return await _send(j, smtp, key)
+            return await _send(j, smtp, key, gw)
 
     return list(await asyncio.gather(*(one(j) for j in jobs)))
 
@@ -964,8 +1006,16 @@ async def _settle(db: AsyncSession, job: _Job, outcome: notify.NotifyError | Non
         sent = 0
     if p is not None:
         await _set_state(db, job.user_id, job.way, new)
+    for st in _ended([(job, outcome)]):
+        await db.execute(st)
     await db.commit()
     return sent
+
+
+def _ended(pairs: list) -> list:
+    """Statements ending the Threema links a message found changed (a new key, an ID Threema no longer knows)."""
+    rows = [(j.user_id, j.threema_key, threema_link.ENDING[o.category]) for j, o in pairs if j.way == "threema" and o is not None and o.category in threema_link.ENDING]
+    return threema_link.ended(rows)
 
 
 async def _settle_batch(db: AsyncSession, jobs: list[_Job], outcomes: list, now: datetime) -> dict[str, int]:
@@ -1041,6 +1091,8 @@ async def _settle_batch(db: AsyncSession, jobs: list[_Job], outcomes: list, now:
             )
         for way, patches in states.items():
             await _patch_states(db, way, patches)
+        for st in _ended([(job, res[0]) for job, res in zip(jobs, outcomes, strict=True) if res is not _LATE]):
+            await db.execute(st)
         await db.commit()
         return out
     except Exception:  # noqa: BLE001 - written message by message instead
@@ -1105,6 +1157,12 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
         return {}
     smtp = await settings_store.get(db, "smtp") if any(w == "email" for _, w in groups) else {}
     key = await webpush.vapid(db) if any(w == "desktop" for _, w in groups) else None
+    gw = None
+    if any(w == "threema" for _, w in groups):
+        try:
+            gw = await threema.gateway(db)
+        except threema.ThreemaError:
+            gw = None  # off or unreadable meanwhile: the rows go back (not_configured is retried)
     await dbm.release(db)
     out = {"sent": 0, "failed": 0}
     for i in range(0, len(groups), BATCH):
@@ -1114,11 +1172,16 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
         jobs = await _prepare(db, ways, datetime.now(UTC), groups[i : i + BATCH], holds)
         if not jobs:
             continue
-        outcomes = await _send_batch(jobs, smtp, key, deadline)  # nothing open in the database while sending
+        outcomes = await _send_batch(jobs, smtp, key, deadline, gw)  # nothing open in the database while sending
         more = more or any(o is _LATE for o in outcomes)
         got = await _settle_batch(db, jobs, outcomes, datetime.now(UTC))
         out = {k: out[k] + got[k] for k in out}
     _seen.more = more
+    if gw is not None and gw.credits_zero:
+        from app import threema_channel
+
+        await threema_channel.remember_zero(db)
+        await db.commit()
     await dbm.release(db)
     return {k: v for k, v in out.items() if v}
 

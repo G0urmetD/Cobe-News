@@ -10,6 +10,7 @@ import {
   byUrgency,
   matchesFilter,
   matchesStatus,
+  newWithoutVersion,
   overviewStats,
   sortItems,
   statusCounts,
@@ -221,5 +222,38 @@ describe("the action line", () => {
     expect(line({ kind: "no_fix", total: 2, open: 2 })).toBe("Noch kein Fix für 2 Lücken")
     expect(line({ kind: "update", to: "4.14.6", line: "4.14", fixes: 2, total: 3, open: 1 })).toBe("Update auf 4.14.6 behebt 2 von 3 – für 1 gibt es noch keinen Fix")
     expect(line({ kind: "newer_line", to: "4.14.6", line: "4.14", fixes: 2, total: 2, open: 0 })).toBe("Neuere Linie nötig: 4.14 – 4.14.6 behebt alle 2")
+  })
+})
+
+describe("just followed (0.1.60)", () => {
+  it('a product whose data is still loading is never "Alles aktuell"', () => {
+    const fresh = { ...item("Exchange Online"), loading: true }
+    expect(urgencyOf(item("Ok"))).toBe("ok")
+    expect(urgencyOf(fresh)).toBe("info")
+    expect(statusOf(fresh)).toBe("check")
+    expect(matchesStatus(fresh, "ok")).toBe(false)
+    // what it found already counts as found
+    expect(urgencyOf({ ...item("X", { counts: { affected: 1 } }), loading: true })).toBe("affected")
+  })
+
+  it("names the newly followed products without a version, newest first – not cloud services, not older ones", () => {
+    const now = new Date("2026-12-08T10:00:00Z")
+    const at = (label: string, created: string | null, o: Parameters<typeof item>[1] = {}, cloud = false) => {
+      const i = item(label, o)
+      return { ...i, product: { ...i.product, cloud }, follow: { ...i.follow, created_at: created } }
+    }
+    const list = [
+      at("Exchange Server", "2026-12-08T08:31:51Z"),
+      at("Exchange Online", "2026-12-08T08:31:52Z", {}, true),
+      at("GitLab", "2026-12-07T08:00:00Z", { versions: [["19.5.8"]] }),
+      at("Old", "2026-11-20T08:00:00Z"),
+      at("Wazuh", "2026-12-01T08:00:00Z"),
+      at("Unknown", null),
+    ]
+    expect(newWithoutVersion(list, now).map((i) => i.product.label)).toEqual(["Exchange Server", "Wazuh"])
+    // followed months ago, paused, followed again today: new again
+    const again = at("Again", "2026-06-01T08:00:00Z")
+    again.follow.enabled_at = "2026-12-08T09:00:00Z"
+    expect(newWithoutVersion([...list, again], now).map((i) => i.product.label)).toEqual(["Again", "Exchange Server", "Wazuh"])
   })
 })

@@ -5,37 +5,71 @@ import { CHANGE_KINDS, type ChangelogEntry, entryGroups, inlineTokens, kindCount
 
 describe("inlineTokens", () => {
   it("keeps plain text as one token", () => {
-    expect(inlineTokens("Neuer Seitenpunkt „Folgen“ (CPE)")).toEqual([{ kind: "text", text: "Neuer Seitenpunkt „Folgen“ (CPE)", bold: false }])
+    expect(inlineTokens("Neuer Seitenpunkt „Folgen“ (CPE)")).toEqual([{ kind: "text", text: "Neuer Seitenpunkt „Folgen“ (CPE)", bold: false, italic: false }])
   })
 
   it("marks **bold** and `code`", () => {
     expect(inlineTokens("Neu: **Vendor News** mit `nvd:<cpe>` und mehr")).toEqual([
-      { kind: "text", text: "Neu: ", bold: false },
-      { kind: "text", text: "Vendor News", bold: true },
-      { kind: "text", text: " mit ", bold: false },
-      { kind: "code", text: "nvd:<cpe>", bold: false },
-      { kind: "text", text: " und mehr", bold: false },
+      { kind: "text", text: "Neu: ", bold: false, italic: false },
+      { kind: "text", text: "Vendor News", bold: true, italic: false },
+      { kind: "text", text: " mit ", bold: false, italic: false },
+      { kind: "code", text: "nvd:<cpe>", bold: false, italic: false },
+      { kind: "text", text: " und mehr", bold: false, italic: false },
     ])
   })
 
   it("keeps code inside bold, and ** inside code literal", () => {
     expect(inlineTokens("**a `b` c**")).toEqual([
-      { kind: "text", text: "a ", bold: true },
-      { kind: "code", text: "b", bold: true },
-      { kind: "text", text: " c", bold: true },
+      { kind: "text", text: "a ", bold: true, italic: false },
+      { kind: "code", text: "b", bold: true, italic: false },
+      { kind: "text", text: " c", bold: true, italic: false },
     ])
-    expect(inlineTokens("`**x**`")).toEqual([{ kind: "code", text: "**x**", bold: false }])
+    expect(inlineTokens("`**x**`")).toEqual([{ kind: "code", text: "**x**", bold: false, italic: false }])
   })
 
   it("shows unclosed markers as they are", () => {
-    expect(inlineTokens("2 ** 3 und ` allein")).toEqual([{ kind: "text", text: "2 ** 3 und ` allein", bold: false }])
-    expect(inlineTokens("****")).toEqual([{ kind: "text", text: "****", bold: false }])
+    expect(inlineTokens("2 ** 3 und ` allein")).toEqual([{ kind: "text", text: "2 ** 3 und ` allein", bold: false, italic: false }])
+    expect(inlineTokens("****")).toEqual([{ kind: "text", text: "****", bold: false, italic: false }])
+  })
+
+  it("marks *italic* – the menu paths – also inside bold, never in code", () => {
+    expect(inlineTokens("unter *Einstellungen → Teams* („Security“)")).toEqual([
+      { kind: "text", text: "unter ", bold: false, italic: false },
+      { kind: "text", text: "Einstellungen → Teams", bold: false, italic: true },
+      { kind: "text", text: " („Security“)", bold: false, italic: false },
+    ])
+    expect(inlineTokens("**a *b* c**")).toEqual([
+      { kind: "text", text: "a ", bold: true, italic: false },
+      { kind: "text", text: "b", bold: true, italic: true },
+      { kind: "text", text: " c", bold: true, italic: false },
+    ])
+    expect(inlineTokens("*a `x*y` b*")).toEqual([
+      { kind: "text", text: "a ", bold: false, italic: true },
+      { kind: "code", text: "x*y", bold: false, italic: true },
+      { kind: "text", text: " b", bold: false, italic: true },
+    ])
+    expect(inlineTokens("`*x*`")).toEqual([{ kind: "code", text: "*x*", bold: false, italic: false }])
+  })
+
+  it("keeps a lone or spaced * as text", () => {
+    expect(inlineTokens("2 * 3 * 4")).toEqual([{ kind: "text", text: "2 * 3 * 4", bold: false, italic: false }])
+    expect(inlineTokens("*nicht zu")).toEqual([{ kind: "text", text: "*nicht zu", bold: false, italic: false }])
+    expect(inlineTokens("a *b *c")).toEqual([{ kind: "text", text: "a *b *c", bold: false, italic: false }])
+    expect(inlineTokens("*")).toEqual([{ kind: "text", text: "*", bold: false, italic: false }])
+  })
+
+  it("leaves no * of the real changelog's emphasis as text", () => {
+    const line =
+      "**Security-Meldungen**: *Einstellungen → Benachrichtigungen → Security-Meldungen*: Auswahl. **Ab Werk aus**: unter *Einstellungen → Teams* („Security-Meldungen“)."
+    const tokens = inlineTokens(line)
+    expect(tokens.map((t) => t.text).join("")).not.toContain("*")
+    expect(tokens.filter((t) => t.italic).map((t) => t.text)).toEqual(["Einstellungen → Benachrichtigungen → Security-Meldungen", "Einstellungen → Teams"])
   })
 
   it("never produces markup – HTML stays text", () => {
-    const html = '<img src=x onerror="alert(1)"> **<b>x</b>**'
+    const html = '<img src=x onerror="alert(1)"> **<b>x</b>** *<script>y</script>*'
     const tokens = inlineTokens(html)
-    expect(tokens.map((t) => t.text).join("")).toBe('<img src=x onerror="alert(1)"> <b>x</b>')
+    expect(tokens.map((t) => t.text).join("")).toBe('<img src=x onerror="alert(1)"> <b>x</b> <script>y</script>')
     expect(tokens.every((t) => t.kind === "text")).toBe(true)
   })
 })

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect } from "react"
 import { Navigate, Route, Routes, useNavigate } from "react-router"
-import { Loader2 } from "lucide-react"
+import { SpinnerIos20Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { AppShell } from "@/components/cobe/app-shell"
 import { QueryError } from "@/components/cobe/query-state"
 import { FullPageSpinner, useAuth } from "@/lib/auth"
@@ -78,7 +78,7 @@ function Lazy({ page }: { page: React.ReactNode }) {
     <Suspense
       fallback={
         <div className="flex justify-center py-16">
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          <SpinnerIos20Regular className="size-5 animate-spin text-muted-foreground" />
         </div>
       }
     >

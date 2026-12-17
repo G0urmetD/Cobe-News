@@ -5,8 +5,8 @@ import type { RuleSystem } from "@/lib/rule-filters"
 
 // ---------------------------------------------------------------- notifications
 
-export type ChannelType = "email" | "teams" | "slack" | "discord" | "telegram" | "webhook" | "ntfy" | "gotify" | "mattermost"
-export const CHANNEL_TYPES: ChannelType[] = ["email", "teams", "slack", "discord", "telegram", "mattermost", "ntfy", "gotify", "webhook"]
+export type ChannelType = "email" | "teams" | "slack" | "discord" | "telegram" | "webhook" | "ntfy" | "gotify" | "mattermost" | "threema" | "threema_bc"
+export const CHANNEL_TYPES: ChannelType[] = ["email", "teams", "slack", "discord", "telegram", "mattermost", "threema", "threema_bc", "ntfy", "gotify", "webhook"]
 
 /** The delivery log of a channel's last 24 hours (the badge in the list) – tests not counted. */
 export interface ChannelDelivery {
@@ -42,6 +42,15 @@ export interface NotifyChannel {
   topic_set?: boolean
   /** ntfy: extra tags */
   tags?: string[]
+  /** threema: how many recipients, and how many of them verified / paused (the recipients have their own endpoint) */
+  threema?: { total: number; verified: number; paused: number } | null
+  /** threema_bc: the Broadcast ID, the target (a distribution list or a group) and its name as picked */
+  bc_identity?: string
+  bc_kind?: "" | "list" | "group"
+  bc_target?: string
+  bc_target_name?: string
+  /** threema_bc: whether an API key is stored (the key itself never comes back) */
+  api_key_set?: boolean
   delivery?: ChannelDelivery
   rules: { id: string; name: string; enabled: boolean }[]
   created_at: string
@@ -77,6 +86,12 @@ export interface ChannelIn {
   token: string
   clear_token: boolean
   tags: string[]
+  /** threema_bc: the Broadcast API key – "" keeps the stored one */
+  api_key: string
+  bc_identity: string
+  bc_kind: "" | "list" | "group"
+  bc_target: string
+  bc_target_name: string
 }
 
 export interface NotifyRule {

@@ -2,7 +2,19 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { Boxes, CalendarClock, FolderTree, Loader2, Newspaper, Plus, RefreshCw, Search, Settings2, Trash2, UserPlus, UsersRound, X } from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-multiple"
+import { CalendarClock16Regular } from "@fluentui/react-icons/headless/svg/calendar-clock"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
+import { FolderList20Regular } from "@fluentui/react-icons/headless/svg/folder-list"
+import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { Options16Regular, Options20Regular } from "@fluentui/react-icons/headless/svg/options"
+import { People16Regular, People20Regular } from "@fluentui/react-icons/headless/svg/people"
+import { PersonAdd16Regular } from "@fluentui/react-icons/headless/svg/person-add"
+import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,10 +22,10 @@ import { Textarea } from "@/components/ui/textarea"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Sheet } from "@/components/ui/sheet"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Pill } from "@/components/cobe/badges"
+import { Tone } from "@/components/cobe/badges"
 import { OffPill } from "@/components/cobe/off-pill"
 import { confirmAction } from "@/components/cobe/confirm"
-import { EmptyState, Section } from "@/components/cobe/common"
+import { EmptyState, MessageBar, Note, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
 import { EnableCard, Field, LockedFields, ToggleRow } from "@/components/cobe/form"
@@ -59,8 +71,8 @@ export function TeamsSettingsPage() {
     <div className="space-y-6">
       <SubTabs
         parts={[
-          { key: "teams" as const, icon: UsersRound, label: t("teams.tab.teams") },
-          { key: "settings" as const, icon: Settings2, label: t("teams.tab.settings") },
+          { key: "teams" as const, icon: People20Regular, label: t("teams.tab.teams") },
+          { key: "settings" as const, icon: Options20Regular, label: t("teams.tab.settings") },
         ]}
         active={tab}
         to={(k) => (k === "teams" ? "?" : "?tab=settings")}
@@ -89,9 +101,10 @@ function TeamsSwitchForm({ initial }: { initial: TeamsSettings }) {
     personal_desktop: initial.personal_desktop,
     personal_teams: initial.personal_teams,
     personal_news: !!initial.personal_news,
+    personal_threema: !!initial.personal_threema,
   })
   const [busy, setBusy] = useState(false)
-  const dirty = (Object.keys(v) as (keyof typeof v)[]).some((k) => v[k] !== (k === "personal_news" ? !!initial.personal_news : initial[k]))
+  const dirty = (Object.keys(v) as (keyof typeof v)[]).some((k) => v[k] !== (k === "personal_news" || k === "personal_threema" ? !!initial[k] : initial[k]))
   const save = async () => {
     setBusy(true)
     try {
@@ -116,11 +129,11 @@ function TeamsSwitchForm({ initial }: { initial: TeamsSettings }) {
             checked={v.welcome_mail}
             onCheckedChange={(x) => setV({ ...v, welcome_mail: x })}
           />
-          {v.welcome_mail && !initial.smtp_ready && <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">{t("teams.switch.noSmtp")}</p>}
-          <section className="mt-2 rounded-lg border px-3" aria-labelledby="teams-personal">
+          {v.welcome_mail && !initial.smtp_ready && <MessageBar>{t("teams.switch.noSmtp")}</MessageBar>}
+          <section className="mt-2 border-y" aria-labelledby="teams-personal">
             <div className="flex items-start justify-between gap-3 pt-3">
               <div className="min-w-0 space-y-0.5">
-                <p id="teams-personal" className="text-sm font-medium">
+                <p id="teams-personal" className="text-sm font-semibold">
                   {t("teams.personal.title")}
                 </p>
                 <p className="text-xs leading-relaxed text-muted-foreground">{t("teams.personal.desc")}</p>
@@ -146,6 +159,13 @@ function TeamsSwitchForm({ initial }: { initial: TeamsSettings }) {
                 checked={v.personal_teams}
                 onCheckedChange={(x) => setV({ ...v, personal_teams: x })}
               />
+              {/* 0.1.61: to the person's own linked Threema ID, through the organisation's Threema Gateway */}
+              <ToggleRow
+                label={t("teams.personal.threema")}
+                description={t("teams.personal.threemaHint")}
+                checked={v.personal_threema}
+                onCheckedChange={(x) => setV({ ...v, personal_threema: x })}
+              />
               {/* 0.1.54: security stories by each person's own choice, on the e-mail and Teams ways above */}
               <ToggleRow
                 label={t("teams.personal.news")}
@@ -154,16 +174,15 @@ function TeamsSwitchForm({ initial }: { initial: TeamsSettings }) {
                 onCheckedChange={(x) => setV({ ...v, personal_news: x })}
               />
             </div>
-            {v.personal_news && !v.personal_email && !v.personal_teams && (
-              <p className="mb-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">{t("teams.personal.newsNoWay")}</p>
-            )}
-            {v.personal_email && !initial.smtp_ready && <p className="mb-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">{t("teams.personal.noSmtp")}</p>}
+            {v.personal_threema && !initial.threema_ready && <MessageBar className="mb-3">{t("teams.personal.threemaNoGateway")}</MessageBar>}
+            {v.personal_news && !v.personal_email && !v.personal_teams && !v.personal_threema && <MessageBar className="mb-3">{t("teams.personal.newsNoWay")}</MessageBar>}
+            {v.personal_email && !initial.smtp_ready && <MessageBar className="mb-3">{t("teams.personal.noSmtp")}</MessageBar>}
           </section>
         </LockedFields>
-        <div className="space-y-1.5 rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
-          <p>{t("teams.switch.role")}</p>
-          <p>{t("teams.switch.entraPerm")}</p>
-          {!initial.ldap_usable && !initial.entra_usable && <p className="text-warning">{t("teams.switch.noDirectory")}</p>}
+        <div className="space-y-1.5">
+          <Note>{t("teams.switch.role")}</Note>
+          <Note>{t("teams.switch.entraPerm")}</Note>
+          {!initial.ldap_usable && !initial.entra_usable && <MessageBar>{t("teams.switch.noDirectory")}</MessageBar>}
         </div>
       </SheetBody>
       <SheetActions>
@@ -208,12 +227,17 @@ function TeamsList({ onSettings }: { onSettings: () => void }) {
   return (
     <>
       {!settings.data.enabled && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
-          <span className="min-w-0 flex-1">{t("teams.offNotice")}</span>
-          <Button size="sm" variant="outline" onClick={onSettings}>
-            <Settings2 /> {t("teams.toSettings")}
-          </Button>
-        </div>
+        <MessageBar
+          kind="info"
+          className="mb-4 text-[13px]"
+          actions={
+            <Button size="sm" variant="outline" onClick={onSettings}>
+              <Options16Regular /> {t("teams.toSettings")}
+            </Button>
+          }
+        >
+          <p>{t("teams.offNotice")}</p>
+        </MessageBar>
       )}
       <Section
         title={t("teams.title")}
@@ -222,36 +246,38 @@ function TeamsList({ onSettings }: { onSettings: () => void }) {
           <>
             <HelpLink chapter="anmeldung" section="teams" topic={t("teams.title")} />
             <Button size="sm" onClick={() => openTeam("new")}>
-              <Plus /> {t("teams.create")}
+              <Add16Regular /> {t("teams.create")}
             </Button>
           </>
         }
       >
         {q.data.length === 0 ? (
           <div className="p-5">
-            <EmptyState icon={UsersRound} title={t("teams.emptyTitle")} text={t("teams.emptyText")} />
+            <EmptyState icon={People20Regular} title={t("teams.emptyTitle")} text={t("teams.emptyText")} />
           </div>
         ) : (
           <ul className="divide-y">
             {q.data.map((x) => (
               <li key={x.id}>
-                <button type="button" onClick={() => openTeam(x.id)} className="flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-muted/40">
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <UsersRound className="size-4" />
-                  </span>
+                <button
+                  type="button"
+                  onClick={() => openTeam(x.id)}
+                  className="flex w-full items-start gap-3 px-5 py-3 text-left outline-none hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                >
+                  <People20Regular className="mt-px size-5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1 space-y-1">
-                    <span className="block text-sm font-medium [overflow-wrap:anywhere]">{x.name}</span>
+                    <span className="block text-sm font-semibold [overflow-wrap:anywhere]">{x.name}</span>
                     {x.description && <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{x.description}</span>}
                     <span className="flex flex-wrap gap-1">
-                      <Pill color="--muted-foreground">{t("teams.count.groups", { count: x.groups.length })}</Pill>
-                      <Pill color="--muted-foreground">{t("teams.count.members", { count: x.members.group + x.members.manual })}</Pill>
-                      <Pill color="--muted-foreground">{t("teams.count.products", { count: x.products.length })}</Pill>
+                      <Tone color="--muted-foreground">{t("teams.count.groups", { count: x.groups.length })}</Tone>
+                      <Tone color="--muted-foreground">{t("teams.count.members", { count: x.members.group + x.members.manual })}</Tone>
+                      <Tone color="--muted-foreground">{t("teams.count.products", { count: x.products.length })}</Tone>
                       {x.groups.some((g) => g.state === "loading") && (
-                        <Pill color="--primary">
-                          <Loader2 className="animate-spin" /> {t("teams.group.state.loading")}
-                        </Pill>
+                        <Tone color="--primary">
+                          <SpinnerIos16Regular className="animate-spin" /> {t("teams.group.state.loading")}
+                        </Tone>
                       )}
-                      {x.groups.some((g) => g.state === "error") && <Pill color="--warning">{t("teams.groupError")}</Pill>}
+                      {x.groups.some((g) => g.state === "error") && <Tone color="--warning">{t("teams.groupError")}</Tone>}
                     </span>
                   </span>
                 </button>
@@ -262,7 +288,7 @@ function TeamsList({ onSettings }: { onSettings: () => void }) {
       </Section>
       <Sheet open={!!open} onOpenChange={(o) => !o && void confirmDiscard().then((ok) => ok && openTeam(null))}>
         <IntegrationSheetContent
-          icon={UsersRound}
+          icon={People20Regular}
           title={team ? team.name : sheet.kind === "missing" ? t("teams.notFoundTitle") : t("teams.create")}
           description={t("teams.sheetDesc")}
           help={{ chapter: "anmeldung", section: "teams" }}
@@ -272,7 +298,7 @@ function TeamsList({ onSettings }: { onSettings: () => void }) {
           ) : sheet.kind === "missing" ? (
             <SheetBody>
               <EmptyState
-                icon={UsersRound}
+                icon={People20Regular}
                 title={t("teams.notFoundTitle")}
                 text={t("teams.notFoundText")}
                 action={
@@ -306,11 +332,11 @@ function TeamParts({ team, part, settings, onPart, onClose }: { team: Team; part
       <div className="border-b px-4 py-2">
         <SubTabs
           parts={[
-            { key: "general" as const, icon: Settings2, label: t("teams.part.general") },
-            { key: "groups" as const, icon: FolderTree, label: t("teams.part.groups"), count: team.groups.length, alert: team.groups.some((g) => g.state === "error") },
-            { key: "members" as const, icon: UsersRound, label: t("teams.part.members"), count: team.members.group + team.members.manual },
-            { key: "products" as const, icon: Boxes, label: t("teams.part.products"), count: team.products.length },
-            { key: "weekly" as const, icon: Newspaper, label: t("delivery.part.weekly") },
+            { key: "general" as const, icon: Options20Regular, label: t("teams.part.general") },
+            { key: "groups" as const, icon: FolderList20Regular, label: t("teams.part.groups"), count: team.groups.length, alert: team.groups.some((g) => g.state === "error") },
+            { key: "members" as const, icon: People20Regular, label: t("teams.part.members"), count: team.members.group + team.members.manual },
+            { key: "products" as const, icon: BoxMultiple20Regular, label: t("teams.part.products"), count: team.products.length },
+            { key: "weekly" as const, icon: News20Regular, label: t("delivery.part.weekly") },
           ]}
           active={part}
           to={to}
@@ -415,13 +441,13 @@ function GeneralPart({ team, onDone }: { team: Team | null; onDone: (id: string 
             </Select>
           </Field>
         )}
-        {!team && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("teams.createNext")}</p>}
-        {team && team.rules.length > 0 && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("teams.usedByRules", { rules: isoList(team.rules) })}</p>}
+        {!team && <Note>{t("teams.createNext")}</Note>}
+        {team && team.rules.length > 0 && <Note>{t("teams.usedByRules", { rules: isoList(team.rules) })}</Note>}
       </SheetBody>
       <SheetActions>
         {team ? (
           <Button variant="ghost" className="text-destructive" onClick={() => void remove()}>
-            <Trash2 /> {t("teams.delete")}
+            <Delete16Regular /> {t("teams.delete")}
           </Button>
         ) : (
           <span />
@@ -440,7 +466,7 @@ function GroupState({ g }: { g: TeamGroup }) {
   if (g.state === "loading")
     return (
       <span className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Loader2 className="size-3 animate-spin" /> {t(key)}
+        <SpinnerIos16Regular className="size-3 animate-spin" /> {t(key)}
       </span>
     )
   if (g.state === "error") return <span className="block text-xs text-destructive">{t(key, { category: g.error ?? "" })}</span>
@@ -532,14 +558,14 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
     <>
       <SheetBody>
         {team.groups.length === 0 ? (
-          <EmptyState icon={FolderTree} title={t("teams.group.emptyTitle")} text={t("teams.group.emptyText")} />
+          <EmptyState icon={FolderList20Regular} title={t("teams.group.emptyTitle")} text={t("teams.group.emptyText")} />
         ) : (
           <ul className="divide-y rounded-lg border">
             {team.groups.map((g) => (
               <li key={g.id} className="flex items-start gap-3 px-3 py-2.5">
-                <Pill color="--muted-foreground" className="mt-0.5">
+                <Tone color="--muted-foreground" className="mt-0.5">
                   {g.source === "ldap" ? "AD" : "Entra"}
-                </Pill>
+                </Tone>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium [overflow-wrap:anywhere]">{g.group_name || g.group_id}</p>
                   <p className="truncate font-mono text-[11px] text-muted-foreground" title={g.group_id}>
@@ -548,14 +574,14 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
                   <GroupState g={g} />
                 </div>
                 <Button variant="ghost" size="icon-sm" aria-label={t("teams.group.unbind")} title={t("teams.group.unbind")} onClick={() => void unbind(g)}>
-                  <Trash2 />
+                  <Delete16Regular />
                 </Button>
               </li>
             ))}
           </ul>
         )}
-        <div className="space-y-3 rounded-lg border border-dashed p-3">
-          <p className="text-sm font-medium">{t("teams.group.addTitle")}</p>
+        <div className="space-y-3 border-t pt-4">
+          <p className="text-sm font-semibold">{t("teams.group.addTitle")}</p>
           <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
             <Field label={t("signin.map.source")}>
               <Select value={source} onValueChange={(x) => (setSource(x as "ldap" | "entra"), setPicked(null), setGroups(null), setSearchError(null))}>
@@ -570,7 +596,7 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
             </Field>
             <Field label={t("signin.map.search")}>
               <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("signin.map.searchPlaceholder")} className="pl-8" disabled={!usable} />
               </div>
             </Field>
@@ -589,7 +615,8 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
                       aria-selected={isPicked(m.group_id)}
                       onClick={() => pick({ id: m.group_id, name: m.group_name || m.group_id, description: "", path: "" })}
                       className={
-                        "flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50 " + (isPicked(m.group_id) ? "bg-primary/5 ring-1 ring-primary ring-inset" : "")
+                        "flex w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring " +
+                        (isPicked(m.group_id) ? "bg-selected" : "")
                       }
                     >
                       <span className="min-w-0 flex-1">
@@ -598,7 +625,7 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
                           {m.group_id}
                         </span>
                       </span>
-                      <Pill color={m.role === "admin" ? "--sev-high" : "--primary"}>{t(`role.${m.role}`)}</Pill>
+                      <Tone color={m.role === "admin" ? "--sev-high" : "--primary"}>{t(`role.${m.role}`)}</Tone>
                     </button>
                   </li>
                 ))}
@@ -610,7 +637,7 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
           ) : searchError ? (
             <p className="text-xs text-destructive">{searchError}</p>
           ) : searching && !groups ? (
-            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            <SpinnerIos16Regular className="size-4 animate-spin text-muted-foreground" />
           ) : found && found.length === 0 ? (
             mapped.length === 0 && <p className="text-xs text-muted-foreground">{t("common.noResults")}</p>
           ) : (
@@ -625,7 +652,10 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
                         role="option"
                         aria-selected={isPicked(g.id)}
                         onClick={() => pick(g)}
-                        className={"w-full px-3 py-2 text-left hover:bg-muted/50 " + (isPicked(g.id) ? "bg-primary/5 ring-1 ring-primary ring-inset" : "")}
+                        className={
+                          "w-full px-3 py-2 text-left outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring " +
+                          (isPicked(g.id) ? "bg-selected" : "")
+                        }
                       >
                         <span className="block text-sm font-medium">{g.name}</span>
                         <span className="block truncate text-[11px] text-muted-foreground">{g.path || g.description || g.id}</span>
@@ -643,10 +673,10 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
       </SheetBody>
       <SheetActions>
         <Button variant="ghost" onClick={onMembers}>
-          <UsersRound /> {t("teams.part.members")}
+          <People16Regular /> {t("teams.part.members")}
         </Button>
         <Button disabled={!picked || busy} onClick={() => void bind()}>
-          {busy ? <Loader2 className="animate-spin" /> : <Plus />} {picked ? t("teams.group.bindPicked", { name: picked.name }) : t("teams.group.bind")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Add16Regular />} {picked ? t("teams.group.bindPicked", { name: picked.name }) : t("teams.group.bind")}
         </Button>
       </SheetActions>
     </>
@@ -737,13 +767,13 @@ function MembersPart({ team, settings }: { team: Team; settings: TeamsSettings }
       <SheetBody>
         <p className="text-xs leading-relaxed text-muted-foreground">{t("teams.members.hint")}</p>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("teams.members.search")} className="pl-8" aria-label={t("teams.members.search")} />
         </div>
         {!d ? (
           <Loading error={members.error} onRetry={() => void members.refetch()} />
         ) : d.items.length === 0 ? (
-          <EmptyState icon={UsersRound} title={term ? t("common.noResults") : t("teams.members.emptyTitle")} text={term ? undefined : t("teams.members.emptyText")} />
+          <EmptyState icon={People20Regular} title={term ? t("common.noResults") : t("teams.members.emptyTitle")} text={term ? undefined : t("teams.members.emptyText")} />
         ) : (
           <ul className="divide-y rounded-lg border">
             {d.items.map((m) => (
@@ -751,11 +781,11 @@ function MembersPart({ team, settings }: { team: Team; settings: TeamsSettings }
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
                     <span className="min-w-0 [overflow-wrap:anywhere]">{m.display_name}</span>
-                    <Pill color="--muted-foreground">{t(`users.source.${m.auth_source}`)}</Pill>
-                    {m.origin === "manual" && <Pill color="--primary">{t("teams.members.manual")}</Pill>}
+                    <Tone color="--muted-foreground">{t(`users.source.${m.auth_source}`)}</Tone>
+                    {m.origin === "manual" && <Tone color="--primary">{t("teams.members.manual")}</Tone>}
                     {!m.is_active &&
-                      (m.deactivated_reason === "admin" ? <Pill color="--muted-foreground">{t("teams.members.blocked")}</Pill> : <OffPill reason={m.deactivated_reason} />)}
-                    {m.welcome === "no_address" && <Pill color="--warning">{t("users.welcomeNoAddress")}</Pill>}
+                      (m.deactivated_reason === "admin" ? <Tone color="--muted-foreground">{t("teams.members.blocked")}</Tone> : <OffPill reason={m.deactivated_reason} />)}
+                    {m.welcome === "no_address" && <Tone color="--warning">{t("users.welcomeNoAddress")}</Tone>}
                   </p>
                   <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                     {team.products.length > 0 && (
@@ -786,11 +816,11 @@ function MembersPart({ team, settings }: { team: Team; settings: TeamsSettings }
                   title={t("delivery.absence.editFor", { name: m.display_name })}
                   onClick={() => setAway(m)}
                 >
-                  <CalendarClock />
+                  <CalendarClock16Regular />
                 </Button>
                 {m.origin === "manual" && (
                   <Button variant="ghost" size="icon-sm" aria-label={t("teams.members.remove")} title={t("teams.members.remove")} onClick={() => void remove(m.id)}>
-                    <X />
+                    <Dismiss16Regular />
                   </Button>
                 )}
               </li>
@@ -810,7 +840,7 @@ function MembersPart({ team, settings }: { team: Team; settings: TeamsSettings }
             </span>
           </div>
         )}
-        <div className="space-y-2 rounded-lg border border-dashed p-3">
+        <div className="space-y-2 border-t pt-4">
           <Field label={t("teams.members.addLocal")} hint={t("teams.members.addLocalHint")}>
             <Select value={pick} onValueChange={setPick} disabled={locals.length === 0}>
               <SelectTrigger className="w-full">
@@ -827,7 +857,7 @@ function MembersPart({ team, settings }: { team: Team; settings: TeamsSettings }
           </Field>
           <div className="flex justify-end">
             <Button size="sm" variant="outline" disabled={!pick || busy} onClick={() => void add()}>
-              <UserPlus /> {t("teams.members.add")}
+              <PersonAdd16Regular /> {t("teams.members.add")}
             </Button>
           </div>
         </div>
@@ -840,7 +870,7 @@ function MembersPart({ team, settings }: { team: Team; settings: TeamsSettings }
           onClick={() => void loadNow()}
           title={!settings.enabled ? t("teams.offShort") : undefined}
         >
-          <RefreshCw /> {t("teams.members.loadNow")}
+          <ArrowSync16Regular /> {t("teams.members.loadNow")}
         </Button>
       </SheetActions>
     </>
@@ -882,7 +912,7 @@ function ProductsPart({ team }: { team: Team }) {
       <SheetBody>
         <p className="text-xs leading-relaxed text-muted-foreground">{t("teams.products.hint")}</p>
         {products.data.length === 0 ? (
-          <EmptyState icon={Boxes} title={t("teams.products.noneTitle")} text={t("teams.products.noneText")} />
+          <EmptyState icon={BoxMultiple20Regular} title={t("teams.products.noneTitle")} text={t("teams.products.noneText")} />
         ) : (
           <Field label={t("teams.part.products")}>
             <MultiSelect
@@ -897,7 +927,7 @@ function ProductsPart({ team }: { team: Team }) {
         {chosen.length > 0 && (
           <section className="space-y-2" aria-labelledby="teams-routing">
             <div className="flex items-center justify-between gap-2">
-              <p id="teams-routing" className="text-sm font-medium">
+              <p id="teams-routing" className="text-sm font-semibold">
                 <Explained label={t("teams.routing.title")} text={t("teams.routing.explain")} />
               </p>
               <HelpLink chapter="anmeldung" section="teams-zuteilung" topic={t("teams.routing.title")} />
@@ -918,11 +948,7 @@ function ProductsPart({ team }: { team: Team }) {
                     {!r.all && (
                       <div className="space-y-2 pb-3">
                         <MemberPicker teamId={team.id} value={r.people} onChange={(people) => setRouting({ ...routing, [key]: { all: false, people } })} />
-                        {r.people.length === 0 && (
-                          <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-                            {t("teams.routing.nobody")}
-                          </p>
-                        )}
+                        {r.people.length === 0 && <MessageBar role="alert">{t("teams.routing.nobody")}</MessageBar>}
                       </div>
                     )}
                   </li>
@@ -931,7 +957,7 @@ function ProductsPart({ team }: { team: Team }) {
             </ul>
           </section>
         )}
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("teams.products.rules")}</p>
+        <Note>{t("teams.products.rules")}</Note>
       </SheetBody>
       <SheetActions>
         <span />
@@ -958,7 +984,7 @@ function MemberPicker({ teamId, value, onChange }: { teamId: string; value: Pers
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {value.map((p) => (
-        <span key={p.id} className="inline-flex max-w-full items-center gap-1 rounded-md bg-secondary py-0.5 pr-0.5 pl-2 text-xs font-medium">
+        <span key={p.id} className="inline-flex max-w-full items-center gap-1 rounded-sm border bg-surface-2 py-0.5 pr-0.5 pl-2 text-xs">
           <span className="min-w-0 truncate" title={p.username}>
             {p.display_name}
           </span>
@@ -968,30 +994,30 @@ function MemberPicker({ teamId, value, onChange }: { teamId: string; value: Pers
             aria-label={t("teams.routing.removePerson", { name: p.display_name })}
             onClick={() => onChange(value.filter((x) => x.id !== p.id))}
           >
-            <X />
+            <Dismiss16Regular />
           </Button>
         </span>
       ))}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button variant="outline" size="xs">
-            <UserPlus /> {t("teams.routing.addPerson")}
+            <PersonAdd16Regular /> {t("teams.routing.addPerson")}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" collisionPadding={12} className="w-[min(20rem,calc(100vw-2rem))] p-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("teams.members.search")} aria-label={t("teams.members.search")} className="pl-8" autoFocus />
           </div>
           {found.isError && !found.data ? (
             <div role="alert" className="flex flex-wrap items-center gap-2 px-1 py-2 text-xs">
               <span className="min-w-0 flex-1 text-sev-critical">{t("teams.routing.loadFailed")}</span>
               <Button variant="outline" size="xs" onClick={() => void found.refetch()} disabled={found.isFetching}>
-                {found.isFetching ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("errors.retry")}
+                {found.isFetching ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowSync16Regular />} {t("errors.retry")}
               </Button>
             </div>
           ) : !found.data ? (
-            <Loader2 className="mx-auto my-2 size-4 animate-spin text-muted-foreground" />
+            <SpinnerIos16Regular className="mx-auto my-2 size-4 animate-spin text-muted-foreground" />
           ) : options.length === 0 ? (
             <p className="px-1 py-2 text-xs text-muted-foreground">{t("common.noResults")}</p>
           ) : (
@@ -1003,7 +1029,7 @@ function MemberPicker({ teamId, value, onChange }: { teamId: string; value: Pers
                     role="option"
                     aria-selected={false}
                     onClick={() => onChange([...value, { id: m.id, username: m.username, display_name: m.display_name }])}
-                    className="w-full px-2.5 py-1.5 text-left hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
+                    className="w-full px-2.5 py-1.5 text-left outline-none hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   >
                     <span className="block truncate text-sm">{m.display_name}</span>
                     <span className="block truncate font-mono text-[11px] text-muted-foreground">{m.username}</span>

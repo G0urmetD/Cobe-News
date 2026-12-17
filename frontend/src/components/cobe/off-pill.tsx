@@ -1,13 +1,18 @@
 import { useTranslation } from "react-i18next"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Pill } from "@/components/cobe/badges"
+import { Tone } from "@/components/cobe/badges"
 import { offKeys } from "@/lib/admin-api"
 
 /** "Deaktiviert" and why – the Teams reasons ("Kein Team mehr", "Teams ausgeschaltet") explain themselves on hover. */
 export function OffPill({ reason }: { reason: string | null }) {
   const { t } = useTranslation()
   const [label, hint] = offKeys(reason)
-  const pill = <Pill color="--muted-foreground">{t(label)}</Pill>
+  // "off": the empty circle and the word (no tinted pill)
+  const pill = (
+    <Tone color="--muted-foreground" dot>
+      {t(label)}
+    </Tone>
+  )
   if (!hint) return pill
   return (
     <Tooltip>

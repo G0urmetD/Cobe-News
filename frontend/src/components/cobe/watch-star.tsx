@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { Star } from "lucide-react"
+import { Star16Regular } from "@fluentui/react-icons/headless/svg/star"
 import { toast } from "sonner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { errorText } from "@/lib/errors"
@@ -58,12 +58,12 @@ export function WatchStar({ cve, origin, className }: { cve: string; origin?: Wa
           aria-pressed={on}
           aria-label={label}
           className={cn(
-            "relative z-10 shrink-0 rounded p-0.5 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50",
+            "relative z-10 shrink-0 rounded-sm p-0.5 transition-colors outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring disabled:opacity-50",
             on ? "text-warning" : "text-muted-foreground opacity-60 hover:text-foreground hover:opacity-100",
             className,
           )}
         >
-          <Star className={cn("size-3.5", on && "fill-current")} />
+          <Star16Regular className={cn("size-3.5", on && "fill-current")} />
         </button>
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>

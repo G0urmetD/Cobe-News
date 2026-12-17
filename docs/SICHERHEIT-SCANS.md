@@ -100,7 +100,7 @@ oder das Image hatte nicht die verlangte Plattform.
 ```bash
 v=0.1.55
 d=$(cosign verify ghcr.io/g0urmetd/cobe-news:$v \
-  --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+  --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com | jq -r '.[0].critical.image."docker-manifest-digest"')
 trivy image --severity HIGH,CRITICAL --ignore-unfixed ghcr.io/g0urmetd/cobe-news@$d   # die Prüfung des Releases
 trivy image ghcr.io/g0urmetd/cobe-news@$d                                              # alles, auch ohne Korrektur

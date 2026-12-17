@@ -2,25 +2,22 @@ import { useId, useState } from "react"
 import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import {
-  AlertTriangle,
-  CalendarClock,
-  Check,
-  CheckCheck,
-  Clock,
-  CheckCircle2,
-  ChevronDown,
-  Copy,
-  Info,
-  ListChecks,
-  Loader2,
-  Pencil,
-  Plus,
-  ShieldAlert,
-  StickyNote,
-  Trash2,
-  TrendingUp,
-} from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { ArrowTrending16Regular } from "@fluentui/react-icons/headless/svg/arrow-trending"
+import { CalendarClock16Regular } from "@fluentui/react-icons/headless/svg/calendar-clock"
+import { Checkmark16Regular } from "@fluentui/react-icons/headless/svg/checkmark"
+import { CheckmarkCircle16Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
+import { Clock16Regular } from "@fluentui/react-icons/headless/svg/clock"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Edit16Regular } from "@fluentui/react-icons/headless/svg/edit"
+import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
+import { Note16Regular } from "@fluentui/react-icons/headless/svg/note"
+import { ShieldError16Regular } from "@fluentui/react-icons/headless/svg/shield-error"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { TaskListLtr20Regular } from "@fluentui/react-icons/headless/svg/task-list-ltr"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -73,7 +70,7 @@ export function Versions({ d, canEdit, canConfirm = canEdit, vulnsHref }: { d: P
   return (
     <div className="space-y-7">
       {d.product.cloud ? (
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{ct.hint("cloud")}</p>
+        <p className="rounded-md border bg-surface-2 p-3 text-xs text-muted-foreground">{ct.hint("cloud")}</p>
       ) : (
         d.follow && (
           <>
@@ -93,7 +90,7 @@ function SectionTitle({ children, count, aside }: { children: React.ReactNode; c
     <div className="flex flex-wrap items-center gap-2">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         {children}
-        {!!count && <span className="rounded-full bg-muted px-1.5 text-[11px] font-normal text-muted-foreground tabular">{count}</span>}
+        {!!count && <span className="text-xs font-normal text-muted-foreground tabular">{count}</span>}
       </h3>
       {aside && <div className="ml-auto">{aside}</div>}
     </div>
@@ -138,20 +135,20 @@ function Installed({ d, lines, canEdit, canConfirm, vulnsHref }: { d: ProductDet
             canConfirm &&
             due > 1 && (
               <Button variant="outline" size="xs" disabled={busy} onClick={() => void all()}>
-                {busy ? <Loader2 className="animate-spin" /> : <CheckCheck />} {t("review.confirmAllN", { count: due })}
+                {busy ? <SpinnerIos16Regular className="animate-spin" /> : <CheckmarkCircle16Regular />} {t("review.confirmAllN", { count: due })}
               </Button>
             )
           }
         >
-          <ListChecks className="size-4 text-muted-foreground" />
+          <TaskListLtr20Regular className="size-4 text-muted-foreground" />
           <span id="vendor-installed">{t("vendor.installed")}</span>
         </SectionTitle>
         {d.versions.length > 0 && <p className="text-xs text-muted-foreground">{t("vendor.installedHint")}</p>}
       </div>
       {d.versions.length === 0 ? (
-        <div className="flex gap-3 rounded-xl border border-dashed p-4">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <ListChecks className="size-4" />
+        <div className="flex gap-3 rounded-lg border bg-card p-4">
+          <div className="flex size-9 shrink-0 items-center justify-center text-muted-foreground">
+            <TaskListLtr20Regular className="size-4" />
           </div>
           <div className="space-y-1">
             <p className="text-sm font-medium">{t("vendor.noVersionsTitle")}</p>
@@ -216,7 +213,7 @@ function InstalledVersion({
   }
   if (editing)
     return (
-      <li className="rounded-xl border border-primary/40 bg-card p-3.5">
+      <li className="rounded-lg border border-stroke-acc bg-card p-3.5">
         <VersionForm p={d.product} lines={lines} v={v} onDone={() => setEditing(false)} />
       </li>
     )
@@ -231,7 +228,7 @@ function InstalledVersion({
           {v.short && (
             <Hint text={t("vendor.v.shortHint", { version: v.version })}>
               <Pill color="--warning">
-                <AlertTriangle /> {t("vendor.v.short")}
+                <Warning16Regular /> {t("vendor.v.short")}
               </Pill>
             </Hint>
           )}
@@ -245,7 +242,7 @@ function InstalledVersion({
               aria-label={t("vendor.v.edit", { version: v.version })}
               title={t("vendor.v.edit", { version: v.version })}
             >
-              <Pencil />
+              <Edit16Regular />
             </Button>
             <Button
               variant="ghost"
@@ -254,7 +251,7 @@ function InstalledVersion({
               aria-label={t("vendor.v.remove", { version: v.version })}
               title={t("vendor.v.remove", { version: v.version })}
             >
-              <Trash2 />
+              <Delete16Regular />
             </Button>
           </div>
         )}
@@ -272,7 +269,7 @@ function InstalledVersion({
             <>
               {s.affected > 0 && (
                 <ChipLink to={vulnsHref} color={STATUS_COLOR.affected} label={t("vendor.v.toVulns")}>
-                  <ShieldAlert /> {t("vendor.v.affects", { count: s.affected })}
+                  <ShieldError16Regular /> {t("vendor.v.affects", { count: s.affected })}
                 </ChipLink>
               )}
               {s.possible > 0 && (
@@ -283,7 +280,7 @@ function InstalledVersion({
             </>
           ) : (
             <Pill color="--success">
-              <CheckCircle2 /> {t("vendor.v.clean")}
+              <CheckmarkCircle16Regular /> {t("vendor.v.clean")}
             </Pill>
           ))}
         <ReleaseChips v={v} lines={lines} veeam={d.product.scheme === "veeam"} affected={s?.affected ?? 0} target={s?.target} />
@@ -298,11 +295,11 @@ function ReviewLine({ v, canConfirm, busy, onConfirm }: { v: FollowedVersion; ca
   const r = v.review
   if (!r) return null
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs", r.due ? "rounded-lg bg-warning/10 px-2.5 py-1.5" : "text-muted-foreground")}>
+    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs", r.due ? "rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5" : "text-muted-foreground")}>
       {r.due && (
         <Hint text={r.invalid ? t("review.invalidHint") : t("review.dueHint", { count: r.age_days })}>
           <Pill color="--warning">
-            <Clock /> {t("review.due")}
+            <Clock16Regular /> {t("review.due")}
           </Pill>
         </Hint>
       )}
@@ -318,7 +315,7 @@ function ReviewLine({ v, canConfirm, busy, onConfirm }: { v: FollowedVersion; ca
       </span>
       {canConfirm && (
         <Button variant={r.due ? "outline" : "ghost"} size="xs" className="ml-auto" disabled={busy} onClick={onConfirm} title={t("review.confirmHint")}>
-          {busy ? <Loader2 className="animate-spin" /> : <Check />} {t("review.confirm")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Checkmark16Regular />} {t("review.confirm")}
         </Button>
       )}
     </div>
@@ -364,13 +361,13 @@ function ReleaseChips({ v, lines, veeam, affected, target }: { v: FollowedVersio
         // Veeam: the build is missing ("12.3.2"); any other product: a short version ("1.27" for nginx 1.27.3)
         <Hint text={t(veeam ? "vendor.v.buildUnknownHint" : "vendor.v.versionUnknownHint", { latest: r.line.latest, version: v.version })}>
           <Pill color="--muted-foreground">
-            <Info /> {t(veeam ? "vendor.v.buildUnknown" : "vendor.v.versionUnknown")}
+            <Info16Regular /> {t(veeam ? "vendor.v.buildUnknown" : "vendor.v.versionUnknown")}
           </Pill>
         </Hint>
       ) : r.update_available && r.line.latest ? (
         <Hint text={t("vendor.v.updateHint", { line: lineName, latest: r.line.latest })}>
           <Pill color="--primary">
-            <TrendingUp /> {t("vendor.v.update", { latest: r.line.latest })}
+            <ArrowTrending16Regular /> {t("vendor.v.update", { latest: r.line.latest })}
           </Pill>
         </Hint>
       ) : r.line.latest && affected > 0 && target?.kind === "update" && target.to && target.to !== r.line.latest ? (
@@ -378,7 +375,7 @@ function ReleaseChips({ v, lines, veeam, affected, target }: { v: FollowedVersio
         // known fix counts – as the card's "Update auf … behebt …"
         <Hint text={t("vendor.v.updateFixHint", { line: lineName, to: target.to, latest: r.line.latest })}>
           <Pill color="--primary">
-            <TrendingUp /> {t("vendor.v.update", { latest: target.to })}
+            <ArrowTrending16Regular /> {t("vendor.v.update", { latest: target.to })}
           </Pill>
         </Hint>
       ) : r.line.latest && affected > 0 ? (
@@ -386,21 +383,21 @@ function ReleaseChips({ v, lines, veeam, affected, target }: { v: FollowedVersio
         // never a green "Aktuell" next to "1 betrifft diese Version"
         <Hint text={t("vendor.v.latestAffectedHint", { line: lineName, count: affected })}>
           <Pill color="--muted-foreground">
-            <Info /> {t("vendor.v.latestAffected")}
+            <Info16Regular /> {t("vendor.v.latestAffected")}
           </Pill>
         </Hint>
       ) : (
         r.line.latest && (
           <Hint text={t("vendor.v.currentHint", { line: lineName })}>
             <Pill color="--success">
-              <Check /> {t("vendor.v.current")}
+              <Checkmark16Regular /> {t("vendor.v.current")}
             </Pill>
           </Hint>
         )
       )}
       {own ? (
         <Pill color="--muted-foreground">
-          <CalendarClock /> {t("vendor.lines.eolUnknown")}
+          <CalendarClock16Regular /> {t("vendor.lines.eolUnknown")}
         </Pill>
       ) : (
         <SupportChip support={support} eolFrom={r.line.eol_from ?? row?.eolFrom ?? null} />
@@ -419,7 +416,7 @@ function ReleaseChips({ v, lines, veeam, affected, target }: { v: FollowedVersio
             >
               <span className="inline-flex items-center gap-1">
                 {t("vendor.v.newerLine", { line: newer.label || newer.name })}
-                <Info className="size-3" />
+                <Info16Regular className="size-3" />
               </span>
             </Hint>
           </>
@@ -442,7 +439,7 @@ function SupportChip({ support, eolFrom }: { support: Support; eolFrom: string |
         : t("vendor.v.supportOpen")
   return (
     <Pill color={support === "ok" ? "--muted-foreground" : SUPPORT_COLOR[support]}>
-      <CalendarClock /> {text}
+      <CalendarClock16Regular /> {text}
     </Pill>
   )
 }
@@ -455,15 +452,15 @@ function AddVersion({ p, lines, startOpen }: { p: VendorProduct; lines: ReleaseL
   const [open, setOpen] = useState(startOpen)
   if (!open)
     return (
-      <Button variant="outline" className="w-full border-dashed" onClick={() => setOpen(true)}>
-        <Plus /> {t("vendor.add.open")}
+      <Button variant="outline" className="w-full" onClick={() => setOpen(true)}>
+        <Add16Regular /> {t("vendor.add.open")}
       </Button>
     )
   return (
-    <section className="space-y-3 rounded-xl border border-primary/30 bg-primary/[0.03] p-4" aria-labelledby="vendor-add">
+    <section className="space-y-3 rounded-lg border bg-card p-4" aria-labelledby="vendor-add">
       <div className="space-y-0.5">
         <h3 id="vendor-add" className="flex items-center gap-2 text-sm font-semibold">
-          <Plus className="size-4 text-primary" /> {t("vendor.add.title")}
+          <Add16Regular className="size-4 text-primary" /> {t("vendor.add.title")}
         </h3>
         <p className="text-xs text-muted-foreground">{t("vendor.add.intro")}</p>
       </div>
@@ -471,8 +468,8 @@ function AddVersion({ p, lines, startOpen }: { p: VendorProduct; lines: ReleaseL
       {p.version_where && ct.where(p.version_where) && (
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">{t("vendor.add.where")}</p>
-          <p className="flex gap-2 rounded-lg bg-muted/70 px-2.5 py-2 text-xs leading-relaxed">
-            <Info className="mt-0.5 size-3.5 shrink-0 text-primary" />
+          <p className="flex gap-2 rounded-md border bg-surface-2 px-2.5 py-2 text-xs leading-relaxed">
+            <Info16Regular className="mt-0.5 size-3.5 shrink-0 text-primary" />
             <span>{ct.where(p.version_where)}</span>
           </p>
         </div>
@@ -488,10 +485,10 @@ function VersionCommand({ cmd, fromEol }: { cmd: string; fromEol: boolean }) {
     <div className="space-y-1">
       {/* third-party data: said where it comes from – read it before running it */}
       <p className="text-xs text-muted-foreground">{t(fromEol ? "vendor.add.cmdFromEol" : "vendor.add.cmd")}</p>
-      <div className="flex items-center gap-1 rounded-lg bg-muted/70 py-1 pr-1 pl-2.5">
+      <div className="flex items-center gap-1 rounded-md border bg-surface-2 py-1 pr-1 pl-2.5">
         <code className="min-w-0 flex-1 font-mono text-xs break-all">{cmd}</code>
         <Button variant="ghost" size="icon-xs" onClick={() => void copyWithToast(cmd)} aria-label={t("vendor.add.copyCmd")} title={t("vendor.add.copyCmd")}>
-          <Copy />
+          <Copy16Regular />
         </Button>
       </div>
     </div>
@@ -605,25 +602,25 @@ function VersionForm({ p, lines, v, onDone }: { p: VendorProduct; lines: Release
               problemText(lookupProblem)
             ) : mapped && !lookup ? (
               <span className="inline-flex items-center gap-1">
-                <Check className="size-3" /> {t("vendor.form.mapped", { version: mapped })}
+                <Checkmark16Regular className="size-3" /> {t("vendor.form.mapped", { version: mapped })}
               </span>
             ) : lookup && !check.isError ? (
               lookupOk ? (
                 <span className="inline-flex items-center gap-1">
-                  <Check className="size-3" /> {mapped ? t("vendor.form.mapped", { version: mapped }) : t("vendor.form.formatOk")}
+                  <Checkmark16Regular className="size-3" /> {mapped ? t("vendor.form.mapped", { version: mapped }) : t("vendor.form.formatOk")}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1">
-                  <Loader2 className="size-3 animate-spin" /> {t("vendor.form.lookingUp")}
+                  <SpinnerIos16Regular className="size-3 animate-spin" /> {t("vendor.form.lookingUp")}
                 </span>
               )
             ) : short ? (
               <span className="inline-flex items-start gap-1">
-                <AlertTriangle className="mt-px size-3 shrink-0" /> {t("vendor.form.short", { version: settled, example: fuller })}
+                <Warning16Regular className="mt-px size-3 shrink-0" /> {t("vendor.form.short", { version: settled, example: fuller })}
               </span>
             ) : typed ? (
               <span className="inline-flex items-center gap-1">
-                <Check className="size-3" /> {t("vendor.form.formatOk")}
+                <Checkmark16Regular className="size-3" /> {t("vendor.form.formatOk")}
               </span>
             ) : (
               <>
@@ -666,7 +663,7 @@ function VersionForm({ p, lines, v, onDone }: { p: VendorProduct; lines: Release
           </Button>
         )}
         <Button type="submit" disabled={!valid || !dirty || busy}>
-          {busy ? <Loader2 className="animate-spin" /> : v ? <Check /> : <Plus />} {v ? t("common.save") : t("vendor.add.submit")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : v ? <Checkmark16Regular /> : <Add16Regular />} {v ? t("common.save") : t("vendor.add.submit")}
         </Button>
       </div>
     </form>
@@ -748,7 +745,7 @@ function ReleaseLines({ lines, yours, source }: { lines: ReleaseLine[]; yours: S
         </span>
       </SectionTitle>
       <div className="overflow-hidden rounded-xl border">
-        <div className={cn("hidden border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground", grid)}>
+        <div className={cn("hidden border-b px-3 py-2 text-xs font-semibold text-muted-foreground", grid)}>
           <span>{t("vendor.lines.colLine")}</span>
           <Explained label={t("vendor.lines.colLatest")} text={t("vendor.lines.colLatestHelp")} />
           <Explained label={t("vendor.lines.colReleased")} text={t(own ? "vendor.lines.colReleasedHelpSource" : "vendor.lines.colReleasedHelp")} />
@@ -759,7 +756,7 @@ function ReleaseLines({ lines, yours, source }: { lines: ReleaseLine[]; yours: S
         </div>
         <ul className="divide-y">
           {shown.map(({ l, s, mine }) => (
-            <li key={l.name} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs", grid, mine && "bg-primary/5")}>
+            <li key={l.name} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs", grid, mine && "bg-selected")}>
               <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-medium">
                 <span className="text-sm">{l.label || l.name}</span>
                 {l.isLts && (
@@ -794,9 +791,9 @@ function ReleaseLines({ lines, yours, source }: { lines: ReleaseLine[]; yours: S
             type="button"
             onClick={() => setShowOld(!showOld)}
             aria-expanded={showOld}
-            className="flex w-full items-center justify-center gap-1.5 border-t px-3 py-2 text-xs font-medium text-muted-foreground outline-none hover:bg-muted/40 hover:text-foreground focus-visible:bg-muted/40"
+            className="flex w-full items-center justify-center gap-1.5 border-t px-3 py-2 text-xs font-medium text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:bg-hover"
           >
-            <ChevronDown className={cn("size-3.5 transition-transform", showOld && "rotate-180")} />
+            <ChevronDown16Regular className={cn("size-3.5 transition-transform", showOld && "rotate-180")} />
             {showOld ? t("vendor.lines.hideOld") : t(own ? "vendor.lines.showOlder" : "vendor.lines.showOld", { count: old.length })}
           </button>
         )}
@@ -823,12 +820,12 @@ function Notes({ d, canEdit }: { d: ProductDetail; canEdit: boolean }) {
           !editing &&
           !empty && (
             <Button variant="ghost" size="icon-sm" onClick={() => setEditing(true)} aria-label={t("vendor.notes.edit")} title={t("vendor.notes.edit")}>
-              <Pencil />
+              <Edit16Regular />
             </Button>
           )
         }
       >
-        <StickyNote className="size-4 text-muted-foreground" />
+        <Note16Regular className="size-4 text-muted-foreground" />
         <span id="vendor-notes">{t("vendor.notes.title")}</span>
       </SectionTitle>
       {editing ? (
@@ -837,7 +834,7 @@ function Notes({ d, canEdit }: { d: ProductDetail; canEdit: boolean }) {
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs text-muted-foreground">{t("vendor.notes.empty")}</p>
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-            <Plus /> {t("vendor.notes.add")}
+            <Add16Regular /> {t("vendor.notes.add")}
           </Button>
         </div>
       ) : (
@@ -907,7 +904,7 @@ function NoteForm({ d, onDone }: { d: ProductDetail; onDone: () => void }) {
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!dirty || busy}>
-          {busy ? <Loader2 className="animate-spin" /> : <Check />} {t("common.save")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Checkmark16Regular />} {t("common.save")}
         </Button>
       </div>
     </form>

@@ -200,6 +200,11 @@ describe("channel form", () => {
       token: "",
       clear_token: false,
       tags: [],
+      api_key: "",
+      bc_identity: "",
+      bc_kind: "",
+      bc_target: "",
+      bc_target_name: "",
     })
   })
   it("a new host needs the stored secrets typed again", () => {

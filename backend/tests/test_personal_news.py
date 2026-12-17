@@ -73,7 +73,7 @@ async def test_off_until_an_admin_allows_it_and_own_settings_only():
         assert (await c.put("/api/me/news-notify", json=_body(email_on=False))).status_code == 200  # the choice alone: fine
         await _allow(email=True, teams=False)
         me = (await c.get("/api/me/news-notify")).json()
-        assert me["available"] and me["allowed"] == {"email": True, "teams": False} and me["email"]["on"] is False
+        assert me["available"] and me["allowed"] == {"email": True, "teams": False, "threema": False} and me["email"]["on"] is False
         # a way the admin has not allowed
         r = await c.put("/api/me/news-notify", json=_body(email_on=False, teams_on=True, teams_url=TEAMS_URL))
         assert r.status_code == 409 and r.json()["detail"]["code"] == "way_off"

@@ -286,7 +286,8 @@ export const URGENCY_ORDER: Urgency[] = ["exploited", "critical", "affected", "p
 
 export interface OverviewItem {
   product: VendorProduct
-  follow: { enabled: boolean; note: string; tags: string[]; created_at: string | null }
+  /** enabled_at: when it was followed or last switched on again (0.1.60; older servers: none) */
+  follow: { enabled: boolean; note: string; tags: string[]; created_at: string | null; enabled_at?: string | null }
   versions: FollowedVersion[]
   /** the viewer may confirm its versions (admins; readers of a team the product belongs to) */
   can_confirm?: boolean
@@ -305,6 +306,8 @@ export interface OverviewItem {
     exploited_affected?: number
   }
   urgency?: Urgency
+  /** just followed: its sources have not all answered once yet – nothing found yet means nothing known yet */
+  loading?: boolean
   /** Dringlichkeit: the number of the product's most urgent finding, with its breakdown (null: no finding) */
   score?: Score | null
   /** other followed products the NVD lists under the same CPE – their CVEs appear on both cards */
@@ -744,8 +747,14 @@ export const SUPPORT_COLOR: Record<Support, string> = { ok: "--success", soon: "
 
 const URGENCY_RANK = Object.fromEntries(URGENCY_ORDER.map((u, i) => [u, i])) as Record<Urgency, number>
 
-/** The urgency of a card – from the server, or (an older server) from its counts. */
+/** The urgency of a card – from the server, or (an older server) from its counts. A product whose data is still
+ * loading is never "Alles aktuell": nothing found yet only means nothing fetched yet. */
 export function urgencyOf(i: OverviewItem): Urgency {
+  const u = countedUrgency(i)
+  return u === "ok" && i.loading ? "info" : u
+}
+
+function countedUrgency(i: OverviewItem): Urgency {
   if (i.urgency) return i.urgency
   const c = i.counts
   if (c.exploited_affected ?? (c.affected ? c.exploited : 0)) return "exploited"
@@ -859,6 +868,22 @@ export function statusCounts(items: OverviewItem[]): Record<StatusFilter, number
   const out: Record<StatusFilter, number> = { action: 0, check: 0, ok: 0, all: items.length }
   for (const i of items) out[statusOf(i)]++
   return out
+}
+
+/** Days a newly followed product without a version is named above the overview ("Neu gefolgt – noch ohne Version"). */
+export const NEW_FOLLOW_DAYS = 14
+
+/**
+ * Newly followed products that still lack a version (not cloud services – they have none): named above the overview
+ * with a direct way to the version form, whatever the filters show – a new product must not get lost in the list.
+ */
+export function newWithoutVersion(items: OverviewItem[], now: Date = new Date()): OverviewItem[] {
+  const since = now.getTime() - NEW_FOLLOW_DAYS * 86_400_000
+  // followed again after a pause counts as new: from when it was switched on
+  const since0 = (i: OverviewItem) => i.follow.enabled_at ?? i.follow.created_at ?? ""
+  return items
+    .filter((i) => !i.product.cloud && i.versions.length === 0 && since0(i) !== "" && new Date(since0(i)).getTime() >= since)
+    .sort((a, b) => since0(b).localeCompare(since0(a)))
 }
 
 export type OverviewFilter = "action" | "exploited" | "support" | "now" | "review"

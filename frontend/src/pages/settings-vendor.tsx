@@ -2,27 +2,36 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { Activity, Bug, CheckCircle2, ClipboardCheck, Layers, Library, Loader2, RefreshCw, Settings2, ShieldAlert, Stethoscope, XCircle } from "lucide-react"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { CheckmarkCircle16Regular, CheckmarkCircle20Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { ErrorCircle16Regular } from "@fluentui/react-icons/headless/svg/error-circle"
+import { Layer20Regular } from "@fluentui/react-icons/headless/svg/layer"
+import { Library16Regular } from "@fluentui/react-icons/headless/svg/library"
+import { Options20Regular } from "@fluentui/react-icons/headless/svg/options"
+import { Pulse20Regular } from "@fluentui/react-icons/headless/svg/pulse"
+import { ShieldError20Regular } from "@fluentui/react-icons/headless/svg/shield-error"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Stethoscope20Regular } from "@fluentui/react-icons/headless/svg/stethoscope"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sheet } from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
-import { Pill } from "@/components/cobe/badges"
+import { type State, StatusText, Tag } from "@/components/cobe/badges"
 import { EnableCard, Field, LockedFields, ToggleRow } from "@/components/cobe/form"
 import { confirmAction } from "@/components/cobe/confirm"
 import { Explained } from "@/components/cobe/explained"
 import { Term, type TermKey } from "@/components/cobe/glossary"
-import { EmptyState, MoreText } from "@/components/cobe/common"
+import { EmptyState, MoreText, Note } from "@/components/cobe/common"
 import { SubTabs } from "@/components/cobe/sub-tabs"
 import { Ts } from "@/components/cobe/time"
 import { api } from "@/lib/api"
-import { CARE_COLOR, type CareStatus, careItems, careReason, useCatalogCare } from "@/lib/catalog-care"
+import { type CareStatus, careItems, careReason, useCatalogCare } from "@/lib/catalog-care"
 import { docPath } from "@/lib/docs"
 import { errorText } from "@/lib/errors"
 import { confirmDiscard } from "@/lib/unsaved"
-import { cn } from "@/lib/utils"
 import {
   EXPLOIT_SOURCES,
   type ExploitSource,
@@ -35,8 +44,9 @@ import {
   refreshVendor,
   useVendorAdmin,
 } from "@/lib/vendor-api"
+import { sourceErrorText } from "@/lib/source-health"
 import { REVIEW_CHOICES } from "@/lib/version-review"
-import { ConfigureLabel, IntegrationSheetContent, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
+import { ConfigureLabel, IntegrationSheetContent, IntegrationTile, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 /** The tile under Settings → Integrations: Vendor News on or off, the sources' state, the sheet to set it up. */
 export function VendorCard() {
@@ -61,35 +71,28 @@ export function VendorCard() {
   }
   return (
     <>
-      <article id="vendor" className="flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
-            <ShieldAlert className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">{t("nav.vendor")}</p>
-            <p className="text-xs text-muted-foreground">{t("settings.vendor.desc")}</p>
-          </div>
-        </div>
+      <IntegrationTile id="vendor" icon={ShieldError20Regular} title={t("nav.vendor")} text={t("settings.vendor.desc")}>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
-            <Pill color={data?.settings.enabled ? "--success" : "--muted-foreground"} dot>
-              {data?.settings.enabled ? t("settings.news.on") : t("settings.news.off")}
-            </Pill>
-            {data && <Pill color="--muted-foreground">{t("settings.vendor.products", { count: data.catalog.products })}</Pill>}
-            {data?.settings.nvd_key_set && <Pill color="--muted-foreground">{t("settings.vendor.keySet")}</Pill>}
-            {broken > 0 && <Pill color="--warning">{t("settings.news.broken", { count: broken })}</Pill>}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusText state={data?.settings.enabled ? "ok" : "off"}>{data?.settings.enabled ? t("settings.news.on") : t("settings.news.off")}</StatusText>
+            {data && <span className="text-[13px] text-muted-foreground">{t("settings.vendor.products", { count: data.catalog.products })}</span>}
+            {data?.settings.nvd_key_set && <span className="text-[13px] text-muted-foreground">{t("settings.vendor.keySet")}</span>}
+            {broken > 0 && <StatusText state="warn">{t("settings.news.broken", { count: broken })}</StatusText>}
             {needCare > 0 && (
-              <Link to="?vendor=care" onClick={() => setOpen(true)} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-                <Pill color="--warning">{t("vendor.care.badge", { count: needCare })}</Pill>
+              <Link
+                to="?vendor=care"
+                onClick={() => setOpen(true)}
+                className="rounded-sm outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring"
+              >
+                <StatusText state="warn">{t("vendor.care.badge", { count: needCare })}</StatusText>
               </Link>
             )}
           </div>
-          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          <Button variant="outline" size="sm" className="ml-auto" onClick={() => setOpen(true)}>
             <ConfigureLabel />
           </Button>
         </div>
-      </article>
+      </IntegrationTile>
       <VendorSheet open={open} onClose={close} />
     </>
   )
@@ -112,7 +115,7 @@ function VendorSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && void confirmDiscard().then((ok) => ok && onClose())}>
       <IntegrationSheetContent
-        icon={ShieldAlert}
+        icon={ShieldError20Regular}
         title={t("nav.vendor")}
         description={t("settings.vendor.desc")}
         help={
@@ -126,9 +129,9 @@ function VendorSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         <div className="border-b px-4 py-2">
           <SubTabs
             parts={[
-              { key: "settings" as const, icon: Settings2, label: t("vendor.care.tabSettings") },
-              { key: "sources" as const, icon: Layers, label: t("vendor.src.tab") },
-              { key: "care" as const, icon: Stethoscope, label: t("vendor.care.tab"), count: needCare || undefined },
+              { key: "settings" as const, icon: Options20Regular, label: t("vendor.care.tabSettings") },
+              { key: "sources" as const, icon: Layer20Regular, label: t("vendor.src.tab") },
+              { key: "care" as const, icon: Stethoscope20Regular, label: t("vendor.care.tab"), count: needCare || undefined },
             ]}
             active={view}
             to={to}
@@ -199,9 +202,7 @@ function CatalogCarePane({ enabled }: { enabled: boolean }) {
     <>
       <SheetBody>
         <section className="space-y-2">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <ClipboardCheck className="size-4 text-primary" /> {t("vendor.care.title")}
-          </h3>
+          <h3 className="text-sm font-semibold">{t("vendor.care.title")}</h3>
           <p className="text-xs text-muted-foreground">
             <MoreText>{t("vendor.care.intro", { budget: d.budget_per_hour })}</MoreText>
           </p>
@@ -216,13 +217,11 @@ function CatalogCarePane({ enabled }: { enabled: boolean }) {
           <p className="text-xs text-muted-foreground tabular-nums">{t("vendor.care.progress", { checked: d.cpes.checked, total: d.cpes.total })}</p>
           {d.last_stop && <p className="text-xs text-muted-foreground">{t(`vendor.care.stop.${d.last_stop}`, { defaultValue: "" })}</p>}
         </section>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5">
           {order.map((s) => (
-            <span key={s} title={t(`vendor.care.statusHelp.${s}`)}>
-              <Pill color={CARE_COLOR[s]} dot>
-                <span className="tabular-nums">{counts[s] ?? 0}</span> {t(`vendor.care.status.${s}`)}
-              </Pill>
-            </span>
+            <StatusText key={s} state={CARE_STATE[s]} title={t(`vendor.care.statusHelp.${s}`)}>
+              <span className="font-semibold tabular-nums">{counts[s] ?? 0}</span> {t(`vendor.care.status.${s}`)}
+            </StatusText>
           ))}
         </div>
         <ToggleRow
@@ -239,35 +238,40 @@ function CatalogCarePane({ enabled }: { enabled: boolean }) {
           }}
         />
         {items.length === 0 ? (
-          <EmptyState icon={CheckCircle2} title={all ? t("vendor.care.empty") : t("vendor.care.emptyFollowed")} />
+          <EmptyState icon={CheckmarkCircle20Regular} title={all ? t("vendor.care.empty") : t("vendor.care.emptyFollowed")} />
         ) : (
-          <ul className="divide-y rounded-lg border" aria-label={t("vendor.care.title")}>
+          <ul className="divide-y rounded-md border" aria-label={t("vendor.care.title")}>
             {items.map((i) => (
               <li key={i.product} className="space-y-1.5 px-3 py-2.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {i.in_catalog ? (
-                    <Link to={`/vendor?tab=catalog&product=${encodeURIComponent(i.product)}`} className="min-w-0 text-sm font-medium break-words hover:underline">
+                    <Link
+                      to={`/vendor?tab=catalog&product=${encodeURIComponent(i.product)}`}
+                      className="min-w-0 rounded-sm text-sm font-medium break-words text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring"
+                    >
                       {i.label}
                     </Link>
                   ) : (
                     <span className="min-w-0 text-sm font-medium break-words">{i.label}</span>
                   )}
-                  <span title={t(`vendor.care.statusHelp.${i.status}`)}>
-                    <Pill color={CARE_COLOR[i.status]} dot>
-                      {t(`vendor.care.status.${i.status}`)}
-                    </Pill>
-                  </span>
-                  {i.followed && <Pill color="--primary">{t("vendor.care.followed")}</Pill>}
-                  {!i.in_catalog && <Pill color="--muted-foreground">{t("vendor.care.notInCatalog")}</Pill>}
+                  <StatusText state={CARE_STATE[i.status]} title={t(`vendor.care.statusHelp.${i.status}`)}>
+                    {t(`vendor.care.status.${i.status}`)}
+                  </StatusText>
+                  {i.followed && <Tag>{t("vendor.care.followed")}</Tag>}
+                  {!i.in_catalog && <Tag>{t("vendor.care.notInCatalog")}</Tag>}
                 </div>
-                <p className="truncate font-mono text-[11px] text-muted-foreground" title={i.product}>
+                <p className="truncate font-mono text-xs text-muted-foreground" title={i.product}>
                   {i.vendor ? `${i.vendor} · ` : ""}
                   {i.product}
                 </p>
                 <ul className="space-y-0.5 text-xs">
                   {i.reasons.map((r, n) => (
-                    <li key={n} className={cn("flex gap-1.5 break-words", r.level === "error" ? "text-sev-critical" : "text-foreground/90")}>
-                      <XCircle className={cn("mt-0.5 size-3.5 shrink-0", r.level === "error" ? "text-sev-critical" : "text-warning")} />
+                    <li key={n} className="flex gap-1.5 break-words">
+                      {r.level === "error" ? (
+                        <ErrorCircle16Regular aria-hidden className="mt-px size-4 shrink-0 text-destructive" />
+                      ) : (
+                        <Warning16Regular aria-hidden className="mt-px size-4 shrink-0 text-warning" />
+                      )}
                       <span className="min-w-0">{careReason(t, r)}</span>
                     </li>
                   ))}
@@ -276,23 +280,26 @@ function CatalogCarePane({ enabled }: { enabled: boolean }) {
             ))}
           </ul>
         )}
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+        <Note>
           {t("vendor.care.howToFix")}{" "}
           <Link to={docPath("vendor-news", "eintrag-korrigieren")} className="font-medium text-primary underline-offset-2 hover:underline">
             {t("vendor.care.howToFixLink")}
           </Link>
           .
-        </p>
+        </Note>
       </SheetBody>
       <SheetActions>
         <span />
         <Button variant="outline" disabled={!enabled || busy || d.running} title={!enabled ? t("vendor.care.checkOff") : t("vendor.care.checkHint")} onClick={() => void check()}>
-          {busy || d.running ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("vendor.care.check")}
+          {busy || d.running ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowSync16Regular />} {t("vendor.care.check")}
         </Button>
       </SheetActions>
     </>
   )
 }
+
+// the care states as status icons: error red, warning amber, ok green, not checked yet an empty circle
+const CARE_STATE: Record<CareStatus, State> = { error: "bad", warn: "warn", ok: "ok", unchecked: "off" }
 
 type Form = VendorSettings & { nvd_key: string; clear_nvd_key: boolean }
 
@@ -407,7 +414,7 @@ function VendorForm({ data }: { data: VendorAdmin }) {
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">{t("settings.vendor.catalog")}</h3>
             <Button variant="outline" size="sm" disabled={!data.settings.enabled || busy !== null} onClick={() => void run("catalog")}>
-              {busy === "catalog" ? <Loader2 className="animate-spin" /> : <Library />} {t("settings.vendor.catalogRefresh")}
+              {busy === "catalog" ? <SpinnerIos16Regular className="animate-spin" /> : <Library16Regular />} {t("settings.vendor.catalogRefresh")}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -419,15 +426,15 @@ function VendorForm({ data }: { data: VendorAdmin }) {
           {own.length === 0 ? (
             <p className="text-xs text-muted-foreground">{t("settings.vendor.noSources")}</p>
           ) : (
-            <ul className="divide-y rounded-lg border">
+            <ul className="divide-y rounded-md border">
               {own.map((s) => (
                 <li key={s.key} className="px-3 py-2">
-                  <p className="truncate font-mono text-[11px]" title={s.key}>
+                  <p className="truncate font-mono text-xs" title={s.key}>
                     {s.key}
                   </p>
                   {s.error ? (
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-warning">
-                      <XCircle className="size-3.5" /> {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
+                      <Warning16Regular aria-hidden className="size-4 shrink-0" /> {sourceErrorText(t, s.error)}
                       {s.next_fetch_at && (
                         <span className="text-muted-foreground">
                           · {t("settings.news.nextTry")} <Ts at={s.next_fetch_at} rel />
@@ -436,7 +443,7 @@ function VendorForm({ data }: { data: VendorAdmin }) {
                     </p>
                   ) : s.last_ok_at ? (
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                      <CheckCircle2 className="size-3.5 text-success" /> <Ts at={s.last_ok_at} rel />
+                      <CheckmarkCircle16Regular aria-hidden className="size-4 shrink-0 text-success" /> <Ts at={s.last_ok_at} rel />
                       {s.next_fetch_at && (
                         <>
                           · {t("settings.vendor.next")} <Ts at={s.next_fetch_at} rel />
@@ -451,11 +458,11 @@ function VendorForm({ data }: { data: VendorAdmin }) {
             </ul>
           )}
         </section>
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("settings.vendor.about")}</p>
+        <Note>{t("settings.vendor.about")}</Note>
       </SheetBody>
       <SheetActions>
         <Button variant="outline" disabled={!data.settings.enabled || busy !== null} onClick={() => void run("fetch")}>
-          {busy === "fetch" ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("settings.news.fetchNow")}
+          {busy === "fetch" ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowSync16Regular />} {t("settings.news.fetchNow")}
         </Button>
         <SaveBar busy={busy === "save"} dirty={dirty} disabled={!valid} onSave={() => void run("save")} />
       </SheetActions>
@@ -473,7 +480,7 @@ function QueryState({ s }: { s: VendorAdmin["sources"][number] }) {
   if (s.error)
     return (
       <p className="flex flex-wrap items-center gap-1 text-xs text-warning">
-        <XCircle className="size-3.5" /> {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
+        <Warning16Regular aria-hidden className="size-4 shrink-0" /> {sourceErrorText(t, s.error)}
         {s.next_fetch_at && (
           <span className="text-muted-foreground">
             · {t("settings.news.nextTry")} <Ts at={s.next_fetch_at} rel />
@@ -484,7 +491,7 @@ function QueryState({ s }: { s: VendorAdmin["sources"][number] }) {
   if (s.last_ok_at)
     return (
       <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-        <CheckCircle2 className="size-3.5 text-success" /> <Ts at={s.last_ok_at} rel />
+        <CheckmarkCircle16Regular aria-hidden className="size-4 shrink-0 text-success" /> <Ts at={s.last_ok_at} rel />
         {s.next_fetch_at && (
           <>
             · {t("settings.vendor.next")} <Ts at={s.next_fetch_at} rel />
@@ -546,15 +553,17 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
     <>
       <SheetBody>
         <section className="space-y-1">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <Layers className="size-4 text-primary" /> {t("vendor.src.title")}
-          </h3>
+          <h3 className="text-sm font-semibold">{t("vendor.src.title")}</h3>
           <p className="text-xs text-muted-foreground">
             <MoreText>{t("vendor.src.intro")}</MoreText>
           </p>
         </section>
-        {!data.settings.enabled && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("vendor.src.offVendor")}</p>}
-        <LockedFields locked={!data.settings.enabled} className="divide-y rounded-lg border px-3.5">
+        {!data.settings.enabled && (
+          <Note kind="warning" className="text-muted-foreground">
+            {t("vendor.src.offVendor")}
+          </Note>
+        )}
+        <LockedFields locked={!data.settings.enabled} className="divide-y rounded-md border px-3.5">
           {STRUCTURED_SOURCES.map((k) => {
             const queries = data.sources.filter((s) => s.key.startsWith(STRUCTURED_PREFIX[k]))
             return (
@@ -587,9 +596,9 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
                         <li key={p.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 text-xs" title={`${p.domain} · ${p.vendors.join(", ")}`}>
                           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                             <span className="min-w-0 break-words">{p.name}</span>
-                            <Pill color={p.needed && v.csaf ? "--success" : "--muted-foreground"} dot>
+                            <StatusText state={p.needed && v.csaf ? "ok" : "off"} className="text-xs">
                               {p.needed ? t("vendor.src.providerActive") : t("vendor.src.providerIdle")}
-                            </Pill>
+                            </StatusText>
                           </span>
                           {/* the label names the switch (htmlFor) – the ⓘ beside it only explains, a click on it never toggles */}
                           <span className="inline-flex items-center gap-1.5 justify-self-end">
@@ -616,10 +625,10 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
                 )}
                 {k === "osv" && data.structured && <p className="text-xs text-muted-foreground">{t("vendor.src.osvProducts", { count: data.structured.osv_products })}</p>}
                 {queries.length > 0 && (
-                  <ul className="divide-y rounded-lg border" aria-label={t("vendor.src.queries")}>
+                  <ul className="divide-y rounded-md border" aria-label={t("vendor.src.queries")}>
                     {queries.map((s) => (
                       <li key={s.key} className="px-3 py-2">
-                        <p className="truncate font-mono text-[11px]" title={s.key}>
+                        <p className="truncate font-mono text-xs" title={s.key}>
                           {s.key}
                         </p>
                         <QueryState s={s} />
@@ -632,14 +641,12 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
           })}
         </LockedFields>
         <section className="space-y-1 pt-2">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <Bug className="size-4 text-primary" /> {t("vendor.src.exploitTitle")}
-          </h3>
+          <h3 className="text-sm font-semibold">{t("vendor.src.exploitTitle")}</h3>
           <p className="text-xs text-muted-foreground">
             <Term k="exploit">{t("glossary.exploit")}</Term> – <MoreText>{t("vendor.src.exploitIntro")}</MoreText>
           </p>
         </section>
-        <LockedFields locked={!data.settings.enabled} className="divide-y rounded-lg border px-3.5">
+        <LockedFields locked={!data.settings.enabled} className="divide-y rounded-md border px-3.5">
           {EXPLOIT_SOURCES.map((k) => {
             const sw = exploitSwitch(k)
             const queries = data.sources.filter((s) => s.key === `exploit:${k}`)
@@ -650,7 +657,7 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
                 label={
                   <span className="inline-flex flex-wrap items-center gap-2">
                     {t(`vendor.src.exploit.${k}`)}
-                    <Pill color="--muted-foreground">{t(exploitDefault(k) ? "vendor.src.default.on" : "vendor.src.default.off")}</Pill>
+                    <Tag className="font-normal">{t(exploitDefault(k) ? "vendor.src.default.on" : "vendor.src.default.off")}</Tag>
                   </span>
                 }
                 description={
@@ -658,7 +665,7 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
                     {t(`vendor.src.exploit.${k}Hint`)}
                     <span className="mt-1 block text-foreground/80">{t("vendor.src.leaves", { what: t(`vendor.src.leaves.${EXPLOIT_HOST[k]}`) })}</span>
                     {m?.url && (
-                      <span className="mt-0.5 block truncate font-mono text-[11px]" title={m.url}>
+                      <span className="mt-0.5 block truncate font-mono text-xs" title={m.url}>
                         {m.url}
                       </span>
                     )}
@@ -668,10 +675,10 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
                 onCheckedChange={(x) => setV({ ...v, [sw]: x })}
               >
                 {queries.length > 0 && (
-                  <ul className="divide-y rounded-lg border" aria-label={t("vendor.src.queries")}>
+                  <ul className="divide-y rounded-md border" aria-label={t("vendor.src.queries")}>
                     {queries.map((s) => (
                       <li key={s.key} className="px-3 py-2">
-                        <p className="truncate font-mono text-[11px]" title={s.key}>
+                        <p className="truncate font-mono text-xs" title={s.key}>
                           {s.key}
                         </p>
                         <QueryState s={s} />
@@ -685,9 +692,9 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
         </LockedFields>
         <Link
           to={`/settings/integrations?view=health&source=${encodeURIComponent("structured:cvelist")}`}
-          className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 rounded-sm text-[13px] text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring"
         >
-          <Activity className="size-3.5" /> {t("vendor.src.health")}
+          <Pulse20Regular className="size-4" /> {t("vendor.src.health")}
         </Link>
       </SheetBody>
       <SheetActions>

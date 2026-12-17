@@ -186,7 +186,7 @@ async def _personal(s: AsyncSession, out: Exposition) -> None:
         )
     ).all()
     got = {(st, way): int(n) for st, way, n in rows}
-    ways = sorted({w for _, w in got} | {"email", "desktop", "teams"})
+    ways = sorted({w for _, w in got} | {"email", "desktop", "teams", "threema"})
     out.family(
         "cobe_news_personal_deliveries",
         "gauge",

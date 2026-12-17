@@ -1,5 +1,5 @@
 """Push notifications: **channels** (where to: e-mail through the SMTP server, Microsoft Teams, Slack, Discord, Telegram,
-Mattermost, ntfy, Gotify, a generic HTTP webhook) and **rules** (what: severities, sources – empty = all, language, on/off) that point to one or
+Mattermost, ntfy, Gotify, a generic HTTP webhook, Threema through the Gateway or Threema Broadcast – app/threema_channel.py) and **rules** (what: severities, sources – empty = all, language, on/off) that point to one or
 several channels.
 
 - after every fetch round (the background loop): every channel that is not pausing gets the stories its switched-on
@@ -85,7 +85,7 @@ from app.models import (
 )
 
 log = logging.getLogger("cobe_news.notify")
-TYPES = ("email", "teams", "slack", "discord", "telegram", "webhook", "ntfy", "gotify", "mattermost")
+TYPES = ("email", "teams", "slack", "discord", "telegram", "webhook", "ntfy", "gotify", "mattermost", "threema", "threema_bc")
 BATCH = 3  # more than this in one round: one summary instead of one message per story
 LIST = 10  # stories listed in a summary
 PENDING_MAX = 1000
@@ -1270,6 +1270,51 @@ def render_mattermost(rule: str, stories: list[Story], total: int, lang: str, *,
     return {"username": "Cobe News", "text": text[:4000], "attachments": attachments}
 
 
+# ---------------------------------------------------------------- Threema (Gateway and Broadcast)
+
+
+def render_threema(rule: str, stories: list[Story], total: int, lang: str, *, test: bool = False, refs: list[tuple[str, str]] | None = None, footer: list[str] | None = None, tz: str | None = None) -> str:
+    """The text of one Threema message (Gateway or Broadcast): plain text with Threema's own *bold* for our headings only
+    – feed text goes through threema.plain (no markup, no mention of its own), links through threema.link (the app
+    links them itself; nothing is fetched). A card per story (Produkt, Quelle, Kategorie, short description), a compact
+    list for many. At most threema.TEXT_MAX bytes: cut by whole stories ("… und N weitere"), then on a character."""
+    from app import threema as th
+
+    lb = LABELS[lang]
+    head = th.bold(th.plain(_head(lb, total, test)))
+    out = [f"{head} · {th.plain(rule)}" if rule else head]
+    if test:
+        out.append(th.plain(lb["test_title"].format(rule=rule)))
+    tail = [th.plain(x) for x in footer or []]
+    reserve = len("\n\n".join(["", lb["more"].format(n=total), *tail]).encode()) + 200
+    shown = 0
+    for s in stories:
+        if _compact(total):
+            block = [f"• {th.plain(s.headline)[:200]} · {th.plain(compact_extra(s, lang))}"]
+            if u := th.link(_open(s)):
+                block.append(f"  {u}")
+        else:
+            block = ["", th.bold(th.plain(s.headline)[:300]), *(f"{th.plain(label)}: {th.plain(value)[:300]}" for label, value in card_fields(s, lang))]
+            if b := brief(s.summary):
+                block.append(th.plain(b))
+            if u := th.link(s.url):
+                block.append(f"{th.plain(lb['article'])}: {u}")
+            block.append(f"{th.plain(_date(s.published_at, lang, tz))} · {th.plain(lb['open'])}: {th.link(_open(s))}")
+        if len("\n".join(out + block).encode()) > th.TEXT_MAX - reserve:
+            break
+        if _compact(total) and shown == 0:
+            out.append("")
+        out += block
+        shown += 1
+    if total > shown:
+        out += ["", th.plain(lb["more"].format(n=total - shown))]
+    if total > 1 and not test and (u := th.link(overview_link(stories, total, refs))):
+        out.append(f"{th.plain(lb['button'])}: {u}")
+    if tail:
+        out += ["", *tail]
+    return th.cut_text("\n".join(out))
+
+
 async def send_text(t: "Target", *, title: str, message: str, severity: str, click: str, mattermost: dict) -> None:
     """One message to an ntfy, Gotify or Mattermost channel through the channels' own POST (egress checks, pinned
     connection, no redirects) – or NotifyError. ntfy / Gotify get `title` and `message` (plain text), Mattermost its
@@ -1516,10 +1561,22 @@ class Target:
     header_value: str = ""
     topic: str = ""  # ntfy
     tags: list[str] = field(default_factory=list)  # ntfy
+    # threema: the Gateway (decrypted) and the verified recipients (threema_channel.load), what each attempt did to them
+    gateway: object | None = None
+    threema: list = field(default_factory=list)
+    outcomes: list = field(default_factory=list)
+    # threema_bc: the Broadcast ID, "list" | "group" and its uid (the API key is `token`)
+    bc_identity: str = ""
+    bc_kind: str = ""
+    bc_target: str = ""
+    # the event loop time this attempt must be done by (its asyncio timeout): a Threema request is not started too close
+    # to it (threema.send_bulk START_MARGIN) – cut off while connecting, nothing would have gone out but all count as sent
+    deadline: float | None = None
 
     def secrets(self) -> tuple[str, ...]:
         """What must never show up in a stored error text (app/delivery_log.sanitize)."""
-        return tuple(x for x in (self.url, self.token, self.hmac, self.header_value, self.topic) if x)
+        gw = self.gateway.secrets() if self.gateway is not None else ()  # type: ignore[attr-defined]
+        return tuple(x for x in (self.url, self.token, self.hmac, self.header_value, self.topic, *gw) if x)
 
 
 def _secret(ch: NotifyChannel, key: str) -> str:
@@ -1539,6 +1596,11 @@ def resolve(ch: NotifyChannel) -> Target:
         t.recipients = list(cfg.get("recipients") or [])
     elif ch.type == "telegram":
         t.token, t.chat_id = _secret(ch, "token"), str(cfg.get("chat_id") or "")
+    elif ch.type == "threema":
+        pass  # the Gateway and the recipients: threema_channel.load (prepare)
+    elif ch.type == "threema_bc":
+        t.token, t.use_proxy = _secret(ch, "api_key"), bool(cfg.get("use_proxy", True))
+        t.bc_identity, t.bc_kind, t.bc_target = str(cfg.get("identity") or ""), str(cfg.get("kind") or ""), str(cfg.get("target") or "")
     elif ch.type in ("ntfy", "gotify"):
         # the server's address is no secret (config); the topic (on a public server the only protection) and the
         # tokens are
@@ -1553,6 +1615,27 @@ def resolve(ch: NotifyChannel) -> Target:
             t.header_name = str(cfg.get("header_name") or "")
             t.header_value = _secret(ch, "header_value") if t.header_name else ""
     return t
+
+
+async def prepare(db: AsyncSession, ch: NotifyChannel) -> Target:
+    """resolve – and what a channel needs from the database besides its own row: a "threema" channel's Gateway and its
+    verified recipients. Or NotifyError (not_configured, secret_unreadable)."""
+    t = resolve(ch)
+    if ch.type == "threema":
+        from app import threema_channel
+
+        await threema_channel.load(db, t)
+    return t
+
+
+def after(t: Target | None) -> list:
+    """Statements of what an attempt did besides the channel's own state: a "threema" channel's recipients (reached,
+    paused after a changed key, their error) – written by the caller."""
+    if t is None or t.type != "threema":
+        return []
+    from app import threema_channel
+
+    return threema_channel.settle(t)
 
 
 # webhook delivery ids: the same message (channel + its stories) keeps its id when it is sent again (retry, a send whose
@@ -1599,6 +1682,15 @@ async def deliver(
     if t.type in ("ntfy", "gotify", "mattermost"):
         title, message, severity, click = render_push(label, stories, total, lang, test=test, refs=refs)
         await send_text(t, title=title, message=message, severity=severity, click=click, mattermost=render_mattermost(label, stories, total, lang, test=test))
+        return
+    if t.type in ("threema", "threema_bc"):
+        from app import threema_channel
+
+        text = render_threema(label, stories, total, lang, test=test, refs=refs)
+        if t.type == "threema":
+            await threema_channel.send(t, text, key)
+        else:
+            await threema_channel.send_broadcast(t, text, lang)
         return
     if not t.url:
         raise NotifyError("not_configured")
@@ -2646,6 +2738,7 @@ async def _run(db: AsyncSession, gate: asyncio.Lock, job: _Job, smtp: dict) -> i
         started = time.monotonic()
         if job.target is not None:
             try:
+                job.target.deadline = deadline
                 async with asyncio.timeout_at(deadline):
                     await deliver(job.target, m.stories, m.total, m.lang, m.label, rules=m.rules, smtp=smtp, key=m.key, rule_ids=[r["id"] for r in m.by], refs=m.refs)
             except NotifyError as exc:
@@ -2655,6 +2748,9 @@ async def _run(db: AsyncSession, gate: asyncio.Lock, job: _Job, smtp: dict) -> i
             except Exception as exc:  # noqa: BLE001 - one broken channel must not stop the round
                 log.warning("notify channel %s: %s", job.id, type(exc).__name__)
                 err = NotifyError("connection", type(exc).__name__)
+            if extra := after(job.target):  # a Threema channel's recipients: who got it, who pauses
+                await _write(db, gate, f"recipients of channel {job.id}", *extra)
+                job.target.outcomes.clear()
         entry = delivery_log.entry(
             kind="rule", channel_id=job.id, channel_name=job.name, channel_type=job.type, error=err, secrets=job.target.secrets() if job.target else (), started=started, **m.log()
         )
@@ -2705,7 +2801,7 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
             continue
         job = _Job(ch.id, ch.name, ch.type, ch.failures or 0, plan(rows), version=ch.version)
         try:
-            job.target = resolve(ch)
+            job.target = await prepare(db, ch)
         except NotifyError as exc:
             job.error = exc
         jobs.append(job)
@@ -2749,9 +2845,10 @@ async def send_test(db: AsyncSession, ch: NotifyChannel, lang: str = "de") -> No
     t: Target | None = None
     err: NotifyError | None = None
     try:
-        t = resolve(ch)
+        t = await prepare(db, ch)
         await dbm.release(db)  # nothing open while the channel is asked
-        async with asyncio.timeout(CHANNEL_DEADLINE):
+        t.deadline = asyncio.get_running_loop().time() + CHANNEL_DEADLINE
+        async with asyncio.timeout_at(t.deadline):
             await deliver(t, [story], 1, lang, ch.name, rules=[], smtp=smtp, test=True)
     except TimeoutError as exc:
         err = NotifyError("timeout")
@@ -2763,6 +2860,8 @@ async def send_test(db: AsyncSession, ch: NotifyChannel, lang: str = "de") -> No
         err = NotifyError("connection", type(exc).__name__)
         raise
     finally:
+        if extra := after(t):
+            await _write(db, asyncio.Lock(), f"recipients of channel {ch.id}", *extra)
         item = {"kind": "example" if story is EXAMPLE else story.kind, "id": story.id, "title": story.title, "severity": story.severity}
         await delivery_log.record(db, kind="test", ref=uuid.uuid4().hex, items=[item], total=1, lang=lang, error=err, secrets=t.secrets() if t else (), started=started, **who)
     if ch.last_error or ch.next_try_at or ch.failures:
@@ -2851,9 +2950,10 @@ async def resend(db: AsyncSession, ch: NotifyChannel, row, actor=None) -> Notify
     t: Target | None = None
     err: NotifyError | None = None
     try:
-        t = resolve(ch)
+        t = await prepare(db, ch)
         await dbm.release(db)  # nothing open while the channel is asked
-        async with asyncio.timeout(CHANNEL_DEADLINE):
+        t.deadline = asyncio.get_running_loop().time() + CHANNEL_DEADLINE
+        async with asyncio.timeout_at(t.deadline):
             await deliver(t, m.stories, m.total, m.lang, m.label, rules=m.rules, smtp=smtp, key=m.key, rule_ids=[str(r.get("id") or "") for r in m.by], refs=m.refs)
     except NotifyError as exc:
         err = exc
@@ -2863,8 +2963,10 @@ async def resend(db: AsyncSession, ch: NotifyChannel, row, actor=None) -> Notify
         log.warning("notify resend %s: %s", ch.id, type(exc).__name__)
         err = NotifyError("connection", type(exc).__name__)
     info = {**m.log(), "ref": row.ref}  # an attempt of the same delivery (also when fewer of its stories are left)
+    gate = asyncio.Lock()
+    if extra := after(t):
+        await _write(db, gate, f"recipients of channel {ch.id}", *extra)
     if err is None:
-        gate = asyncio.Lock()
         await _write(db, gate, f"sent marks of channel {ch.id}", *_marked(ch.id, m.items, datetime.now(UTC)))
         await _write(
             db,

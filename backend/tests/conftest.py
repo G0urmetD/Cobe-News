@@ -176,6 +176,16 @@ async def fresh_db(tmp_path, monkeypatch):
     monkeypatch.setattr(bruteforce, "DELAY_STEP", 0.0)
     monkeypatch.setattr(notify, "transport", None)
     monkeypatch.setattr(entra, "transport", None)
+    from app import threema, threema_api, threema_broadcast, threema_channel, threema_link
+
+    # Threema (0.1.61): no transport unless a test mocks one; key cache, budgets and code limits of the previous test
+    monkeypatch.setattr(threema, "transport", None)
+    monkeypatch.setattr(threema_broadcast, "transport", None)
+    threema.reset()
+    threema_broadcast.reset()
+    threema_channel.reset()
+    threema_link.reset()
+    threema_api.reset()
     entra._jwks_cache.clear()
     entra._app_tokens.clear()
     yield

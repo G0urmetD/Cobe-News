@@ -2,16 +2,22 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { type QueryClient, useQueryClient } from "@tanstack/react-query"
-import { AlertTriangle, BellRing, Loader2, Pencil, Plus, RadioTower, Trash2 } from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { AlertOn16Regular, AlertOn20Regular } from "@fluentui/react-icons/headless/svg/alert-on"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Edit16Regular } from "@fluentui/react-icons/headless/svg/edit"
+import { Live16Regular, Live20Regular } from "@fluentui/react-icons/headless/svg/live"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Pill } from "@/components/cobe/badges"
+import { Tone } from "@/components/cobe/badges"
 import { confirmAction } from "@/components/cobe/confirm"
-import { EmptyState, Section } from "@/components/cobe/common"
+import { EmptyState, Group, MessageBar, Note, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
 import { EnableCard, Field, LockedFields, ToggleRow } from "@/components/cobe/form"
@@ -179,9 +185,9 @@ function ChannelChip({ c }: { c: NotifyChannel }) {
   const noServer = mailServerMissing(c, useSmtp().data)
   const problem = noServer ? t("channels.mailMissing") : c.last_error ? errorCategoryText(t, c.last_error) : null
   return (
-    <Pill color={problem ? "--warning" : "--muted-foreground"} title={problem ?? t(`notify.channel.${c.type}`)}>
+    <Tone color={problem ? "--warning" : "--muted-foreground"} title={problem ?? t(`notify.channel.${c.type}`)}>
       <ChannelIcon type={c.type} /> <bdi>{c.name}</bdi>
-    </Pill>
+    </Tone>
   )
 }
 
@@ -233,7 +239,7 @@ function RuleList({ onEdit, onChannels }: { onEdit: (r: NotifyRule | "new") => v
         <>
           <HelpLink chapter="benachrichtigungen" section="regeln" topic={t("settings.tab.rules")} />
           <Button size="sm" disabled={none} title={none ? t("notify.channelFirstTitle") : undefined} onClick={() => onEdit("new")}>
-            <Plus /> {t("notify.newRule")}
+            <Add16Regular /> {t("notify.newRule")}
           </Button>
         </>
       }
@@ -241,12 +247,12 @@ function RuleList({ onEdit, onChannels }: { onEdit: (r: NotifyRule | "new") => v
       {none && (
         <div className="p-5">
           <EmptyState
-            icon={RadioTower}
+            icon={Live20Regular}
             title={t("notify.channelFirstTitle")}
             text={t("notify.channelFirstText")}
             action={
               <Button size="sm" variant="outline" onClick={onChannels}>
-                <RadioTower /> {t("notify.toChannels")}
+                <Live16Regular /> {t("notify.toChannels")}
               </Button>
             }
           />
@@ -254,7 +260,7 @@ function RuleList({ onEdit, onChannels }: { onEdit: (r: NotifyRule | "new") => v
       )}
       {q.data.length === 0 && !none ? (
         <div className="p-5">
-          <EmptyState icon={BellRing} title={t("notify.emptyTitle")} text={t("notify.emptyText")} />
+          <EmptyState icon={AlertOn20Regular} title={t("notify.emptyTitle")} text={t("notify.emptyText")} />
         </div>
       ) : (
         q.data.length > 0 && (
@@ -263,9 +269,7 @@ function RuleList({ onEdit, onChannels }: { onEdit: (r: NotifyRule | "new") => v
               const used = r.channels.map((id) => channels.find((c) => c.id === id)).filter((c): c is NotifyChannel => !!c)
               return (
                 <li key={r.id} className="flex items-start gap-3 px-5 py-3">
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
-                    <BellRing className="size-4" />
-                  </span>
+                  <AlertOn20Regular className="mt-px size-5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <p className="text-sm font-medium">
                       <bdi>{r.name}</bdi>
@@ -274,15 +278,15 @@ function RuleList({ onEdit, onChannels }: { onEdit: (r: NotifyRule | "new") => v
                       {ruleSummary(t, r, { sourceName: (id) => sources.find((s) => s.id === id)?.name, teamNames: ruleTeams(r), vendors })}
                     </p>
                     <div className="flex flex-wrap gap-1">
-                      {used.length ? used.map((c) => <ChannelChip key={c.id} c={c} />) : <Pill color="--warning">{t("notify.noChannel")}</Pill>}
+                      {used.length ? used.map((c) => <ChannelChip key={c.id} c={c} />) : <Tone color="--warning">{t("notify.noChannel")}</Tone>}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Button variant="ghost" size="icon-sm" aria-label={t("common.edit")} title={t("common.edit")} onClick={() => onEdit(r)}>
-                      <Pencil />
+                      <Edit16Regular />
                     </Button>
                     <Button variant="ghost" size="icon-sm" aria-label={t("common.remove")} title={t("common.remove")} onClick={() => void remove(r)}>
-                      <Trash2 />
+                      <Delete16Regular />
                     </Button>
                     <Switch
                       checked={r.enabled}
@@ -409,18 +413,17 @@ function RuleEditor({
         </Field>
         <div className="-mt-2">
           <Button variant="link" size="xs" className="h-auto px-0" onClick={onChannels}>
-            <Plus /> {t("notify.newChannel")}
+            <Add16Regular /> {t("notify.newChannel")}
           </Button>
         </div>
-        <section className="rounded-lg border px-3">
-          <p className="pt-3 text-sm font-medium">{t("notify.kinds")}</p>
-          <div className="divide-y">
+        <Group title={t("notify.kinds")} rows={false}>
+          <div className="divide-y border-y">
             {RULE_KINDS.map((k) => (
               <ToggleRow key={k} label={t(`notify.kind.${k}`)} description={t(`notify.kind.${k}Hint`)} checked={v.kinds.includes(k)} onCheckedChange={(x) => kind(k, x)} />
             ))}
           </div>
-          {v.kinds.length === 0 && <p className="pb-3 text-xs text-destructive">{t("notify.kindsMissing")}</p>}
-        </section>
+          {v.kinds.length === 0 && <p className="pt-1 text-xs text-destructive">{t("notify.kindsMissing")}</p>}
+        </Group>
         <div className="grid gap-4 sm:grid-cols-2">
           {/* severities: for news, vulnerabilities and revised advisories – versions, EOL and source health have their own */}
           {v.kinds.some((k) => SEVERITY_KINDS.includes(k)) && (
@@ -436,7 +439,7 @@ function RuleEditor({
               <SourcePicker value={v.sources} onChange={(x) => setV({ ...v, sources: x })} options={sources} />
               {offChosen.off.length > 0 && (
                 <p role={offChosen.onlyOff ? "alert" : undefined} className={cn("flex items-start gap-1.5 text-xs", offChosen.onlyOff ? "text-destructive" : "text-warning")}>
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <Warning16Regular className="mt-0.5 size-3.5 shrink-0" />
                   {t(offChosen.onlyOff ? "notify.sourcesOnlyOff" : "notify.sourcesSomeOff", { count: offChosen.off.length })}
                 </p>
               )}
@@ -479,10 +482,12 @@ function RuleEditor({
             />
           </Field>
         )}
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("notify.onlyNew")}</p>
-        {vendorKinds && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("notify.vendorOnce")}</p>}
-        {v.kinds.includes("vendor_change") && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("notify.vendorChangeOnly")}</p>}
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("notify.batching")}</p>
+        <div className="space-y-1.5">
+          <Note>{t("notify.onlyNew")}</Note>
+          {vendorKinds && <Note>{t("notify.vendorOnce")}</Note>}
+          {v.kinds.includes("vendor_change") && <Note>{t("notify.vendorChangeOnly")}</Note>}
+          <Note>{t("notify.batching")}</Note>
+        </div>
         <DryRunPanel rule={v} />
       </SheetBody>
       <SheetActions>
@@ -582,13 +587,13 @@ function DesktopForm({ initial }: { initial: DesktopPrefs }) {
     <>
       <SheetBody>
         <EnableCard label={t("desktop.enabled")} description={t("desktop.enabledHint")} checked={v.enabled} onCheckedChange={(x) => void enable(x)} />
-        {!supported && <p className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">{desktopSupported() ? t("desktop.insecure") : t("desktop.unsupported")}</p>}
+        {!supported && <MessageBar>{desktopSupported() ? t("desktop.insecure") : t("desktop.unsupported")}</MessageBar>}
         {supported && <DesktopStatus perm={perm} saved={initial.enabled} wanted={v.enabled} />}
         {test && <TestOutcome test={test} />}
         <LockedFields locked={!v.enabled} className="grid gap-4 sm:grid-cols-2">
           <NewsChoiceFields value={v} onChange={(x) => setV({ ...v, ...x })} />
         </LockedFields>
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("desktop.about")}</p>
+        <Note>{t("desktop.about")}</Note>
       </SheetBody>
       <SheetActions>
         <TestButton disabled={!supported || perm !== "granted"} onState={setTest} />
@@ -662,7 +667,7 @@ function TestButton({ disabled, onState }: { disabled: boolean; onState: (s: Tes
   }
   return (
     <Button variant="outline" disabled={disabled || left > 0} onClick={start}>
-      <BellRing /> {left > 0 ? t("desktop.testIn", { s: left }) : t("desktop.test")}
+      <AlertOn16Regular /> {left > 0 ? t("desktop.testIn", { s: left }) : t("desktop.test")}
     </Button>
   )
 }
@@ -673,23 +678,22 @@ function TestOutcome({ test }: { test: TestState }) {
   const sys = currentSystem()
   const browser = sys.browser || t("desktop.result.theBrowser")
   const o = test.outcome
-  const tone = o === "waiting" ? "border-border bg-muted/40" : o.ok === true ? "border-success/40 bg-success/5" : "border-warning/40 bg-warning/10"
+  // waiting: the spinner on the card's ground; shown: the green check; refused or no answer: a warning bar
+  const kind = o === "waiting" ? "info" : o.ok === true ? "success" : "warning"
   return (
-    <div role="status" aria-live="polite" className={cn("space-y-1.5 rounded-lg border p-3 text-xs leading-relaxed", tone)}>
+    <MessageBar role="status" kind={kind} icon={o === "waiting" ? <SpinnerIos16Regular aria-hidden className="mt-px size-4 shrink-0 animate-spin text-primary" /> : undefined}>
       {o === "waiting" ? (
-        <p className="flex items-center gap-2">
-          <Loader2 className="size-3.5 animate-spin" /> {t(test.via === "push" ? "desktop.result.waitingPush" : "desktop.result.waitingTab")}
-        </p>
+        <p>{t(test.via === "push" ? "desktop.result.waitingPush" : "desktop.result.waitingTab")}</p>
       ) : o.ok === true ? (
         <>
-          <p className="font-medium">{t("desktop.result.shown", { browser })}</p>
+          <p className="font-semibold">{t("desktop.result.shown", { browser })}</p>
           <p className="text-muted-foreground">
             {t("desktop.result.nothing")} {t(`desktop.result.hint.${sys.os}`, { browser })}
           </p>
         </>
       ) : o.ok === false ? (
         <>
-          <p className="font-medium">{t("desktop.result.refused", { error: o.error === "error" ? t("desktop.result.noReason") : o.error })}</p>
+          <p className="font-semibold">{t("desktop.result.refused", { error: o.error === "error" ? t("desktop.result.noReason") : o.error })}</p>
           <p className="text-muted-foreground">
             {t("desktop.denied")} {t(`desktop.result.hint.${sys.os}`, { browser })}
           </p>
@@ -699,13 +703,13 @@ function TestOutcome({ test }: { test: TestState }) {
       ) : (
         <p>{t("desktop.result.timeoutTab", { s: TRACK_MS / 1000 })}</p>
       )}
-    </div>
+    </MessageBar>
   )
 }
 
 function StatusRow({ label, help, children }: { label: string; help: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5 py-2.5 first:pt-0 last:pb-0">
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5 py-2.5">
       <span className="text-sm font-medium">
         <Explained label={label} text={help} />
       </span>
@@ -776,45 +780,44 @@ function DesktopStatus({ perm, saved, wanted }: { perm: NotificationPermission |
   const ago = last ? Math.max(0, Math.round((Math.max(now, last.at) - last.at) / 1000)) : null
   const permPill =
     perm === "granted" ? (
-      <Pill color="--success" dot>
+      <Tone color="--success" dot>
         {t("desktop.perm.granted")}
-      </Pill>
+      </Tone>
     ) : perm === "denied" ? (
-      <Pill color="--warning" dot>
+      <Tone color="--warning" dot>
         {t("desktop.perm.denied")}
-      </Pill>
+      </Tone>
     ) : (
-      <Pill color="--muted-foreground" dot>
+      <Tone color="--muted-foreground" dot>
         {t("desktop.perm.default")}
-      </Pill>
+      </Tone>
     )
   const tab = !saved ? (
-    <Pill color="--muted-foreground" dot>
+    <Tone color="--muted-foreground" dot>
       {wanted ? t("desktop.tab.unsaved") : t("desktop.tab.off")}
-    </Pill>
+    </Tone>
   ) : perm !== "granted" ? (
-    <Pill color="--warning" dot>
+    <Tone color="--warning" dot>
       {t("desktop.tab.waiting")}
-    </Pill>
+    </Tone>
   ) : last && !last.ok ? (
-    <Pill color="--warning" dot>
+    <Tone color="--warning" dot>
       {t("desktop.tab.error")}
-    </Pill>
+    </Tone>
   ) : (
-    <Pill color="--success" dot>
+    <Tone color="--success" dot>
       {t("desktop.tab.active")}
-    </Pill>
+    </Tone>
   )
   return (
-    <div className="rounded-xl border p-3.5">
-      <p className="mb-2.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("desktop.stateTitle")}</p>
-      <div className="divide-y">
+    <Group title={t("desktop.stateTitle")} rows={false}>
+      <div className="divide-y border-y">
         <StatusRow label={t("desktop.perm.label")} help={t("desktop.perm.help")}>
           {permPill}
           {perm === "denied" && <span className="max-w-xs text-xs text-muted-foreground">{t("desktop.denied")}</span>}
           {perm === "default" && (
             <Button size="sm" variant="outline" onClick={() => void Notification.requestPermission()}>
-              <BellRing /> {t("desktop.askPermission")}
+              <AlertOn16Regular /> {t("desktop.askPermission")}
             </Button>
           )}
         </StatusRow>
@@ -825,19 +828,19 @@ function DesktopStatus({ perm, saved, wanted }: { perm: NotificationPermission |
         <StatusRow label={t("desktop.push.label")} help={t("desktop.push.help")}>
           <div className="flex items-center gap-2">
             {push.loading ? (
-              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+              <SpinnerIos16Regular className="size-4 animate-spin text-muted-foreground" />
             ) : push.block ? (
-              <Pill color="--muted-foreground" dot>
+              <Tone color="--muted-foreground" dot>
                 {t("desktop.push.unavailable")}
-              </Pill>
+              </Tone>
             ) : push.error ? (
-              <Pill color="--warning" dot>
+              <Tone color="--warning" dot>
                 {t("desktop.push.failing")}
-              </Pill>
+              </Tone>
             ) : (
-              <Pill color={push.on ? "--success" : "--muted-foreground"} dot>
+              <Tone color={push.on ? "--success" : "--muted-foreground"} dot>
                 {push.on ? t("desktop.push.active") : t("desktop.push.off")}
-              </Pill>
+              </Tone>
             )}
             <Switch
               aria-label={t("desktop.push.label")}
@@ -858,6 +861,6 @@ function DesktopStatus({ perm, saved, wanted }: { perm: NotificationPermission |
           {!push.block && !saved && <span className="max-w-sm text-xs text-muted-foreground">{t("desktop.push.saveFirst")}</span>}
         </StatusRow>
       </div>
-    </div>
+    </Group>
   )
 }

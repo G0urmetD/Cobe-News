@@ -23,7 +23,7 @@ DEFAULT_TZ = "Europe/Berlin"
 URGENT = ("critical", "kev", "affected", "watch")
 BITS = {"critical": 1, "kev": 2, "affected": 4, "watch": 8}
 DEFAULT_URGENT = URGENT
-WAYS = ("email", "desktop", "teams")
+WAYS = ("email", "desktop", "teams", "threema")
 
 
 @lru_cache(maxsize=256)

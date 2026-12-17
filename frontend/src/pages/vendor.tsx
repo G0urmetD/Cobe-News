@@ -2,32 +2,30 @@ import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useSta
 import { Link, useNavigate, useSearchParams } from "react-router"
 import { useTranslation } from "react-i18next"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  CircleHelp,
-  Clock,
-  Cloud,
-  ExternalLink,
-  History,
-  Library,
-  Lightbulb,
-  ListChecks,
-  Loader2,
-  MessageSquarePlus,
-  MoreHorizontal,
-  Newspaper,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  Settings2,
-  ShieldAlert,
-  ShieldCheck,
-  Stethoscope,
-  Trash2,
-} from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { ArrowCounterclockwise16Regular } from "@fluentui/react-icons/headless/svg/arrow-counterclockwise"
+import { ArrowLeft16Regular } from "@fluentui/react-icons/headless/svg/arrow-left"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { CheckmarkCircle16Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { Clock16Regular } from "@fluentui/react-icons/headless/svg/clock"
+import { Cloud16Regular } from "@fluentui/react-icons/headless/svg/cloud"
+import { CommentAdd16Regular } from "@fluentui/react-icons/headless/svg/comment-add"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { History20Regular } from "@fluentui/react-icons/headless/svg/history"
+import { Library16Regular, Library20Regular } from "@fluentui/react-icons/headless/svg/library"
+import { Lightbulb16Regular, Lightbulb20Regular } from "@fluentui/react-icons/headless/svg/lightbulb"
+import { MoreHorizontal16Regular } from "@fluentui/react-icons/headless/svg/more-horizontal"
+import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { Open16Regular } from "@fluentui/react-icons/headless/svg/open"
+import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
+import { QuestionCircle16Regular } from "@fluentui/react-icons/headless/svg/question-circle"
+import { Search16Regular, Search20Regular } from "@fluentui/react-icons/headless/svg/search"
+import { ShieldCheckmark16Regular, ShieldCheckmark20Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldError20Regular } from "@fluentui/react-icons/headless/svg/shield-error"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Stethoscope20Regular } from "@fluentui/react-icons/headless/svg/stethoscope"
+import { TaskListLtr20Regular } from "@fluentui/react-icons/headless/svg/task-list-ltr"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -124,7 +122,7 @@ export function VendorPage() {
   // what opened the drawer (a card, a row, a finding line) gets the focus back when it closes
   const opener = useRef<Element | null>(null)
   const setOpen = useCallback(
-    (key: string | null, finding?: string) => {
+    (key: string | null, finding?: string, view?: "versions") => {
       if (key) opener.current = document.activeElement
       setParams(
         (p) => {
@@ -134,6 +132,7 @@ export function VendorPage() {
           if (key) {
             next.set("product", key)
             if (finding) next.set("finding", finding) // the drawer scrolls to it and marks it
+            if (view) next.set("view", view) // "Version eintragen": straight to the drawer's "Versionen"
           } else next.delete("product")
           return next
         },
@@ -149,11 +148,7 @@ export function VendorPage() {
   }, [])
   return (
     <div className="space-y-5">
-      <PageHeader
-        title={t("nav.vendor")}
-        description={place === "overview" ? <HeadLine scope={scope.scope} /> : undefined}
-        actions={<HeaderActions onSuggest={() => openSuggest()} />}
-      />
+      <PageHeader title={t("nav.vendor")} meta={place === "overview" ? <HeadLine scope={scope.scope} /> : undefined} actions={<HeaderActions onSuggest={() => openSuggest()} />} />
       {place !== "overview" && <PlaceHead place={place} />}
       {place === "overview" ? (
         <Overview onOpen={setOpen} scope={scope} onSuggest={() => openSuggest()} />
@@ -208,7 +203,7 @@ function HeadLine({ scope }: { scope: VendorScope | null }) {
   else if (!st.fetched)
     parts.push(
       <span key="first">
-        <Loader2 className="inline size-3 animate-spin align-[-2px]" aria-hidden /> {t("vendor.firstFetch")}
+        <SpinnerIos16Regular className="inline size-3 animate-spin align-[-2px]" aria-hidden /> {t("vendor.firstFetch")}
       </span>,
     )
   else if (st.last_ok_at)
@@ -267,7 +262,7 @@ function HeaderActions({ onSuggest }: { onSuggest: () => void }) {
       {waiting > 0 && (
         <Button variant="outline" size="sm" asChild>
           <Link to={placeLink(params, "suggestions")} state={IN_PAGE} aria-label={t("vendor.head.suggestionsWaiting", { count: waiting })}>
-            <Lightbulb /> {t("suggest.tab")}
+            <Lightbulb16Regular /> {t("suggest.tab")}
             <span className="rounded-full bg-primary px-1.5 text-[11px] leading-4 font-medium text-primary-foreground tabular-nums">{badgeText(waiting)}</span>
           </Link>
         </Button>
@@ -281,22 +276,22 @@ function HeaderActions({ onSuggest }: { onSuggest: () => void }) {
             aria-label={answered > 0 ? t("vendor.head.moreAnswered", { count: answered }) : t("vendor.head.more")}
             title={t("vendor.head.more")}
           >
-            <MoreHorizontal />
+            <MoreHorizontal16Regular />
             {answered > 0 && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-warning ring-2 ring-background" />}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuItem asChild>
             <Link to={placeLink(params, "catalog")} state={IN_PAGE}>
-              {isAdmin ? <Plus /> : <Library />} {t(isAdmin ? "vendor.head.add" : "vendor.head.browse")}
+              {isAdmin ? <Add16Regular /> : <Library16Regular />} {t(isAdmin ? "vendor.head.add" : "vendor.head.browse")}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onSuggest}>
-            <MessageSquarePlus /> {t("suggest.title")}
+            <CommentAdd16Regular /> {t("suggest.title")}
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link to={placeLink(params, "suggestions")} state={IN_PAGE}>
-              <Lightbulb /> {t(isAdmin ? "suggest.tab" : "suggest.mine")}
+              <Lightbulb16Regular /> {t(isAdmin ? "suggest.tab" : "suggest.mine")}
               {badge(waiting || answered, waiting ? undefined : "bg-warning/25 text-foreground")}
             </Link>
           </DropdownMenuItem>
@@ -304,11 +299,11 @@ function HeaderActions({ onSuggest }: { onSuggest: () => void }) {
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem disabled={fetching} onSelect={() => void fetchNow()}>
-                {fetching ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("settings.news.fetchNow")}
+                {fetching ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowSync16Regular />} {t("settings.news.fetchNow")}
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link to="/settings/integrations#vendor">
-                  <Settings2 /> {t("vendor.settings")}
+                  <Options16Regular /> {t("vendor.settings")}
                 </Link>
               </DropdownMenuItem>
             </>
@@ -330,11 +325,11 @@ function PlaceHead({ place }: { place: Exclude<VendorPlace, "overview"> }) {
       {/* no IN_PAGE state: back in an address without a filter, the default view applies as on arrival */}
       <Button variant="ghost" size="sm" className="-ml-2" asChild>
         <Link to={placeLink(params, "overview")}>
-          <ArrowLeft /> {t("vendor.head.back")}
+          <ArrowLeft16Regular /> {t("vendor.head.back")}
         </Link>
       </Button>
       <h2 className="flex items-center gap-2 text-lg font-semibold">
-        {place === "catalog" ? <Library className="size-5 text-muted-foreground" /> : <Lightbulb className="size-5 text-muted-foreground" />}
+        {place === "catalog" ? <Library20Regular className="size-5 text-muted-foreground" /> : <Lightbulb20Regular className="size-5 text-muted-foreground" />}
         {title}
       </h2>
     </div>
@@ -344,7 +339,7 @@ function PlaceHead({ place }: { place: Exclude<VendorPlace, "overview"> }) {
 function SearchInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} placeholder={placeholder} aria-label={placeholder} className="h-9 w-72 max-w-full pl-8" />
     </div>
   )
@@ -372,7 +367,7 @@ function SevPill({ s }: { s: NewsSeverity }) {
 
 const PAGE = 120
 
-function Catalog({ onOpen, onSuggest }: { onOpen: (key: string) => void; onSuggest: (term?: string) => void }) {
+function Catalog({ onOpen, onSuggest }: { onOpen: (key: string, finding?: string, view?: "versions") => void; onSuggest: (term?: string) => void }) {
   const { t } = useTranslation()
   const { isAdmin } = useAuth()
   const qc = useQueryClient()
@@ -418,14 +413,23 @@ function Catalog({ onOpen, onSuggest }: { onOpen: (key: string) => void; onSugge
   if (!data)
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> {t("vendor.loading")}
+        <SpinnerIos16Regular className="size-4 animate-spin" /> {t("vendor.loading")}
       </p>
     )
   const follow = async (p: VendorProduct, on: boolean) => {
     setPending((x) => ({ ...x, [p.key]: on }))
     try {
       await api.put(`/api/vendor/follows/${encodeURIComponent(p.key)}`, { enabled: on })
-      toast.success(t(on ? "vendor.followed" : "vendor.unfollowed", { name: p.label }))
+      // followed (not a cloud service): straight on to its version – without one every vulnerability of it shows
+      const toVersion = on && !p.cloud && !data.followed[p.key]?.versions
+      toast.success(t(on ? "vendor.followed" : "vendor.unfollowed", { name: p.label }), {
+        action: toVersion
+          ? {
+              label: t("vendor.toVersion"),
+              onClick: () => onOpen(p.key, undefined, "versions"),
+            }
+          : undefined,
+      })
       await refreshVendor(qc, ["vendor", "catalog"])
     } catch (e) {
       toast.error(errorText(t, e))
@@ -501,13 +505,13 @@ function Catalog({ onOpen, onSuggest }: { onOpen: (key: string) => void; onSugge
                 setCustom(true)
               }}
             >
-              <Plus /> {t("vendor.custom.open")}
+              <Add16Regular /> {t("vendor.custom.open")}
             </Button>
           )}
         </div>
         {list.length === 0 ? (
           <EmptyState
-            icon={Search}
+            icon={Search20Regular}
             title={t("common.noResults")}
             text={isAdmin ? t("vendor.custom.notFound") : t("suggest.notFound")}
             action={<SuggestButton onClick={() => onSuggest(search.trim())} />}
@@ -577,7 +581,7 @@ const CatalogRow = memo(function CatalogRow({
           {p.advisory && <Pill color="--primary">{t("vendor.badge.advisory")}</Pill>}
           {p.cloud && (
             <Pill color="--sev-low">
-              <Cloud /> {t("vendor.badge.cloud")}
+              <Cloud16Regular /> {t("vendor.badge.cloud")}
             </Pill>
           )}
           {p.custom && <Pill color="--muted-foreground">{t("vendor.badge.custom")}</Pill>}
@@ -669,7 +673,7 @@ function CustomProduct({
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
         <SheetHeader className="border-b">
           <SheetTitle className="flex items-center gap-2">
-            <Plus className="size-4" /> {t("vendor.custom.title")}
+            <Add16Regular className="size-4" /> {t("vendor.custom.title")}
           </SheetTitle>
           <SheetDescription>{t("vendor.custom.desc")}</SheetDescription>
         </SheetHeader>
@@ -679,7 +683,7 @@ function CustomProduct({
           </Field>
           {searching && (
             <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
-              <Loader2 className="size-3.5 animate-spin" /> {t(throttled ? "vendor.custom.throttled" : "vendor.custom.searching")}
+              <SpinnerIos16Regular className="size-3.5 animate-spin" /> {t(throttled ? "vendor.custom.throttled" : "vendor.custom.searching")}
             </p>
           )}
           {failed && (
@@ -704,7 +708,7 @@ function CustomProduct({
                       setCpe(i.cpe)
                       if (!label) setLabel(i.title || `${i.vendor} ${i.product}`)
                     }}
-                    className={cn("flex w-full flex-col items-start px-3 py-2 text-left hover:bg-muted/50", cpe === i.cpe && "bg-accent")}
+                    className={cn("flex w-full flex-col items-start px-3 py-2 text-left hover:bg-row-hover", cpe === i.cpe && "bg-selected")}
                   >
                     <span className="text-sm font-medium">{i.title || i.product}</span>
                     <span className="font-mono text-[11px] text-muted-foreground">{i.cpe}</span>
@@ -739,7 +743,7 @@ function CustomProduct({
             {t("common.cancel")}
           </Button>
           <Button disabled={!valid || busy} onClick={() => void add()}>
-            {busy ? <Loader2 className="animate-spin" /> : <Plus />} {t("vendor.custom.add")}
+            {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Add16Regular />} {t("vendor.custom.add")}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -880,23 +884,23 @@ function ProductDrawer({ productKey, open, onClose, onClosed }: { productKey: st
             <SheetTitle className="text-sm text-muted-foreground">{t("vendor.notLoaded")}</SheetTitle>
           ) : (
             <SheetTitle className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> {t("vendor.loading")}
+              <SpinnerIos16Regular className="size-4 animate-spin" /> {t("vendor.loading")}
             </SheetTitle>
           )}
           {d && (
             <>
               <SubTabs
                 parts={[
-                  { key: "vulns" as const, icon: ShieldAlert, label: t("vendor.view.vulns"), count: visible },
+                  { key: "vulns" as const, icon: ShieldError20Regular, label: t("vendor.view.vulns"), count: visible },
                   {
                     key: "versions" as const,
-                    icon: ListChecks,
+                    icon: TaskListLtr20Regular,
                     label: t("vendor.view.versions"),
                     count: d.versions.length,
                     alert: d.versions.some((v) => v.release?.eol_state === "past" || v.review?.due),
                   },
-                  { key: "news" as const, icon: Newspaper, label: t("vendor.view.news"), count: d.news.length },
-                  { key: "changes" as const, icon: History, label: t("changes.title"), alert: d.findings.some((f) => f.changed?.impact.length) },
+                  { key: "news" as const, icon: News20Regular, label: t("vendor.view.news"), count: d.news.length },
+                  { key: "changes" as const, icon: History20Regular, label: t("changes.title"), alert: d.findings.some((f) => f.changed?.impact.length) },
                 ]}
                 active={view}
                 to={viewLink}
@@ -910,7 +914,7 @@ function ProductDrawer({ productKey, open, onClose, onClosed }: { productKey: st
           {!d && !q.isError && <DrawerSkeleton label={t("vendor.loading")} />}
           {d && <ProductHint p={d.product} />}
           {d?.catalog_check && <CatalogCareHint c={d.catalog_check} isAdmin={isAdmin} />}
-          {d && !d.follow && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t(isAdmin ? "vendor.notFollowedAdmin" : "vendor.notFollowed")}</p>}
+          {d && !d.follow && <p className="rounded-md border bg-surface-2 p-3 text-xs text-muted-foreground">{t(isAdmin ? "vendor.notFollowedAdmin" : "vendor.notFollowed")}</p>}
           {d && seen.includes("vulns") && (
             <div hidden={view !== "vulns"}>
               <Vulns
@@ -959,7 +963,7 @@ function ProductDrawer({ productKey, open, onClose, onClosed }: { productKey: st
               </Label>
               {d.follow && (
                 <Button variant="ghost" size="sm" onClick={() => void remove()}>
-                  <Trash2 /> {t("vendor.remove")}
+                  <Delete16Regular /> {t("vendor.remove")}
                 </Button>
               )}
             </div>
@@ -988,8 +992,8 @@ function ProductHint({ p }: { p: VendorProduct }) {
   const text = ct.hint(p.cloud ? "cloud" : p.hint)
   if (!text) return null
   return (
-    <p className="flex gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs leading-relaxed">
-      <CircleHelp className="mt-0.5 size-4 shrink-0 text-primary" />
+    <p className="flex gap-2 rounded-md border bg-card p-3 text-xs leading-relaxed">
+      <QuestionCircle16Regular className="mt-0.5 size-4 shrink-0 text-primary" />
       <span>
         <MoreText>{text}</MoreText>
       </span>
@@ -1002,8 +1006,8 @@ function ProductHint({ p }: { p: VendorProduct }) {
 function CatalogCareHint({ c, isAdmin }: { c: CatalogCheckVerdict; isAdmin: boolean }) {
   const { t } = useTranslation()
   return (
-    <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/5 p-3 text-xs leading-relaxed" data-testid="catalog-care-hint">
-      <Stethoscope className="mt-0.5 size-4 shrink-0 text-warning" />
+    <div className="flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs leading-relaxed" data-testid="catalog-care-hint">
+      <Stethoscope20Regular className="mt-0.5 size-4 shrink-0 text-warning" />
       <div className="min-w-0 space-y-1">
         <p className="font-medium">{t("vendor.care.drawerTitle")}</p>
         <ul className="space-y-0.5">
@@ -1075,8 +1079,8 @@ const Vulns = memo(function Vulns({
   return (
     <div className="space-y-4">
       {d.follow && versions.length === 0 && !d.product.cloud && (
-        <p className="flex items-center gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-          <CircleHelp className="size-4 shrink-0" /> {t("vendor.giveVersionLong")}
+        <p className="flex items-center gap-2 rounded-md border bg-surface-2 p-3 text-xs text-muted-foreground">
+          <QuestionCircle16Regular className="size-4 shrink-0" /> {t("vendor.giveVersionLong")}
         </p>
       )}
       {versions.length > 0 && d.summary && (
@@ -1089,7 +1093,7 @@ const Vulns = memo(function Vulns({
                 {v.label && <bdi className="text-muted-foreground">{v.label}</bdi>}
                 {s?.affected ? <StatusPill status="affected">{s.affected}</StatusPill> : null}
                 {s?.possible ? <StatusPill status="possible">{s.possible}</StatusPill> : null}
-                {!s?.affected && !s?.possible && <CheckCircle2 className="size-3.5 text-success" />}
+                {!s?.affected && !s?.possible && <CheckmarkCircle16Regular className="size-3.5 text-success" />}
               </li>
             )
           })}
@@ -1117,7 +1121,7 @@ const Vulns = memo(function Vulns({
           )}
           {counts.not_affected > 0 && (
             <div className="flex items-center gap-2">
-              {switching && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden />}
+              {switching && <SpinnerIos16Regular className="size-3.5 animate-spin text-muted-foreground" aria-hidden />}
               <Switch id="vendor-all" checked={all} onCheckedChange={onAll} aria-busy={switching || undefined} />
               <Label htmlFor="vendor-all" className="text-xs">
                 {t("vendor.showNotAffected", { count: counts.not_affected })}
@@ -1132,17 +1136,17 @@ const Vulns = memo(function Vulns({
         // data, but none of it concerns the versions entered (hidden behind the switch) – not "nothing yet"
         (counts.not_affected > 0 ? (
           <EmptyState
-            icon={ShieldCheck}
+            icon={ShieldCheckmark20Regular}
             title={t("vendor.noneAffect", { count: versions.length })}
             text={t("vendor.noneAffectText", { count: counts.not_affected, yours: t("vendor.yourVersion", { count: versions.length }) })}
           />
         ) : (
-          <EmptyState icon={ShieldAlert} title={t("vendor.noFindings")} text={t("vendor.noFindingsText")} />
+          <EmptyState icon={ShieldError20Regular} title={t("vendor.noFindings")} text={t("vendor.noFindingsText")} />
         ))}
       {groups.map(({ g, items }) =>
         // "unklare Altdaten": folded – open by itself only when the card pointed at one of them
         g === "stale" && !staleOpen ? (
-          <section key={g} className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed px-3 py-2" aria-labelledby="vendor-group-stale">
+          <section key={g} className="flex flex-wrap items-center gap-2 rounded-md border bg-card px-3 py-2" aria-labelledby="vendor-group-stale">
             <span id="vendor-group-stale" className="text-xs text-muted-foreground">
               <Explained label={t("vendor.group.stale")} text={t("vendor.group.staleHelp")} />
             </span>
@@ -1153,9 +1157,9 @@ const Vulns = memo(function Vulns({
         ) : (
           <section key={g} className="space-y-2.5" aria-labelledby={`vendor-group-${g}`}>
             <h3 id={`vendor-group-${g}`} className="flex items-center gap-2 pt-1 text-sm font-semibold">
-              <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: `var(${STATUS_COLOR[g]})` }} />
+              <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: `var(${STATUS_COLOR[g]})` }} />
               <Explained label={t(`vendor.group.${g}`)} text={t(`vendor.group.${g}Help`)} />
-              <span className="rounded-full bg-muted px-1.5 text-[11px] font-normal text-muted-foreground tabular">{counts[g] || items.length}</span>
+              <span className="text-xs font-normal text-muted-foreground tabular">{counts[g] || items.length}</span>
             </h3>
             <ul className="space-y-3">
               {items.map((f) => (
@@ -1182,7 +1186,7 @@ const Vulns = memo(function Vulns({
         <div className="flex flex-col items-center gap-2 pt-1">
           {moreError ? <QueryError error={moreError} onRetry={onMore} compact /> : null}
           <Button variant="outline" size="sm" onClick={onMore} disabled={loadingMore || switching}>
-            {loadingMore && <Loader2 className="animate-spin" />}
+            {loadingMore && <SpinnerIos16Regular className="animate-spin" />}
             {t("vendor.moreFindings", { count: Math.min(FINDINGS_PAGE, rest), rest })}
           </Button>
         </div>
@@ -1223,12 +1227,7 @@ const FindingRow = memo(function FindingRow({
   return (
     <li
       data-finding={f.id}
-      className={cn(
-        "scroll-mt-4 space-y-2 rounded-xl border p-3.5",
-        f.exploited && f.status === "affected" && "border-sev-critical/40",
-        marked && "ring-2 ring-primary/60",
-        ((f.muted && !f.exploited) || f.confirmed) && "opacity-60",
-      )}
+      className={cn("scroll-mt-4 space-y-2 rounded-lg border bg-card p-3.5", marked && "ring-2 ring-primary/60", ((f.muted && !f.exploited) || f.confirmed) && "opacity-60")}
     >
       <div className="flex flex-wrap items-center gap-1.5">
         {(fresh || f.unread) && (
@@ -1245,7 +1244,7 @@ const FindingRow = memo(function FindingRow({
             <TooltipTrigger asChild>
               <span tabIndex={0} className="cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
                 <Pill color="--warning">
-                  <Clock /> {t("review.findingPill")}
+                  <Clock16Regular /> {t("review.findingPill")}
                 </Pill>
               </span>
             </TooltipTrigger>
@@ -1267,13 +1266,13 @@ const FindingRow = memo(function FindingRow({
         )}
         {f.kev && (
           <Pill color="--sev-critical">
-            <AlertTriangle /> <Term k="kev">KEV</Term>
+            <Warning16Regular /> <Term k="kev">KEV</Term>
             {f.kev.ransomware ? ` · ${t("vendor.ransomware")}` : ""}
           </Pill>
         )}
         {!f.kev && f.exploited && !(f.ssvc?.exploitation === "active") && (
           <Pill color="--sev-critical">
-            <AlertTriangle /> {f.euvd ? <Term k="euvd">{t("vendor.exploited")}</Term> : t("vendor.exploited")}
+            <Warning16Regular /> {f.euvd ? <Term k="euvd">{t("vendor.exploited")}</Term> : t("vendor.exploited")}
           </Pill>
         )}
         {f.epss && <EpssPill e={f.epss} />}
@@ -1307,7 +1306,7 @@ const FindingRow = memo(function FindingRow({
       )}
       {f.confirmed && (
         <p className="flex items-start gap-1.5 text-xs text-success-fg">
-          <ShieldCheck className="mt-px size-3.5 shrink-0" />
+          <ShieldCheckmark16Regular className="mt-px size-3.5 shrink-0" />
           <span>
             {t("confirm.inline", { status: t(`confirm.status.${f.confirmed.status}`), by: f.confirmed.by || t("confirm.someone"), date: fmtDate(f.confirmed.at) })}
             {f.confirmed.note && (
@@ -1326,7 +1325,7 @@ const FindingRow = memo(function FindingRow({
           {counts.possible > 0 && t("vendor.possibleOf", { count: counts.possible, total: counts.total })}
         </p>
       )}
-      <ul className="divide-y rounded-lg border bg-muted/20">
+      <ul className="divide-y rounded-md border bg-card">
         {f.versions.map((v) => (
           <li key={v.id ?? "none"} className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs">
             {v.version ? (
@@ -1340,7 +1339,7 @@ const FindingRow = memo(function FindingRow({
             <StatusPill status={v.status} />
             {dueOf(v.id)?.due && (
               <span className="inline-flex items-center gap-1 text-warning">
-                <Clock className="size-3" /> {t("review.since", { count: dueOf(v.id)?.age_days ?? 0 })}
+                <Clock16Regular className="size-3" /> {t("review.since", { count: dueOf(v.id)?.age_days ?? 0 })}
               </span>
             )}
             {v.fixed && (
@@ -1384,7 +1383,7 @@ const FindingRow = memo(function FindingRow({
           {productKey && <ForwardButton thing={{ product: productKey, finding: f.id }} title={`${f.ident} ${f.headline || f.title}`} size="xs" variant="link" />}
           <Button variant="link" size="xs" className="h-auto px-0" asChild>
             <a href={f.url} target="_blank" rel="noopener noreferrer">
-              <ExternalLink /> {t("vendor.openAdvisory")}
+              <Open16Regular /> {t("vendor.openAdvisory")}
             </a>
           </Button>
         </span>
@@ -1405,7 +1404,7 @@ function FindingUnread({ product, finding }: { product: string; finding: string 
       disabled={unread.isPending}
       onClick={() => unread.mutate({ product, finding }, { onSuccess: () => toast.success(t("news.markedUnread")), onError: (e) => toast.error(errorText(t, e)) })}
     >
-      <RotateCcw /> {t("news.markUnread")}
+      <ArrowCounterclockwise16Regular /> {t("news.markUnread")}
     </Button>
   )
 }
@@ -1415,7 +1414,7 @@ function FindingUnread({ product, finding }: { product: string; finding: string 
 function RelatedNews({ d }: { d: ProductDetail }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  if (!d.news.length) return <EmptyState icon={Newspaper} title={t("vendor.noNews")} text={t("vendor.noNewsText")} />
+  if (!d.news.length) return <EmptyState icon={News20Regular} title={t("vendor.noNews")} text={t("vendor.noNewsText")} />
   return (
     <ul className="divide-y rounded-xl border">
       {d.news.map((n) => (
@@ -1423,7 +1422,7 @@ function RelatedNews({ d }: { d: ProductDetail }) {
           <button
             type="button"
             onClick={() => navigate(`/?story=${encodeURIComponent(n.id)}`)}
-            className="flex w-full flex-col items-start gap-1 px-3.5 py-3 text-left hover:bg-muted/40"
+            className="flex w-full flex-col items-start gap-1 px-3.5 py-3 text-left hover:bg-row-hover"
           >
             <span className="flex w-full flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
               <SevPill s={n.severity} />

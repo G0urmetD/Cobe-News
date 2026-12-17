@@ -2,15 +2,15 @@ import { useQuery } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import type { NewsSeverity, NewsTopic } from "@/lib/news-api"
 import type { RuleSystem } from "@/lib/rule-filters"
-import type { WayState } from "@/lib/teams-api"
+import type { ThreemaWay, WayState } from "@/lib/teams-api"
 
-// ---------------------------------------------------------------- "Security-Meldungen per E-Mail/Teams" (app/personal_news_api.py)
+// ---------------------------------------------------------------- "Security-Meldungen per E-Mail/Teams/Threema" (app/personal_news_api.py)
 
 export interface PersonalNews {
   available: boolean
   /** why not: Teams off, or an admin has not allowed it (or neither of its ways) */
   reason: "teams_off" | "news_off" | null
-  allowed: { email: boolean; teams: boolean }
+  allowed: { email: boolean; teams: boolean; threema?: boolean }
   lang: "de" | "en"
   severities: NewsSeverity[]
   sources: string[]
@@ -20,6 +20,8 @@ export interface PersonalNews {
   exclude: string[]
   email: { on: boolean; address: string | null; address_ok: boolean; state: WayState }
   teams: { on: boolean; url_set: boolean; url_hint: string | null; state: WayState }
+  /** older answers lack it */
+  threema?: ThreemaWay
 }
 
 export const PERSONAL_NEWS_KEY = ["me", "news-notify"] as const
@@ -29,13 +31,14 @@ export const usePersonalNews = (enabled = true) =>
 
 /** What the form sends: the choice and the ways (the Teams URL only when a new one was typed). */
 export function personalNewsBody(
-  v: Pick<PersonalNews, "severities" | "sources" | "topics" | "systems" | "keywords" | "exclude"> & { email_on: boolean; teams_on: boolean },
+  v: Pick<PersonalNews, "severities" | "sources" | "topics" | "systems" | "keywords" | "exclude"> & { email_on: boolean; teams_on: boolean; threema_on?: boolean },
   lang: string,
   url: string,
 ) {
   const out: Record<string, unknown> = {
     email_on: v.email_on,
     teams_on: v.teams_on,
+    threema_on: !!v.threema_on,
     severities: v.severities,
     sources: v.sources,
     topics: v.topics,

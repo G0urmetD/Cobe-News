@@ -59,7 +59,14 @@ DEFAULTS: dict[str, dict] = {
     # Teams (app/teams.py): off – while off nothing changes for anyone; the welcome e-mail to loaded members and the
     # personal notifications (e-mail, desktop, Microsoft Teams – app/personal.py) off as well; `personal_news`: a person's
     # own security stories by e-mail / their Teams webhook (app/personal_news.py) – off, and only on the ways allowed
-    "teams": {"enabled": False, "welcome_mail": False, "personal_email": False, "personal_desktop": False, "personal_teams": False, "personal_news": False},
+    # `personal_threema` (0.1.61): the person's own Threema ID through the Gateway (section "threema") – off as well
+    "teams": {"enabled": False, "welcome_mail": False, "personal_email": False, "personal_desktop": False, "personal_teams": False, "personal_threema": False, "personal_news": False},
+    # the Threema Gateway (app/threema.py, 0.1.61): off until an admin enters the Gateway ID, its secret and private key
+    # (both encrypted, never returned) and switches it on; `use_proxy`: through HTTPS_PROXY when one is set;
+    # `credit_warn`: the warning below this many credits
+    "threema": {"enabled": False, "gateway_id": "", "secret_enc": "", "private_key_enc": "", "public_key": "", "use_proxy": True, "credit_warn": 500},
+    # the last known credits of the Gateway account ({credits, credits_at}) – written by the checks, not a form
+    "threema_state": {},
     # "Automatische Anmeldung über AD/Entra ID zulassen" (app/auth/directory.py): on – a member of a mapped group (or a
     # team group) signs in at once, as before 0.1.52. Off: a new directory account – preloaded or created at a sign-in –
     # and a raise to admin wait for an admin's approval

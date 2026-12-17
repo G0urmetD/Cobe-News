@@ -10,7 +10,7 @@ escaped, Discord escaped with no mention allowed, Telegram HTML escaped, the mai
 links in it defanged ("example[.]com", "https[:]//…" – nothing becomes a link), "@" never a mention, and it never reaches
 a mail header (the subject carries the title, made one line).
 
-The chat channels (Slack, Teams, Discord, Telegram, Mattermost, ntfy, Gotify) get the notifications' card
+The chat channels (Slack, Teams, Discord, Telegram, Mattermost, ntfy, Gotify, Threema) get the notifications' card
 (notify.card_fields, 0.1.46): the title, Produkt (only when reliably known), Quelle, Kategorie (topics and severity), for a
 finding Dringlichkeit and the own versions, the reader's comment as a field of its own ("Kommentar"), the short
 description (notify.brief). The mail keeps its form; the webhook's JSON gains topics and product (additive).
@@ -323,6 +323,26 @@ def render_text(f: Forward, lang: str) -> tuple[str, str]:
     return head, notify.plain_block("\n".join(out))
 
 
+def render_threema(f: Forward, lang: str) -> str:
+    """Threema (Gateway or Broadcast): plain text, our headings in Threema's *bold* – the title, the card, the comment and
+    the description through threema.plain (no markup, no mention of their own), links through threema.link."""
+    from app import threema as th
+
+    lb, p = TEXT[lang], th.plain
+    out = [th.bold(p(defang(lb["head"].format(who=f.sender, team=f.team)))), "", th.bold(p(f.title)[:300])]
+    out += [f"{p(label)}: {p(value)}" for label, value in _card(f, lang)]
+    if f.comment:
+        out += [f"{p(lb['comment'])}:", *(p(x) for x in _lines(f.comment))]
+    if b := notify.brief(f.summary):
+        out += ["", p(b)]
+    if when := _when(f, lang):
+        out.append(p(when))
+    if u := th.link(f.url):
+        out.append(f"{p(lb['article'])}: {u}")
+    out.append(f"{p(lb['open'])}: {th.link(f.link)}")
+    return th.cut_text("\n".join(out))
+
+
 def render_mattermost(f: Forward, lang: str) -> dict:
     """Mattermost: everything escaped (mm_esc – no markup, no mention), the comment line by line."""
     lb = TEXT[lang]
@@ -441,6 +461,14 @@ async def deliver(t: notify.Target, f: Forward, lang: str, smtp: dict | None) ->
         title, message = render_text(f, lang)
         await notify.send_text(t, title=title, message=message, severity=f.severity, click=f.link, mattermost=render_mattermost(f, lang))
         return
+    if t.type in ("threema", "threema_bc"):
+        from app import threema_channel
+
+        if t.type == "threema":
+            await threema_channel.send(t, render_threema(f, lang), "")
+        else:
+            await threema_channel.send_broadcast(t, render_threema(f, lang), lang)
+        return
     if not t.url:
         raise notify.NotifyError("not_configured")
     notify.check_url(t.type, t.url, allow_http=t.allow_http)
@@ -462,6 +490,12 @@ async def deliver(t: notify.Target, f: Forward, lang: str, smtp: dict | None) ->
         await notify.post(t.url, body, headers, use_proxy=t.use_proxy)
     else:
         raise notify.NotifyError("not_configured")
+
+
+async def _recipients(db, t: notify.Target | None) -> None:  # noqa: ANN001
+    """A Threema channel's recipients after the forward: who got it, who pauses (a changed key) – never raised."""
+    if extra := notify.after(t):
+        await notify._write(db, asyncio.Lock(), "threema recipients", *extra)
 
 
 # ---------------------------------------------------------------- the limits
@@ -610,12 +644,14 @@ async def forward(body: ForwardIn, user: Reader, db: Db) -> dict:
     started = time.monotonic()
     t: notify.Target | None = None
     try:
-        t = notify.resolve(ch)
+        t = await notify.prepare(db, ch)
         smtp = await settings_store.get(db, "smtp") if ch.type == "email" else None
         await dbm.release(db)  # nothing open while the channel is asked
-        async with asyncio.timeout(DEADLINE):
+        t.deadline = asyncio.get_running_loop().time() + DEADLINE
+        async with asyncio.timeout_at(t.deadline):
             await deliver(t, msg, body.lang, smtp)
     except (notify.NotifyError, TimeoutError) as exc:
+        await _recipients(db, t)
         _recent.pop(rkey, None)  # not sent: may be tried again at once
         category = exc.category if isinstance(exc, notify.NotifyError) else "timeout"
         err = exc if isinstance(exc, notify.NotifyError) else notify.NotifyError("timeout")
@@ -624,5 +660,6 @@ async def forward(body: ForwardIn, user: Reader, db: Db) -> dict:
     except BaseException:
         _recent.pop(rkey, None)
         raise
+    await _recipients(db, t)
     await delivery_log.record(db, started=started, **logged)
     return {"ok": True, "team": team.name}

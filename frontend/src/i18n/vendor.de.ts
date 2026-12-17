@@ -20,6 +20,7 @@ const vendorDe: Record<string, string> = {
     "Im Katalog bei den Produkten, die ihr einsetzt, „folgen“ einschalten und die installierten Versionen eintragen – z. B. PAN-OS 11.2.4-h23. Ohne Version erscheinen alle Schwachstellen des Produkts.",
   "vendor.openCatalog": "Katalog öffnen",
   "vendor.searchFollowed": "Produkt oder Version suchen …",
+  "vendor.searchFollowedShort": "Produkt oder Version",
   "vendor.searchCatalog": "Produkt, Hersteller oder CPE suchen …",
   "vendor.firstFetch": "Erster Abruf läuft – die NVD erlaubt ohne API-Schlüssel nur 5 Anfragen pro 30 Sekunden.",
   "vendor.firstFetchFailed": "Abruf fehlgeschlagen – bisher hat keine Quelle geantwortet. Die Fehler stehen unter Einstellungen → Vendor News.",
@@ -509,6 +510,10 @@ const vendorDe: Record<string, string> = {
   "vendor.action.eolPastTo": "Kein Support mehr – Wechsel auf {{line}} planen",
   "vendor.action.eolSoon": "Support endet {{when}} – Wechsel planen",
   "vendor.action.ok": "Alles aktuell",
+  "vendor.toVersion": "Version eintragen",
+  "vendor.action.loading": "Daten werden geladen – die Schwachstellen folgen nach dem ersten Abruf",
+  "vendor.newNoVersion.title": "Neu gefolgt – noch ohne Version",
+  "vendor.newNoVersion.text": "Ohne Version zeigt Cobe News alle Schwachstellen des Produkts; mit Version prüft es genau, welche euch betreffen.",
   "vendor.action.versionOk": "keine bekannte Lücke",
   "vendor.action.help":
     "Zielversion: die kleinste Version eurer Release-Linie, die die meisten der Lücken schließt, die diese Version betreffen – mit denselben Daten geprüft wie eure Version (Hotfix-Stände, Builds). Gibt es in der Linie keinen Fix, steht die neuere Linie da.",

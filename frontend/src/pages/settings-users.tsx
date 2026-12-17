@@ -2,27 +2,26 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import {
-  Ban,
-  Check,
-  Copy,
-  Fingerprint,
-  KeyRound,
-  Loader2,
-  LockOpen,
-  LogOut,
-  MailX,
-  MonitorSmartphone,
-  MoreHorizontal,
-  Plus,
-  ShieldCheck,
-  ShieldOff,
-  Siren,
-  Trash2,
-  Undo2,
-  UserCheck,
-  X,
-} from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { AlertUrgent16Regular } from "@fluentui/react-icons/headless/svg/alert-urgent"
+import { ArrowUndo20Regular } from "@fluentui/react-icons/headless/svg/arrow-undo"
+import { Checkmark16Regular } from "@fluentui/react-icons/headless/svg/checkmark"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Delete20Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
+import { Fingerprint16Regular } from "@fluentui/react-icons/headless/svg/fingerprint"
+import { Key20Regular } from "@fluentui/react-icons/headless/svg/key"
+import { LockClosed16Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
+import { LockOpen20Regular } from "@fluentui/react-icons/headless/svg/lock-open"
+import { MailDismiss16Regular } from "@fluentui/react-icons/headless/svg/mail-dismiss"
+import { MoreHorizontal16Regular } from "@fluentui/react-icons/headless/svg/more-horizontal"
+import { PersonAvailable16Regular } from "@fluentui/react-icons/headless/svg/person-available"
+import { PhoneDesktop16Regular, PhoneDesktop20Regular } from "@fluentui/react-icons/headless/svg/phone-desktop"
+import { Prohibited20Regular } from "@fluentui/react-icons/headless/svg/prohibited"
+import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldProhibited20Regular } from "@fluentui/react-icons/headless/svg/shield-prohibited"
+import { SignOut20Regular } from "@fluentui/react-icons/headless/svg/sign-out"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,11 +30,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Pill } from "@/components/cobe/badges"
+import { StatusText, Tag } from "@/components/cobe/badges"
 import { OffPill } from "@/components/cobe/off-pill"
 import { confirmAction } from "@/components/cobe/confirm"
 import { Field } from "@/components/cobe/form"
-import { Section } from "@/components/cobe/common"
+import { PersonAvatar, Section } from "@/components/cobe/common"
+import { PivotButtons } from "@/components/cobe/sub-tabs"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Ts } from "@/components/cobe/time"
 import { copyWithToast } from "@/lib/clipboard"
@@ -44,7 +44,7 @@ import { type UserRow, handedBack, isBlocked, isPending, useUsers } from "@/lib/
 import { withReauth } from "@/lib/reauth"
 import { useAuth } from "@/lib/auth"
 import { errorText } from "@/lib/errors"
-import { fmtDate, fmtDateTime, initials } from "@/lib/format"
+import { fmtDate, fmtDateTime } from "@/lib/format"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { DeviceList, PasskeyList, SessionList } from "@/components/cobe/security"
 import { type Passkey, type SessionRow, useUserDevices, useUserPasskeys, useUserSessions } from "@/lib/security-api"
@@ -75,7 +75,7 @@ function TempPassword({ value, onClose, title }: { value: string; onClose: () =>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{t("users.tempText")}</DialogDescription>
         </DialogHeader>
-        <div className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2">
+        <div className="flex items-center gap-2 rounded-md border bg-(--code-bg) py-1.5 pr-1.5 pl-3">
           <code className="flex-1 font-mono text-sm tracking-wide break-all">{value}</code>
           <Button
             variant="ghost"
@@ -85,7 +85,7 @@ function TempPassword({ value, onClose, title }: { value: string; onClose: () =>
               void copyWithToast(value)
             }}
           >
-            <Copy />
+            <Copy16Regular />
           </Button>
         </div>
         <DialogFooter>
@@ -184,27 +184,22 @@ export function UsersPane() {
           <>
             <HelpLink chapter="anmeldung" section="lokale-benutzer" topic={t("settings.tab.users")} />
             <Button size="sm" onClick={() => setCreating(true)}>
-              <Plus /> {t("users.create")}
+              <Add16Regular /> {t("users.create")}
             </Button>
           </>
         }
       >
         {waiting > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-b px-5 py-2.5" role="group" aria-label={t("users.filter")}>
-            {[false, true].map((only) => (
-              <Button key={String(only)} size="sm" variant={onlyWaiting === only ? "secondary" : "ghost"} aria-pressed={onlyWaiting === only} onClick={() => setOnlyWaiting(only)}>
-                {only ? (
-                  <>
-                    <UserCheck /> {t("users.filterWaiting")}
-                    <Pill color="--warning" className="px-1.5 tabular-nums">
-                      {waiting}
-                    </Pill>
-                  </>
-                ) : (
-                  t("users.filterAll")
-                )}
-              </Button>
-            ))}
+          <div className="border-b px-2 py-1">
+            <PivotButtons
+              label={t("users.filter")}
+              value={onlyWaiting ? "waiting" : "all"}
+              onChange={(k) => setOnlyWaiting(k === "waiting")}
+              items={[
+                { key: "all", label: t("users.filterAll") },
+                { key: "waiting", label: t("users.filterWaiting"), icon: PersonAvailable16Regular, count: waiting },
+              ]}
+            />
           </div>
         )}
         <ul className="divide-y">
@@ -213,51 +208,49 @@ export function UsersPane() {
             const protectedWhy = u.is_emergency ? t("users.protectedEmergency") : self ? t("users.protectedSelf") : undefined
             const roleWhy = protectedWhy ?? (u.auth_source !== "local" ? t("users.directoryRole") : undefined)
             return (
-              <li key={u.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary">
-                  {initials(u.display_name)}
-                </span>
+              <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <PersonAvatar user={u} size="lg" tooltip={false} />
                 {/* on a phone the name with its chips takes the line, the controls wrap below – chips wrap, never overlap */}
                 <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
                   <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-medium">
                     <span className="min-w-0 [overflow-wrap:anywhere]">{u.display_name}</span>
-                    {self && <Pill color="--primary">{t("users.you")}</Pill>}
+                    {self && <Tag>{t("users.you")}</Tag>}
                     {u.is_emergency && (
-                      <Pill color="--sev-critical" title={t("users.emergencyHint")}>
-                        <Siren /> {t("users.emergency")}
-                      </Pill>
+                      <Tag title={t("users.emergencyHint")}>
+                        <AlertUrgent16Regular /> {t("users.emergency")}
+                      </Tag>
                     )}
                     {!u.is_active && <OffPill reason={u.deactivated_reason} />}
                     {u.pending_role === "admin" && (
-                      <Pill color="--warning" title={t("users.raisePendingHint")}>
+                      <StatusText state="warn" title={t("users.raisePendingHint")}>
                         {t("users.raisePending")}
-                      </Pill>
+                      </StatusText>
                     )}
-                    {u.pending_role === "declined" && (
-                      <Pill color="--muted-foreground" title={t("users.raiseDeclinedHint")}>
-                        {t("users.raiseDeclined")}
-                      </Pill>
-                    )}
+                    {u.pending_role === "declined" && <Tag title={t("users.raiseDeclinedHint")}>{t("users.raiseDeclined")}</Tag>}
                     {u.must_change_password &&
                       (u.temp_password_expired ? (
-                        <Pill color="--sev-critical" title={t("users.tempExpiredHint")}>
+                        <StatusText state="bad" title={t("users.tempExpiredHint")}>
                           {t("users.tempExpired")}
-                        </Pill>
+                        </StatusText>
                       ) : (
-                        <Pill color="--warning" title={u.temp_password_expires_at ? fmtDateTime(u.temp_password_expires_at) : undefined}>
+                        <StatusText state="warn" title={u.temp_password_expires_at ? fmtDateTime(u.temp_password_expires_at) : undefined}>
                           {u.temp_password_expires_at ? t("users.tempUntil", { date: fmtDate(u.temp_password_expires_at) }) : t("users.tempPending")}
-                        </Pill>
+                        </StatusText>
                       ))}
-                    {u.locked_for > 0 && <Pill color="--sev-critical">{t("users.locked", { minutes: Math.ceil(u.locked_for / 60) })}</Pill>}
+                    {u.locked_for > 0 && (
+                      <StatusText state="bad">
+                        <LockClosed16Regular /> {t("users.locked", { minutes: Math.ceil(u.locked_for / 60) })}
+                      </StatusText>
+                    )}
                     {u.welcome === "no_address" && (
-                      <Pill color="--warning" title={t("users.welcomeNoAddressHint")}>
-                        <MailX /> {t("users.welcomeNoAddress")}
-                      </Pill>
+                      <StatusText state="warn" title={t("users.welcomeNoAddressHint")}>
+                        <MailDismiss16Regular /> {t("users.welcomeNoAddress")}
+                      </StatusText>
                     )}
                     {u.welcome === "failed" && (
-                      <Pill color="--warning" title={t("users.welcomeFailedHint")}>
-                        <MailX /> {t("users.welcomeFailed")}
-                      </Pill>
+                      <StatusText state="warn" title={t("users.welcomeFailedHint")}>
+                        <MailDismiss16Regular /> {t("users.welcomeFailed")}
+                      </StatusText>
                     )}
                   </p>
                   {/* on a phone the details wrap (name, mail and last sign-in all readable); from sm on one line */}
@@ -277,32 +270,32 @@ export function UsersPane() {
                   {(isPending(u) || u.pending_role === "admin") && (
                     <div className="mt-1.5 flex flex-wrap gap-2">
                       <Button size="xs" onClick={() => void (isPending(u) ? approve(u) : raise(u, true))}>
-                        <Check /> {isPending(u) ? (u.role === "admin" ? t("users.approveAsAdmin") : t("users.approve")) : t("users.raiseApprove")}
+                        <Checkmark16Regular /> {isPending(u) ? (u.role === "admin" ? t("users.approveAsAdmin") : t("users.approve")) : t("users.raiseApprove")}
                       </Button>
                       <Button size="xs" variant="outline" onClick={() => void (isPending(u) ? decline(u) : raise(u, false))}>
-                        <X /> {isPending(u) ? t("users.decline") : t("users.keepReader")}
+                        <Dismiss16Regular /> {isPending(u) ? t("users.decline") : t("users.keepReader")}
                       </Button>
                     </div>
                   )}
                 </div>
                 {/* phone: two rows of their own below the name, indented to it – origin and TOTP, then the controls (role
                     filling the row, the switch with its label, the menu at the end); from sm on all in the one row */}
-                <div className="flex basis-full items-center gap-2 pl-11 sm:basis-auto sm:pl-0">
-                  <Pill color="--muted-foreground">{t(`users.source.${u.auth_source}`)}</Pill>
+                <div className="flex basis-full items-center gap-3 pl-11 sm:basis-auto sm:pl-0">
+                  <Tag>{t(`users.source.${u.auth_source}`)}</Tag>
                   {u.auth_source !== "entra" &&
                     (u.totp ? (
-                      <span className="flex items-center gap-1 text-xs text-success">
-                        <ShieldCheck className="size-3.5" /> TOTP
-                      </span>
+                      <StatusText state="ok">
+                        <ShieldCheckmark16Regular /> TOTP
+                      </StatusText>
                     ) : (
-                      <span className="flex items-center gap-1 text-xs text-warning">
-                        <ShieldOff className="size-3.5" /> {t("users.noTotp")}
-                      </span>
+                      <StatusText state="warn">
+                        <ShieldProhibited20Regular /> {t("users.noTotp")}
+                      </StatusText>
                     ))}
                   {!!u.passkeys && (
-                    <span className="flex items-center gap-1 text-xs text-success" title={t("users.passkeysHint", { count: u.passkeys })}>
-                      <Fingerprint className="size-3.5" /> {u.passkeys}
-                    </span>
+                    <StatusText state="ok" title={t("users.passkeysHint", { count: u.passkeys })}>
+                      <Fingerprint16Regular /> <span className="tabular-nums">{u.passkeys}</span>
+                    </StatusText>
                   )}
                 </div>
                 <div className="flex basis-full items-center gap-3 pl-11 sm:basis-auto sm:pl-0">
@@ -404,33 +397,33 @@ function UserMenu({
   const local = u.auth_source === "local"
   const emergencyOther = u.is_emergency && !self
   const items: { key: string; icon: React.ElementType; label: string; onClick: () => void; why?: string; danger?: boolean }[] = [
-    { key: "security", icon: MonitorSmartphone, label: t("users.security"), onClick: () => (setOpen(false), onSecurity()) },
+    { key: "security", icon: PhoneDesktop20Regular, label: t("users.security"), onClick: () => (setOpen(false), onSecurity()) },
     {
       key: "pw",
-      icon: KeyRound,
+      icon: Key20Regular,
       label: t("users.resetPw"),
       onClick: () => void reset({ password: true, totp: false }),
       why: !local ? t("users.directoryPw") : self ? t("users.useAccount") : emergencyOther ? t("users.emergencyCli") : undefined,
     },
     {
       key: "totp",
-      icon: ShieldOff,
+      icon: ShieldProhibited20Regular,
       label: t("users.resetTotp"),
       onClick: () => void reset({ password: false, totp: true }),
       why: u.auth_source === "entra" ? t("users.entraMfa") : !u.totp ? t("users.noTotp") : self ? t("users.useAccount") : emergencyOther ? t("users.emergencyCli") : undefined,
     },
     {
       key: "unlock",
-      icon: LockOpen,
+      icon: LockOpen20Regular,
       label: t("users.unlock"),
       onClick: () => (setOpen(false), void act(() => api.post(`/api/admin/users/${u.id}/unlock`))),
       why: u.locked_for > 0 ? undefined : t("users.notLocked"),
     },
     isBlocked(u)
-      ? { key: "unblock", icon: Undo2, label: t("users.unblock"), onClick: () => void block(false) }
+      ? { key: "unblock", icon: ArrowUndo20Regular, label: t("users.unblock"), onClick: () => void block(false) }
       : {
           key: "block",
-          icon: Ban,
+          icon: Prohibited20Regular,
           label: t("users.block"),
           onClick: () => void block(true),
           why: u.is_emergency ? t("users.protectedEmergency") : self ? t("users.protectedSelf") : undefined,
@@ -438,7 +431,7 @@ function UserMenu({
         },
     {
       key: "del",
-      icon: Trash2,
+      icon: Delete20Regular,
       label: t("users.delete"),
       onClick: () => void remove(),
       why: u.is_emergency ? t("users.protectedEmergency") : self ? t("users.protectedSelf") : undefined,
@@ -449,7 +442,7 @@ function UserMenu({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon-sm" aria-label={t("users.actions")}>
-          <MoreHorizontal />
+          <MoreHorizontal16Regular />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
@@ -510,11 +503,11 @@ function CreateUser({ onClose, onCreated }: { onClose: () => void; onCreated: (n
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button disabled={busy || !nameOk || !mailOk} onClick={() => void create()}>
-            {busy && <Loader2 className="animate-spin" />} {t("users.createDo")}
+            {busy && <SpinnerIos16Regular className="animate-spin" />} {t("users.createDo")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -564,18 +557,18 @@ function UserSecuritySheet({ u, onChanged }: { u: UserRow; onChanged: () => void
     <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
       <SheetHeader className="border-b">
         <SheetTitle className="flex items-center gap-2">
-          <MonitorSmartphone className="size-4" /> {t("users.securityTitle", { name: u.display_name })}
+          <PhoneDesktop16Regular className="size-4" /> {t("users.securityTitle", { name: u.display_name })}
         </SheetTitle>
         <SheetDescription>{t("users.securityText")}</SheetDescription>
       </SheetHeader>
       <SheetBody>
         <section className="rounded-xl border">
-          <h3 className="border-b px-5 py-2.5 text-sm font-semibold">{t("security.sessions")}</h3>
+          <h3 className="border-b px-4 py-2.5 text-sm font-semibold">{t("admin.users.sessions")}</h3>
           {sq.data ? (
             sq.data.length ? (
               <SessionList rows={sq.data} onEnd={endOne} busy={busy} />
             ) : (
-              <p className="px-5 py-4 text-sm text-muted-foreground">{t("users.noSessions")}</p>
+              <p className="px-4 py-3 text-[13px] text-muted-foreground">{t("users.noSessions")}</p>
             )
           ) : (
             <div className="p-4">
@@ -585,18 +578,18 @@ function UserSecuritySheet({ u, onChanged }: { u: UserRow; onChanged: () => void
         </section>
         {!!dq.data?.length && (
           <section className="rounded-xl border">
-            <h3 className="border-b px-5 py-2.5 text-sm font-semibold">{t("security.devices")}</h3>
+            <h3 className="border-b px-4 py-2.5 text-sm font-semibold">{t("security.devices")}</h3>
             <DeviceList rows={dq.data} />
-            <div className="flex justify-end border-t px-5 py-2.5">
+            <div className="flex justify-end border-t px-4 py-2.5">
               <Button variant="outline" size="sm" disabled={busy === "devices"} onClick={() => void forgetDevices()}>
-                {busy === "devices" ? <Loader2 className="animate-spin" /> : <ShieldOff />} {t("users.forgetDevices")}
+                {busy === "devices" ? <SpinnerIos16Regular className="animate-spin" /> : <ShieldProhibited20Regular />} {t("users.forgetDevices")}
               </Button>
             </div>
           </section>
         )}
         {u.auth_source === "local" && (
           <section className="rounded-xl border">
-            <h3 className="border-b px-5 py-2.5 text-sm font-semibold">{t("passkey.title")}</h3>
+            <h3 className="border-b px-4 py-2.5 text-sm font-semibold">{t("passkey.title")}</h3>
             {pq.data ? (
               <PasskeyList items={pq.data} onRemove={(p) => void removeKey(p)} empty={t("users.noPasskeys")} />
             ) : (
@@ -610,7 +603,7 @@ function UserSecuritySheet({ u, onChanged }: { u: UserRow; onChanged: () => void
       <SheetActions>
         <span className="text-xs text-muted-foreground">{t("users.securityReauth")}</span>
         <Button variant="destructive" size="sm" disabled={!others || busy === "all"} onClick={() => void endAll()}>
-          {busy === "all" ? <Loader2 className="animate-spin" /> : <LogOut />} {t("users.endAll")}
+          {busy === "all" ? <SpinnerIos16Regular className="animate-spin" /> : <SignOut20Regular />} {t("users.endAll")}
         </Button>
       </SheetActions>
     </SheetContent>

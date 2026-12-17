@@ -58,6 +58,12 @@ Everything about the installation itself (address, certificate, network, databas
 | `CA_FILE` | path **inside the container** to your own CA bundle (PEM), e.g. for a proxy that inspects TLS. The folder `./data` is mounted as `/data`: put the file at e.g. `./data/ca.pem` and set `CA_FILE=/data/ca.pem` | empty |
 | `ALLOW_PRIVATE_FEEDS` | `1` allows own feeds at private addresses (company network) | `0` |
 
+**Threema** needs no variable – an admin sets up the gateway and the channels in the app
+([Threema Gateway](/docs/benachrichtigungen#threema-gateway)). Outbound there are then only https requests (port 443)
+to `msgapi.threema.ch` (gateway, credits check every six hours while it is on) and `broadcast.threema.ch` (Threema
+Broadcast), to public addresses only – `WEBHOOK_PRIVATE_NETS` does not apply. With `HTTPS_PROXY` they go through the
+proxy by default (switch "Through the proxy" at the gateway or the channel). Threema needs nothing inbound.
+
 ### Web Push {#env-push}
 
 | Variable | Meaning | Default |
@@ -84,7 +90,7 @@ More: [Web Push](/docs/integrationen#web-push), key [VAPID](term:vapid).
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `APP_MEM` | memory limit of the app container | `512m` |
+| `APP_MEM` | memory limit of the app container | `768m` |
 | `EDGE_SUBNET` | subnet of the Docker network `edge` between nginx and the app – change it only if it collides with one of your networks | `172.31.250.0/24` |
 | `EDGE_RANGE` | range within it for dynamic addresses (the proxy's fixed address lies outside) | `172.31.250.128/25` |
 | `PROXY_IP` | fixed address of the bundled nginx in the network `edge`; only from it (and from `TRUSTED_PROXIES`) does the app take the client address. Must lie in `EDGE_SUBNET` and outside `EDGE_RANGE` | `172.31.250.10` |
@@ -630,11 +636,12 @@ to the outside, no connection to the internet. The data lives in the volume `cob
 The schema comes from migrations and is brought to the app's version at every start. The container's memory limit is
 set by `DB_MEM` (`512m` out of the box); with a great many stories and Vendor News data, more helps.
 
-**The app's memory (`APP_MEM`, `512m` out of the box).** The app keeps the evaluated findings of the followed products
+**The app's memory (`APP_MEM`, `768m` out of the box, up to 0.1.59 `512m`).** The app keeps the evaluated findings of the followed products
 in memory (the Vendor News page, the numbers in the sidebar). Measured with 0.1.50: a small installation (10 products,
 about 5 000 advisories) needs around 200 MiB; 48 products with 50 000 advisories and 30 000 stories needed 430 MiB under
-load (20 users at once) – fine, but just below the limit. From about 30 followed products or more than 20 000
-advisories set `APP_MEM=768m` (from 100 products `1g`) and keep an eye on `docker stats cobe-news-app`. When the app
+load (20 users at once). The backup runs in the same container and needs a second process plus 128 MiB for the
+encryption on top – with 512 MiB Docker ended the app during it already at 12 products. From about 100 followed
+products set `APP_MEM=1g` and keep an eye on `docker stats cobe-news-app`. When the app
 reaches the limit, Docker ends it and starts it again (`docker inspect cobe-news-app --format '{{.State.OOMKilled}}'`
 shows `true`).
 

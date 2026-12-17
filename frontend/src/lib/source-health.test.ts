@@ -18,6 +18,7 @@ import {
   parseSourceParam,
   refreshHealth,
   sortRows,
+  sourceErrorText,
   sparkLabel,
   sparkPoints,
   STATE_COLOR,
@@ -140,6 +141,28 @@ describe("numbers and errors", () => {
     expect(errorLabel({ category: "timeout", status: null }, t)).toBe("Zeitüberschreitung")
     expect(errorLabel({ category: "parse", status: 200 }, t)).toBe("Nicht lesbar")
     expect(errorLabel(null, t)).toBe("–")
+  })
+  it("puts a source's stored error in words, never the raw code", async () => {
+    const t = await translator("de")
+    // a fetcher's "category: detail"
+    expect(sourceErrorText(t, "http: HTTP 503")).toBe(de["settings.news.err.http_5xx"].replace("{{status}}", "503"))
+    expect(sourceErrorText(t, "http: HTTP 404")).toBe("Die Seite antwortet mit einem Fehler (HTTP 404)")
+    expect(sourceErrorText(t, "http: redirect to non-https")).toBe(de["settings.news.err.http"])
+    expect(sourceErrorText(t, "timeout: ReadTimeout")).toBe(de["settings.news.err.timeout"])
+    expect(sourceErrorText(t, "format: no XML: junk")).toBe(de["settings.news.err.format"])
+    expect(sourceErrorText(t, "rate_limited: HTTP 429, Retry-After 60 s")).toBe(de["settings.news.err.rate_limited"])
+    // a health category with and without its status
+    expect(sourceErrorText(t, "http_5xx:503")).toContain("HTTP 503")
+    expect(sourceErrorText(t, "http_5xx:503")).not.toContain("http_5xx")
+    expect(sourceErrorText(t, "http_4xx: 410")).toBe("Die Seite antwortet mit einem Fehler (HTTP 410)")
+    expect(sourceErrorText(t, "http_5xx")).toBe(de["settings.news.err.server"])
+    expect(sourceErrorText(t, "tls")).toBe(de["settings.news.err.tls"])
+    // unknown: a readable fallback
+    expect(sourceErrorText(t, "weird_thing: 42")).toBe("Abruf fehlgeschlagen")
+    expect(sourceErrorText(t, "")).toBe("")
+    expect(sourceErrorText(t, null)).toBe("")
+    const tEn = await translator("en")
+    expect(sourceErrorText(tEn, "http_5xx:503")).toBe("Server error at the source (HTTP 503) – usually temporary")
   })
 })
 

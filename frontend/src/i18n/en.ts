@@ -9,6 +9,10 @@ import newsRangeEn from "./news-range.en"
 import docsEn from "./docs.en"
 import healthEn from "./health.en"
 import vendorEn from "./vendor.en"
+import threemaEn from "./threema.en"
+import shellEn from "./shell.en"
+import adminEn from "./admin.en"
+import profileEn from "./profile.en"
 // Flat key → text map (i18next with keySeparator disabled) – the keys of the news page and settings.
 const en: Record<string, string> = {
   "account.currentPassword": "Current password",
@@ -663,6 +667,11 @@ const en: Record<string, string> = {
   "settings.news.err.empty": "Feed without usable entries",
   "settings.news.err.format": "Not a readable feed (RSS, Atom or JSON catalog)",
   "settings.news.err.http": "The site answers with an error",
+  "settings.news.err.http_4xx": "The site answers with an error (HTTP {{status}})",
+  "settings.news.err.http_5xx": "Server error at the source (HTTP {{status}}) – usually temporary",
+  "settings.news.err.other": "Fetch failed",
+  "settings.news.err.server": "Server error at the source – usually temporary",
+  "settings.news.err.tls": "The source's certificate or TLS connection is not in order",
   "settings.news.err.rate_limited": "The site asks for a pause (too many requests)",
   "settings.news.err.timeout": "No answer within 30 seconds",
   "settings.news.err.too_large": "Feed too large (more than 5 MB)",
@@ -1400,7 +1409,7 @@ const en: Record<string, string> = {
   "teams.personal.noSmtp": "No mail server is set up yet (Channels & rules → Mail server). Until then no e-mail goes out.",
   "teams.personal.news": "Security stories by own choice",
   "teams.personal.newsHint":
-    "Each person can have security stories of their own choice (severity, sources, topics, systems, keywords) sent by e-mail or to their Teams webhook – on the ways above. At most one message every 15 minutes, many stories as one summary.",
+    "Each person can have security stories of their own choice (severity, sources, topics, systems, keywords) sent by e-mail, to their Teams webhook or by Threema – on the ways above. At most one message every 15 minutes, many stories as one summary.",
   "teams.personal.newsNoWay": "This needs e-mail or Microsoft Teams above.",
   "teams.routing.title": "Who gets what?",
   "teams.routing.explain": 'Per product: everyone in the team or only chosen members. "My team" in Vendor News and the personal notifications follow it.',
@@ -1445,7 +1454,7 @@ const en: Record<string, string> = {
   "personal.teams.testFailed": "Test did not arrive",
   "personal.teams.saveFirst": "Save first",
   "personal.teams.remove": "Remove URL",
-  "personal.teams.removeShared": "Removes the address for security stories by e-mail or Teams too – Teams is then off for both.",
+  "personal.teams.removeShared": "Removes the address for your security stories too – Teams is then off for both.",
   "personal.what": "What comes?",
   "personal.kind.vendor_vuln": "Vulnerabilities",
   "personal.kind.vendor_version": "Versions & EOL",
@@ -1455,8 +1464,8 @@ const en: Record<string, string> = {
   "personalNews.adminOff": "Switched off by the admin – nothing comes. You can switch your ways off and change the choice.",
   "personalNews.urlShared": "The same address is used for vendor news of my products: removing it switches Teams off for both.",
   "personalNews.tab": "Security stories",
-  "personalNews.title": "Security stories by e-mail or Teams",
-  "personalNews.desc": "Security stories of your own choice – to your e-mail address or your own Teams webhook. Like a rule, just for you.",
+  "personalNews.title": "Security stories just for you",
+  "personalNews.desc": "Security stories of your own choice – by e-mail, to your own Teams webhook or by Threema, as far as an admin allows the way. Like a rule, just for you.",
   "personalNews.teamsHint": "To your own Workflows webhook in Teams – the same address as for vendor news of my products.",
   "personalNews.urlHint": "Microsoft addresses only (Workflows / Power Automate). Stored encrypted and never shown again.",
   "personalNews.topicsExplain":
@@ -1545,7 +1554,7 @@ const en: Record<string, string> = {
   "watch.watch": "Watch {{cve}}",
   "watch.unwatch": "Stop watching {{cve}}",
   "watch.hint.teams_off":
-    "Notices about watched CVEs come on your personal ways (e-mail, desktop, Teams). An admin allows them under Settings → Teams – until then the list is a reminder list.",
+    "Notices about watched CVEs come on your personal ways (e-mail, desktop, Teams, Threema). An admin allows them under Settings → Teams – until then the list is a reminder list.",
   "watch.hint.no_way_allowed": "An admin has not allowed a personal way yet (Settings → Teams). Until then the list is a reminder list.",
   "watch.hint.no_way_on": "You have not switched on a personal way yet – until then the list is a reminder list.",
   "watch.hint.toWays": "Switch on a way",
@@ -2044,5 +2053,9 @@ Object.assign(en, deliveryOpsEn)
 Object.assign(en, careEn)
 Object.assign(en, readerEn)
 Object.assign(en, newsRangeEn)
+Object.assign(en, threemaEn)
+Object.assign(en, shellEn)
+Object.assign(en, adminEn)
+Object.assign(en, profileEn)
 
 export default en

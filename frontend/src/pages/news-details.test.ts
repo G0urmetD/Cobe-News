@@ -75,7 +75,7 @@ describe("exploit and TLP pills", () => {
     const own = render(createElement(TlpPill))
     expect(own).toContain("TLP:GREEN")
     expect(own).toContain('tabindex="0"')
-    expect(own).toContain("var(--success-fg)") // the darker text tone (AA on the tint)
+    expect(own).toContain("text-[#33ff00]") // the TLP colours (FIRST): green on black
     const compact = render(createElement(TlpPill, { compact: true }))
     expect(compact).toContain("TLP:GREEN")
     expect(compact).toContain('tabindex="0"') // the overview's line: beside its button, a focus stop of its own

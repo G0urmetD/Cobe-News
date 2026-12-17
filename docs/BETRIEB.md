@@ -86,7 +86,7 @@ nimmt `COBE_NEWS_IMAGE` heraus (sonst bliebe die App auf der alten Version). Vor
 ```bash
 for i in cobe-news cobe-news-db cobe-news-proxy; do
   cosign verify ghcr.io/g0urmetd/$i:0.1.55 \
-    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 done
 docker compose pull                     # holt die drei Images (pull_policy: missing – vorhandene werden nicht neu geholt)
@@ -1310,7 +1310,7 @@ ersten Seite lesen jede passende Zeile. Gemessen bei 30 000 Meldungen ohne weite
 die erste Seite mit allen Zahlen, mit einem Wort rund 105 ms, mit drei Wörtern rund 180 ms (die Themen-Zahlen prüfen das
 Wort nur bei Meldungen mit Thema).
 
-**Security-Meldungen per E-Mail oder Teams** (`app/personal_news.py`, Tabellen `person_news` und `person_news_sent`,
+**Security-Meldungen nur für dich** (E-Mail, Teams, Threema) (`app/personal_news.py`, Tabellen `person_news` und `person_news_sent`,
 Migration 0042 – zwei neue Tabellen, der Downgrade entfernt sie): je Person die Auswahl wie bei einer Regel (derselbe
 Abgleich `notify.news_filter`), je Weg (E-Mail, eigener Teams-Webhook aus `person_notify`) ab welcher Ankunftsnummer
 (`<weg>_on_seq`, beim Einschalten die neueste). Fällig ist eine Meldung, die danach eintraf, höchstens eine Woche alt
@@ -1411,7 +1411,8 @@ bekommt so eine zweite Nachricht zum selben Befund.
   Schreibfehler bei einem Kanal machen nichts bei den anderen rückgängig. Stirbt der Prozess oder scheitert die
   Datenbank genau zwischen Versand und Vermerk, kommt die Nachricht beim nächsten Mal noch einmal – der Webhook behält
   dafür dieselbe `id` (unten).
-- **Geheimnisse** – Webhook-URLs, das Telegram-Bot-Token, HMAC-Geheimnis und Wert des Auth-Headers, das SMTP-Passwort:
+- **Geheimnisse** – Webhook-URLs, das Telegram-Bot-Token, HMAC-Geheimnis und Wert des Auth-Headers, das SMTP-Passwort,
+  API-Secret und privater Schlüssel des Threema Gateways, der API-Schlüssel von Threema Broadcast:
   verschlüsselt gespeichert (Schlüssel `SECRET_KEY` oder `./data/secret.key`, 0600), nie an den Browser zurückgegeben
   (er sieht nur „gesetzt“ und den Host); leeres Feld beim Speichern behält den alten Wert. Zeigt ein Webhook auf einen
   **anderen Host** (oder wechselt https → http), müssen HMAC-Geheimnis und Header-Wert neu eingegeben werden. Das
@@ -1452,6 +1453,45 @@ bekommt so eine zweite Nachricht zum selben Befund.
   ein Kanal auf eine interne Adresse (z. B. n8n unter `10.…`, `172.16–31.…`, `192.168.…` oder einen internen Namen,
   der dorthin auflöst), meldet er danach „Ziel nicht erlaubt“ – dessen Adresse oder Netz in `WEBHOOK_PRIVATE_NETS` in
   der `.env` eintragen und `docker compose up -d` (die Schublade des Kanals zeigt den Fehler, „Testen“ prüft es).
+- **Threema** (0.1.61, `app/threema.py`, `app/threema_broadcast.py`, `app/threema_channel.py`, `app/threema_link.py`,
+  `app/threema_api.py`, Migration `0050`): Kanalarten `threema` (Threema Gateway im End-to-End-Modus, PyNaCl
+  `crypto_box`, Container-Typ 0x01 mit PKCS#7-Auffüllung, höchstens 3500 Bytes Text) und `threema_bc` (Threema
+  Broadcast API v1, `X-API-Key`, Verteilerliste oder Gruppe), dazu der persönliche Weg `threema` (Hersteller-News
+  meiner Produkte, beobachtete CVEs, Security-Meldungen). Das Gateway ist ein Abschnitt `threema` in `settings`
+  (Gateway-ID, an/aus, Proxy, Warngrenze der Credits; die zuletzt gelesenen Credits in `threema_state`); API-Secret und privater Schlüssel
+  liegen verschlüsselt wie alle Geheimnisse, der Browser bekommt nur „gesetzt“ und den öffentlichen Schlüssel – den
+  privaten nur ein einziges Mal, in der Antwort auf „Schlüsselpaar erzeugen“ (zum Sichern: Threema behält den Schlüssel
+  einer End-to-End-ID für immer, ein verlorener privater Schlüssel kostet die Gateway-ID). Ersetzen: abgelehnt
+  (`threema_key_in_use`), solange das Gateway an ist und „Prüfen“ den Schlüssel bei Threema bestätigt hat
+  (`key_confirmed` = Gateway-ID und öffentlicher Schlüssel); nach dem Ersetzen `key_replaced` – nichts wird gesendet,
+  bis „Prüfen“ die Übereinstimmung sieht.
+  Empfänger eines Kanals (`notify_threema_recipients`, höchstens 50) gelten erst nach einem Code (nur sein Hash
+  gespeichert, 10 Minuten, fünf Versuche); ihr öffentlicher Schlüssel wird dabei festgehalten – liefert `/pubkeys`
+  später einen anderen, wird der Empfänger pausiert (`key_changed`). Eine persönliche Verknüpfung (`person_threema`,
+  eine aktive je ID) endet dann ebenso. Wechselt die Gateway-ID, werden alle Empfänger pausiert und alle Verknüpfungen
+  beendet (im Protokoll gezählt); wartende Codes verfallen. Versand je Empfänger mit eigenem Vermerk: ein sicherer
+  Teilfehler (429, keine Verbindung, Fehler je Empfänger) wiederholt nur die offenen Empfänger. Fehlt die Antwort nach
+  dem Schreiben der Anfrage oder ist sie unlesbar (Lese-Timeout, abgebrochene Verbindung, 200 ohne Nachrichten-ID, die
+  Frist der Runde mitten im Versand), gilt die Nachricht als gesendet (Warnung im Log) – nie doppelt; ebenso beim
+  persönlichen Weg und bei Threema Broadcast. Kam keine Verbindung zustande (Verbindungsaufbau, Zeitlimit davor), ging
+  sicher nichts hinaus: Kanäle und der persönliche Weg versuchen es erneut; ebenso, wenn schon die Abfrage des
+  Schlüssels scheitert (auch deren Zeitlimit – gesendet wurde da noch nichts, ein Code zählt dann nicht gegen die
+  Grenzen). Eine Anfrage beginnt nur, wenn von der Frist des Versuchs noch mindestens Verbindungs-Zeitlimit + 2 s übrig
+  sind (sonst nächste Runde). Blockiert die Threema-App eines Empfängers Unbekannte (*Einstellungen → Datenschutz →
+  Unbekannte blockieren*, bei Threema Work evtl. per Richtlinie), verwirft sie die Nachrichten still, Threema meldet sie
+  trotzdem als gesendet: Die Person fügt die Gateway-ID in Threema als Kontakt hinzu (der persönliche Weg zeigt sie an). HTTP 400/404 beim Senden
+  (`refused`, Absender nicht im End-to-End-Modus o. Ä.) pausiert keinen Empfänger und beendet keine Verknüpfung – nur
+  ein 404 von `/pubkeys` heißt „ID unbekannt“. Schlüssel aus dem Zwischenspeicher beim Senden höchstens 1 Stunde alt.
+  HTTP 402 → „Keine Threema-Credits mehr“, Credits gelten als 0 und werden dann alle 15 Minuten neu abgefragt. Grenzen für
+  Codes im Speicher des Prozesses (ein Worker): Kanal 1/Minute je Empfänger und 20/Stunde je Kanal, persönlich
+  5/Stunde je Person und 3/Stunde je ID. Broadcast: Threema nennt 10 000 Anfragen je Tag; Cobe News stellt höchstens
+  9000 für alle Broadcast-Kanäle zusammen, `Retry-After` wird eingehalten; die Listen (Identitäten, Verteilerlisten,
+  Gruppen) haben laut Dokumentation kein Paging. Ziele fest: nur `https://msgapi.threema.ch` und `https://broadcast.threema.ch`, TLS geprüft (`CA_FILE`),
+  nur öffentliche Adressen (`WEBHOOK_PRIVATE_NETS` gilt nicht), keine Weiterleitungen, Zeitlimits; mit `HTTPS_PROXY`
+  über den Proxy, wenn der Schalter „Über den Proxy“ an ist (ab Werk). Fehlertexte nennen nur die Art (Status,
+  Ausnahmeklasse), nie URL, Secret oder Schlüssel. Credits: stündlicher Schritt `threema credits`, fragt höchstens alle
+  sechs Stunden und nur bei eingeschaltetem Gateway; unter der Warngrenze ein Hinweis in der Oberfläche und eine
+  Warnung im Log. Kein Rückkanal (keine Callback-URL, keine Lesebestätigungen).
 - **SMTP-Server** (*Kanäle → E-Mail-Server*): ein Relay im Firmennetz ist in Ordnung, aber nie Loopback,
   Link-Local/Cloud-Metadaten, „any“, Multicast (das auch nicht mit `SMTP_ALLOW_INTERNAL`), die eigenen Docker-Netze oder
   der Docker-Host; der Name wird einmal aufgelöst, geprüft und genau diese Adresse verbunden (TLS prüft weiter den
@@ -1636,11 +1676,11 @@ wegräumen oder `SQLITE_IMPORT=0` setzen.
   ein Timeout für vergessene offene Transaktionen (5 min); die App hält höchstens 15 Verbindungen.
 - Speichergrenze des Containers: `DB_MEM` (Standard 512m). Ein Blick hinein:
   `docker compose exec db psql -U cobe_news cobe_news`.
-- Speichergrenze der App: `APP_MEM` (Standard 512m). Die App hält die ausgewerteten Befunde der gefolgten Produkte im
-  Speicher. Gemessen (0.1.50, Lasttest mit 20 Nutzern): 10 Produkte / 5 000 Hinweise um 200 MiB, 48 Produkte /
-  50 000 Hinweise / 30 000 Meldungen 430 MiB. Ab etwa 30 Produkten oder 20 000 Hinweisen `APP_MEM=768m`, ab 100
-  Produkten `1g`; der Standard bleibt 512m (reicht für die übliche Installation, ein höherer Wert reserviert nichts,
-  begrenzt nur). An der Grenze beendet Docker die App und startet sie neu (`OOMKilled` in `docker inspect`).
+- Speichergrenze der App: `APP_MEM` (Standard 768m, bis 0.1.59 512m). Die App hält die ausgewerteten Befunde der
+  gefolgten Produkte im Speicher. Gemessen (0.1.50, Lasttest mit 20 Nutzern): 10 Produkte / 5 000 Hinweise um 200 MiB,
+  48 Produkte / 50 000 Hinweise / 30 000 Meldungen 430 MiB. Die Sicherung läuft im selben Container (ein zweiter
+  Prozess, dazu 128 MiB für scrypt) – mit 512m beendete Docker die App dabei schon bei 12 Produkten (0.1.60). Ab 100
+  Produkten `1g`; ein höherer Wert reserviert nichts, begrenzt nur. An der Grenze beendet Docker die App und startet sie neu (`OOMKilled` in `docker inspect`).
 
 ### Rollen
 
@@ -2265,13 +2305,26 @@ drei Digests und den Berichten des Scans. Neue Pakete auf ghcr.io sind zuerst pr
 `cobe-news-db` und `cobe-news-proxy` beide unter *Packages → Package settings* auf *Public* stellen (wie `cobe-news`),
 sonst scheitert das Holen ohne Anmeldung (Portainer: „unauthorized“).
 
+**Vorabversion (seit 0.1.62)**: Für etwas, das sich vor dem Release nicht selbst testen lässt (z. B. Threema mit einem
+echten Gateway-Konto), gibt es einen Vorab-Tag mit `-rc.<n>` hinter der Version:
+
+```bash
+git tag v0.1.62-rc.1 && git push origin v0.1.62-rc.1   # Versionsdateien und CHANGELOG sagen 0.1.62
+```
+
+Dieselbe Pipeline mit denselben Prüfungen, Scans und Signaturen – nur: die Images heißen `…:0.1.62-rc.1` (nie `:0.1.62`,
+nie `:latest`), der Text kommt aus dem Abschnitt `## 0.1.62 – …`, und der GitHub-Release ist als **Pre-release**
+markiert. Wer `latest` oder eine feste Version nutzt, bekommt sie nicht; zum Testen `COBE_NEWS_VERSION=0.1.62-rc.1`. Passt
+alles, wird derselbe Commit danach als `v0.1.62` getaggt (die Images werden dafür neu gebaut und signiert); braucht es
+Korrekturen, folgen `-rc.2` usw. auf dem Release-Branch.
+
 Prüfen der Signaturen (die Images `-db` und `-proxy` gibt es ab 0.1.49):
 
 ```bash
 v=0.1.51
 for i in cobe-news cobe-news-db cobe-news-proxy; do
   cosign verify ghcr.io/g0urmetd/$i:$v \
-    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 done
 ```

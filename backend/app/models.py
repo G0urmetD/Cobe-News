@@ -343,8 +343,9 @@ class NotifyChannel(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(Text)
-    type: Mapped[str] = mapped_column(Text)  # email | teams | slack | discord | telegram | webhook
-    # not secret: recipients (email), chat_id (telegram), allow_http / use_proxy / header_name (webhook)
+    type: Mapped[str] = mapped_column(Text)  # email | teams | slack | discord | telegram | webhook | ntfy | gotify | mattermost | threema | threema_bc
+    # not secret: recipients (email), chat_id (telegram), allow_http / use_proxy / header_name (webhook), identity / kind /
+    # target (threema_bc); a "threema" channel's recipients are rows of notify_threema_recipients
     config: Mapped[dict] = mapped_column(Json, default=dict)
     secrets: Mapped[dict] = mapped_column(Json, default=dict)  # url | token | hmac | header_value → encrypted
     # scheme://host:port the secrets were entered for: a URL to another target needs them entered again
@@ -357,6 +358,38 @@ class NotifyChannel(Base):
     next_try_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     # counted up with every edit by an admin (not by the delivery state): an edit made on an older one is refused (409)
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+
+class NotifyThreemaRecipient(Base):
+    """One Threema ID of a "threema" channel (app/threema_channel.py, 0.1.61). It gets nothing until it is verified: a
+    one-time code sent to the ID (only its hash kept, `code_key` the public key it went to) and entered by an admin –
+    then that key is pinned (`public_key`, with the Gateway ID it was confirmed for). A changed key, an ID Threema no
+    longer knows or another Gateway ID pause it (`pause_reason`) until it is verified again. `sent`: hashes of the last
+    messages it got – a channel's retry after a partial failure does not send them to it twice."""
+
+    __tablename__ = "notify_threema_recipients"
+    __table_args__ = (Index("uq_notify_threema_recipient", "channel_id", "threema_id", unique=True),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    channel_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("notify_channels.id", ondelete="CASCADE"))
+    threema_id: Mapped[str] = mapped_column(Text)
+    label: Mapped[str] = mapped_column(Text, default="", server_default="")
+    state: Mapped[str] = mapped_column(Text, default="new", server_default="new")  # new | verified | paused
+    pause_reason: Mapped[str | None] = mapped_column(Text)  # key_changed | unknown_id | gateway_changed
+    public_key: Mapped[str | None] = mapped_column(Text)
+    gateway_id: Mapped[str | None] = mapped_column(Text)
+    code_hash: Mapped[str | None] = mapped_column(Text)
+    code_key: Mapped[str | None] = mapped_column(Text)
+    code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    code_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    code_tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    verified_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    last_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    last_error_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    sent: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, server_default=text("now()"))
 
 
 class NotifyRule(Base):
@@ -937,6 +970,10 @@ class PersonNotify(Base):
     state_email: Mapped[dict] = mapped_column(Json, default=dict)
     state_desktop: Mapped[dict] = mapped_column(Json, default=dict)
     state_teams: Mapped[dict] = mapped_column(Json, default=dict)
+    # 0.1.61: Threema – the person's own linked Threema ID (person_threema), through the Gateway (app/threema.py)
+    threema_on: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    threema_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    state_threema: Mapped[dict] = mapped_column(Json, default=dict, server_default=text("'{}'::jsonb"))
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     # quiet hours, what is urgent, per way "at once" or "collected at HH:MM" (app/quiet.py) – {} : as before 0.1.35
     schedule: Mapped[dict] = mapped_column(Json, default=dict)
@@ -991,6 +1028,39 @@ class PersonNews(Base):
     teams_checked_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     teams_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     state_teams: Mapped[dict] = mapped_column(Json, default=dict, server_default=text("'{}'::jsonb"))
+    # 0.1.61: Threema – the person's linked Threema ID (person_threema)
+    threema_on: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    threema_on_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    threema_claim_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    threema_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    threema_next_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    threema_seen_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    threema_checked_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    threema_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    state_threema: Mapped[dict] = mapped_column(Json, default=dict, server_default=text("'{}'::jsonb"))
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, server_default=text("now()"))
+
+
+class PersonThreema(Base):
+    """A person's own Threema ID for the personal way "threema" (app/threema_link.py, 0.1.61): the ID (waiting while a
+    one-time code is out – only its hash kept –, active once the person entered it), the public key the code went to,
+    pinned from then on, and the Gateway ID it was linked through. A changed key, an ID Threema no longer knows, another
+    Gateway ID or "Trennen" end it (`ended_reason`); a new link starts over. One active link per Threema ID."""
+
+    __tablename__ = "person_threema"
+    __table_args__ = (Index("uq_person_threema_active", "threema_id", unique=True, postgresql_where=text("status = 'active'")),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    threema_id: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, default="waiting", server_default="waiting")  # waiting | active | ended
+    ended_reason: Mapped[str | None] = mapped_column(Text)  # key_changed | unknown_id | gateway_changed | expired
+    public_key: Mapped[str | None] = mapped_column(Text)
+    gateway_id: Mapped[str | None] = mapped_column(Text)
+    code_hash: Mapped[str | None] = mapped_column(Text)
+    code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    code_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    code_tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    linked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, server_default=text("now()"))
 
 
@@ -1019,7 +1089,7 @@ class PersonDelivery(Base):
 
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendor_events.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
-    way: Mapped[str] = mapped_column(Text, primary_key=True)  # email | desktop | teams
+    way: Mapped[str] = mapped_column(Text, primary_key=True)  # email | desktop | teams | threema
     status: Mapped[str] = mapped_column(Text, default="pending")  # pending | sending | sent | failed | skipped
     tries: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(Text)

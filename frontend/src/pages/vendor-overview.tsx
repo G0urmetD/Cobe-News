@@ -1,34 +1,32 @@
 import { createContext, memo, useContext, useDeferredValue, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 import { useTranslation } from "react-i18next"
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ArrowUpCircle,
-  BellOff,
-  Boxes,
-  CalendarClock,
-  CheckCheck,
-  CheckCircle2,
-  CircleAlert,
-  CircleHelp,
-  Clock,
-  Cloud,
-  Copy,
-  LayoutGrid,
-  Library,
-  List,
-  Loader2,
-  MoreHorizontal,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  SlidersHorizontal,
-  TrendingUp,
-  UsersRound,
-  X,
-} from "lucide-react"
+import { AlertOff16Regular } from "@fluentui/react-icons/headless/svg/alert-off"
+import { ArrowCircleUp20Regular } from "@fluentui/react-icons/headless/svg/arrow-circle-up"
+import { ArrowDown16Regular } from "@fluentui/react-icons/headless/svg/arrow-down"
+import { ArrowTrending20Regular } from "@fluentui/react-icons/headless/svg/arrow-trending"
+import { ArrowUp16Regular } from "@fluentui/react-icons/headless/svg/arrow-up"
+import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-multiple"
+import { BoxMultipleArrowLeft20Regular } from "@fluentui/react-icons/headless/svg/box-multiple-arrow-left"
+import { CalendarClock16Regular, CalendarClock20Regular } from "@fluentui/react-icons/headless/svg/calendar-clock"
+import { CheckmarkCircle16Regular, CheckmarkCircle20Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { Clock16Regular, Clock20Regular } from "@fluentui/react-icons/headless/svg/clock"
+import { Cloud20Regular } from "@fluentui/react-icons/headless/svg/cloud"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
+import { ErrorCircle20Regular } from "@fluentui/react-icons/headless/svg/error-circle"
+import { Grid16Regular } from "@fluentui/react-icons/headless/svg/grid"
+import { Library16Regular } from "@fluentui/react-icons/headless/svg/library"
+import { MoreHorizontal16Regular } from "@fluentui/react-icons/headless/svg/more-horizontal"
+import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
+import { People16Regular } from "@fluentui/react-icons/headless/svg/people"
+import { QuestionCircle20Regular } from "@fluentui/react-icons/headless/svg/question-circle"
+import { Search16Regular, Search20Regular } from "@fluentui/react-icons/headless/svg/search"
+import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldError20Regular } from "@fluentui/react-icons/headless/svg/shield-error"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { TextBulletList16Regular } from "@fluentui/react-icons/headless/svg/text-bullet-list"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -39,7 +37,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Pill, TlpPill } from "@/components/cobe/badges"
+import { Pill, Tag, TlpPill } from "@/components/cobe/badges"
 import { confirmAction } from "@/components/cobe/confirm"
 import { MuteItems, type MuteTarget, MuteUntilDialog } from "@/components/cobe/mute-menu"
 import { ViewsMenu } from "@/components/cobe/views-menu"
@@ -68,6 +66,7 @@ import {
   matchScore,
   matchesFilter,
   matchesStatus,
+  newWithoutVersion,
   statusOf,
   sortItems,
   supportOf,
@@ -83,7 +82,7 @@ import { useReview } from "@/lib/version-review"
 import { ReviewPanel } from "@/pages/vendor-review"
 import { isoList } from "@/lib/bidi"
 
-type OnOpen = (key: string, finding?: string) => void
+type OnOpen = (key: string, finding?: string, view?: "versions") => void
 type Layout = "cards" | "list"
 
 // the chosen view, per browser – a convenience: private windows or blocked storage simply start with the cards
@@ -182,14 +181,14 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
   if (q.isLoading || scope === null)
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> {t("vendor.loading")}
+        <SpinnerIos16Regular className="size-4 animate-spin" /> {t("vendor.loading")}
       </p>
     )
   const st = q.data?.status
   if (st && !st.enabled)
     return (
       <EmptyState
-        icon={ShieldAlert}
+        icon={ShieldError20Regular}
         title={t("vendor.offTitle")}
         text={t(isAdmin ? "vendor.offTextAdmin" : "vendor.offText")}
         action={
@@ -206,7 +205,7 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
       <div className="space-y-4">
         <ScopeSwitch value={scope} onChange={setScope} teams={teams} />
         <EmptyState
-          icon={Boxes}
+          icon={BoxMultiple20Regular}
           title={t("vendor.scope.emptyTitle")}
           text={t(isAdmin ? "vendor.scope.emptyTextAdmin" : "vendor.scope.emptyText")}
           action={
@@ -220,18 +219,21 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
   if (!q.data?.items.length)
     return (
       <EmptyState
-        icon={Boxes}
+        icon={BoxMultiple20Regular}
         title={t("vendor.emptyTitle")}
         text={t(isAdmin ? "vendor.emptyTextAdmin" : "vendor.emptyText")}
         action={
           <Button size="sm" asChild>
             <Link to={placeLink(params, "catalog")} state={IN_PAGE}>
-              <Library /> {t("vendor.openCatalog")}
+              <Library16Regular /> {t("vendor.openCatalog")}
             </Link>
           </Button>
         }
       />
     )
+  // newly followed without a version: named above the list, whatever the filters show (admins enter versions)
+  const fresh = isAdmin ? newWithoutVersion(q.data.items) : []
+  const openVersions = (key: string) => onOpen(key, undefined, "versions")
   const urgent = items.filter((i) => statusOf(i) !== "ok")
   const ok = items.filter((i) => statusOf(i) === "ok")
   const team = hasTeam && scope === "team"
@@ -260,32 +262,39 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
   return (
     <div className="space-y-4">
       <StatusRow value={status} counts={counts} onChange={setStatus} />
+      {fresh.length > 0 && <NewWithoutVersion items={fresh} onOpen={openVersions} />}
       {filter === "review" && <ReviewPanel onOpen={onOpen} />}
+      {/* two groups that wrap as wholes: the search with the list/cards switch, then filter and views – one row from
+          ~1024 px, two clean rows below (the search never clipped, no button alone on a row), down to 320 px */}
       <div className="flex flex-wrap items-center gap-2">
-        <SearchField value={search} onChange={setSearch} placeholder={t("vendor.searchFollowed")} />
-        <FilterMenu
-          uf={uf}
-          active={chips.length}
-          onChange={change}
-          unread={unreadTotal}
-          review={review?.enabled ? review.count : null}
-          scope={hasTeam ? { value: scope, onChange: setScope, teams } : null}
-        />
-        <ViewsMenu page="vendor" inline />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              className="size-9"
-              onClick={() => setLayout(layout === "list" ? "cards" : "list")}
-              aria-label={t(layout === "list" ? "vendor.layout.toCards" : "vendor.layout.toList")}
-            >
-              {layout === "list" ? <LayoutGrid /> : <List />}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t(layout === "list" ? "vendor.layout.toCards" : "vendor.layout.toList")}</TooltipContent>
-        </Tooltip>
+        <div className="flex min-w-0 flex-1 basis-80 items-center gap-2">
+          <SearchField value={search} onChange={setSearch} label={t("vendor.searchFollowed")} placeholder={t("vendor.searchFollowedShort")} />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-9 shrink-0"
+                onClick={() => setLayout(layout === "list" ? "cards" : "list")}
+                aria-label={t(layout === "list" ? "vendor.layout.toCards" : "vendor.layout.toList")}
+              >
+                {layout === "list" ? <Grid16Regular /> : <TextBulletList16Regular />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t(layout === "list" ? "vendor.layout.toCards" : "vendor.layout.toList")}</TooltipContent>
+          </Tooltip>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <FilterMenu
+            uf={uf}
+            active={chips.length}
+            onChange={change}
+            unread={unreadTotal}
+            review={review?.enabled ? review.count : null}
+            scope={hasTeam ? { value: scope, onChange: setScope, teams } : null}
+          />
+          <ViewsMenu page="vendor" inline />
+        </div>
       </div>
       {(chips.length > 0 || toRead > 0) && (
         <div className="flex flex-wrap items-center gap-2">
@@ -293,17 +302,17 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
             <ul className="flex flex-wrap items-center gap-1.5" aria-label={t("vendor.filters.active")}>
               {chips.map((c) => (
                 <li key={c}>
-                  <span className="inline-flex h-7 items-center gap-1 rounded-full border bg-muted/40 pr-1 pl-2.5 text-xs font-medium">
-                    {c === "team" && <UsersRound className="size-3.5 text-muted-foreground" aria-hidden />}
+                  <span className="inline-flex h-6 items-center gap-1 rounded-sm border bg-surface-2 pr-0.5 pl-2 text-xs">
+                    {c === "team" && <People16Regular className="size-3.5 text-muted-foreground" aria-hidden />}
                     {t(CHIP_LABEL[c])}
                     <button
                       type="button"
                       onClick={() => removeChip(c)}
                       aria-label={t("vendor.filters.remove", { name: t(CHIP_LABEL[c]) })}
                       title={t("vendor.filters.remove", { name: t(CHIP_LABEL[c]) })}
-                      className="flex size-5 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                      className="flex size-5 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
                     >
-                      <X className="size-3.5" />
+                      <Dismiss16Regular className="size-3.5" />
                     </button>
                   </span>
                 </li>
@@ -312,14 +321,14 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
           )}
           {toRead > 0 && (
             <Button variant="ghost" size="sm" className="ml-auto" onClick={() => void readAll()} disabled={marks.readAll.isPending} title={t("reader.vendorUnreadHelp")}>
-              <CheckCheck /> {t("reader.vendorReadAllN", { count: toRead })}
+              <CheckmarkCircle16Regular /> {t("reader.vendorReadAllN", { count: toRead })}
             </Button>
           )}
         </div>
       )}
       {items.length === 0 ? (
         <EmptyState
-          icon={Search}
+          icon={Search20Regular}
           title={t("common.noResults")}
           action={
             status !== "all" &&
@@ -363,7 +372,7 @@ function ScopeSwitch({ value, onChange, teams }: { value: VendorScope; onChange:
   return (
     <ToggleGroup type="single" variant="outline" size="sm" spacing={0} value={value} onValueChange={(v) => v && onChange(v as VendorScope)} aria-label={t("vendor.scope.label")}>
       <ToggleGroupItem value="team" title={t("vendor.scope.teamHint", { names })}>
-        <UsersRound /> {t("vendor.scope.team")}
+        <People16Regular /> {t("vendor.scope.team")}
       </ToggleGroupItem>
       <ToggleGroupItem value="all" title={t("vendor.scope.allHint")}>
         {t("vendor.scope.all")}
@@ -403,20 +412,15 @@ function StatusRow({ value, counts, onChange }: { value: StatusFilter; counts: S
             onFocus={() => s !== value && onChange(s)}
             title={t(STATUS_HELP[s])}
             aria-label={`${t(STATUS_NAME[s])}: ${counts[s]}${s === "action" && counts.now > 0 ? `, ${t("vendor.sum.now", { count: counts.now })}` : ""}`}
-            className={cn(
-              "h-auto min-w-0 flex-col items-start justify-start gap-0.5 rounded-xl border bg-card px-3 py-2 text-left whitespace-normal hover:bg-muted/50",
-              warn && "border-warning/40 bg-warning/5 dark:bg-warning/10",
-              "data-[state=on]:border-primary data-[state=on]:bg-accent data-[state=on]:text-accent-foreground data-[state=on]:ring-1 data-[state=on]:ring-primary",
-            )}
+            // a tile: the number big, the name below, a 3 px edge in the status colour; chosen = the selected ground
+            className="h-auto min-w-0 flex-col items-start justify-start gap-0 rounded-md border border-l-[3px] bg-card py-2 pr-3.5 pl-3 text-left whitespace-normal hover:bg-hover data-[state=on]:border-stroke-acc data-[state=on]:bg-selected data-[state=on]:text-foreground"
+            style={{ borderLeftColor: s === "all" ? "var(--border)" : `var(${STATUS_TONE[s]})` }}
           >
-            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              {s !== "all" && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: `var(${STATUS_TONE[s]})` }} />}
-              {t(STATUS_NAME[s])}
-            </span>
             <span className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className={cn("text-xl leading-tight font-semibold tabular-nums", warn && "text-warning")}>{counts[s]}</span>
+              <span className={cn("text-2xl leading-[30px] font-semibold tabular-nums", warn && "text-warning")}>{counts[s]}</span>
               {s === "action" && counts.now > 0 && <span className="text-xs font-medium text-sev-critical">· {t("vendor.sum.now", { count: counts.now })}</span>}
             </span>
+            <span className="text-[13px] text-muted-foreground">{t(STATUS_NAME[s])}</span>
           </ToggleGroupItem>
         )
       })}
@@ -424,11 +428,20 @@ function StatusRow({ value, counts, onChange }: { value: StatusFilter; counts: S
   )
 }
 
-function SearchField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+/** The search of the list: `label` names it for screen readers, the shorter `placeholder` fits the field from 320 px. */
+function SearchField({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label?: string }) {
   return (
-    <div className="relative min-w-0 flex-1 basis-full sm:basis-56">
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input type="search" value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} placeholder={placeholder} aria-label={placeholder} className="h-9 w-full pl-8" />
+    <div className="relative min-w-0 flex-1">
+      <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={80}
+        placeholder={placeholder}
+        aria-label={label ?? placeholder}
+        className="h-9 w-full pl-8"
+      />
     </div>
   )
 }
@@ -452,13 +465,18 @@ function FilterMenu({
   scope: { value: VendorScope; onChange: (s: VendorScope) => void; teams: { id: string; name: string }[] } | null
 }) {
   const { t } = useTranslation()
-  const count = (n: number) => <span className="ml-auto rounded-full bg-muted px-1.5 text-[11px] text-muted-foreground tabular-nums">{n}</span>
+  const count = (n: number) => <span className="ml-auto text-xs text-muted-foreground tabular-nums">{n}</span>
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-9" aria-label={active ? t("vendor.filters.buttonActive", { count: active }) : t("vendor.filters.button")}>
-          <SlidersHorizontal /> {t("vendor.filters.button")}
-          {active > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] leading-4 font-medium text-primary-foreground tabular-nums">{active}</span>}
+        <Button
+          variant="outline"
+          size="sm"
+          className={cn("font-normal", active > 0 && "border-stroke-acc bg-selected")}
+          aria-label={active ? t("vendor.filters.buttonActive", { count: active }) : t("vendor.filters.button")}
+        >
+          <Options16Regular /> {t("vendor.filters.button")}
+          {active > 0 && <span className="font-semibold tabular-nums">{active}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(20rem,calc(100vw-2rem))] gap-3 p-3">
@@ -525,16 +543,18 @@ function ActionBlock({ item }: { item: OverviewItem }) {
   if (groups.length > 0) {
     const many = targetGroups(item).length > 1
     lines = groups.map((g) => ({
-      icon: g.target.kind === "newer_line" ? ArrowUpCircle : g.target.kind === "no_fix" ? CircleAlert : TrendingUp,
+      icon: g.target.kind === "newer_line" ? ArrowCircleUp20Regular : g.target.kind === "no_fix" ? ErrorCircle20Regular : ArrowTrending20Regular,
       text: actionText(t, g),
       versions: many ? g.versions.map((v) => v.version) : undefined,
     }))
-  } else if (item.product.cloud && c.service > 0) lines = [{ icon: Cloud, text: t("vendor.action.service") }]
-  else if (item.versions.length === 0 && !item.product.cloud && c.unversioned > 0) lines = [{ icon: CircleHelp, text: t("vendor.action.unversioned") }]
-  else if (support.state === "past") lines = [{ icon: CalendarClock, text: newer ? t("vendor.action.eolPastTo", { line: newer.label ?? newer.name }) : t("vendor.action.eolPast") }]
-  else if (c.possible > 0) lines = [{ icon: CircleHelp, text: t("vendor.action.possible", { count: c.possible }) }]
-  else if (support.state === "soon" && support.until) lines = [{ icon: CalendarClock, text: t("vendor.action.eolSoon", { when: fmtDayFrom(support.until) }) }]
-  else lines = [{ icon: CheckCircle2, text: t("vendor.action.ok") }]
+  } else if (item.product.cloud && c.service > 0) lines = [{ icon: Cloud20Regular, text: t("vendor.action.service") }]
+  else if (item.versions.length === 0 && !item.product.cloud && c.unversioned > 0) lines = [{ icon: QuestionCircle20Regular, text: t("vendor.action.unversioned") }]
+  else if (support.state === "past")
+    lines = [{ icon: CalendarClock20Regular, text: newer ? t("vendor.action.eolPastTo", { line: newer.label ?? newer.name }) : t("vendor.action.eolPast") }]
+  else if (c.possible > 0) lines = [{ icon: QuestionCircle20Regular, text: t("vendor.action.possible", { count: c.possible }) }]
+  else if (support.state === "soon" && support.until) lines = [{ icon: CalendarClock20Regular, text: t("vendor.action.eolSoon", { when: fmtDayFrom(support.until) }) }]
+  else if (item.loading) lines = [{ icon: Clock20Regular, text: t("vendor.action.loading") }]
+  else lines = [{ icon: CheckmarkCircle20Regular, text: t("vendor.action.ok") }]
   const shown = lines.slice(0, 4)
   const exploited = c.exploited_affected ?? 0
   const critical = c.critical_affected ?? 0
@@ -561,7 +581,7 @@ function ActionBlock({ item }: { item: OverviewItem }) {
         <div className="flex flex-wrap items-center gap-1.5 pl-6">
           {exploited > 0 && (
             <Pill color="--sev-critical">
-              <AlertTriangle /> {t("vendor.card.exploited", { count: exploited })}
+              <Warning16Regular /> {t("vendor.card.exploited", { count: exploited })}
             </Pill>
           )}
           {critical > 0 && <Pill color="--sev-critical">{t("vendor.card.critical", { count: critical })}</Pill>}
@@ -597,33 +617,40 @@ export const ProductCard = memo(function ProductCard({ item, onOpen }: { item: O
   return (
     <article
       className={cn(
-        "group relative flex min-h-44 flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/30 has-[[data-open]:focus-visible]:ring-2 has-[[data-open]:focus-visible]:ring-ring",
-        !accent && "hover:border-primary/40",
+        // neutral card; the urgency as a 3 px edge on the left (no tinted frame)
+        "group relative flex min-h-44 flex-col gap-3 overflow-hidden rounded-lg border bg-card p-4 text-left transition-[box-shadow,border-color] hover:border-stroke-acc hover:shadow-card has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-solid has-[[data-open]:focus-visible]:outline-ring",
         item.muted && !item.muted_kev && "opacity-60",
       )}
-      style={accent ? { borderColor: `color-mix(in oklch, var(${accent}) 45%, transparent)` } : undefined}
       data-urgency={tier}
     >
-      {accent && <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: `var(${accent})` }} />}
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs text-muted-foreground">{p.vendor}</p>
-          <h3 className="text-sm leading-snug font-semibold">
-            <button type="button" data-open onClick={() => onOpen(p.key)} className="text-left outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']">
-              {p.label}
-            </button>
-          </h3>
-          <SameData names={item.same_data} />
-          <ProductChangedHint changed={item.changed} />
-          <ReaderPills item={item} />
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <div className="flex items-center gap-1">
-            <Pill color="--muted-foreground">{ct.cat(p.category)}</Pill>
-            <ProductMenu item={item} />
+      {accent && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ backgroundColor: `var(${accent})` }} />}
+      {/* the head: the name and, beside it, the category and the score – below the name when the card is narrow (the
+          tags wrap as a whole, nothing overlaps); the "…" stays top right */}
+      <div className="flex items-start gap-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-1.5">
+          <div className="min-w-0 flex-[1_1_9rem]">
+            <p className="truncate text-xs text-muted-foreground" title={p.vendor}>
+              {p.vendor}
+            </p>
+            <h3 className="text-sm leading-snug font-semibold [overflow-wrap:anywhere]">
+              <button type="button" data-open onClick={() => onOpen(p.key)} className="text-left outline-none after:absolute after:inset-0 after:rounded-lg after:content-['']">
+                {p.label}
+              </button>
+            </h3>
           </div>
-          {item.score && <ScorePill score={item.score} />}
+          <div className="flex max-w-full flex-wrap items-center gap-1.5">
+            <Tag className="max-w-full" title={ct.cat(p.category)}>
+              <span className="min-w-0 truncate">{ct.cat(p.category)}</span>
+            </Tag>
+            {item.score && <ScorePill score={item.score} />}
+          </div>
         </div>
+        <ProductMenu item={item} />
+      </div>
+      <div className="-mt-2 flex flex-col items-start gap-0.5 empty:hidden">
+        <SameData names={item.same_data} />
+        <ProductChangedHint changed={item.changed} />
+        <ReaderPills item={item} />
       </div>
       <ActionBlock item={item} />
       {versions.length > 0 ? (
@@ -634,7 +661,7 @@ export const ProductCard = memo(function ProductCard({ item, onOpen }: { item: O
             const tone = s?.affected ? "affected" : s?.possible ? "possible" : "not_affected"
             return (
               <li key={v.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: `var(${VERSION_DOT[tone]})` }} />
+                <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: `var(${VERSION_DOT[tone]})` }} />
                 <span className="font-mono font-medium">{v.version}</span>
                 {v.short && <ShortPill version={v.version} />}
                 {v.review?.due && <DuePill days={v.review.age_days} />}
@@ -696,9 +723,9 @@ function SameData({ names }: { names?: string[] }) {
       <TooltipTrigger asChild>
         <span
           tabIndex={0}
-          className="relative z-10 mt-0.5 inline-flex cursor-help items-center gap-1 text-[11px] text-muted-foreground underline decoration-dotted underline-offset-2"
+          className="relative z-10 mt-0.5 inline-flex max-w-full cursor-help items-start gap-1 rounded-sm text-[11px] text-muted-foreground underline decoration-dotted underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
-          <Copy className="size-3 shrink-0" /> {t("vendor.card.sameData", { names: names.join(", ") })}
+          <Copy16Regular className="mt-px size-3 shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">{t("vendor.card.sameData", { names: names.join(", ") })}</span>
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs leading-relaxed">{t("vendor.card.sameDataHelp")}</TooltipContent>
@@ -713,9 +740,9 @@ export function DuePill({ days, compact = false }: { days: number; compact?: boo
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="relative z-10 cursor-help rounded-full font-sans outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <span tabIndex={0} className="relative z-10 cursor-help rounded-sm font-sans outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
           <Pill color="--warning">
-            <Clock /> {compact ? <span className="sr-only">{t("review.due")}</span> : t("review.due")}
+            <Clock16Regular /> {compact ? <span className="sr-only">{t("review.due")}</span> : t("review.due")}
           </Pill>
         </span>
       </TooltipTrigger>
@@ -729,9 +756,9 @@ function ShortPill({ version }: { version: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="relative z-10 cursor-help rounded-full font-sans outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <span tabIndex={0} className="relative z-10 cursor-help rounded-sm font-sans outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
           <Pill color="--warning">
-            <AlertTriangle /> {t("vendor.v.short")}
+            <Warning16Regular /> {t("vendor.v.short")}
           </Pill>
         </span>
       </TooltipTrigger>
@@ -745,7 +772,7 @@ function SupportPill({ state, until }: { state?: string; until: string | null })
   if (state !== "past" && state !== "soon") return null
   const pill = (
     <Pill color={state === "past" ? "--sev-critical" : "--warning"}>
-      <CalendarClock /> {t(state === "past" ? "vendor.v.supportEndedNoDate" : "vendor.card.eolSoon")}
+      <CalendarClock16Regular /> {t(state === "past" ? "vendor.v.supportEndedNoDate" : "vendor.card.eolSoon")}
     </Pill>
   )
   if (!until) return pill
@@ -785,15 +812,15 @@ function FindingLine({
       onClick={() => onOpen(productKey, f.id)}
       aria-label={t("vendor.card.openFinding", { ident: f.ident })}
       className={cn(
-        "flex w-full min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/50",
+        "relative flex w-full min-w-0 items-center gap-1.5 rounded-sm px-1 py-0.5 text-left text-xs outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+        // unread: a 3 px blue bar on the line's left edge (and the ident semibold) – no dot
+        f.unread && "pl-2 before:absolute before:inset-y-0.5 before:left-0 before:w-[3px] before:rounded-full before:bg-primary",
         confirmed && "opacity-60",
       )}
     >
-      <span
-        className="w-8 shrink-0 rounded px-1 py-px text-center font-mono text-[11px] font-semibold tabular-nums"
-        style={{ color: `var(${sev})`, backgroundColor: `color-mix(in oklch, var(${sev}) 13%, transparent)` }}
-        title={`CVSS ${f.cvss?.toFixed(1) ?? "–"}`}
-      >
+      {/* the score as a square in its severity colour and the number – no tinted chip */}
+      <span className="inline-flex w-10 shrink-0 items-center gap-1 font-mono text-[11px] font-semibold tabular-nums" title={`CVSS ${f.cvss?.toFixed(1) ?? "–"}`}>
+        <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: `var(${sev})` }} />
         {f.cvss !== null ? f.cvss.toFixed(1) : t("vendor.card.cvssNone")}
       </span>
       {prefix && (
@@ -801,13 +828,12 @@ function FindingLine({
           {t(`vendor.card.short.${f.status}`, { defaultValue: "" })}
         </span>
       )}
-      {confirmed && <ShieldCheck className="size-3 shrink-0 text-success" aria-label={t("confirm.short")} />}
+      {confirmed && <ShieldCheckmark16Regular className="size-3 shrink-0 text-success" aria-label={t("confirm.short")} />}
       <span className={cn("line-clamp-1 min-w-0 text-muted-foreground", f.muted && !confirmed && "opacity-60")}>
-        {f.unread && <span aria-hidden className="mr-1 inline-block size-1.5 rounded-full bg-primary align-middle" />}
         {f.unread && <span className="sr-only">{t("reader.unread")}: </span>}
         <span className={cn("font-mono text-foreground/80", f.unread && "font-semibold text-foreground")}>{f.ident}</span> {f.headline || f.title}
       </span>
-      {f.exploited && <AlertTriangle className="size-3 shrink-0 text-sev-critical" aria-label={t("vendor.exploited")} />}
+      {f.exploited && <Warning16Regular className="size-3 shrink-0 text-sev-critical" aria-label={t("vendor.exploited")} />}
     </button>
   )
   const tlp = f.tlp === "GREEN"
@@ -823,6 +849,35 @@ function FindingLine({
   )
 }
 
+// ---------------------------------------------------------------- newly followed, no version yet
+
+/** "Neu gefolgt – noch ohne Version": each with a direct way to the version form (the drawer's "Versionen"). */
+function NewWithoutVersion({ items, onOpen }: { items: OverviewItem[]; onOpen: (key: string) => void }) {
+  const { t } = useTranslation()
+  return (
+    <section className="space-y-2 rounded-lg border bg-card p-3" aria-labelledby="vendor-new-title">
+      <div className="space-y-0.5">
+        <h3 id="vendor-new-title" className="flex items-center gap-1.5 text-sm font-semibold">
+          <BoxMultipleArrowLeft20Regular className="size-4 text-primary" aria-hidden />
+          {t("vendor.newNoVersion.title")}
+          <span className="text-xs font-normal text-muted-foreground tabular-nums">{items.length}</span>
+        </h3>
+        <p className="text-xs text-muted-foreground">{t("vendor.newNoVersion.text")}</p>
+      </div>
+      <ul className="flex flex-wrap gap-2">
+        {items.map((i) => (
+          <li key={i.product.key} className="min-w-0 max-w-full">
+            <Button variant="outline" size="sm" className="h-auto max-w-full min-w-0 justify-start py-1.5 text-left" onClick={() => onOpen(i.product.key)} title={i.product.label}>
+              <span className="min-w-0 truncate font-semibold">{i.product.label}</span>
+              <span className="shrink-0 text-muted-foreground">· {t("vendor.toVersion")}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 // ---------------------------------------------------------------- products with nothing to do
 
 /** Products where all is well: compact green cards (after the others, or alone under "Alles aktuell"). */
@@ -831,7 +886,7 @@ function OkCards({ items, heading, onOpen }: { items: OverviewItem[]; heading: b
   return (
     <section className="space-y-2" aria-labelledby="vendor-ok-title">
       <h3 id="vendor-ok-title" className={cn("flex items-center gap-1.5 pt-1 text-sm font-medium text-success", !heading && "sr-only")}>
-        <CheckCircle2 className="size-4" />
+        <CheckmarkCircle16Regular className="size-4" />
         <Explained label={t("vendor.show.ok")} text={t("vendor.ok.help")} />
         <span className="text-xs font-normal text-muted-foreground tabular-nums">{items.length}</span>
       </h3>
@@ -851,16 +906,16 @@ const OkCard = memo(function OkCard({ item, onOpen }: { item: OverviewItem; onOp
   const due = versions.filter((v) => v.review?.due)
   return (
     <li
-      className="relative flex min-w-0 items-start gap-2.5 rounded-xl border border-success/30 bg-card px-3 py-2.5 transition-colors hover:bg-muted/30 has-[[data-open]:focus-visible]:ring-2 has-[[data-open]:focus-visible]:ring-ring"
+      className="relative flex min-w-0 items-start gap-2.5 rounded-lg border bg-card px-3 py-2.5 transition-[box-shadow,border-color] hover:border-stroke-acc hover:shadow-card has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-solid has-[[data-open]:focus-visible]:outline-ring"
       data-urgency="ok"
     >
-      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+      <CheckmarkCircle16Regular className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
       <div className="min-w-0 flex-1">
         <button
           type="button"
           data-open
           onClick={() => onOpen(p.key)}
-          className="text-left text-sm leading-snug font-semibold outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']"
+          className="text-left text-sm leading-snug font-semibold outline-none after:absolute after:inset-0 after:rounded-lg after:content-['']"
         >
           {p.label}
         </button>
@@ -873,7 +928,7 @@ const OkCard = memo(function OkCard({ item, onOpen }: { item: OverviewItem; onOp
           // all is well because findings were confirmed: said, so nobody wonders where they went
           <span className="relative z-10 ml-1.5" title={t("confirm.countHelp")}>
             <Pill color="--success" fg="--success-fg">
-              <ShieldCheck /> {t("confirm.count", { count: item.confirmed })}
+              <ShieldCheckmark16Regular /> {t("confirm.count", { count: item.confirmed })}
             </Pill>
           </span>
         )}
@@ -958,7 +1013,7 @@ function ProductList({ items, onOpen }: { items: OverviewItem[]; onOpen: OnOpen 
                 ) : (
                   t(c.label)
                 )}
-                {sort.key === c.key && (sort.desc ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />)}
+                {sort.key === c.key && (sort.desc ? <ArrowDown16Regular className="size-3" /> : <ArrowUp16Regular className="size-3" />)}
               </button>
             </span>
           ))}
@@ -990,15 +1045,20 @@ const ListRow = memo(function ListRow({ item, onOpen }: { item: OverviewItem; on
   return (
     <li
       role="row"
-      className={cn("relative grid grid-cols-2 gap-x-3 gap-y-1 px-3 py-2.5 text-sm hover:bg-muted/30", GRID, item.muted && !item.muted_kev && "opacity-60")}
+      className={cn("relative grid grid-cols-2 gap-x-3 gap-y-1 px-3 py-2.5 text-sm hover:bg-row-hover", GRID, item.muted && !item.muted_kev && "opacity-60")}
       data-urgency={tier}
     >
-      {accent && <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: `var(${accent})` }} />}
+      {accent && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ backgroundColor: `var(${accent})` }} />}
       <span role="cell" className="col-span-2 min-w-0 sm:col-span-1">
         <button type="button" onClick={() => onOpen(p.key)} className="text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50">
           {p.label}
         </button>
         <span className="block truncate text-xs text-muted-foreground">{p.vendor}</span>
+        {item.loading && (
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Clock16Regular className="size-3 shrink-0" aria-hidden /> {t("vendor.action.loading")}
+          </span>
+        )}
         <SameData names={item.same_data} />
         <ProductChangedHint changed={item.changed} />
         <ReaderPills item={item} />
@@ -1082,21 +1142,21 @@ function ReaderPills({ item }: { item: OverviewItem }) {
       {done > 0 && (
         <span title={t("confirm.countHelp")}>
           <Pill color="--success" fg="--success-fg">
-            <ShieldCheck /> {t("confirm.count", { count: done })}
+            <ShieldCheckmark16Regular /> {t("confirm.count", { count: done })}
           </Pill>
         </span>
       )}
       {item.muted && (
         <span title={t("reader.mute.onlyYou")}>
           <Pill color="--muted-foreground">
-            <BellOff /> {t("reader.mute.until", { date: fmtDate(item.muted.until) })}
+            <AlertOff16Regular /> {t("reader.mute.until", { date: fmtDate(item.muted.until) })}
           </Pill>
         </span>
       )}
       {item.muted && item.muted_kev && (
         <span title={t("reader.mute.kevHelp")}>
           <Pill color="--sev-critical">
-            <AlertTriangle /> {t("reader.mute.kev")}
+            <Warning16Regular /> {t("reader.mute.kev")}
           </Pill>
         </span>
       )}
@@ -1120,12 +1180,12 @@ function ProductMenu({ item }: { item: OverviewItem }) {
             title={t("reader.menu")}
             className="relative z-10 flex size-6 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal16Regular className="size-4" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuItem disabled={!item.unread} onSelect={() => marks.read.mutate({ product: item.product.key }, { onError: (e) => toast.error(errorText(t, e)) })}>
-            <CheckCheck /> {t("reader.productRead")}
+            <CheckmarkCircle16Regular /> {t("reader.productRead")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <MuteItems targets={[target]} onUntil={setUntil} />
