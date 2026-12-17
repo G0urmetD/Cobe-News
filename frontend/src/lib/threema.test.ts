@@ -127,7 +127,10 @@ describe("Threema texts", () => {
     }
   })
   it("never overrides a text of the other channels (merged last into de.ts / en.ts)", () => {
-    for (const [lang, own] of [["de", threemaDe], ["en", threemaEn]] as const) {
+    for (const [lang, own] of [
+      ["de", threemaDe],
+      ["en", threemaEn],
+    ] as const) {
       const base = readFileSync(join(import.meta.dirname, `../i18n/${lang}.ts`), "utf8")
       for (const k of Object.keys(own)) expect(base.includes(`"${k}":`), k).toBe(false)
     }
