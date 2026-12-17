@@ -86,7 +86,7 @@ nimmt `COBE_NEWS_IMAGE` heraus (sonst bliebe die App auf der alten Version). Vor
 ```bash
 for i in cobe-news cobe-news-db cobe-news-proxy; do
   cosign verify ghcr.io/g0urmetd/$i:0.1.55 \
-    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 done
 docker compose pull                     # holt die drei Images (pull_policy: missing – vorhandene werden nicht neu geholt)
@@ -2305,13 +2305,26 @@ drei Digests und den Berichten des Scans. Neue Pakete auf ghcr.io sind zuerst pr
 `cobe-news-db` und `cobe-news-proxy` beide unter *Packages → Package settings* auf *Public* stellen (wie `cobe-news`),
 sonst scheitert das Holen ohne Anmeldung (Portainer: „unauthorized“).
 
+**Vorabversion (seit 0.1.62)**: Für etwas, das sich vor dem Release nicht selbst testen lässt (z. B. Threema mit einem
+echten Gateway-Konto), gibt es einen Vorab-Tag mit `-rc.<n>` hinter der Version:
+
+```bash
+git tag v0.1.62-rc.1 && git push origin v0.1.62-rc.1   # Versionsdateien und CHANGELOG sagen 0.1.62
+```
+
+Dieselbe Pipeline mit denselben Prüfungen, Scans und Signaturen – nur: die Images heißen `…:0.1.62-rc.1` (nie `:0.1.62`,
+nie `:latest`), der Text kommt aus dem Abschnitt `## 0.1.62 – …`, und der GitHub-Release ist als **Pre-release**
+markiert. Wer `latest` oder eine feste Version nutzt, bekommt sie nicht; zum Testen `COBE_NEWS_VERSION=0.1.62-rc.1`. Passt
+alles, wird derselbe Commit danach als `v0.1.62` getaggt (die Images werden dafür neu gebaut und signiert); braucht es
+Korrekturen, folgen `-rc.2` usw. auf dem Release-Branch.
+
 Prüfen der Signaturen (die Images `-db` und `-proxy` gibt es ab 0.1.49):
 
 ```bash
 v=0.1.51
 for i in cobe-news cobe-news-db cobe-news-proxy; do
   cosign verify ghcr.io/g0urmetd/$i:$v \
-    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 done
 ```
