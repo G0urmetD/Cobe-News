@@ -19,7 +19,6 @@ const threemaDe: Record<string, string> = {
   "notify.err.unknown_id": "Threema kennt diese ID nicht (mehr)",
   "notify.err.no_recipients": "Kein bestätigter Empfänger",
   "notify.err.no_threema": "Keine Threema-ID verknüpft",
-  "notify.err.refused": "Threema hat die Nachricht abgelehnt – Gateway-ID im End-to-End-Modus?",
 
   // Fehler der API (errors.<code>)
   "errors.threema_gateway_id_invalid": "Keine gültige Gateway-ID („*“ und 7 Zeichen, A–Z und 0–9).",
@@ -225,6 +224,7 @@ const threemaDe: Record<string, string> = {
   "threema.link.sendCode": "Code senden",
   "threema.link.codeSent": "Code an {{id}} gesendet – er kommt als Threema-Nachricht.",
   "threema.link.waiting": "Ein Code ist an {{id}} unterwegs.",
+  "threema.link.blockUnknown": "Kommt nichts an? Die Nachricht kommt von {{sender}}. Blockiert deine Threema-App Unbekannte (Einstellungen › Datenschutz), speichere {{sender}} als Kontakt oder nimm die ID in die Ausnahmeliste auf und fordere einen neuen Code an.",
   "threema.link.code": "Code aus Threema",
   "threema.link.confirm": "Verknüpfen",
   "threema.link.linked": "Threema-ID verknüpft.",

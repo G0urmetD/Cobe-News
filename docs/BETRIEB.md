@@ -1471,8 +1471,10 @@ bekommt so eine zweite Nachricht zum selben Befund.
   eine aktive je ID) endet dann ebenso. Wechselt die Gateway-ID, werden alle Empfänger pausiert und alle Verknüpfungen
   beendet (im Protokoll gezählt); wartende Codes verfallen. Versand je Empfänger mit eigenem Vermerk: ein sicherer
   Teilfehler (429, keine Verbindung, Fehler je Empfänger) wiederholt nur die offenen Empfänger. Fehlt die Antwort nach
-  dem Schreiben der Anfrage oder ist sie unlesbar (Lese-Timeout, abgebrochene Verbindung, 200 ohne Nachrichten-ID), gilt
-  die Nachricht als gesendet (Warnung im Log) – nie doppelt; ebenso bei Threema Broadcast. HTTP 400/404 beim Senden
+  dem Schreiben der Anfrage oder ist sie unlesbar (Lese-Timeout, abgebrochene Verbindung, 200 ohne Nachrichten-ID, die
+  Frist der Runde mitten im Versand), gilt die Nachricht als gesendet (Warnung im Log) – nie doppelt; ebenso beim
+  persönlichen Weg und bei Threema Broadcast. Kam keine Verbindung zustande (Verbindungsaufbau, Zeitlimit davor), ging
+  sicher nichts hinaus: Kanäle und der persönliche Weg versuchen es erneut. HTTP 400/404 beim Senden
   (`refused`, Absender nicht im End-to-End-Modus o. Ä.) pausiert keinen Empfänger und beendet keine Verknüpfung – nur
   ein 404 von `/pubkeys` heißt „ID unbekannt“. Schlüssel aus dem Zwischenspeicher beim Senden höchstens 1 Stunde alt.
   HTTP 402 → „Keine Threema-Credits mehr“, Credits gelten als 0 und werden dann alle 15 Minuten neu abgefragt. Grenzen für

@@ -220,6 +220,10 @@ gleich – du brauchst nur deine Threema-ID.
 - Eine Threema-ID kann nur mit einem Konto verknüpft sein. Codes gibt es höchstens fünf pro Stunde und Person (und drei
   pro Stunde an dieselbe ID); ein Code gilt 10 Minuten, nach fünf falschen Versuchen ist er ungültig.
 - Wechselt ein Admin die Gateway-ID, enden alle Verknüpfungen – du verknüpfst dann neu.
+- **Kein Code angekommen?** Ist in der Threema-App *Einstellungen → Datenschutz → Unbekannte blockieren* an (bei Threema
+  Work auch von der Firma vorgegeben), verwirft die App Nachrichten der Gateway-ID still – Threema meldet sie Cobe News
+  trotzdem als gesendet. Die Gateway-ID (`*` und 7 Zeichen – sie steht beim Weg Threema, solange der Code unterwegs ist)
+  als Kontakt speichern oder in die Ausnahmeliste aufnehmen, dann einen neuen Code anfordern.
 
 ### Was kommt und wann {#meine-produkte-was}
 
@@ -893,6 +897,11 @@ Er braucht das eingerichtete und eingeschaltete [Threema Gateway](#threema-gatew
 2. Unter **Empfänger** die Threema-ID eintragen (z. B. `ABCD1234`, optional eine Bezeichnung) und „Hinzufügen“.
 3. „Code senden“: Die Person bekommt eine Threema-Nachricht mit einem sechsstelligen Code und nennt ihn dir.
 4. Den Code eintragen und „Bestätigen“. Erst dann bekommt die ID Meldungen.
+
+Kommt kein Code an, blockiert die App der Person vermutlich Unbekannte (*Einstellungen → Datenschutz → Unbekannte
+blockieren*, bei Threema Work evtl. von der Firma vorgegeben): Sie speichert die Gateway-ID als Kontakt oder nimmt sie in
+die Ausnahmeliste auf, dann einen neuen Code senden. Threema meldet solche Nachrichten als gesendet – Cobe News sieht
+das nicht.
 
 - Beim Bestätigen merkt sich Cobe News den **Schlüssel** der ID. Ändert er sich, geht an diese ID nichts mehr: Sie wird
   **pausiert** („pausiert – Schlüssel geändert“), bis sie mit einem neuen Code bestätigt ist. Die anderen Empfänger bekommen die
