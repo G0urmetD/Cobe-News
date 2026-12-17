@@ -773,8 +773,9 @@ const NewsCard = memo(function NewsCard({ n, onOpen, onToggle }: { n: NewsItem; 
         <StoryMenu n={n} onToggle={onToggle} />
       </div>
       <h3 className={cn("line-clamp-3 text-sm leading-snug", unread ? "font-semibold" : "font-normal text-foreground/85")}>
-        {unread && <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-primary align-middle" />}
-        <button type="button" data-open onClick={() => onOpen(n.id)} className="inline text-left outline-none after:absolute after:inset-0 after:rounded-lg after:content-['']">
+        <button type="button" data-open onClick={() => onOpen(n.id)} className="text-left outline-none after:absolute after:inset-0 after:rounded-lg after:content-['']">
+          {/* the unread mark inside the button: beside the title's first line, not on a line of its own */}
+          {unread && <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-primary align-middle" />}
           {unread && <span className="sr-only">{t("reader.unread")}: </span>}
           {n.title}
         </button>

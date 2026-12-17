@@ -242,10 +242,8 @@ async function sidebarToWatch(page, T, tag, width) {
   await settle(page)
   const mobile = width < 768
   if (mobile) {
-    // the user menu in the sidebar's foot: "Dokumentation" opens /docs and the sidebar menu closes as well
-    await page.locator("[data-sidebar=trigger]").first().click()
-    await page.waitForTimeout(400)
-    await page.locator('[data-mobile="true"] [data-sidebar="footer"] [data-sidebar="menu-button"]').first().click()
+    // the account menu in the header: "Dokumentation" opens /docs, no sidebar menu stays open
+    await page.locator("[data-slot=account-menu]").first().click()
     await page.getByRole("menuitem", { name: T.docs, exact: true }).click()
     await settle(page)
     const docsPath = new URL(page.url()).pathname
@@ -253,7 +251,7 @@ async function sidebarToWatch(page, T, tag, width) {
       .locator('[data-mobile="true"]')
       .isVisible()
       .catch(() => false)
-    check(`${tag} sidebar menu (phone): "${T.docs}" in the user menu opens the handbook (/docs…), the menu closes`, docsPath.startsWith("/docs") && !docsOpen, {
+    check(`${tag} account menu (phone): "${T.docs}" in the account menu opens the handbook (/docs…), the menu closes`, docsPath.startsWith("/docs") && !docsOpen, {
       path: docsPath,
       stayedOpen: docsOpen,
     })

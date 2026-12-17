@@ -96,6 +96,7 @@ function UserMenu() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
+          data-slot="account-menu"
           aria-label={t("shell.account", { name })}
           title={t("shell.account", { name })}
           className="flex h-12 w-12 shrink-0 items-center justify-center outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-pressed"

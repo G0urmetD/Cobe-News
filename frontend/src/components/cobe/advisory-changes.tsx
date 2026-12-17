@@ -119,7 +119,7 @@ export function StoryChanges({ changes }: { changes: AdvisoryChange[] }) {
   if (!changes.length) return null
   return (
     <section className="space-y-2">
-      <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold">
         <History16Regular className="size-3.5" /> {t("changes.title")}
       </h3>
       <ChangeList changes={changes} showAdvisory={false} />

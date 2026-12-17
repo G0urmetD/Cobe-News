@@ -174,11 +174,12 @@ export function SettingsPage() {
         description={t("settings.description")}
         crumbs={[{ label: "Cobe News", to: "/" }, { label: t("nav.settings"), to: "/settings" }, { label: t(`settings.nav.${active}`) }]}
       />
-      <div className="grid gap-6 lg:grid-cols-[232px_minmax(0,1fr)]">
-        {/* the sub-navigation: a list with a selection bar beside the pages (lg+), sticky and scrolling on its own when
-            the screen is too short; below lg a dropdown of the sections by group that always shows the current one */}
+      <div className="grid gap-6 xl:grid-cols-[232px_minmax(0,1fr)]">
+        {/* the sub-navigation: a list with a selection bar beside the pages (xl+: with the app navigation beside it, a
+            narrower screen left the forms too little room), sticky and scrolling on its own when the screen is too short;
+            below xl a dropdown of the sections by group that always shows the current one */}
         <nav
-          className="max-lg:hidden lg:sticky lg:top-20 lg:-mr-2 lg:max-h-[calc(100svh-6rem)] lg:space-y-4 lg:self-start lg:overflow-y-auto lg:pr-2"
+          className="max-xl:hidden xl:sticky xl:top-20 xl:-mr-2 xl:max-h-[calc(100svh-6rem)] xl:space-y-4 xl:self-start xl:overflow-y-auto xl:pr-2"
           aria-label={t("nav.settings")}
         >
           {groups.map((g) => (
@@ -197,12 +198,12 @@ export function SettingsPage() {
 /** the i18n key of each section badge's text (with {{count}}) */
 const BADGE_TITLES: Record<string, string> = { integrations: "health.navBadge", users: "users.pendingBadge" }
 
-/** Below lg: the settings sections as a dropdown, grouped like the list – the current one is always in view. */
+/** Below xl: the settings sections as a dropdown, grouped like the list – the current one is always in view. */
 function SectionPicker({ groups, active, badges }: { groups: { label: string; items: NavEntry[] }[]; active: string; badges: Record<string, number | null> }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   return (
-    <nav aria-label={t("nav.settings")} className="lg:hidden">
+    <nav aria-label={t("nav.settings")} className="xl:hidden">
       <Select value={active} onValueChange={(key) => navigate(`/settings/${key}`)}>
         <SelectTrigger className="w-full sm:w-80" aria-label={t("settings.section")}>
           <SelectValue />

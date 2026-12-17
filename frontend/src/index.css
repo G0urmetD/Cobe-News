@@ -24,6 +24,7 @@
   --color-row-sel: var(--row-sel);
   --color-stroke-acc: var(--stroke-acc);
   --color-text-3: var(--text-3);
+  --color-logo: var(--logo);
   --shadow-flyout: var(--shadow64);
   --shadow-menu: var(--shadow16);
   --shadow-card: var(--shadow4);
@@ -116,6 +117,8 @@
   --row-hover: #f5f5f5;
   --row-sel: #ebf3fc;
   --text-3: #707070;
+  /* the Cobe News mark (header, sign-in, about) – public/favicon.svg carries the same two colours */
+  --logo: #0f6c81;
   --code-bg: #f5f5f5;
   --scrim: rgb(0 0 0 / 0.24);
   --shadow4: 0 0 2px rgb(0 0 0 / 0.12), 0 2px 4px rgb(0 0 0 / 0.14);
@@ -203,6 +206,7 @@
   --row-hover: #323232;
   --row-sel: #082338;
   --text-3: #999999;
+  --logo: #5bb8cc;
   --code-bg: #1f1f1f;
   --scrim: rgb(0 0 0 / 0.45);
   --shadow4: 0 0 2px rgb(0 0 0 / 0.24), 0 2px 4px rgb(0 0 0 / 0.28);

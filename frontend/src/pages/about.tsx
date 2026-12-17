@@ -12,7 +12,7 @@ import { Sparkle16Regular, Sparkle20Regular } from "@fluentui/react-icons/headle
 import { SubtractCircle20Regular } from "@fluentui/react-icons/headless/svg/subtract-circle"
 import { Wrench20Regular } from "@fluentui/react-icons/headless/svg/wrench"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { EmptyState, PageHeader, Section } from "@/components/cobe/common"
+import { EmptyState, LogoMark, PageHeader, Section } from "@/components/cobe/common"
 import { Pill } from "@/components/cobe/badges"
 import { Explained } from "@/components/cobe/explained"
 import { Pending } from "@/components/cobe/query-state"
@@ -38,7 +38,7 @@ export function AboutPage() {
       {/* the product and the build: the version is what support asks for first */}
       <div className="mb-6 flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:gap-5">
         <div className="flex min-w-0 flex-1 items-center gap-4">
-          <img src="/mark-large.svg" alt="" aria-hidden className="size-14 shrink-0 select-none" draggable={false} />
+          <LogoMark className="size-14" />
           <div className="min-w-0">
             <p className="text-lg font-semibold tracking-tight">Cobe News</p>
             <p className="text-sm text-muted-foreground">{t("about.product")}</p>

@@ -266,13 +266,28 @@ export function EmptyLine({
   )
 }
 
-/** The Cobe News logo: the mark (two cards, public/favicon.svg) and the name – 24 px, for the 48 px header. In the
- * collapsed (icon-only) navigation only the mark. */
+/** The Cobe News mark: a tile with a quarter-circle cut out at the top right and a dot in that corner – one colour,
+ * `--logo` (light/dark in index.css; public/favicon.svg draws the same shape). Decorative: the name goes beside it. */
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="4 4 24 24" aria-hidden focusable="false" className={cn("size-[22px] shrink-0 fill-logo", className)}>
+      <path d="M8 4H18A10 10 0 0 0 28 14V24A4 4 0 0 1 24 28H8A4 4 0 0 1 4 24V8A4 4 0 0 1 8 4Z" />
+      <circle cx="25.5" cy="6.5" r="2.5" />
+    </svg>
+  )
+}
+
+/** The Cobe News logo for the 48 px header (app, sign-in, setup): the mark at 22 px and the name, one image for
+ * screen readers ("Cobe News"). */
 export function Logo({ className, withText = true }: { className?: string; withText?: boolean }) {
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-2", className)}>
-      <img src="/favicon.svg" alt="" aria-hidden className="size-6 shrink-0" draggable={false} />
-      {withText && <span className="truncate text-base leading-none font-semibold whitespace-nowrap text-foreground">Cobe News</span>}
+    <span role="img" aria-label="Cobe News" className={cn("inline-flex min-w-0 items-center gap-2", className)}>
+      <LogoMark />
+      {withText && (
+        <span aria-hidden className="truncate text-[15px] leading-none font-semibold whitespace-nowrap text-foreground">
+          Cobe News
+        </span>
+      )}
     </span>
   )
 }
