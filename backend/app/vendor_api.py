@@ -12,7 +12,7 @@ from pydantic import ConfigDict, Field, field_validator
 from sqlalchemy import and_, select, update
 
 from app import advisory_changes as changes_svc
-from app import advisory_cleanup, audit, catalog_check, exploits, finding_confirm, plaintext, reader, teams
+from app import advisory_cleanup, audit, catalog_check, exploits, finding_confirm, personal, plaintext, reader, teams
 from app import catalog_care as care
 from app import vendor as svc
 from app import vendor_catalog as catalog
@@ -295,14 +295,19 @@ async def overview(user: Reader, db: Db, scope: Literal["all", "team"] = "all") 
 
 
 @router.get("/vendor/badge")
-async def badge(user: Reader, db: Db) -> dict:
+async def badge(user: Reader, db: Db, scope: Literal["all", "team"] = "all") -> dict:
     """The number on "Vendor News" in the sidebar (polled on every page): how many followed products a vulnerability
     affects, and whether an exploited one does (red) – from the same cached views as the overview, without its payload.
     Vendor News switched off: nothing (no red dot for a switched-off page). After a change for all the previous views
-    count until the new ones are ready (product_view: polled on every page, it never waits seconds for them)."""
+    count until the new ones are ready (product_view: polled on every page, it never waits seconds for them).
+    `scope=team`: the products of the person's teams only – as the unread number beside it (reader/counts), so the
+    number never names products the page in "Mein Team" does not show."""
     if not (await svc.config(db)).get("enabled", True):
         return {"affected": 0, "exploited": False, "enabled": False}
     fs = await svc.follows(db)
+    mine = await teams.my_products(db, user.id) if scope == "team" and await personal.in_team(db, user.id) else None
+    if mine is not None:
+        fs = [f for f in fs if f.product in mine]
     vers = await svc.versions_of(db, [f.id for f in fs])
     kev, euvd = await svc.kev_index(db), await svc.euvd_cves(db)
     affected = 0

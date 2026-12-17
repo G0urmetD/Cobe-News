@@ -148,11 +148,7 @@ export function VendorPage() {
   }, [])
   return (
     <div className="space-y-5">
-      <PageHeader
-        title={t("nav.vendor")}
-        description={place === "overview" ? <HeadLine scope={scope.scope} /> : undefined}
-        actions={<HeaderActions onSuggest={() => openSuggest()} />}
-      />
+      <PageHeader title={t("nav.vendor")} meta={place === "overview" ? <HeadLine scope={scope.scope} /> : undefined} actions={<HeaderActions onSuggest={() => openSuggest()} />} />
       {place !== "overview" && <PlaceHead place={place} />}
       {place === "overview" ? (
         <Overview onOpen={setOpen} scope={scope} onSuggest={() => openSuggest()} />

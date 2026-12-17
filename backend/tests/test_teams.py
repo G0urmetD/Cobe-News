@@ -920,3 +920,33 @@ async def test_group_unbound_during_a_load_brings_nobody(directory_fake, monkeyp
     monkeypatch.setattr(teams, "_members", unbind_while_loading)
     await _sync()
     assert await _members(tid) == {"user1"}
+
+
+async def test_vendor_badge_counts_the_scope_of_the_page(directory_fake, admin_client, monkeypatch):
+    """The number on "Vendor News" in the sidebar: with "Mein Team" only the team's products (as the unread number and
+    the page) – a person in no team, or Teams off, counts all of them, as the page shows all of them then."""
+    from app import vendor as svc
+
+    await _settings()
+    await _follow("panos")
+    await _follow("fortios")
+    t = (await admin_client.post("/api/admin/teams", json={"name": "Network"})).json()
+    await admin_client.put(f"/api/admin/teams/{t['id']}/products", json={"products": ["panos"]})
+    lena, otto = await add_user("lena"), await add_user("otto")
+    await admin_client.put(f"/api/admin/teams/{t['id']}/members/{lena.id}")
+    seen: list[str] = []
+
+    async def view(db, f, versions, **kw):  # noqa: ANN001, ANN202
+        seen.append(f.product)
+        return {"findings": [{"id": "x", "affected": "yes", "exploited": False}]}
+
+    monkeypatch.setattr(svc, "product_view", view)
+    monkeypatch.setattr("app.vendor_api._open_counts", lambda v, skip: (None, {"affected": 1, "exploited_affected": 0}))
+    async with make_client() as c:
+        await sign_in(c, lena)
+        assert (await c.get("/api/vendor/badge?scope=team")).json()["affected"] == 1 and seen == ["panos"]
+        seen.clear()
+        assert (await c.get("/api/vendor/badge")).json()["affected"] == 2 and sorted(seen) == ["fortios", "panos"]
+    async with make_client() as c:
+        await sign_in(c, otto)
+        assert (await c.get("/api/vendor/badge?scope=team")).json()["affected"] == 2

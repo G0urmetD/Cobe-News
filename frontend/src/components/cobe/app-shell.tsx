@@ -163,6 +163,7 @@ function UserMenu() {
           <Info16Regular /> {t("about.menu")}
           {version && <span className="ml-auto pl-2 text-xs text-muted-foreground tabular">{version}</span>}
         </DropdownMenuItem>
+        <UpdateMenuItem />
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {
@@ -194,11 +195,10 @@ function UpdateNotice() {
     )
   }
   return (
-    <div role="status" className="flex h-8 min-w-0 items-center gap-1.5 text-[13px]">
+    // a phone: no room between the logo and the icons – there the notice is an entry of the account menu
+    <div role="status" className="hidden h-8 min-w-0 items-center gap-1.5 text-[13px] sm:flex">
       <ArrowCircleUp16Regular className="size-4 shrink-0 text-primary" aria-hidden />
-      {/* a phone: the version alone (the header also holds the menu button and the logo) */}
-      <span className="truncate sm:hidden">{s.latest}</span>
-      <span className="hidden truncate sm:inline">{t("update.notice", { version: s.latest })}</span>
+      <span className="truncate">{t("update.notice", { version: s.latest })}</span>
       <span aria-hidden className="text-muted-foreground">
         –
       </span>
@@ -215,6 +215,22 @@ function UpdateNotice() {
         <Dismiss16Regular className="size-4" />
       </button>
     </div>
+  )
+}
+
+/** The update notice on a phone: an entry of the account menu that opens the changelog (closing it: on a wider screen). */
+function UpdateMenuItem() {
+  const { t } = useTranslation()
+  const { isAdmin } = useAuth()
+  const s = useUpdateStatus(isAdmin).data
+  if (!isAdmin || !showUpdateNotice(s)) return null
+  return (
+    <DropdownMenuItem asChild className="sm:hidden">
+      <a href={s.url} target="_blank" rel="noopener noreferrer">
+        <ArrowCircleUp16Regular className="text-primary" /> {t("update.notice", { version: s.latest })}
+        <Open12Regular className="ml-auto size-3" aria-hidden />
+      </a>
+    </DropdownMenuItem>
   )
 }
 
@@ -288,14 +304,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // not read by this person yet – the numbers on "News" and "Vendor News" (app/reader.py: muted things left out). One
   // small request for both, polled every minute and again when the window comes back; Vendor News in the scope the
   // person chose there ("Mein Team / Alle", remembered in this browser)
-  const counts = useReaderCounts(readScope(user?.id)).data
+  const scope = readScope(user?.id)
+  const counts = useReaderCounts(scope).data
   const n = counts?.news_enabled ? counts.news : 0
   const nv = counts?.vendor_enabled === false ? 0 : (counts?.vendor ?? 0)
   // followed products a vulnerability affects – the tone of the "Vendor News" badge (and its number when nothing is
   // unread): red only when an exploited vulnerability affects a version – not for a "possibly" one (as the cards)
   const vendor = useQuery({
-    queryKey: ["vendor", "badge"],
-    queryFn: polled<{ affected: number; exploited: boolean; enabled?: boolean }>((o) => api.get("/api/vendor/badge", o)),
+    queryKey: ["vendor", "badge", scope],
+    queryFn: polled<{ affected: number; exploited: boolean; enabled?: boolean }>((o) => api.get(`/api/vendor/badge?scope=${scope}`, o)),
     refetchInterval: 5 * 60_000,
     staleTime: 60_000,
   }).data
