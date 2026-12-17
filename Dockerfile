@@ -2,7 +2,7 @@
 # base images pinned by digest (the tag for the reader; update both together – docs/BETRIEB.md: Entwicklung, Basis-Images)
 # built once on the build machine's platform: the result is static files, the same for amd64 and arm64 – nothing of this
 # stage but dist/ reaches the image (so no system updates here)
-FROM --platform=$BUILDPLATFORM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS ui
+FROM --platform=$BUILDPLATFORM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS ui
 WORKDIR /ui
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
