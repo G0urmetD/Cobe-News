@@ -23,6 +23,7 @@ attempt did to each recipient (reached, paused, its error) is written after it (
 database work.
 """
 
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -342,7 +343,20 @@ async def send(t, text: str, key: str) -> None:  # noqa: ANN001 - a notify.Targe
     targets = [r for r in t.threema if not (m and m in r.sent)]
     if not targets:
         return  # every recipient got it on an earlier try
-    results = await threema.send_bulk(gw, [(r.threema_id, text) for r in targets], expected_keys={r.threema_id: r.key for r in targets})
+    out_for: set[int] = set()
+    try:
+        results = await threema.send_bulk(gw, [(r.threema_id, text) for r in targets], expected_keys={r.threema_id: r.key for r in targets}, out_for=out_for)
+    except asyncio.CancelledError:
+        # cut off by the round's deadline while the request was out: the message may have arrived – those recipients
+        # count as reached (as a lost answer does), the retry must not send them a second copy. settle() writes it.
+        for i in sorted(out_for):
+            r = targets[i]
+            t.outcomes.append(Outcome(r, True, "timeout", m))
+            if m:
+                r.sent = [*r.sent, m][-SENT_KEEP:]
+        if out_for:
+            log.warning("threema channel %s: cut off while sending to %d recipient(s) – counted as sent, not sent again", t.id, len(out_for))
+        raise
     retry: list[threema.SendResult] = []
     reached = maybe = 0
     for r, res in zip(targets, results, strict=True):

@@ -28,7 +28,7 @@ from app import threema_broadcast as bc
 from app.config import get_config
 from app.crypto import decrypt_str, encrypt_str
 from app.deps import Admin, Db, NoNul, Reader, api_error
-from app.models import NotifyChannel, NotifyThreemaRecipient, PersonThreema
+from app.models import NotifyChannel, NotifyThreemaRecipient, PersonThreema, Setting
 
 router = APIRouter(prefix="/api/admin/notify", tags=["threema"])
 me = APIRouter(prefix="/api/me/threema", tags=["threema"])
@@ -212,16 +212,21 @@ async def gateway_test(body: GatewayTestIn, admin: Admin, db: Db) -> dict:
     except threema.ThreemaError as exc:
         return {"ok": False, "error": exc.code, "detail": exc.detail}
     await threema.remember_credits(db, result["credits"])
-    # the key's state: confirmed (and a replaced key released for sending) only by a match at Threema
-    confirmed = threema.key_tag(cfg) if result["key_match"] else ""
-    released = bool(result["key_match"] and cfg.get("key_replaced"))
-    if confirmed != (cfg.get("key_confirmed") or "") or released:
+    # the key's state: confirmed (and a replaced key released for sending) only by a match at Threema – noted on the
+    # section as it is now, locked (the check took seconds: an admin's save meanwhile stays, with its rev), and only
+    # while it still holds the Gateway ID and key that were checked
+    await db.get(Setting, threema.SECTION, with_for_update=True, populate_existing=True)
+    cur = await threema.config(db)
+    same = threema.key_tag(cur) == threema.key_tag(cfg)
+    confirmed = (threema.key_tag(cur) if result["key_match"] else "") if same else str(cur.get("key_confirmed") or "")
+    released = bool(same and result["key_match"] and cur.get("key_replaced"))
+    if confirmed != (cur.get("key_confirmed") or "") or released:
         # no rev counted up: the admin's open form stays valid (nothing of it changed)
-        await settings_store.put(db, threema.SECTION, {**cfg, "key_confirmed": confirmed, "key_replaced": bool(cfg.get("key_replaced")) and not result["key_match"]})
+        await settings_store.put(db, threema.SECTION, {**cur, "key_confirmed": confirmed, "key_replaced": bool(cur.get("key_replaced")) and not released})
     await db.commit()
     if released:
         notify.changed()  # the Threema channels: sending again
-    out = {"ok": True, "credits": result["credits"], "key_match": result["key_match"], "sent": None, "key_replaced": bool(cfg.get("key_replaced")) and not released}
+    out = {"ok": True, "credits": result["credits"], "key_match": result["key_match"], "sent": None, "key_replaced": bool(cur.get("key_replaced")) and not released}
     if to:
         res = await threema.send_text(gw, to, TEST_TEXT[body.lang].format(gw=gw.gateway_id))
         out["sent"] = res.ok
@@ -388,7 +393,10 @@ async def _usable(db: Db) -> str | None:
 
 async def _me_out(db: Db, user) -> dict:  # noqa: ANN001
     why = await _usable(db)
-    return {"available": why is None, "reason": why, **threema_link.out(await threema_link.link_of(db, user.id))}
+    # `sender`: the Gateway ID the messages come from (no secret – the app shows it): an app that blocks unknown senders
+    # drops them silently (Threema still answers "sent") – the person saves this ID as a contact
+    sender = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "") if why is None else None
+    return {"available": why is None, "reason": why, "sender": sender, **threema_link.out(await threema_link.link_of(db, user.id))}
 
 
 @me.get("")

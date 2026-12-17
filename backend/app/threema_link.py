@@ -18,6 +18,7 @@ Linking needs no inbound connection to Cobe News – the code goes out:
 """
 
 import hmac
+import logging
 import secrets
 import time
 import uuid
@@ -31,6 +32,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import threema
 from app.crypto import token_hash
 from app.models import PersonNews, PersonNotify, PersonThreema
+
+log = logging.getLogger("cobe_news.threema_link")
 
 CODE_TTL = timedelta(minutes=10)
 CODE_TRIES = 5
@@ -238,8 +241,14 @@ async def send(gw: threema.Gateway, threema_id: str, key_hex: str, text: str):  
     if res.ok:
         return None
     code = res.error or "http"
-    if res.maybe:  # written, no readable answer (200 without an id, a read timeout …): maybe sent – never again
-        return notify.NotifyError("rejected", "maybe sent", code=res.status)
+    if res.maybe:
+        # written, no readable answer (200 without an id, a read timeout …): it may have arrived – counted as sent, as
+        # the channels do. Never again, and never a failure that holds back the person's next messages.
+        log.warning("threema personal: no confirmed answer (%s %s) – counted as sent, not sent again", code, res.detail)
+        return None
+    if code in ("timeout", "connection") and res.detail not in ("dns", "tls"):
+        # no connection made, the request not written: certainly not sent – "refused" is tried again (personal.RETRY)
+        return notify.NotifyError("refused", f"{code} {res.detail}".strip())
     return threema_channel._error(code, res.detail, res.status, 60.0 if code == "rate_limited" else None)
 
 

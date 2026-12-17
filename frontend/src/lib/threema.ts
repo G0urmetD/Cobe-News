@@ -93,6 +93,8 @@ export type BroadcastLookup =
 export interface ThreemaLink {
   available: boolean
   reason: "teams_off" | "way_off" | "not_set_up" | null
+  /** the Gateway ID the messages come from – to be saved as a contact when the app blocks unknown senders */
+  sender: string | null
   state: "none" | "waiting" | "expired" | "active" | "ended"
   threema_id: string | null
   code_expires_at: string | null
@@ -107,8 +109,8 @@ export const useThreemaLink = (enabled = true) => useQuery({ queryKey: LINK_KEY,
 
 /** "echo123 " → "ECHO123" – Threema IDs are upper case. */
 export const normalizeId = (s: string) => s.trim().toUpperCase()
-/** A Threema ID: 8 characters, A–Z, 0–9 (a Gateway ID starts with "*"). */
-export const threemaIdOk = (s: string) => /^[A-Z0-9*]{8}$/.test(normalizeId(s))
+/** A Threema ID: 8 characters, A–Z, 0–9 (a Gateway ID: "*" and 7 of them – "*" nowhere else). */
+export const threemaIdOk = (s: string) => /^(?:\*[A-Z0-9]{7}|[A-Z0-9]{8})$/.test(normalizeId(s))
 /** The ID of a person's app – not a Gateway ID. */
 export const personIdOk = (s: string) => threemaIdOk(s) && !normalizeId(s).startsWith("*")
 /** A Gateway ID: "*" and 7 characters. */
