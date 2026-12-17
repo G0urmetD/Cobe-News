@@ -39,7 +39,7 @@ export function AffectsYou({ d }: { d: NewsDetail }) {
   const rows = d.affects.filter((a) => a.versions.some((v) => v.status !== "not_affected"))
   if (!rows.length) return null
   return (
-    <section className="space-y-2 rounded-lg border border-sev-critical/40 bg-sev-critical/5 p-3">
+    <section className="space-y-2 rounded-md border border-sev-critical/40 bg-sev-critical/10 p-3">
       <p className="flex items-center gap-2 text-sm font-semibold">
         <ShieldError16Regular className="size-4 text-sev-critical" /> {t("details.affectsYou")}
       </p>
@@ -83,9 +83,9 @@ export function StoryDetailsBlock({ details, story }: { details: StoryDetails; s
   const updated =
     details.revision.count > 1 || (details.revision.current && details.revision.initial && details.revision.current.slice(0, 10) !== details.revision.initial.slice(0, 10))
   return (
-    <section className="space-y-3 rounded-lg border p-3">
+    <section className="space-y-3 rounded-md border bg-card p-3">
       <div className="flex flex-wrap items-center gap-1.5">
-        <h3 className="mr-auto text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("details.title")}</h3>
+        <h3 className="mr-auto text-sm font-semibold">{t("details.title")}</h3>
         {cvss && (
           <Pill
             color={cvssTone(cvss.score)}
@@ -231,7 +231,7 @@ export function StoryCves({ d }: { d: NewsDetail }) {
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("news.cveTitle")}</h3>
+        <h3 className="text-sm font-semibold">{t("news.cveTitle")}</h3>
         {/* "Alle beobachten" once per drawer: above the details' CVEs when there are some, else here */}
         {!d.details?.cves.length && <WatchAllButton cves={watchAllOf(d)} origin={origin} order="epss" />}
       </div>

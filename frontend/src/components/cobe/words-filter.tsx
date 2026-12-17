@@ -31,9 +31,9 @@ export function WordsFilter({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className={cn("border-dashed", value.length && "border-solid", className)}>
+        <Button variant="outline" className={cn("font-normal", value.length && "border-stroke-acc bg-selected", className)}>
           {label}
-          {value.length > 0 && <span className="ml-0.5 rounded-md bg-primary/10 px-1.5 text-xs font-semibold text-primary tabular">{value.length}</span>}
+          {value.length > 0 && <span className="ml-0.5 font-semibold tabular">{value.length}</span>}
           <ChevronDown16Regular className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>

@@ -50,7 +50,7 @@ export function ReviewPanel({ onOpen }: { onOpen: (key: string) => void }) {
   }
   const groups = groupByTeam(d.items)
   return (
-    <section aria-labelledby="review-title" className="space-y-3 rounded-xl border border-warning/40 bg-warning/5 p-3.5 sm:p-4">
+    <section aria-labelledby="review-title" className="space-y-3 rounded-md border border-warning/40 bg-warning/10 p-3.5 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="review-title" className="flex items-center gap-2 text-sm font-semibold">
           <Clock16Regular className="size-4 text-warning" /> {t("review.title")}
@@ -83,7 +83,7 @@ export function ReviewPanel({ onOpen }: { onOpen: (key: string) => void }) {
         return (
           <div key={gkey} className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase">
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold">
                 {g.team ? (
                   <>
                     <People16Regular className="size-3.5" /> {g.team.name}

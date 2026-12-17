@@ -1,6 +1,7 @@
 import { createContext, useContext, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { Edit16Regular } from "@fluentui/react-icons/headless/svg/edit"
 import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { Button } from "@/components/ui/button"
@@ -23,7 +24,7 @@ export function SaveBar({ onSave, busy, disabled, dirty }: { onSave: () => void;
     <div className="flex items-center justify-end gap-3">
       {dirty && (
         <span className="inline-flex items-center gap-1.5 text-xs text-warning" role="status">
-          <span className="size-1.5 rounded-full bg-warning" /> {t("unsaved.badge")}
+          <Edit16Regular aria-hidden className="size-4" /> {t("unsaved.badge")}
         </span>
       )}
       <Button onClick={onSave} disabled={busy || disabled || dirty === false}>
@@ -190,7 +191,7 @@ export function SheetLoading({ error, onRetry }: { error?: unknown; onRetry?: ()
 export function StaleNotice({ onReload }: { onReload: () => void }) {
   const { t } = useTranslation()
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
+    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs">
       <span className="min-w-0 flex-1 leading-relaxed">{t("stale.notice")}</span>
       <Button variant="outline" size="sm" onClick={onReload}>
         <ArrowSync16Regular /> {t("stale.reload")}

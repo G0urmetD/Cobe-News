@@ -130,7 +130,7 @@ export function SuggestSheet({ open, onClose, initial, onOpen }: { open: boolean
             </Field>
           </div>
           {similar.length > 0 && (
-            <div className="space-y-1.5 rounded-lg border border-primary/30 bg-primary/5 p-3" role="status">
+            <div className="space-y-1.5 rounded-md border bg-card p-3" role="status">
               <p className="text-xs font-medium">{t("suggest.similar")}</p>
               <ul className="space-y-1">
                 {similar.map((p) => (
@@ -345,7 +345,7 @@ function SuggestionCard({
   const { t } = useTranslation()
   const href = safeHttpUrl(s.url)
   return (
-    <li className={cn("space-y-2 rounded-xl border bg-card p-3.5", fresh && "border-primary/50 ring-1 ring-primary/30")}>
+    <li className={cn("space-y-2 rounded-lg border bg-card p-3.5", fresh && "border-stroke-acc bg-selected")}>
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold [overflow-wrap:anywhere]">
@@ -395,7 +395,7 @@ function SuggestionCard({
         </dl>
       )}
       {s.status !== "open" && (
-        <div className="space-y-1 rounded-lg bg-muted/60 p-2.5 text-xs">
+        <div className="space-y-1 rounded-md border bg-surface-2 p-2.5 text-xs">
           <p>
             {t(`suggest.answer.${s.status}${s.status === "accepted" && !s.result ? "Catalog" : ""}`)}
             {s.result && (
@@ -508,7 +508,7 @@ function DecideSheet({ s, mode, onClose, onAdopt }: { s: Suggestion; mode: Mode;
                       type="button"
                       aria-pressed={pick?.key === p.key}
                       onClick={() => setPick(p)}
-                      className={cn("flex w-full min-w-0 items-baseline gap-2 px-3 py-2 text-left hover:bg-muted/50", pick?.key === p.key && "bg-accent")}
+                      className={cn("flex w-full min-w-0 items-baseline gap-2 px-3 py-2 text-left hover:bg-row-hover", pick?.key === p.key && "bg-selected")}
                     >
                       {pick?.key === p.key && <Checkmark16Regular className="size-3.5 shrink-0 text-primary" />}
                       <span className="truncate text-sm font-medium">{p.label}</span>

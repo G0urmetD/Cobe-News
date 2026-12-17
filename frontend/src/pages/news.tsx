@@ -464,7 +464,7 @@ export function NewsPage() {
           aria-label={t("news.quickTopics")}
         >
           {QUICK_TOPICS.map((x) => (
-            <ToggleGroupItem key={x} value={x} title={t(`news.topicHint.${x}`)} className="h-8 rounded-full! px-3 text-xs">
+            <ToggleGroupItem key={x} value={x} title={t(`news.topicHint.${x}`)} className="h-8 px-3 text-xs">
               {t(`news.topic.${x}`)}
               {topicCounts && <span className="text-muted-foreground tabular-nums">{topicCounts[x] ?? 0}</span>}
             </ToggleGroupItem>
@@ -478,7 +478,7 @@ export function NewsPage() {
             pressed={filter.ours}
             onPressedChange={(v) => choose({ ours: v })}
             title={t(scope === "team" ? "news.oursHintTeam" : "news.oursHint")}
-            className="h-8 rounded-full! px-3 text-xs"
+            className="h-8 px-3 text-xs"
           >
             <Box16Regular className="size-3.5" />
             {t(scope === "team" ? "news.oursTeam" : "news.ours")}
@@ -719,8 +719,8 @@ function OursBadge({ products }: { products?: { key: string; label: string }[] }
 function TopicsBlock({ reasons }: { reasons: TopicReason[] }) {
   const { t } = useTranslation()
   return (
-    <section className="space-y-1.5 rounded-lg border p-3">
-      <h3 className="text-xs font-semibold text-muted-foreground">{t("news.topicsTitle")}</h3>
+    <section className="space-y-1.5 rounded-md border bg-card p-3">
+      <h3 className="text-sm font-semibold">{t("news.topicsTitle")}</h3>
       <ul className="space-y-1 text-xs">
         {reasons.map((r) => (
           <li key={r.topic} className="flex flex-wrap items-center gap-2">
@@ -752,8 +752,7 @@ const NewsCard = memo(function NewsCard({ n, onOpen, onToggle }: { n: NewsItem; 
     <article
       className={cn(
         // not drawn while far out of sight (the browser keeps its place by the size it had) – thousands of cards stay light
-        "group relative flex min-h-52 flex-col gap-2 rounded-xl border bg-card p-4 text-left transition-colors [contain-intrinsic-size:auto_13rem] [content-visibility:auto] hover:border-primary/40 hover:bg-muted/30 has-[[data-open]:focus-visible]:ring-2 has-[[data-open]:focus-visible]:ring-ring",
-        n.severity === "critical" && "border-sev-critical/40",
+        "group relative flex min-h-52 flex-col gap-2 rounded-lg border bg-card p-4 text-left transition-[box-shadow,border-color] [contain-intrinsic-size:auto_13rem] [content-visibility:auto] hover:border-stroke-acc hover:shadow-card has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-solid has-[[data-open]:focus-visible]:outline-ring",
         n.muted && "opacity-55",
       )}
       data-unread={unread || undefined}
@@ -767,7 +766,7 @@ const NewsCard = memo(function NewsCard({ n, onOpen, onToggle }: { n: NewsItem; 
           onClick={() => onToggle(n, unread)}
           title={unread ? t("news.markRead") : t("news.markUnread")}
           aria-label={unread ? t("news.markRead") : t("news.markUnread")}
-          className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-60 transition group-hover:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100"
+          className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-60 transition group-hover:opacity-100 hover:bg-hover hover:text-foreground focus-visible:opacity-100"
         >
           {unread ? <Checkmark16Regular className="size-4" /> : <ArrowCounterclockwise16Regular className="size-4" />}
         </button>
@@ -775,7 +774,7 @@ const NewsCard = memo(function NewsCard({ n, onOpen, onToggle }: { n: NewsItem; 
       </div>
       <h3 className={cn("line-clamp-3 text-sm leading-snug", unread ? "font-semibold" : "font-normal text-foreground/85")}>
         {unread && <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-primary align-middle" />}
-        <button type="button" data-open onClick={() => onOpen(n.id)} className="text-left outline-none after:absolute after:inset-0 after:rounded-xl after:content-['']">
+        <button type="button" data-open onClick={() => onOpen(n.id)} className="inline text-left outline-none after:absolute after:inset-0 after:rounded-lg after:content-['']">
           {unread && <span className="sr-only">{t("reader.unread")}: </span>}
           {n.title}
         </button>
@@ -788,7 +787,9 @@ const NewsCard = memo(function NewsCard({ n, onOpen, onToggle }: { n: NewsItem; 
         <TopicBadges topics={n.topics} />
         {n.cves.length > 0 && (
           <span className="inline-flex items-center gap-0.5">
-            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]">{n.cves.length === 1 ? n.cves[0] : t("news.cves", { count: n.cves.length })}</span>
+            <span className="inline-flex h-5 items-center rounded-sm border px-1.5 font-mono text-[11px]">
+              {n.cves.length === 1 ? n.cves[0] : t("news.cves", { count: n.cves.length })}
+            </span>
             {/* one CVE: the star right here (above the card's click area); several: in the story's drawer, one per CVE */}
             {n.cves.length === 1 && <WatchStar cve={n.cves[0]} origin={{ kind: "story", id: n.id }} />}
           </span>
@@ -910,12 +911,12 @@ function NewsDrawer({
             </SheetTitle>
           )}
         </SheetHeader>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
           {q.isError && !missing && <QueryError error={q.error} onRetry={() => q.refetch()} />}
           {!d && !q.isError && <DrawerSkeleton label={t("news.loading")} />}
           {d && (
             <>
-              <section className="space-y-1.5 rounded-lg border p-3">
+              <section className="space-y-1.5 rounded-md border bg-card p-3">
                 <div className="flex items-center gap-2">
                   <SeverityTag s={d.severity} />
                   <span className="text-xs text-muted-foreground">{t("news.ratedBy")}</span>
@@ -937,7 +938,7 @@ function NewsDrawer({
               {d.summary && <p className="text-sm leading-relaxed font-medium">{d.summary}</p>}
               {d.content_html && (
                 <div
-                  className="space-y-3 text-sm leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-muted [&_pre]:p-2 [&_ul]:list-disc"
+                  className="space-y-3 text-sm leading-relaxed text-foreground/90 [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:ml-5 [&_ol]:list-decimal [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-code-bg [&_pre]:p-2 [&_ul]:list-disc"
                   // sanitised on the server (nh3: structure and links only, no images, no scripts)
                   dangerouslySetInnerHTML={{ __html: d.content_html }}
                 />

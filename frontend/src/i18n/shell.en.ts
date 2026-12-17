@@ -10,6 +10,7 @@ const shellEn: Record<string, string> = {
   "shell.navExpand": "Expand navigation",
   "shell.navOpen": "Open navigation",
   "shell.navigation": "Navigation",
+  "settings.section": "Settings section",
 }
 
 export default shellEn

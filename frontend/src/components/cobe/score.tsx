@@ -21,7 +21,7 @@ export function ScorePill({ score, className, compact = false }: { score: Score 
           tabIndex={0}
           data-score={score.value}
           aria-label={t("vendor.score.aria", { value: score.value, level: label })}
-          className={cn("relative z-10 inline-flex cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50", className)}
+          className={cn("relative z-10 inline-flex cursor-help rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring", className)}
         >
           <Pill color={tone}>
             <Gauge16Regular /> <span className="font-mono tabular-nums">{score.value}</span>

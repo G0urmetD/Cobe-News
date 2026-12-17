@@ -70,7 +70,7 @@ export function Versions({ d, canEdit, canConfirm = canEdit, vulnsHref }: { d: P
   return (
     <div className="space-y-7">
       {d.product.cloud ? (
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{ct.hint("cloud")}</p>
+        <p className="rounded-md border bg-surface-2 p-3 text-xs text-muted-foreground">{ct.hint("cloud")}</p>
       ) : (
         d.follow && (
           <>
@@ -90,7 +90,7 @@ function SectionTitle({ children, count, aside }: { children: React.ReactNode; c
     <div className="flex flex-wrap items-center gap-2">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         {children}
-        {!!count && <span className="rounded-full bg-muted px-1.5 text-[11px] font-normal text-muted-foreground tabular">{count}</span>}
+        {!!count && <span className="text-xs font-normal text-muted-foreground tabular">{count}</span>}
       </h3>
       {aside && <div className="ml-auto">{aside}</div>}
     </div>
@@ -146,8 +146,8 @@ function Installed({ d, lines, canEdit, canConfirm, vulnsHref }: { d: ProductDet
         {d.versions.length > 0 && <p className="text-xs text-muted-foreground">{t("vendor.installedHint")}</p>}
       </div>
       {d.versions.length === 0 ? (
-        <div className="flex gap-3 rounded-xl border border-dashed p-4">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <div className="flex gap-3 rounded-lg border bg-card p-4">
+          <div className="flex size-9 shrink-0 items-center justify-center text-muted-foreground">
             <TaskListLtr20Regular className="size-4" />
           </div>
           <div className="space-y-1">
@@ -213,7 +213,7 @@ function InstalledVersion({
   }
   if (editing)
     return (
-      <li className="rounded-xl border border-primary/40 bg-card p-3.5">
+      <li className="rounded-lg border border-stroke-acc bg-card p-3.5">
         <VersionForm p={d.product} lines={lines} v={v} onDone={() => setEditing(false)} />
       </li>
     )
@@ -295,7 +295,7 @@ function ReviewLine({ v, canConfirm, busy, onConfirm }: { v: FollowedVersion; ca
   const r = v.review
   if (!r) return null
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs", r.due ? "rounded-lg bg-warning/10 px-2.5 py-1.5" : "text-muted-foreground")}>
+    <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs", r.due ? "rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5" : "text-muted-foreground")}>
       {r.due && (
         <Hint text={r.invalid ? t("review.invalidHint") : t("review.dueHint", { count: r.age_days })}>
           <Pill color="--warning">
@@ -452,12 +452,12 @@ function AddVersion({ p, lines, startOpen }: { p: VendorProduct; lines: ReleaseL
   const [open, setOpen] = useState(startOpen)
   if (!open)
     return (
-      <Button variant="outline" className="w-full border-dashed" onClick={() => setOpen(true)}>
+      <Button variant="outline" className="w-full" onClick={() => setOpen(true)}>
         <Add16Regular /> {t("vendor.add.open")}
       </Button>
     )
   return (
-    <section className="space-y-3 rounded-xl border border-primary/30 bg-primary/[0.03] p-4" aria-labelledby="vendor-add">
+    <section className="space-y-3 rounded-lg border bg-card p-4" aria-labelledby="vendor-add">
       <div className="space-y-0.5">
         <h3 id="vendor-add" className="flex items-center gap-2 text-sm font-semibold">
           <Add16Regular className="size-4 text-primary" /> {t("vendor.add.title")}
@@ -468,7 +468,7 @@ function AddVersion({ p, lines, startOpen }: { p: VendorProduct; lines: ReleaseL
       {p.version_where && ct.where(p.version_where) && (
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">{t("vendor.add.where")}</p>
-          <p className="flex gap-2 rounded-lg bg-muted/70 px-2.5 py-2 text-xs leading-relaxed">
+          <p className="flex gap-2 rounded-md border bg-surface-2 px-2.5 py-2 text-xs leading-relaxed">
             <Info16Regular className="mt-0.5 size-3.5 shrink-0 text-primary" />
             <span>{ct.where(p.version_where)}</span>
           </p>
@@ -485,7 +485,7 @@ function VersionCommand({ cmd, fromEol }: { cmd: string; fromEol: boolean }) {
     <div className="space-y-1">
       {/* third-party data: said where it comes from – read it before running it */}
       <p className="text-xs text-muted-foreground">{t(fromEol ? "vendor.add.cmdFromEol" : "vendor.add.cmd")}</p>
-      <div className="flex items-center gap-1 rounded-lg bg-muted/70 py-1 pr-1 pl-2.5">
+      <div className="flex items-center gap-1 rounded-md border bg-surface-2 py-1 pr-1 pl-2.5">
         <code className="min-w-0 flex-1 font-mono text-xs break-all">{cmd}</code>
         <Button variant="ghost" size="icon-xs" onClick={() => void copyWithToast(cmd)} aria-label={t("vendor.add.copyCmd")} title={t("vendor.add.copyCmd")}>
           <Copy16Regular />
@@ -745,7 +745,7 @@ function ReleaseLines({ lines, yours, source }: { lines: ReleaseLine[]; yours: S
         </span>
       </SectionTitle>
       <div className="overflow-hidden rounded-xl border">
-        <div className={cn("hidden border-b bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground", grid)}>
+        <div className={cn("hidden border-b px-3 py-2 text-xs font-semibold text-muted-foreground", grid)}>
           <span>{t("vendor.lines.colLine")}</span>
           <Explained label={t("vendor.lines.colLatest")} text={t("vendor.lines.colLatestHelp")} />
           <Explained label={t("vendor.lines.colReleased")} text={t(own ? "vendor.lines.colReleasedHelpSource" : "vendor.lines.colReleasedHelp")} />
@@ -756,7 +756,7 @@ function ReleaseLines({ lines, yours, source }: { lines: ReleaseLine[]; yours: S
         </div>
         <ul className="divide-y">
           {shown.map(({ l, s, mine }) => (
-            <li key={l.name} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs", grid, mine && "bg-primary/5")}>
+            <li key={l.name} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs", grid, mine && "bg-selected")}>
               <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-medium">
                 <span className="text-sm">{l.label || l.name}</span>
                 {l.isLts && (
@@ -791,7 +791,7 @@ function ReleaseLines({ lines, yours, source }: { lines: ReleaseLine[]; yours: S
             type="button"
             onClick={() => setShowOld(!showOld)}
             aria-expanded={showOld}
-            className="flex w-full items-center justify-center gap-1.5 border-t px-3 py-2 text-xs font-medium text-muted-foreground outline-none hover:bg-muted/40 hover:text-foreground focus-visible:bg-muted/40"
+            className="flex w-full items-center justify-center gap-1.5 border-t px-3 py-2 text-xs font-medium text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:bg-hover"
           >
             <ChevronDown16Regular className={cn("size-3.5 transition-transform", showOld && "rotate-180")} />
             {showOld ? t("vendor.lines.hideOld") : t(own ? "vendor.lines.showOlder" : "vendor.lines.showOld", { count: old.length })}

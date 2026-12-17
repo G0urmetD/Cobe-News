@@ -64,11 +64,11 @@ export function NewsRangeControl({ value, onChange, markAt }: { value: NewsRange
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className={cn("h-9 max-w-full border-dashed", active && "border-solid")}
+          className={cn("max-w-full font-normal", active && "border-stroke-acc bg-selected")}
           aria-label={active ? `${t("newsRange.title")}: ${label}` : t("newsRange.title")}
         >
           <CalendarDate20Regular className="text-muted-foreground" aria-hidden />
-          {active ? <span className="min-w-0 truncate rounded-md bg-primary/10 px-1.5 text-xs font-semibold text-primary">{label}</span> : t("newsRange.title")}
+          {active ? <span className="min-w-0 truncate font-semibold">{label}</span> : t("newsRange.title")}
           <ChevronDown16Regular className="text-muted-foreground" aria-hidden />
         </Button>
       </PopoverTrigger>
@@ -86,8 +86,8 @@ export function NewsRangeControl({ value, onChange, markAt }: { value: NewsRange
                 aria-pressed={on}
                 onClick={() => pick(p)}
                 className={cn(
-                  "rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50",
-                  on && "bg-primary/10 font-medium text-primary",
+                  "rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring",
+                  on && "bg-selected font-semibold",
                   p === "visit" && "col-span-2",
                 )}
               >

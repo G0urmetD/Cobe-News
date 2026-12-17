@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router"
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 import { Alert20Regular } from "@fluentui/react-icons/headless/svg/alert"
 import { AlertOff20Regular } from "@fluentui/react-icons/headless/svg/alert-off"
 import { AlertOn20Regular } from "@fluentui/react-icons/headless/svg/alert-on"
@@ -16,6 +16,7 @@ import { People20Regular } from "@fluentui/react-icons/headless/svg/people"
 import { Person20Regular } from "@fluentui/react-icons/headless/svg/person"
 import { PhoneDesktop20Regular } from "@fluentui/react-icons/headless/svg/phone-desktop"
 import { PlugConnected20Regular } from "@fluentui/react-icons/headless/svg/plug-connected"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Pill } from "@/components/cobe/badges"
 import { PageHeader } from "@/components/cobe/common"
@@ -164,33 +165,69 @@ export function SettingsPage() {
     api: <ApiSettings />,
   }
 
+  const groups = [{ label: "settings.personal", items: PERSONAL }, ...GROUPS.map((g) => ({ label: g.label, items: g.items.filter(allowed) })).filter((g) => g.items.length > 0)]
+  const badges = { integrations: dead, users: waiting }
   return (
     <>
-      <PageHeader title={t("nav.settings")} description={t("settings.description")} />
-      <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav className="space-y-6 lg:sticky lg:top-20 lg:self-start" aria-label={t("nav.settings")}>
-          <NavGroup label={t("settings.personal")} items={PERSONAL} active={active} />
-          {GROUPS.map((g) => {
-            const items = g.items.filter(allowed)
-            return (
-              items.length > 0 && (
-                <NavGroup
-                  key={g.label}
-                  label={t(g.label)}
-                  items={items}
-                  active={active}
-                  badges={{ integrations: dead, users: waiting }}
-                  badgeTitles={{ integrations: "health.navBadge", users: "users.pendingBadge" }}
-                />
-              )
-            )
-          })}
+      <PageHeader
+        title={t("nav.settings")}
+        description={t("settings.description")}
+        crumbs={[{ label: "Cobe News", to: "/" }, { label: t("nav.settings"), to: "/settings" }, { label: t(`settings.nav.${active}`) }]}
+      />
+      <div className="grid gap-6 lg:grid-cols-[232px_minmax(0,1fr)]">
+        {/* the sub-navigation: a list with a selection bar beside the pages (lg+), sticky and scrolling on its own when
+            the screen is too short; below lg a dropdown of the sections by group that always shows the current one */}
+        <nav
+          className="max-lg:hidden lg:sticky lg:top-20 lg:-mr-2 lg:max-h-[calc(100svh-6rem)] lg:space-y-4 lg:self-start lg:overflow-y-auto lg:pr-2"
+          aria-label={t("nav.settings")}
+        >
+          {groups.map((g) => (
+            <NavGroup key={g.label} label={t(g.label)} items={g.items} active={active} badges={badges} badgeTitles={BADGE_TITLES} />
+          ))}
         </nav>
+        <SectionPicker groups={groups} active={active} badges={badges} />
         <div key={active} className={cn("min-w-0 animate-in space-y-6 duration-200 fade-in-0", active === "integrations" ? "max-w-[100rem]" : "max-w-5xl")}>
           {content[active]}
         </div>
       </div>
     </>
+  )
+}
+
+/** the i18n key of each section badge's text (with {{count}}) */
+const BADGE_TITLES: Record<string, string> = { integrations: "health.navBadge", users: "users.pendingBadge" }
+
+/** Below lg: the settings sections as a dropdown, grouped like the list – the current one is always in view. */
+function SectionPicker({ groups, active, badges }: { groups: { label: string; items: NavEntry[] }[]; active: string; badges: Record<string, number | null> }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  return (
+    <nav aria-label={t("nav.settings")} className="lg:hidden">
+      <Select value={active} onValueChange={(key) => navigate(`/settings/${key}`)}>
+        <SelectTrigger className="w-full sm:w-80" aria-label={t("settings.section")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper" className="max-h-[min(70svh,var(--radix-select-content-available-height))]">
+          {groups.map((g, i) => (
+            <SelectGroup key={g.label}>
+              {i > 0 && <SelectSeparator />}
+              <SelectLabel className="font-semibold">{t(g.label)}</SelectLabel>
+              {g.items.map(({ key, icon: Icon }) => (
+                <SelectItem key={key} value={key}>
+                  <Icon className="size-4 text-muted-foreground" />
+                  {t(`settings.nav.${key}`)}
+                  {!!badges[key] && (
+                    <span className={cn("text-xs font-semibold tabular-nums", key === "users" ? "text-warning" : "text-sev-critical")}>
+                      · {t(BADGE_TITLES[key] ?? "health.navBadge", { count: badges[key]! })}
+                    </span>
+                  )}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+        </SelectContent>
+      </Select>
+    </nav>
   )
 }
 
@@ -210,19 +247,22 @@ function NavGroup({
 }) {
   const { t } = useTranslation()
   return (
-    <div className="space-y-1">
-      <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">{label}</p>
+    <div className="space-y-0.5">
+      <p className="flex h-8 items-center px-2 text-xs font-semibold text-muted-foreground">{label}</p>
       {items.map(({ key, icon: Icon }) => (
         <Link
           key={key}
           to={`/settings/${key}`}
           aria-current={active === key ? "page" : undefined}
           className={cn(
-            "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors",
-            active === key ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            "relative flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2 text-sm whitespace-nowrap text-foreground outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-pressed",
+            "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground",
+            // the selection: a blue bar on the left
+            "before:absolute before:inset-y-[9px] before:left-0 before:w-[3px] before:rounded-full",
+            active === key && "bg-selected font-semibold before:bg-primary [&>svg]:text-foreground",
           )}
         >
-          <Icon className="size-4" />
+          <Icon />
           {t(`settings.nav.${key}`)}
           {!!badges?.[key] && (
             <Pill color={key === "users" ? "--warning" : "--sev-critical"} className="ml-auto px-1.5" title={t(badgeTitles?.[key] ?? "health.navBadge", { count: badges[key]! })}>

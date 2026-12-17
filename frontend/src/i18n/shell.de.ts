@@ -10,6 +10,7 @@ const shellDe: Record<string, string> = {
   "shell.navExpand": "Navigation ausklappen",
   "shell.navOpen": "Navigation öffnen",
   "shell.navigation": "Navigation",
+  "settings.section": "Bereich der Einstellungen",
 }
 
 export default shellDe

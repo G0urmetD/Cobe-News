@@ -712,7 +712,7 @@ function CustomProduct({
                       setCpe(i.cpe)
                       if (!label) setLabel(i.title || `${i.vendor} ${i.product}`)
                     }}
-                    className={cn("flex w-full flex-col items-start px-3 py-2 text-left hover:bg-muted/50", cpe === i.cpe && "bg-accent")}
+                    className={cn("flex w-full flex-col items-start px-3 py-2 text-left hover:bg-row-hover", cpe === i.cpe && "bg-selected")}
                   >
                     <span className="text-sm font-medium">{i.title || i.product}</span>
                     <span className="font-mono text-[11px] text-muted-foreground">{i.cpe}</span>
@@ -918,7 +918,7 @@ function ProductDrawer({ productKey, open, onClose, onClosed }: { productKey: st
           {!d && !q.isError && <DrawerSkeleton label={t("vendor.loading")} />}
           {d && <ProductHint p={d.product} />}
           {d?.catalog_check && <CatalogCareHint c={d.catalog_check} isAdmin={isAdmin} />}
-          {d && !d.follow && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t(isAdmin ? "vendor.notFollowedAdmin" : "vendor.notFollowed")}</p>}
+          {d && !d.follow && <p className="rounded-md border bg-surface-2 p-3 text-xs text-muted-foreground">{t(isAdmin ? "vendor.notFollowedAdmin" : "vendor.notFollowed")}</p>}
           {d && seen.includes("vulns") && (
             <div hidden={view !== "vulns"}>
               <Vulns
@@ -996,7 +996,7 @@ function ProductHint({ p }: { p: VendorProduct }) {
   const text = ct.hint(p.cloud ? "cloud" : p.hint)
   if (!text) return null
   return (
-    <p className="flex gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs leading-relaxed">
+    <p className="flex gap-2 rounded-md border bg-card p-3 text-xs leading-relaxed">
       <QuestionCircle16Regular className="mt-0.5 size-4 shrink-0 text-primary" />
       <span>
         <MoreText>{text}</MoreText>
@@ -1010,7 +1010,7 @@ function ProductHint({ p }: { p: VendorProduct }) {
 function CatalogCareHint({ c, isAdmin }: { c: CatalogCheckVerdict; isAdmin: boolean }) {
   const { t } = useTranslation()
   return (
-    <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/5 p-3 text-xs leading-relaxed" data-testid="catalog-care-hint">
+    <div className="flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs leading-relaxed" data-testid="catalog-care-hint">
       <Stethoscope20Regular className="mt-0.5 size-4 shrink-0 text-warning" />
       <div className="min-w-0 space-y-1">
         <p className="font-medium">{t("vendor.care.drawerTitle")}</p>
@@ -1083,7 +1083,7 @@ const Vulns = memo(function Vulns({
   return (
     <div className="space-y-4">
       {d.follow && versions.length === 0 && !d.product.cloud && (
-        <p className="flex items-center gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+        <p className="flex items-center gap-2 rounded-md border bg-surface-2 p-3 text-xs text-muted-foreground">
           <QuestionCircle16Regular className="size-4 shrink-0" /> {t("vendor.giveVersionLong")}
         </p>
       )}
@@ -1150,7 +1150,7 @@ const Vulns = memo(function Vulns({
       {groups.map(({ g, items }) =>
         // "unklare Altdaten": folded – open by itself only when the card pointed at one of them
         g === "stale" && !staleOpen ? (
-          <section key={g} className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed px-3 py-2" aria-labelledby="vendor-group-stale">
+          <section key={g} className="flex flex-wrap items-center gap-2 rounded-md border bg-card px-3 py-2" aria-labelledby="vendor-group-stale">
             <span id="vendor-group-stale" className="text-xs text-muted-foreground">
               <Explained label={t("vendor.group.stale")} text={t("vendor.group.staleHelp")} />
             </span>
@@ -1161,9 +1161,9 @@ const Vulns = memo(function Vulns({
         ) : (
           <section key={g} className="space-y-2.5" aria-labelledby={`vendor-group-${g}`}>
             <h3 id={`vendor-group-${g}`} className="flex items-center gap-2 pt-1 text-sm font-semibold">
-              <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: `var(${STATUS_COLOR[g]})` }} />
+              <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: `var(${STATUS_COLOR[g]})` }} />
               <Explained label={t(`vendor.group.${g}`)} text={t(`vendor.group.${g}Help`)} />
-              <span className="rounded-full bg-muted px-1.5 text-[11px] font-normal text-muted-foreground tabular">{counts[g] || items.length}</span>
+              <span className="text-xs font-normal text-muted-foreground tabular">{counts[g] || items.length}</span>
             </h3>
             <ul className="space-y-3">
               {items.map((f) => (
@@ -1231,12 +1231,7 @@ const FindingRow = memo(function FindingRow({
   return (
     <li
       data-finding={f.id}
-      className={cn(
-        "scroll-mt-4 space-y-2 rounded-xl border p-3.5",
-        f.exploited && f.status === "affected" && "border-sev-critical/40",
-        marked && "ring-2 ring-primary/60",
-        ((f.muted && !f.exploited) || f.confirmed) && "opacity-60",
-      )}
+      className={cn("scroll-mt-4 space-y-2 rounded-lg border bg-card p-3.5", marked && "ring-2 ring-primary/60", ((f.muted && !f.exploited) || f.confirmed) && "opacity-60")}
     >
       <div className="flex flex-wrap items-center gap-1.5">
         {(fresh || f.unread) && (
@@ -1334,7 +1329,7 @@ const FindingRow = memo(function FindingRow({
           {counts.possible > 0 && t("vendor.possibleOf", { count: counts.possible, total: counts.total })}
         </p>
       )}
-      <ul className="divide-y rounded-lg border bg-muted/20">
+      <ul className="divide-y rounded-md border bg-card">
         {f.versions.map((v) => (
           <li key={v.id ?? "none"} className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs">
             {v.version ? (
@@ -1431,7 +1426,7 @@ function RelatedNews({ d }: { d: ProductDetail }) {
           <button
             type="button"
             onClick={() => navigate(`/?story=${encodeURIComponent(n.id)}`)}
-            className="flex w-full flex-col items-start gap-1 px-3.5 py-3 text-left hover:bg-muted/40"
+            className="flex w-full flex-col items-start gap-1 px-3.5 py-3 text-left hover:bg-row-hover"
           >
             <span className="flex w-full flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
               <SevPill s={n.severity} />
