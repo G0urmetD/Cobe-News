@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Lock } from "lucide-react"
+import { LockClosed16Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
 import { MoreText } from "@/components/cobe/common"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
@@ -50,7 +50,7 @@ export function ToggleRow({
           className="mt-0.5"
         />
       </div>
-      {children && value && <div className="rounded-lg bg-muted/50 p-3">{children}</div>}
+      {children && value && <div className="flex flex-col gap-3 border-l pl-4">{children}</div>}
     </div>
   )
 }
@@ -77,7 +77,7 @@ export function Field({
   const [ownText, setOwnText] = useState(false)
   const labelText = useMemo(() => ({ id: `${auto}-text`, use: setOwnText }), [auto])
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <Label htmlFor={id} id={labelId} className="text-[13px] font-medium">
         <FieldLabelTextContext.Provider value={labelText}>{label}</FieldLabelTextContext.Provider>
       </Label>
@@ -85,7 +85,8 @@ export function Field({
         <FieldLabelIdContext.Provider value={ownText ? labelText.id : labelId}>{children}</FieldLabelIdContext.Provider>
       </FieldIdContext.Provider>
       {hint && (
-        <p className="text-xs text-muted-foreground">
+        // [overflow-wrap:anywhere]: a long path or URL in a hint breaks instead of widening the form
+        <p className="text-xs [overflow-wrap:anywhere] text-muted-foreground">
           <MoreText>{hint}</MoreText>
         </p>
       )}
@@ -94,8 +95,8 @@ export function Field({
 }
 
 /**
- * The main on/off switch of an integration – visually prominent, because everything below it stays locked
- * (see <LockedFields/>) until it is switched on.
+ * The main on/off switch of an integration: a neutral card with the switch on the right. Everything below it stays
+ * locked (<LockedFields/>) until it is switched on, which the muted lock line says.
  */
 export function EnableCard({
   label,
@@ -114,20 +115,15 @@ export function EnableCard({
   const { t } = useTranslation()
   const id = useId()
   return (
-    <div
-      className={cn(
-        "flex items-start justify-between gap-6 rounded-lg border p-3.5 transition-colors",
-        checked ? "border-success/40 bg-success/5" : "border-primary/40 bg-primary/5",
-      )}
-    >
+    <div className="flex items-start justify-between gap-6 rounded-md border bg-card p-3.5">
       <div className="min-w-0 space-y-1">
         <Label htmlFor={id} className="text-sm font-semibold">
           {label}
         </Label>
         {description && <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>}
         {!checked && lockHint && (
-          <p className="flex items-center gap-1.5 text-xs font-medium text-primary">
-            <Lock className="size-3" /> {t("form.enableFirst")}
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <LockClosed16Regular className="size-3.5" /> {t("form.enableFirst")}
           </p>
         )}
       </div>

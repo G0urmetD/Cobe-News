@@ -1,6 +1,8 @@
 import { createContext, useContext, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Loader2, RefreshCw, Settings2 } from "lucide-react"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -25,7 +27,7 @@ export function SaveBar({ onSave, busy, disabled, dirty }: { onSave: () => void;
         </span>
       )}
       <Button onClick={onSave} disabled={busy || disabled || dirty === false}>
-        {busy && <Loader2 className="animate-spin" />} {t("common.save")}
+        {busy && <SpinnerIos16Regular className="animate-spin" />} {t("common.save")}
       </Button>
     </div>
   )
@@ -126,7 +128,7 @@ export function ConfigureLabel() {
   const { t } = useTranslation()
   return (
     <>
-      <Settings2 /> {t("settings.int.configure")}
+      <Options16Regular /> {t("settings.int.configure")}
     </>
   )
 }
@@ -191,7 +193,7 @@ export function StaleNotice({ onReload }: { onReload: () => void }) {
     <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
       <span className="min-w-0 flex-1 leading-relaxed">{t("stale.notice")}</span>
       <Button variant="outline" size="sm" onClick={onReload}>
-        <RefreshCw /> {t("stale.reload")}
+        <ArrowSync16Regular /> {t("stale.reload")}
       </Button>
     </div>
   )

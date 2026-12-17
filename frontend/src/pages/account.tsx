@@ -2,7 +2,16 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { Fingerprint, KeyRound, Loader2, LogOut, MonitorSmartphone, Plus, ShieldCheck, ShieldOff, Smartphone, UserRound } from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { Fingerprint16Regular } from "@fluentui/react-icons/headless/svg/fingerprint"
+import { Key16Regular } from "@fluentui/react-icons/headless/svg/key"
+import { Person20Regular } from "@fluentui/react-icons/headless/svg/person"
+import { Phone16Regular } from "@fluentui/react-icons/headless/svg/phone"
+import { PhoneDesktop20Regular } from "@fluentui/react-icons/headless/svg/phone-desktop"
+import { ShieldCheckmark16Regular, ShieldCheckmark20Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldProhibited20Regular } from "@fluentui/react-icons/headless/svg/shield-prohibited"
+import { SignOut20Regular } from "@fluentui/react-icons/headless/svg/sign-out"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -35,9 +44,9 @@ export function ProfileSettings() {
   const asked = params.get("tab")
   const tab: ProfileTab = asked === "security" || asked === "sessions" ? asked : "profile"
   const parts = [
-    { key: "profile" as const, icon: UserRound, label: t("settings.profile.title") },
-    { key: "security" as const, icon: ShieldCheck, label: t("security.tab") },
-    { key: "sessions" as const, icon: MonitorSmartphone, label: t("security.sessions") },
+    { key: "profile" as const, icon: Person20Regular, label: t("settings.profile.title") },
+    { key: "security" as const, icon: ShieldCheckmark20Regular, label: t("security.tab") },
+    { key: "sessions" as const, icon: PhoneDesktop20Regular, label: t("security.sessions") },
   ]
   return (
     <>
@@ -104,7 +113,7 @@ function ProfilePane() {
           </p>
           {local && (
             <Button size="sm" variant="outline" onClick={() => setPwOpen(true)}>
-              <KeyRound /> {t("account.pwChange")}
+              <Key16Regular /> {t("account.pwChange")}
             </Button>
           )}
         </div>
@@ -132,7 +141,7 @@ function SecurityPane() {
           user.auth_source !== "entra" &&
           !user.totp && (
             <Button size="sm" variant="outline" onClick={() => setEnrolling(true)}>
-              <Smartphone /> {t("mfa.authenticator")}
+              <Phone16Regular /> {t("mfa.authenticator")}
             </Button>
           )
         }
@@ -140,7 +149,7 @@ function SecurityPane() {
         {user.auth_source !== "entra" && (
           <ul className="divide-y">
             <li className="flex flex-wrap items-center gap-3 px-5 py-3">
-              <Smartphone className="size-4 text-muted-foreground" />
+              <Phone16Regular className="size-4 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{t("mfa.authenticator")}</p>
                 <p className="text-xs text-muted-foreground">
@@ -150,20 +159,20 @@ function SecurityPane() {
               {user.totp ? (
                 <>
                   <span className="flex items-center gap-1 text-xs text-success">
-                    <ShieldCheck className="size-3.5" /> TOTP
+                    <ShieldCheckmark16Regular className="size-3.5" /> TOTP
                   </span>
                   <Button variant="outline" size="sm" onClick={() => setEnrolling(true)}>
-                    <KeyRound /> {t("account.totpRenew")}
+                    <Key16Regular /> {t("account.totpRenew")}
                   </Button>
                   {user.role !== "admin" && (
                     <Button variant="ghost" size="sm" onClick={() => setRemoving(true)}>
-                      <ShieldOff /> {t("account.totpRemove")}
+                      <ShieldProhibited20Regular /> {t("account.totpRemove")}
                     </Button>
                   )}
                 </>
               ) : (
                 <span className="flex items-center gap-1 text-xs text-warning">
-                  <ShieldOff className="size-3.5" /> {t("users.noTotp")}
+                  <ShieldProhibited20Regular className="size-3.5" /> {t("users.noTotp")}
                 </span>
               )}
             </li>
@@ -259,7 +268,7 @@ function PasskeysSection() {
       <Section
         title={
           <span className="inline-flex items-center gap-1.5">
-            <Fingerprint className="size-4" /> <Term k="passkey">{t("passkey.title")}</Term>
+            <Fingerprint16Regular className="size-4" /> <Term k="passkey">{t("passkey.title")}</Term>
           </span>
         }
         description={t("passkey.hint")}
@@ -267,7 +276,7 @@ function PasskeysSection() {
           <>
             <HelpLink chapter="erste-schritte" section="passkeys" topic={t("passkey.title")} />
             <Button size="sm" variant="outline" disabled={!!why} title={why ?? undefined} onClick={() => setAdding(true)}>
-              <Plus /> {t("passkey.add")}
+              <Add16Regular /> {t("passkey.add")}
             </Button>
           </>
         }
@@ -334,7 +343,7 @@ function AddPasskeyDialog({ onClose, onAdded }: { onClose: () => void; onAdded: 
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={busy || !name.trim()}>
-              {busy ? <Loader2 className="animate-spin" /> : <Fingerprint />} {t("passkey.addDo")}
+              {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Fingerprint16Regular />} {t("passkey.addDo")}
             </Button>
           </DialogFooter>
         </form>
@@ -381,7 +390,7 @@ function RenamePasskeyDialog({ passkey, onClose, onDone }: { passkey: Passkey; o
               {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={busy || !name.trim() || name.trim() === passkey.name}>
-              {busy && <Loader2 className="animate-spin" />} {t("common.save")}
+              {busy && <SpinnerIos16Regular className="animate-spin" />} {t("common.save")}
             </Button>
           </DialogFooter>
         </form>
@@ -436,7 +445,7 @@ function MySessions() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
         <p className="text-xs text-muted-foreground">{t("security.sessionsFoot")}</p>
         <Button size="sm" variant="outline" disabled={!others || busy === "others"} onClick={() => void endOthers()}>
-          {busy === "others" ? <Loader2 className="animate-spin" /> : <LogOut />} {t("security.endOthers")}
+          {busy === "others" ? <SpinnerIos16Regular className="animate-spin" /> : <SignOut20Regular />} {t("security.endOthers")}
         </Button>
       </div>
     </Section>
@@ -473,7 +482,7 @@ function MyDevices() {
       <DeviceList rows={q.data} onForget={forgetOne} busy={busy} />
       <div className="flex flex-wrap items-center justify-end gap-3 border-t px-5 py-3">
         <Button size="sm" variant="outline" disabled={busy === "all"} onClick={() => void forgetAll()}>
-          {busy === "all" ? <Loader2 className="animate-spin" /> : <ShieldOff />} {t("security.forgetAll")}
+          {busy === "all" ? <SpinnerIos16Regular className="animate-spin" /> : <ShieldProhibited20Regular />} {t("security.forgetAll")}
         </Button>
       </div>
     </Section>
@@ -526,7 +535,7 @@ function ChangePasswordDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 {t("common.cancel")}
               </Button>
               <Button disabled={!current || !next || (totp && code.length < 6) || busy} onClick={() => void change()}>
-                {busy && <Loader2 className="animate-spin" />} {t("common.save")}
+                {busy && <SpinnerIos16Regular className="animate-spin" />} {t("common.save")}
               </Button>
             </DialogFooter>
           </>
@@ -596,7 +605,7 @@ function Reauth<T>({
       {error && <p className="text-sm text-destructive">{error}</p>}
       <DialogFooter>
         <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={busy || (byCode ? value.length < 6 : !value)}>
-          {busy && <Loader2 className="animate-spin" />} {action}
+          {busy && <SpinnerIos16Regular className="animate-spin" />} {action}
         </Button>
       </DialogFooter>
     </form>

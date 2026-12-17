@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ChipInput } from "@/components/cobe/chip-input"
@@ -34,7 +34,7 @@ export function WordsFilter({
         <Button variant="outline" className={cn("border-dashed", value.length && "border-solid", className)}>
           {label}
           {value.length > 0 && <span className="ml-0.5 rounded-md bg-primary/10 px-1.5 text-xs font-semibold text-primary tabular">{value.length}</span>}
-          <ChevronDown className="text-muted-foreground" />
+          <ChevronDown16Regular className="text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-3" align="start">

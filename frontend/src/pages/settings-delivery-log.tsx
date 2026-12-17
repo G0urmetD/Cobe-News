@@ -1,7 +1,14 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { CheckCircle2, ChevronDown, History, Loader2, RotateCcw, ScrollText, UserRound, XCircle } from "lucide-react"
+import { ArrowCounterclockwise16Regular } from "@fluentui/react-icons/headless/svg/arrow-counterclockwise"
+import { CheckmarkCircle20Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
+import { DismissCircle20Regular } from "@fluentui/react-icons/headless/svg/dismiss-circle"
+import { DocumentBulletList20Regular } from "@fluentui/react-icons/headless/svg/document-bullet-list"
+import { History16Regular } from "@fluentui/react-icons/headless/svg/history"
+import { Person16Regular } from "@fluentui/react-icons/headless/svg/person"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -91,7 +98,7 @@ function DeliveryRow({ d, showChannel }: { d: Delivery; showChannel: boolean }) 
       void qc.invalidateQueries({ queryKey: ["admin", "channels"] })
     }
   }
-  const Icon = d.ok ? CheckCircle2 : XCircle
+  const Icon = d.ok ? CheckmarkCircle20Regular : DismissCircle20Regular
   return (
     <li className="px-5 py-3">
       <div className="flex items-start gap-3">
@@ -108,7 +115,7 @@ function DeliveryRow({ d, showChannel }: { d: Delivery; showChannel: boolean }) 
             {d.kind === "forward" && d.team_name && <span>{t("dlog.toTeam", { team: iso(d.team_name) })}</span>}
             {d.person && (
               <span className="inline-flex items-center gap-1">
-                <UserRound className="size-3" />
+                <Person16Regular className="size-3" />
                 {d.person}
               </span>
             )}
@@ -117,11 +124,11 @@ function DeliveryRow({ d, showChannel }: { d: Delivery; showChannel: boolean }) 
         <div className="flex shrink-0 items-center gap-1">
           {d.can_resend && (
             <Button variant="outline" size="sm" disabled={busy} onClick={() => void resend()} title={t("dlog.resendHint")}>
-              {busy ? <Loader2 className="animate-spin" /> : <RotateCcw />} <span className="max-sm:sr-only">{t("dlog.resend")}</span>
+              {busy ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowCounterclockwise16Regular />} <span className="max-sm:sr-only">{t("dlog.resend")}</span>
             </Button>
           )}
           <Button variant="ghost" size="icon-sm" aria-expanded={open} aria-label={t("dlog.details")} title={t("dlog.details")} onClick={() => setOpen(!open)}>
-            <ChevronDown className={open ? "rotate-180 transition-transform" : "transition-transform"} />
+            <ChevronDown16Regular className={open ? "rotate-180 transition-transform" : "transition-transform"} />
           </Button>
         </div>
       </div>
@@ -160,7 +167,7 @@ function DeliveryList({ filter, showChannel }: { filter: LogFilter; showChannel:
     <>
       {rows.length === 0 ? (
         <div className="p-5">
-          <EmptyState icon={ScrollText} title={t("dlog.emptyTitle")} text={t("dlog.emptyText", { days: q.data.pages[0]?.retention_days ?? 30 })} />
+          <EmptyState icon={DocumentBulletList20Regular} title={t("dlog.emptyTitle")} text={t("dlog.emptyText", { days: q.data.pages[0]?.retention_days ?? 30 })} />
         </div>
       ) : (
         <ul className={cn("divide-y", q.isPlaceholderData && "opacity-60")}>
@@ -172,7 +179,7 @@ function DeliveryList({ filter, showChannel }: { filter: LogFilter; showChannel:
       {q.hasNextPage && (
         <div className="border-t px-5 py-3">
           <Button variant="outline" size="sm" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
-            {q.isFetchingNextPage ? <Loader2 className="animate-spin" /> : <History />} {t("dlog.older")}
+            {q.isFetchingNextPage ? <SpinnerIos16Regular className="animate-spin" /> : <History16Regular />} {t("dlog.older")}
           </Button>
         </div>
       )}

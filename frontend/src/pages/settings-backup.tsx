@@ -2,23 +2,21 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import {
-  AlertTriangle,
-  ArrowRight,
-  BookOpen,
-  Copy,
-  DatabaseBackup,
-  Download,
-  FileDown,
-  FileJson,
-  FileSpreadsheet,
-  Info,
-  KeyRound,
-  Loader2,
-  Lock,
-  Server,
-  ShieldCheck,
-} from "lucide-react"
+import { ArrowDownload16Regular } from "@fluentui/react-icons/headless/svg/arrow-download"
+import { ArrowRight16Regular } from "@fluentui/react-icons/headless/svg/arrow-right"
+import { BookOpen16Regular } from "@fluentui/react-icons/headless/svg/book-open"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { DatabaseArrowDown20Regular } from "@fluentui/react-icons/headless/svg/database-arrow-down"
+import { DocumentArrowDown20Regular } from "@fluentui/react-icons/headless/svg/document-arrow-down"
+import { DocumentData16Regular } from "@fluentui/react-icons/headless/svg/document-data"
+import { DocumentTable16Regular } from "@fluentui/react-icons/headless/svg/document-table"
+import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
+import { Key16Regular } from "@fluentui/react-icons/headless/svg/key"
+import { LockClosed16Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
+import { Server16Regular } from "@fluentui/react-icons/headless/svg/server"
+import { ShieldCheckmark16Regular, ShieldCheckmark20Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -70,9 +68,9 @@ export function BackupSettings() {
   // a failed or overdue restore test: a dot on its tab (the same query as the pane – one request for both)
   const restore = useRestoreTest().data
   const parts = [
-    { key: "backup" as const, icon: DatabaseBackup, label: t("backup.title") },
-    { key: "restore" as const, icon: ShieldCheck, label: t("restoreTest.title"), alert: !!restore && restoreAlert(restoreState(restore)) },
-    { key: "export" as const, icon: FileDown, label: t("backup.export.title") },
+    { key: "backup" as const, icon: DatabaseArrowDown20Regular, label: t("backup.title") },
+    { key: "restore" as const, icon: ShieldCheckmark20Regular, label: t("restoreTest.title"), alert: !!restore && restoreAlert(restoreState(restore)) },
+    { key: "export" as const, icon: DocumentArrowDown20Regular, label: t("backup.export.title") },
   ]
   return (
     <>
@@ -182,7 +180,7 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
             </div>
           ) : (
             <div role="alert" className="mt-1.5 flex gap-2 rounded-lg border border-sev-critical/40 bg-sev-critical/10 p-2.5 text-xs">
-              <AlertTriangle className="size-4 shrink-0 text-sev-critical" />
+              <Warning16Regular className="size-4 shrink-0 text-sev-critical" />
               <span className="min-w-0 break-words">
                 {t("backup.failedAt")} <Ts at={last.at} /> – {t(backupErrorKey(last))}
                 {last.error && (
@@ -232,12 +230,12 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
         {/* 5. download and restore: on the server only – and what the restore test is (a trial run, nothing changes) */}
         <div className="space-y-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
           <p className="flex items-center gap-1.5 font-medium text-foreground">
-            <Server className="size-3.5 shrink-0" aria-hidden /> {t("backup.serverOnlyTitle")}
+            <Server16Regular className="size-3.5 shrink-0" aria-hidden /> {t("backup.serverOnlyTitle")}
           </p>
           <p>{t("backup.serverOnly", { dir: s.dir })}</p>
           <p>
             <Link to={docPath("sicherung", "schritt-fuer-schritt")} className="inline-flex items-center gap-1 font-medium text-primary underline-offset-2 hover:underline">
-              <BookOpen className="size-3.5 shrink-0" aria-hidden /> {t("backup.stepsLink")}
+              <BookOpen16Regular className="size-3.5 shrink-0" aria-hidden /> {t("backup.stepsLink")}
             </Link>
           </p>
           <p>{t("backup.restoreHint")}</p>
@@ -245,11 +243,11 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
           <div className="flex items-start gap-2">
             <pre className="min-w-0 flex-1 overflow-x-auto rounded bg-background/70 p-2 font-mono text-[11px] whitespace-pre-wrap break-all text-foreground">{command}</pre>
             <Button variant="ghost" size="icon-sm" aria-label={t("backup.copyRestore")} title={t("backup.copyRestore")} onClick={() => void copyWithToast(command)}>
-              <Copy />
+              <Copy16Regular />
             </Button>
           </div>
           <p className="flex gap-1.5 border-t border-border/60 pt-2">
-            <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden />
+            <ShieldCheckmark16Regular className="mt-px size-3.5 shrink-0" aria-hidden />
             <span>
               {t("backup.restoreTestNote")}
               {restoreConfigured === false && <> {t("backup.restoreTestOff")}</>}{" "}
@@ -269,18 +267,18 @@ function BackupCard({ s, restoreConfigured }: { s: BackupStatus; restoreConfigur
           ) : (
             <span className="inline-flex gap-1.5">
               {note === "encrypted" ? (
-                <Lock className="mt-px size-3.5 shrink-0" aria-hidden />
+                <LockClosed16Regular className="mt-px size-3.5 shrink-0" aria-hidden />
               ) : note === "broken" ? (
-                <AlertTriangle className="mt-px size-3.5 shrink-0 text-sev-critical" aria-hidden />
+                <Warning16Regular className="mt-px size-3.5 shrink-0 text-sev-critical" aria-hidden />
               ) : (
-                <Info className="mt-px size-3.5 shrink-0" aria-hidden />
+                <Info16Regular className="mt-px size-3.5 shrink-0" aria-hidden />
               )}
               <span>{t(`backup.nowNote.${note}`)}</span>
             </span>
           )}
         </span>
         <Button onClick={() => void backupNow()} disabled={busy} title={busy ? t("backup.running") : undefined}>
-          {busy ? <Loader2 className="animate-spin" /> : <DatabaseBackup />} {busy ? t("backup.running") : t("backup.now")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <DatabaseArrowDown20Regular />} {busy ? t("backup.running") : t("backup.now")}
         </Button>
       </div>
     </Section>
@@ -350,7 +348,7 @@ function KeyNote({ s }: { s: BackupStatus }) {
     const source = p.source === "file" ? `BACKUP_PASSPHRASE_FILE: ${p.file ?? ""}` : "BACKUP_PASSPHRASE"
     return (
       <div className="flex gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-        <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+        <LockClosed16Regular className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         <div className="min-w-0 space-y-1 break-words">
           <p>{t("backup.withKey", { source })}</p>
           {p.file_ignored && <p>{t("backup.withKeyIgnored")}</p>}
@@ -362,7 +360,7 @@ function KeyNote({ s }: { s: BackupStatus }) {
   if (p.error) {
     return (
       <div role="alert" className="flex gap-2 rounded-lg border border-sev-critical/40 bg-sev-critical/10 p-3 text-xs">
-        <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-sev-critical" aria-hidden />
+        <Warning16Regular className="mt-0.5 size-3.5 shrink-0 text-sev-critical" aria-hidden />
         <div className="min-w-0 space-y-1 break-words">
           <p className="font-medium">{t("backup.passFile.title")}</p>
           <p>{t(`backup.passFile.${p.error}`, { defaultValue: t("backup.err.passphrase_file") })}</p>
@@ -382,7 +380,7 @@ function KeyNote({ s }: { s: BackupStatus }) {
   }
   return (
     <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-      <KeyRound className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+      <Key16Regular className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
       <div className="min-w-0 space-y-1 break-words">
         <p>{t("backup.withoutKey")}</p>
         <p className="flex flex-wrap gap-x-4 gap-y-1">
@@ -433,13 +431,13 @@ function KeyPill({ encrypted }: { encrypted: boolean }) {
   return encrypted ? (
     <TapTip text={t("backup.encryptedHint")}>
       <Pill color="--success" fg="--success-fg" className={wrap}>
-        <Lock /> {t("backup.encrypted")}
+        <LockClosed16Regular /> {t("backup.encrypted")}
       </Pill>
     </TapTip>
   ) : (
     <TapTip text={t("backup.plainHint")}>
       <Pill color="--muted-foreground" className={wrap}>
-        <KeyRound /> {t("backup.plain")}
+        <Key16Regular /> {t("backup.plain")}
       </Pill>
     </TapTip>
   )
@@ -486,7 +484,7 @@ function DownloadButton({ name }: { name: string }) {
   }
   return (
     <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => void run()} disabled={busy} aria-label={t("backup.dl.label", { name })}>
-      {busy ? <Loader2 className="animate-spin" /> : <Download />} {busy ? t("backup.dl.running") : t("backup.dl.button")}
+      {busy ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowDownload16Regular />} {busy ? t("backup.dl.running") : t("backup.dl.button")}
     </Button>
   )
 }
@@ -497,7 +495,7 @@ function ServerOnly() {
   return (
     <TapTip text={t("backup.dl.plainWhy")} className="rounded-sm">
       <span className="inline-flex items-center gap-1 text-muted-foreground">
-        <Server className="size-3.5 shrink-0" aria-hidden /> {t("backup.dl.serverOnly")}
+        <Server16Regular className="size-3.5 shrink-0" aria-hidden /> {t("backup.dl.serverOnly")}
       </span>
     </TapTip>
   )
@@ -523,26 +521,26 @@ function ExportPane() {
     <Section title={t("backup.export.title")} description={t("backup.export.desc")} actions={<HelpLink chapter="sicherung" section="export" topic={t("backup.export.title")} />}>
       <div className="space-y-3 p-5 text-sm">
         <div className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+          <Warning16Regular className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
           <span className="min-w-0">
             {t("backup.export.notBackup")}{" "}
             <Link to="?" className="inline-flex items-center gap-0.5 font-medium whitespace-nowrap text-primary underline-offset-2 hover:underline">
-              {t("backup.export.toBackup")} <ArrowRight className="size-3" aria-hidden />
+              {t("backup.export.toBackup")} <ArrowRight16Regular className="size-3" aria-hidden />
             </Link>
           </span>
         </div>
         <p className="text-muted-foreground">{t("backup.export.what")}</p>
         <p className="flex gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-          <Lock className="mt-0.5 size-3.5 shrink-0" />
+          <LockClosed16Regular className="mt-0.5 size-3.5 shrink-0" />
           <span>{t("backup.export.noSecrets")}</span>
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 border-t px-5 py-3">
         <Button variant="outline" onClick={() => void run("json")} disabled={!!busy} title={busy ? t("backup.export.running") : undefined}>
-          {busy === "json" ? <Loader2 className="animate-spin" /> : <FileJson />} {t("backup.export.json")}
+          {busy === "json" ? <SpinnerIos16Regular className="animate-spin" /> : <DocumentData16Regular />} {t("backup.export.json")}
         </Button>
         <Button variant="outline" onClick={() => void run("csv")} disabled={!!busy} title={busy ? t("backup.export.running") : undefined}>
-          {busy === "csv" ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />} {t("backup.export.csv")}
+          {busy === "csv" ? <SpinnerIos16Regular className="animate-spin" /> : <DocumentTable16Regular />} {t("backup.export.csv")}
         </Button>
       </div>
     </Section>

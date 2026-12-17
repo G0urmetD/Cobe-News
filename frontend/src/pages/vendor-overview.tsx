@@ -1,35 +1,32 @@
 import { createContext, memo, useContext, useDeferredValue, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 import { useTranslation } from "react-i18next"
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ArrowUpCircle,
-  BellOff,
-  Boxes,
-  CalendarClock,
-  CheckCheck,
-  CheckCircle2,
-  CircleAlert,
-  CircleHelp,
-  Clock,
-  Cloud,
-  Copy,
-  LayoutGrid,
-  Library,
-  List,
-  Loader2,
-  MoreHorizontal,
-  PackagePlus,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-  SlidersHorizontal,
-  TrendingUp,
-  UsersRound,
-  X,
-} from "lucide-react"
+import { AlertOff16Regular } from "@fluentui/react-icons/headless/svg/alert-off"
+import { ArrowCircleUp20Regular } from "@fluentui/react-icons/headless/svg/arrow-circle-up"
+import { ArrowDown16Regular } from "@fluentui/react-icons/headless/svg/arrow-down"
+import { ArrowTrending20Regular } from "@fluentui/react-icons/headless/svg/arrow-trending"
+import { ArrowUp16Regular } from "@fluentui/react-icons/headless/svg/arrow-up"
+import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-multiple"
+import { BoxMultipleArrowLeft20Regular } from "@fluentui/react-icons/headless/svg/box-multiple-arrow-left"
+import { CalendarClock16Regular, CalendarClock20Regular } from "@fluentui/react-icons/headless/svg/calendar-clock"
+import { CheckmarkCircle16Regular, CheckmarkCircle20Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { Clock16Regular, Clock20Regular } from "@fluentui/react-icons/headless/svg/clock"
+import { Cloud20Regular } from "@fluentui/react-icons/headless/svg/cloud"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
+import { ErrorCircle20Regular } from "@fluentui/react-icons/headless/svg/error-circle"
+import { Grid16Regular } from "@fluentui/react-icons/headless/svg/grid"
+import { Library16Regular } from "@fluentui/react-icons/headless/svg/library"
+import { MoreHorizontal16Regular } from "@fluentui/react-icons/headless/svg/more-horizontal"
+import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
+import { People16Regular } from "@fluentui/react-icons/headless/svg/people"
+import { QuestionCircle20Regular } from "@fluentui/react-icons/headless/svg/question-circle"
+import { Search16Regular, Search20Regular } from "@fluentui/react-icons/headless/svg/search"
+import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldError20Regular } from "@fluentui/react-icons/headless/svg/shield-error"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { TextBulletList16Regular } from "@fluentui/react-icons/headless/svg/text-bullet-list"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -184,14 +181,14 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
   if (q.isLoading || scope === null)
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> {t("vendor.loading")}
+        <SpinnerIos16Regular className="size-4 animate-spin" /> {t("vendor.loading")}
       </p>
     )
   const st = q.data?.status
   if (st && !st.enabled)
     return (
       <EmptyState
-        icon={ShieldAlert}
+        icon={ShieldError20Regular}
         title={t("vendor.offTitle")}
         text={t(isAdmin ? "vendor.offTextAdmin" : "vendor.offText")}
         action={
@@ -208,7 +205,7 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
       <div className="space-y-4">
         <ScopeSwitch value={scope} onChange={setScope} teams={teams} />
         <EmptyState
-          icon={Boxes}
+          icon={BoxMultiple20Regular}
           title={t("vendor.scope.emptyTitle")}
           text={t(isAdmin ? "vendor.scope.emptyTextAdmin" : "vendor.scope.emptyText")}
           action={
@@ -222,13 +219,13 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
   if (!q.data?.items.length)
     return (
       <EmptyState
-        icon={Boxes}
+        icon={BoxMultiple20Regular}
         title={t("vendor.emptyTitle")}
         text={t(isAdmin ? "vendor.emptyTextAdmin" : "vendor.emptyText")}
         action={
           <Button size="sm" asChild>
             <Link to={placeLink(params, "catalog")} state={IN_PAGE}>
-              <Library /> {t("vendor.openCatalog")}
+              <Library16Regular /> {t("vendor.openCatalog")}
             </Link>
           </Button>
         }
@@ -287,7 +284,7 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
               onClick={() => setLayout(layout === "list" ? "cards" : "list")}
               aria-label={t(layout === "list" ? "vendor.layout.toCards" : "vendor.layout.toList")}
             >
-              {layout === "list" ? <LayoutGrid /> : <List />}
+              {layout === "list" ? <Grid16Regular /> : <TextBulletList16Regular />}
             </Button>
           </TooltipTrigger>
           <TooltipContent>{t(layout === "list" ? "vendor.layout.toCards" : "vendor.layout.toList")}</TooltipContent>
@@ -300,7 +297,7 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
               {chips.map((c) => (
                 <li key={c}>
                   <span className="inline-flex h-7 items-center gap-1 rounded-full border bg-muted/40 pr-1 pl-2.5 text-xs font-medium">
-                    {c === "team" && <UsersRound className="size-3.5 text-muted-foreground" aria-hidden />}
+                    {c === "team" && <People16Regular className="size-3.5 text-muted-foreground" aria-hidden />}
                     {t(CHIP_LABEL[c])}
                     <button
                       type="button"
@@ -309,7 +306,7 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
                       title={t("vendor.filters.remove", { name: t(CHIP_LABEL[c]) })}
                       className="flex size-5 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
-                      <X className="size-3.5" />
+                      <Dismiss16Regular className="size-3.5" />
                     </button>
                   </span>
                 </li>
@@ -318,14 +315,14 @@ export function Overview({ onOpen, scope: sc, onSuggest }: { onOpen: OnOpen; sco
           )}
           {toRead > 0 && (
             <Button variant="ghost" size="sm" className="ml-auto" onClick={() => void readAll()} disabled={marks.readAll.isPending} title={t("reader.vendorUnreadHelp")}>
-              <CheckCheck /> {t("reader.vendorReadAllN", { count: toRead })}
+              <CheckmarkCircle16Regular /> {t("reader.vendorReadAllN", { count: toRead })}
             </Button>
           )}
         </div>
       )}
       {items.length === 0 ? (
         <EmptyState
-          icon={Search}
+          icon={Search20Regular}
           title={t("common.noResults")}
           action={
             status !== "all" &&
@@ -369,7 +366,7 @@ function ScopeSwitch({ value, onChange, teams }: { value: VendorScope; onChange:
   return (
     <ToggleGroup type="single" variant="outline" size="sm" spacing={0} value={value} onValueChange={(v) => v && onChange(v as VendorScope)} aria-label={t("vendor.scope.label")}>
       <ToggleGroupItem value="team" title={t("vendor.scope.teamHint", { names })}>
-        <UsersRound /> {t("vendor.scope.team")}
+        <People16Regular /> {t("vendor.scope.team")}
       </ToggleGroupItem>
       <ToggleGroupItem value="all" title={t("vendor.scope.allHint")}>
         {t("vendor.scope.all")}
@@ -433,7 +430,7 @@ function StatusRow({ value, counts, onChange }: { value: StatusFilter; counts: S
 function SearchField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <div className="relative min-w-0 flex-1 basis-full sm:basis-56">
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input type="search" value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} placeholder={placeholder} aria-label={placeholder} className="h-9 w-full pl-8" />
     </div>
   )
@@ -463,7 +460,7 @@ function FilterMenu({
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="h-9" aria-label={active ? t("vendor.filters.buttonActive", { count: active }) : t("vendor.filters.button")}>
-          <SlidersHorizontal /> {t("vendor.filters.button")}
+          <Options16Regular /> {t("vendor.filters.button")}
           {active > 0 && <span className="rounded-full bg-primary px-1.5 text-[11px] leading-4 font-medium text-primary-foreground tabular-nums">{active}</span>}
         </Button>
       </PopoverTrigger>
@@ -531,17 +528,18 @@ function ActionBlock({ item }: { item: OverviewItem }) {
   if (groups.length > 0) {
     const many = targetGroups(item).length > 1
     lines = groups.map((g) => ({
-      icon: g.target.kind === "newer_line" ? ArrowUpCircle : g.target.kind === "no_fix" ? CircleAlert : TrendingUp,
+      icon: g.target.kind === "newer_line" ? ArrowCircleUp20Regular : g.target.kind === "no_fix" ? ErrorCircle20Regular : ArrowTrending20Regular,
       text: actionText(t, g),
       versions: many ? g.versions.map((v) => v.version) : undefined,
     }))
-  } else if (item.product.cloud && c.service > 0) lines = [{ icon: Cloud, text: t("vendor.action.service") }]
-  else if (item.versions.length === 0 && !item.product.cloud && c.unversioned > 0) lines = [{ icon: CircleHelp, text: t("vendor.action.unversioned") }]
-  else if (support.state === "past") lines = [{ icon: CalendarClock, text: newer ? t("vendor.action.eolPastTo", { line: newer.label ?? newer.name }) : t("vendor.action.eolPast") }]
-  else if (c.possible > 0) lines = [{ icon: CircleHelp, text: t("vendor.action.possible", { count: c.possible }) }]
-  else if (support.state === "soon" && support.until) lines = [{ icon: CalendarClock, text: t("vendor.action.eolSoon", { when: fmtDayFrom(support.until) }) }]
-  else if (item.loading) lines = [{ icon: Clock, text: t("vendor.action.loading") }]
-  else lines = [{ icon: CheckCircle2, text: t("vendor.action.ok") }]
+  } else if (item.product.cloud && c.service > 0) lines = [{ icon: Cloud20Regular, text: t("vendor.action.service") }]
+  else if (item.versions.length === 0 && !item.product.cloud && c.unversioned > 0) lines = [{ icon: QuestionCircle20Regular, text: t("vendor.action.unversioned") }]
+  else if (support.state === "past")
+    lines = [{ icon: CalendarClock20Regular, text: newer ? t("vendor.action.eolPastTo", { line: newer.label ?? newer.name }) : t("vendor.action.eolPast") }]
+  else if (c.possible > 0) lines = [{ icon: QuestionCircle20Regular, text: t("vendor.action.possible", { count: c.possible }) }]
+  else if (support.state === "soon" && support.until) lines = [{ icon: CalendarClock20Regular, text: t("vendor.action.eolSoon", { when: fmtDayFrom(support.until) }) }]
+  else if (item.loading) lines = [{ icon: Clock20Regular, text: t("vendor.action.loading") }]
+  else lines = [{ icon: CheckmarkCircle20Regular, text: t("vendor.action.ok") }]
   const shown = lines.slice(0, 4)
   const exploited = c.exploited_affected ?? 0
   const critical = c.critical_affected ?? 0
@@ -568,7 +566,7 @@ function ActionBlock({ item }: { item: OverviewItem }) {
         <div className="flex flex-wrap items-center gap-1.5 pl-6">
           {exploited > 0 && (
             <Pill color="--sev-critical">
-              <AlertTriangle /> {t("vendor.card.exploited", { count: exploited })}
+              <Warning16Regular /> {t("vendor.card.exploited", { count: exploited })}
             </Pill>
           )}
           {critical > 0 && <Pill color="--sev-critical">{t("vendor.card.critical", { count: critical })}</Pill>}
@@ -705,7 +703,7 @@ function SameData({ names }: { names?: string[] }) {
           tabIndex={0}
           className="relative z-10 mt-0.5 inline-flex cursor-help items-center gap-1 text-[11px] text-muted-foreground underline decoration-dotted underline-offset-2"
         >
-          <Copy className="size-3 shrink-0" /> {t("vendor.card.sameData", { names: names.join(", ") })}
+          <Copy16Regular className="size-3 shrink-0" /> {t("vendor.card.sameData", { names: names.join(", ") })}
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs leading-relaxed">{t("vendor.card.sameDataHelp")}</TooltipContent>
@@ -722,7 +720,7 @@ export function DuePill({ days, compact = false }: { days: number; compact?: boo
       <TooltipTrigger asChild>
         <span tabIndex={0} className="relative z-10 cursor-help rounded-full font-sans outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           <Pill color="--warning">
-            <Clock /> {compact ? <span className="sr-only">{t("review.due")}</span> : t("review.due")}
+            <Clock16Regular /> {compact ? <span className="sr-only">{t("review.due")}</span> : t("review.due")}
           </Pill>
         </span>
       </TooltipTrigger>
@@ -738,7 +736,7 @@ function ShortPill({ version }: { version: string }) {
       <TooltipTrigger asChild>
         <span tabIndex={0} className="relative z-10 cursor-help rounded-full font-sans outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           <Pill color="--warning">
-            <AlertTriangle /> {t("vendor.v.short")}
+            <Warning16Regular /> {t("vendor.v.short")}
           </Pill>
         </span>
       </TooltipTrigger>
@@ -752,7 +750,7 @@ function SupportPill({ state, until }: { state?: string; until: string | null })
   if (state !== "past" && state !== "soon") return null
   const pill = (
     <Pill color={state === "past" ? "--sev-critical" : "--warning"}>
-      <CalendarClock /> {t(state === "past" ? "vendor.v.supportEndedNoDate" : "vendor.card.eolSoon")}
+      <CalendarClock16Regular /> {t(state === "past" ? "vendor.v.supportEndedNoDate" : "vendor.card.eolSoon")}
     </Pill>
   )
   if (!until) return pill
@@ -808,13 +806,13 @@ function FindingLine({
           {t(`vendor.card.short.${f.status}`, { defaultValue: "" })}
         </span>
       )}
-      {confirmed && <ShieldCheck className="size-3 shrink-0 text-success" aria-label={t("confirm.short")} />}
+      {confirmed && <ShieldCheckmark16Regular className="size-3 shrink-0 text-success" aria-label={t("confirm.short")} />}
       <span className={cn("line-clamp-1 min-w-0 text-muted-foreground", f.muted && !confirmed && "opacity-60")}>
         {f.unread && <span aria-hidden className="mr-1 inline-block size-1.5 rounded-full bg-primary align-middle" />}
         {f.unread && <span className="sr-only">{t("reader.unread")}: </span>}
         <span className={cn("font-mono text-foreground/80", f.unread && "font-semibold text-foreground")}>{f.ident}</span> {f.headline || f.title}
       </span>
-      {f.exploited && <AlertTriangle className="size-3 shrink-0 text-sev-critical" aria-label={t("vendor.exploited")} />}
+      {f.exploited && <Warning16Regular className="size-3 shrink-0 text-sev-critical" aria-label={t("vendor.exploited")} />}
     </button>
   )
   const tlp = f.tlp === "GREEN"
@@ -839,7 +837,7 @@ function NewWithoutVersion({ items, onOpen }: { items: OverviewItem[]; onOpen: (
     <section className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-3" aria-labelledby="vendor-new-title">
       <div className="space-y-0.5">
         <h3 id="vendor-new-title" className="flex items-center gap-1.5 text-sm font-semibold">
-          <PackagePlus className="size-4 text-primary" aria-hidden />
+          <BoxMultipleArrowLeft20Regular className="size-4 text-primary" aria-hidden />
           {t("vendor.newNoVersion.title")}
           <span className="text-xs font-normal text-muted-foreground tabular-nums">{items.length}</span>
         </h3>
@@ -867,7 +865,7 @@ function OkCards({ items, heading, onOpen }: { items: OverviewItem[]; heading: b
   return (
     <section className="space-y-2" aria-labelledby="vendor-ok-title">
       <h3 id="vendor-ok-title" className={cn("flex items-center gap-1.5 pt-1 text-sm font-medium text-success", !heading && "sr-only")}>
-        <CheckCircle2 className="size-4" />
+        <CheckmarkCircle16Regular className="size-4" />
         <Explained label={t("vendor.show.ok")} text={t("vendor.ok.help")} />
         <span className="text-xs font-normal text-muted-foreground tabular-nums">{items.length}</span>
       </h3>
@@ -890,7 +888,7 @@ const OkCard = memo(function OkCard({ item, onOpen }: { item: OverviewItem; onOp
       className="relative flex min-w-0 items-start gap-2.5 rounded-xl border border-success/30 bg-card px-3 py-2.5 transition-colors hover:bg-muted/30 has-[[data-open]:focus-visible]:ring-2 has-[[data-open]:focus-visible]:ring-ring"
       data-urgency="ok"
     >
-      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+      <CheckmarkCircle16Regular className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
       <div className="min-w-0 flex-1">
         <button
           type="button"
@@ -909,7 +907,7 @@ const OkCard = memo(function OkCard({ item, onOpen }: { item: OverviewItem; onOp
           // all is well because findings were confirmed: said, so nobody wonders where they went
           <span className="relative z-10 ml-1.5" title={t("confirm.countHelp")}>
             <Pill color="--success" fg="--success-fg">
-              <ShieldCheck /> {t("confirm.count", { count: item.confirmed })}
+              <ShieldCheckmark16Regular /> {t("confirm.count", { count: item.confirmed })}
             </Pill>
           </span>
         )}
@@ -994,7 +992,7 @@ function ProductList({ items, onOpen }: { items: OverviewItem[]; onOpen: OnOpen 
                 ) : (
                   t(c.label)
                 )}
-                {sort.key === c.key && (sort.desc ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />)}
+                {sort.key === c.key && (sort.desc ? <ArrowDown16Regular className="size-3" /> : <ArrowUp16Regular className="size-3" />)}
               </button>
             </span>
           ))}
@@ -1037,7 +1035,7 @@ const ListRow = memo(function ListRow({ item, onOpen }: { item: OverviewItem; on
         <span className="block truncate text-xs text-muted-foreground">{p.vendor}</span>
         {item.loading && (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Clock className="size-3 shrink-0" aria-hidden /> {t("vendor.action.loading")}
+            <Clock16Regular className="size-3 shrink-0" aria-hidden /> {t("vendor.action.loading")}
           </span>
         )}
         <SameData names={item.same_data} />
@@ -1123,21 +1121,21 @@ function ReaderPills({ item }: { item: OverviewItem }) {
       {done > 0 && (
         <span title={t("confirm.countHelp")}>
           <Pill color="--success" fg="--success-fg">
-            <ShieldCheck /> {t("confirm.count", { count: done })}
+            <ShieldCheckmark16Regular /> {t("confirm.count", { count: done })}
           </Pill>
         </span>
       )}
       {item.muted && (
         <span title={t("reader.mute.onlyYou")}>
           <Pill color="--muted-foreground">
-            <BellOff /> {t("reader.mute.until", { date: fmtDate(item.muted.until) })}
+            <AlertOff16Regular /> {t("reader.mute.until", { date: fmtDate(item.muted.until) })}
           </Pill>
         </span>
       )}
       {item.muted && item.muted_kev && (
         <span title={t("reader.mute.kevHelp")}>
           <Pill color="--sev-critical">
-            <AlertTriangle /> {t("reader.mute.kev")}
+            <Warning16Regular /> {t("reader.mute.kev")}
           </Pill>
         </span>
       )}
@@ -1161,12 +1159,12 @@ function ProductMenu({ item }: { item: OverviewItem }) {
             title={t("reader.menu")}
             className="relative z-10 flex size-6 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal16Regular className="size-4" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuItem disabled={!item.unread} onSelect={() => marks.read.mutate({ product: item.product.key }, { onError: (e) => toast.error(errorText(t, e)) })}>
-            <CheckCheck /> {t("reader.productRead")}
+            <CheckmarkCircle16Regular /> {t("reader.productRead")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <MuteItems targets={[target]} onUntil={setUntil} />

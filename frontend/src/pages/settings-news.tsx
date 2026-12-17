@@ -1,7 +1,14 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { CheckCircle2, ChevronRight, Loader2, Newspaper, Plus, RefreshCw, Trash2, XCircle } from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { CheckmarkCircle16Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { ChevronRight16Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { DismissCircle16Regular } from "@fluentui/react-icons/headless/svg/dismiss-circle"
+import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -37,7 +44,7 @@ export function NewsCard() {
       <article id="news" className="flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-5">
         <div className="flex items-start gap-3">
           <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
-            <Newspaper className="size-5" />
+            <News20Regular className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{t("nav.news")}</p>
@@ -70,7 +77,7 @@ function NewsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     // closing with changes not saved asks first (the form would be gone)
     <Sheet open={open} onOpenChange={(o) => !o && void confirmDiscard().then((ok) => ok && onClose())}>
-      <IntegrationSheetContent icon={Newspaper} title={t("nav.news")} description={t("settings.news.desc")} help={{ chapter: "integrationen", section: "news" }}>
+      <IntegrationSheetContent icon={News20Regular} title={t("nav.news")} description={t("settings.news.desc")} help={{ chapter: "integrationen", section: "news" }}>
         {!data ? (
           <SheetLoading error={error} onRetry={refetch} />
         ) : (
@@ -191,7 +198,7 @@ function FetchNow({ enabled }: { enabled: boolean }) {
         }
       }}
     >
-      {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("settings.news.fetchNow")}
+      {busy ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowSync16Regular />} {t("settings.news.fetchNow")}
     </Button>
   )
 }
@@ -252,7 +259,7 @@ function Sources({ enabled }: { enabled: boolean }) {
               <Switch checked={s.enabled} onCheckedChange={(x) => void patch(s, x)} aria-label={t("settings.news.toggle", { name: s.name })} />
               {!s.builtin && (
                 <Button variant="ghost" size="icon-sm" onClick={() => void remove(s)} aria-label={t("common.remove")}>
-                  <Trash2 />
+                  <Delete16Regular />
                 </Button>
               )}
             </li>
@@ -297,7 +304,7 @@ function SourceGroup({ category, sources, children }: { category: NewsCategory; 
           type="button"
           className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
+          <ChevronRight16Regular className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
           <span className="flex-1">{t(`settings.news.cat.${category}`)}</span>
           <span className="text-xs font-normal text-muted-foreground">{t("settings.news.groupOn", { on, total: sources.length })}</span>
         </button>
@@ -326,7 +333,7 @@ function SourceState({ s }: { s: AdminNewsSource }) {
     return (
       // one flowing text: a long reason (403) wraps under itself, the next try follows it instead of a squeezed column
       <p className="mt-0.5 flex items-start gap-1 text-xs text-warning">
-        <XCircle className="mt-px size-3.5 shrink-0" />
+        <DismissCircle16Regular className="mt-px size-3.5 shrink-0" />
         <span>
           {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
           {/* a retry time already past (the round has not come yet) is no information – only one still ahead is shown */}
@@ -342,7 +349,7 @@ function SourceState({ s }: { s: AdminNewsSource }) {
   if (!s.last_ok_at) return <p className="mt-0.5 text-xs text-muted-foreground">{t("settings.news.never")}</p>
   return (
     <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-      <CheckCircle2 className="size-3.5 text-success" /> {t("settings.news.ok", { count: s.items })} · <Ts at={s.last_ok_at} rel />
+      <CheckmarkCircle16Regular className="size-3.5 text-success" /> {t("settings.news.ok", { count: s.items })} · <Ts at={s.last_ok_at} rel />
     </p>
   )
 }
@@ -407,10 +414,10 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" size="sm" disabled={!urlOk || busy !== null} onClick={() => void test()}>
-          {busy === "test" && <Loader2 className="animate-spin" />} {t("settings.news.test")}
+          {busy === "test" && <SpinnerIos16Regular className="animate-spin" />} {t("settings.news.test")}
         </Button>
         <Button size="sm" disabled={!urlOk || name.trim().length < 2 || busy !== null} onClick={() => void add()}>
-          {busy === "add" ? <Loader2 className="animate-spin" /> : <Plus />} {t("settings.news.add")}
+          {busy === "add" ? <SpinnerIos16Regular className="animate-spin" /> : <Add16Regular />} {t("settings.news.add")}
         </Button>
       </div>
     </div>

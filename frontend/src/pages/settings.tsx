@@ -1,24 +1,21 @@
 import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router"
-import {
-  Bell,
-  BellOff,
-  BellRing,
-  Blocks,
-  Boxes,
-  CalendarDays,
-  DatabaseBackup,
-  KeyRound,
-  Lock,
-  MonitorSmartphone,
-  Newspaper,
-  Plug,
-  ScrollText,
-  UserRound,
-  Users,
-  UsersRound,
-} from "lucide-react"
+import { Alert20Regular } from "@fluentui/react-icons/headless/svg/alert"
+import { AlertOff20Regular } from "@fluentui/react-icons/headless/svg/alert-off"
+import { AlertOn20Regular } from "@fluentui/react-icons/headless/svg/alert-on"
+import { AppsAddIn20Regular } from "@fluentui/react-icons/headless/svg/apps-add-in"
+import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-multiple"
+import { CalendarLtr20Regular } from "@fluentui/react-icons/headless/svg/calendar-ltr"
+import { DatabaseArrowDown20Regular } from "@fluentui/react-icons/headless/svg/database-arrow-down"
+import { DocumentBulletList20Regular } from "@fluentui/react-icons/headless/svg/document-bullet-list"
+import { Key20Regular } from "@fluentui/react-icons/headless/svg/key"
+import { LockClosed20Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
+import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { People20Regular } from "@fluentui/react-icons/headless/svg/people"
+import { Person20Regular } from "@fluentui/react-icons/headless/svg/person"
+import { PhoneDesktop20Regular } from "@fluentui/react-icons/headless/svg/phone-desktop"
+import { PlugConnected20Regular } from "@fluentui/react-icons/headless/svg/plug-connected"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Pill } from "@/components/cobe/badges"
 import { PageHeader } from "@/components/cobe/common"
@@ -51,37 +48,37 @@ type NavEntry = { key: string; icon: React.ElementType; admin?: boolean }
 
 // The settings page: personal pages for everybody, the system ones grouped by what an admin is looking for
 const PERSONAL: NavEntry[] = [
-  { key: "profile", icon: UserRound },
-  { key: "notifications", icon: Bell },
+  { key: "profile", icon: Person20Regular },
+  { key: "notifications", icon: Alert20Regular },
 ]
 const GROUPS: { label: string; items: NavEntry[] }[] = [
   {
     label: "settings.group.organisation",
     items: [
-      { key: "users", icon: Users, admin: true },
-      { key: "teams", icon: UsersRound, admin: true },
+      { key: "users", icon: People20Regular, admin: true },
+      { key: "teams", icon: People20Regular, admin: true },
     ],
   },
   {
     label: "settings.group.access",
     items: [
-      { key: "auth", icon: KeyRound, admin: true },
-      { key: "https", icon: Lock, admin: true },
-      { key: "audit", icon: ScrollText, admin: true },
+      { key: "auth", icon: Key20Regular, admin: true },
+      { key: "https", icon: LockClosed20Regular, admin: true },
+      { key: "audit", icon: DocumentBulletList20Regular, admin: true },
     ],
   },
   {
     label: "settings.group.connections",
     items: [
-      { key: "integrations", icon: Blocks, admin: true },
-      { key: "rules", icon: BellRing, admin: true },
+      { key: "integrations", icon: AppsAddIn20Regular, admin: true },
+      { key: "rules", icon: AlertOn20Regular, admin: true },
     ],
   },
   {
     label: "settings.group.operations",
     items: [
-      { key: "backup", icon: DatabaseBackup, admin: true },
-      { key: "api", icon: Plug, admin: true },
+      { key: "backup", icon: DatabaseArrowDown20Regular, admin: true },
+      { key: "api", icon: PlugConnected20Regular, admin: true },
     ],
   },
 ]
@@ -287,11 +284,11 @@ function NotificationsPage() {
   const asked = params.get("tab")
   const tab: NotifyTab = asked === "vendor" && personal?.available ? "vendor" : asked === "news" && newsTab ? "news" : asked === "calendar" || asked === "mutes" ? asked : "desktop"
   const parts = [
-    { key: "desktop" as const, icon: MonitorSmartphone, label: t("personal.tab.desktop") },
-    ...(newsTab ? [{ key: "news" as const, icon: Newspaper, label: t("personalNews.tab") }] : []),
-    ...(personal?.available ? [{ key: "vendor" as const, icon: Boxes, label: t("personal.title") }] : []),
-    { key: "calendar" as const, icon: CalendarDays, label: t("cal.title") },
-    { key: "mutes" as const, icon: BellOff, label: t("reader.mutes.tab") },
+    { key: "desktop" as const, icon: PhoneDesktop20Regular, label: t("personal.tab.desktop") },
+    ...(newsTab ? [{ key: "news" as const, icon: News20Regular, label: t("personalNews.tab") }] : []),
+    ...(personal?.available ? [{ key: "vendor" as const, icon: BoxMultiple20Regular, label: t("personal.title") }] : []),
+    { key: "calendar" as const, icon: CalendarLtr20Regular, label: t("cal.title") },
+    { key: "mutes" as const, icon: AlertOff20Regular, label: t("reader.mutes.tab") },
   ]
   // the watched CVEs have their own page now – an older link (also in sent messages) goes there
   if (asked === "watch") return <Navigate to={`/watch${params.get("cve") ? `?cve=${encodeURIComponent(params.get("cve") ?? "")}` : ""}`} replace />

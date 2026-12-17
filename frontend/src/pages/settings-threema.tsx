@@ -1,7 +1,19 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { BadgeCheck, Coins, Copy, FlaskConical, KeyRound, Link2, Loader2, LockKeyhole, RefreshCw, Send, Trash2, Unlink, UserPlus } from "lucide-react"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { Beaker16Regular } from "@fluentui/react-icons/headless/svg/beaker"
+import { CheckmarkStarburst16Regular } from "@fluentui/react-icons/headless/svg/checkmark-starburst"
+import { CoinMultiple16Regular } from "@fluentui/react-icons/headless/svg/coin-multiple"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Key16Regular } from "@fluentui/react-icons/headless/svg/key"
+import { Link16Regular } from "@fluentui/react-icons/headless/svg/link"
+import { LinkDismiss16Regular } from "@fluentui/react-icons/headless/svg/link-dismiss"
+import { LockClosedKey16Regular } from "@fluentui/react-icons/headless/svg/lock-closed-key"
+import { PersonAdd16Regular } from "@fluentui/react-icons/headless/svg/person-add"
+import { Send16Regular } from "@fluentui/react-icons/headless/svg/send"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -73,7 +85,7 @@ export function ThreemaGatewayLine({ needed, onEdit }: { needed: boolean; onEdit
   const tone = creditsTone(g)
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b px-5 py-3">
-      <LockKeyhole className="size-4 shrink-0 text-muted-foreground" />
+      <LockClosedKey16Regular className="size-4 shrink-0 text-muted-foreground" />
       <span className="text-sm font-medium">{t("threema.gateway.title")}</span>
       {g.gateway_id && <span className="font-mono text-xs text-muted-foreground">{g.gateway_id}</span>}
       <Pill color={g.ready ? "--success" : needed || (g.enabled && g.key_replaced) ? "--warning" : "--muted-foreground"} dot>
@@ -87,7 +99,7 @@ export function ThreemaGatewayLine({ needed, onEdit }: { needed: boolean; onEdit
       </Pill>
       {g.ready && tone !== "unknown" && (
         <Pill color={tone === "low" ? "--warning" : "--muted-foreground"} title={tone === "low" ? t("threema.credits.lowHint", { warn: g.credit_warn }) : undefined}>
-          <Coins className="size-3" /> {t("threema.credits.count", { count: g.credits ?? 0 })}
+          <CoinMultiple16Regular className="size-3" /> {t("threema.credits.count", { count: g.credits ?? 0 })}
         </Pill>
       )}
       <Button variant="outline" size="sm" className="ml-auto" onClick={onEdit}>
@@ -277,7 +289,7 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
               <div className="flex items-start gap-2">
                 <code className="min-w-0 flex-1 rounded-md bg-muted/60 p-2 font-mono text-[11px] leading-relaxed [overflow-wrap:anywhere]">{keyGroups(initial.public_key)}</code>
                 <Button variant="outline" size="icon-sm" aria-label={t("common.copy")} title={t("common.copy")} onClick={() => void copyWithToast(initial.public_key)}>
-                  <Copy />
+                  <Copy16Regular />
                 </Button>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">{t("threema.key.publicHint")}</p>
@@ -295,7 +307,8 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
               title={dirty ? t("threema.saveFirst") : inUse ? t("threema.key.inUse") : undefined}
               onClick={() => void generate()}
             >
-              {busy === "key" ? <Loader2 className="animate-spin" /> : <KeyRound />} {initial.private_key_set ? t("threema.key.generateNew") : t("threema.key.generate")}
+              {busy === "key" ? <SpinnerIos16Regular className="animate-spin" /> : <Key16Regular />}{" "}
+              {initial.private_key_set ? t("threema.key.generateNew") : t("threema.key.generate")}
             </Button>
             <span className="text-xs text-muted-foreground">{t("threema.key.or")}</span>
           </div>
@@ -323,7 +336,7 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
         />
         <section aria-labelledby="threema-credits" className="space-y-3 rounded-lg border p-3">
           <p id="threema-credits" className="flex flex-wrap items-center gap-2 text-sm font-medium">
-            <Coins className="size-4 text-muted-foreground" /> {t("threema.credits.title")}
+            <CoinMultiple16Regular className="size-4 text-muted-foreground" /> {t("threema.credits.title")}
             {tone !== "unknown" && <Pill color={tone === "low" ? "--warning" : "--success"}>{t("threema.credits.count", { count: initial.credits ?? 0 })}</Pill>}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -373,7 +386,7 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
           title={dirty ? t("threema.saveFirst") : !initial.complete ? t("threema.gateway.enableIncomplete") : undefined}
           onClick={() => void test()}
         >
-          {busy === "test" ? <Loader2 className="animate-spin" /> : <FlaskConical />} {to ? t("threema.test.send") : t("threema.test.check")}
+          {busy === "test" ? <SpinnerIos16Regular className="animate-spin" /> : <Beaker16Regular />} {to ? t("threema.test.send") : t("threema.test.check")}
         </Button>
         <SaveBar busy={busy === "save"} dirty={dirty} disabled={!valid || stale} onSave={() => void save()} />
       </SheetActions>
@@ -399,7 +412,7 @@ function PrivateKeyOnce({ privateKey, onClose }: { privateKey: string; onClose: 
               {privateKey}
             </code>
             <Button variant="outline" size="icon-sm" aria-label={t("threema.key.copyPrivate")} title={t("threema.key.copyPrivate")} onClick={() => void copyWithToast(privateKey)}>
-              <Copy />
+              <Copy16Regular />
             </Button>
           </div>
           <p className={warnBox}>{t("threema.key.onceWarn")}</p>
@@ -428,7 +441,7 @@ export function ThreemaChannelFields({ channel, onGateway }: { channel: NotifyCh
           <p className="font-medium">{t("threema.gateway.missing")}</p>
           <p className="leading-relaxed">{t("threema.gateway.missingHint")}</p>
           <Button variant="outline" size="sm" onClick={onGateway}>
-            <LockKeyhole /> {t("threema.gateway.toGateway")}
+            <LockClosedKey16Regular /> {t("threema.gateway.toGateway")}
           </Button>
         </div>
       )}
@@ -515,7 +528,7 @@ function Recipients({ channel }: { channel: NotifyChannel }) {
                     title={t("common.remove")}
                     onClick={() => void remove(r.id, r.threema_id)}
                   >
-                    <Trash2 />
+                    <Delete16Regular />
                   </Button>
                 </div>
                 {r.status === "verified" && r.last_ok_at && (
@@ -551,12 +564,12 @@ function Recipients({ channel }: { channel: NotifyChannel }) {
                           />
                         </Field>
                         <Button size="sm" disabled={busy !== null || codeDigits(code).length !== 6} onClick={() => void verify(r.id)}>
-                          {rowBusy ? <Loader2 className="animate-spin" /> : <BadgeCheck />} {t("threema.rcpt.confirm")}
+                          {rowBusy ? <SpinnerIos16Regular className="animate-spin" /> : <CheckmarkStarburst16Regular />} {t("threema.rcpt.confirm")}
                         </Button>
                       </>
                     )}
                     <Button size="sm" variant="outline" disabled={busy !== null || !list.gateway_ready} onClick={() => void sendCode(r.id, r.threema_id)}>
-                      {rowBusy && !r.code_expires_at ? <Loader2 className="animate-spin" /> : <Send />}{" "}
+                      {rowBusy && !r.code_expires_at ? <SpinnerIos16Regular className="animate-spin" /> : <Send16Regular />}{" "}
                       {r.code_expires_at ? t("threema.rcpt.codeAgain") : t("threema.rcpt.sendCode")}
                     </Button>
                   </div>
@@ -589,7 +602,7 @@ function Recipients({ channel }: { channel: NotifyChannel }) {
             <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("threema.rcpt.labelPlaceholder")} maxLength={80} autoComplete="off" />
           </Field>
           <Button variant="outline" disabled={busy !== null || !personIdOk(id)} onClick={() => void add()}>
-            {busy === "add" ? <Loader2 className="animate-spin" /> : <UserPlus />} {t("threema.rcpt.add")}
+            {busy === "add" ? <SpinnerIos16Regular className="animate-spin" /> : <PersonAdd16Regular />} {t("threema.rcpt.add")}
           </Button>
         </div>
       ) : (
@@ -670,7 +683,7 @@ export function BroadcastFields({ f, set, channel, shown }: Part & { channel: No
             className="min-w-0 flex-1 font-mono text-xs"
           />
           <Button variant="outline" disabled={busy || !canAsk} onClick={() => void lookup()}>
-            {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("threema.bc.load")}
+            {busy ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowSync16Regular />} {t("threema.bc.load")}
           </Button>
         </div>
       </Field>
@@ -795,13 +808,13 @@ export function ThreemaLinkPanel() {
     return (
       <div className="flex flex-wrap items-center gap-2 pb-3.5">
         <Pill color="--success" dot>
-          <Link2 className="size-3" /> {t("threema.link.activeAs", { id: d.threema_id })}
+          <Link16Regular className="size-3" /> {t("threema.link.activeAs", { id: d.threema_id })}
         </Pill>
         <Button size="sm" variant="outline" disabled={busy !== null || !d.available} onClick={() => void test()}>
-          {busy === "test" ? <Loader2 className="animate-spin" /> : <Send />} {t("threema.link.test")}
+          {busy === "test" ? <SpinnerIos16Regular className="animate-spin" /> : <Send16Regular />} {t("threema.link.test")}
         </Button>
         <Button size="sm" variant="ghost" className="text-destructive" disabled={busy !== null} onClick={() => void unlink()}>
-          <Unlink /> {t("threema.link.unlink")}
+          <LinkDismiss16Regular /> {t("threema.link.unlink")}
         </Button>
       </div>
     )
@@ -830,7 +843,7 @@ export function ThreemaLinkPanel() {
             />
           </Field>
           <Button size="sm" disabled={busy !== null || codeDigits(code).length !== 8} onClick={() => void confirm()}>
-            {busy === "confirm" ? <Loader2 className="animate-spin" /> : <BadgeCheck />} {t("threema.link.confirm")}
+            {busy === "confirm" ? <SpinnerIos16Regular className="animate-spin" /> : <CheckmarkStarburst16Regular />} {t("threema.link.confirm")}
           </Button>
           <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => void unlink()}>
             {t("common.cancel")}
@@ -860,7 +873,7 @@ export function ThreemaLinkPanel() {
           />
         </Field>
         <Button size="sm" variant="outline" disabled={busy !== null || !personIdOk(id) || !d.available} onClick={() => void start()}>
-          {busy === "link" ? <Loader2 className="animate-spin" /> : <Send />} {t("threema.link.sendCode")}
+          {busy === "link" ? <SpinnerIos16Regular className="animate-spin" /> : <Send16Regular />} {t("threema.link.sendCode")}
         </Button>
       </div>
     </div>

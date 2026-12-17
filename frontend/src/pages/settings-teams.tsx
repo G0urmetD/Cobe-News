@@ -2,7 +2,19 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { Boxes, CalendarClock, FolderTree, Loader2, Newspaper, Plus, RefreshCw, Search, Settings2, Trash2, UserPlus, UsersRound, X } from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-multiple"
+import { CalendarClock16Regular } from "@fluentui/react-icons/headless/svg/calendar-clock"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
+import { FolderList20Regular } from "@fluentui/react-icons/headless/svg/folder-list"
+import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { Options16Regular, Options20Regular } from "@fluentui/react-icons/headless/svg/options"
+import { People16Regular, People20Regular } from "@fluentui/react-icons/headless/svg/people"
+import { PersonAdd16Regular } from "@fluentui/react-icons/headless/svg/person-add"
+import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -59,8 +71,8 @@ export function TeamsSettingsPage() {
     <div className="space-y-6">
       <SubTabs
         parts={[
-          { key: "teams" as const, icon: UsersRound, label: t("teams.tab.teams") },
-          { key: "settings" as const, icon: Settings2, label: t("teams.tab.settings") },
+          { key: "teams" as const, icon: People20Regular, label: t("teams.tab.teams") },
+          { key: "settings" as const, icon: Options20Regular, label: t("teams.tab.settings") },
         ]}
         active={tab}
         to={(k) => (k === "teams" ? "?" : "?tab=settings")}
@@ -222,7 +234,7 @@ function TeamsList({ onSettings }: { onSettings: () => void }) {
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
           <span className="min-w-0 flex-1">{t("teams.offNotice")}</span>
           <Button size="sm" variant="outline" onClick={onSettings}>
-            <Settings2 /> {t("teams.toSettings")}
+            <Options16Regular /> {t("teams.toSettings")}
           </Button>
         </div>
       )}
@@ -233,14 +245,14 @@ function TeamsList({ onSettings }: { onSettings: () => void }) {
           <>
             <HelpLink chapter="anmeldung" section="teams" topic={t("teams.title")} />
             <Button size="sm" onClick={() => openTeam("new")}>
-              <Plus /> {t("teams.create")}
+              <Add16Regular /> {t("teams.create")}
             </Button>
           </>
         }
       >
         {q.data.length === 0 ? (
           <div className="p-5">
-            <EmptyState icon={UsersRound} title={t("teams.emptyTitle")} text={t("teams.emptyText")} />
+            <EmptyState icon={People20Regular} title={t("teams.emptyTitle")} text={t("teams.emptyText")} />
           </div>
         ) : (
           <ul className="divide-y">
@@ -248,7 +260,7 @@ function TeamsList({ onSettings }: { onSettings: () => void }) {
               <li key={x.id}>
                 <button type="button" onClick={() => openTeam(x.id)} className="flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-muted/40">
                   <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <UsersRound className="size-4" />
+                    <People16Regular className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="block text-sm font-medium [overflow-wrap:anywhere]">{x.name}</span>
@@ -259,7 +271,7 @@ function TeamsList({ onSettings }: { onSettings: () => void }) {
                       <Pill color="--muted-foreground">{t("teams.count.products", { count: x.products.length })}</Pill>
                       {x.groups.some((g) => g.state === "loading") && (
                         <Pill color="--primary">
-                          <Loader2 className="animate-spin" /> {t("teams.group.state.loading")}
+                          <SpinnerIos16Regular className="animate-spin" /> {t("teams.group.state.loading")}
                         </Pill>
                       )}
                       {x.groups.some((g) => g.state === "error") && <Pill color="--warning">{t("teams.groupError")}</Pill>}
@@ -273,7 +285,7 @@ function TeamsList({ onSettings }: { onSettings: () => void }) {
       </Section>
       <Sheet open={!!open} onOpenChange={(o) => !o && void confirmDiscard().then((ok) => ok && openTeam(null))}>
         <IntegrationSheetContent
-          icon={UsersRound}
+          icon={People20Regular}
           title={team ? team.name : sheet.kind === "missing" ? t("teams.notFoundTitle") : t("teams.create")}
           description={t("teams.sheetDesc")}
           help={{ chapter: "anmeldung", section: "teams" }}
@@ -283,7 +295,7 @@ function TeamsList({ onSettings }: { onSettings: () => void }) {
           ) : sheet.kind === "missing" ? (
             <SheetBody>
               <EmptyState
-                icon={UsersRound}
+                icon={People20Regular}
                 title={t("teams.notFoundTitle")}
                 text={t("teams.notFoundText")}
                 action={
@@ -317,11 +329,11 @@ function TeamParts({ team, part, settings, onPart, onClose }: { team: Team; part
       <div className="border-b px-4 py-2">
         <SubTabs
           parts={[
-            { key: "general" as const, icon: Settings2, label: t("teams.part.general") },
-            { key: "groups" as const, icon: FolderTree, label: t("teams.part.groups"), count: team.groups.length, alert: team.groups.some((g) => g.state === "error") },
-            { key: "members" as const, icon: UsersRound, label: t("teams.part.members"), count: team.members.group + team.members.manual },
-            { key: "products" as const, icon: Boxes, label: t("teams.part.products"), count: team.products.length },
-            { key: "weekly" as const, icon: Newspaper, label: t("delivery.part.weekly") },
+            { key: "general" as const, icon: Options20Regular, label: t("teams.part.general") },
+            { key: "groups" as const, icon: FolderList20Regular, label: t("teams.part.groups"), count: team.groups.length, alert: team.groups.some((g) => g.state === "error") },
+            { key: "members" as const, icon: People20Regular, label: t("teams.part.members"), count: team.members.group + team.members.manual },
+            { key: "products" as const, icon: BoxMultiple20Regular, label: t("teams.part.products"), count: team.products.length },
+            { key: "weekly" as const, icon: News20Regular, label: t("delivery.part.weekly") },
           ]}
           active={part}
           to={to}
@@ -432,7 +444,7 @@ function GeneralPart({ team, onDone }: { team: Team | null; onDone: (id: string 
       <SheetActions>
         {team ? (
           <Button variant="ghost" className="text-destructive" onClick={() => void remove()}>
-            <Trash2 /> {t("teams.delete")}
+            <Delete16Regular /> {t("teams.delete")}
           </Button>
         ) : (
           <span />
@@ -451,7 +463,7 @@ function GroupState({ g }: { g: TeamGroup }) {
   if (g.state === "loading")
     return (
       <span className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Loader2 className="size-3 animate-spin" /> {t(key)}
+        <SpinnerIos16Regular className="size-3 animate-spin" /> {t(key)}
       </span>
     )
   if (g.state === "error") return <span className="block text-xs text-destructive">{t(key, { category: g.error ?? "" })}</span>
@@ -543,7 +555,7 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
     <>
       <SheetBody>
         {team.groups.length === 0 ? (
-          <EmptyState icon={FolderTree} title={t("teams.group.emptyTitle")} text={t("teams.group.emptyText")} />
+          <EmptyState icon={FolderList20Regular} title={t("teams.group.emptyTitle")} text={t("teams.group.emptyText")} />
         ) : (
           <ul className="divide-y rounded-lg border">
             {team.groups.map((g) => (
@@ -559,7 +571,7 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
                   <GroupState g={g} />
                 </div>
                 <Button variant="ghost" size="icon-sm" aria-label={t("teams.group.unbind")} title={t("teams.group.unbind")} onClick={() => void unbind(g)}>
-                  <Trash2 />
+                  <Delete16Regular />
                 </Button>
               </li>
             ))}
@@ -581,7 +593,7 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
             </Field>
             <Field label={t("signin.map.search")}>
               <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("signin.map.searchPlaceholder")} className="pl-8" disabled={!usable} />
               </div>
             </Field>
@@ -621,7 +633,7 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
           ) : searchError ? (
             <p className="text-xs text-destructive">{searchError}</p>
           ) : searching && !groups ? (
-            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            <SpinnerIos16Regular className="size-4 animate-spin text-muted-foreground" />
           ) : found && found.length === 0 ? (
             mapped.length === 0 && <p className="text-xs text-muted-foreground">{t("common.noResults")}</p>
           ) : (
@@ -654,10 +666,10 @@ function GroupsPart({ team, settings, onMembers }: { team: Team; settings: Teams
       </SheetBody>
       <SheetActions>
         <Button variant="ghost" onClick={onMembers}>
-          <UsersRound /> {t("teams.part.members")}
+          <People16Regular /> {t("teams.part.members")}
         </Button>
         <Button disabled={!picked || busy} onClick={() => void bind()}>
-          {busy ? <Loader2 className="animate-spin" /> : <Plus />} {picked ? t("teams.group.bindPicked", { name: picked.name }) : t("teams.group.bind")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Add16Regular />} {picked ? t("teams.group.bindPicked", { name: picked.name }) : t("teams.group.bind")}
         </Button>
       </SheetActions>
     </>
@@ -748,13 +760,13 @@ function MembersPart({ team, settings }: { team: Team; settings: TeamsSettings }
       <SheetBody>
         <p className="text-xs leading-relaxed text-muted-foreground">{t("teams.members.hint")}</p>
         <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("teams.members.search")} className="pl-8" aria-label={t("teams.members.search")} />
         </div>
         {!d ? (
           <Loading error={members.error} onRetry={() => void members.refetch()} />
         ) : d.items.length === 0 ? (
-          <EmptyState icon={UsersRound} title={term ? t("common.noResults") : t("teams.members.emptyTitle")} text={term ? undefined : t("teams.members.emptyText")} />
+          <EmptyState icon={People20Regular} title={term ? t("common.noResults") : t("teams.members.emptyTitle")} text={term ? undefined : t("teams.members.emptyText")} />
         ) : (
           <ul className="divide-y rounded-lg border">
             {d.items.map((m) => (
@@ -797,11 +809,11 @@ function MembersPart({ team, settings }: { team: Team; settings: TeamsSettings }
                   title={t("delivery.absence.editFor", { name: m.display_name })}
                   onClick={() => setAway(m)}
                 >
-                  <CalendarClock />
+                  <CalendarClock16Regular />
                 </Button>
                 {m.origin === "manual" && (
                   <Button variant="ghost" size="icon-sm" aria-label={t("teams.members.remove")} title={t("teams.members.remove")} onClick={() => void remove(m.id)}>
-                    <X />
+                    <Dismiss16Regular />
                   </Button>
                 )}
               </li>
@@ -838,7 +850,7 @@ function MembersPart({ team, settings }: { team: Team; settings: TeamsSettings }
           </Field>
           <div className="flex justify-end">
             <Button size="sm" variant="outline" disabled={!pick || busy} onClick={() => void add()}>
-              <UserPlus /> {t("teams.members.add")}
+              <PersonAdd16Regular /> {t("teams.members.add")}
             </Button>
           </div>
         </div>
@@ -851,7 +863,7 @@ function MembersPart({ team, settings }: { team: Team; settings: TeamsSettings }
           onClick={() => void loadNow()}
           title={!settings.enabled ? t("teams.offShort") : undefined}
         >
-          <RefreshCw /> {t("teams.members.loadNow")}
+          <ArrowSync16Regular /> {t("teams.members.loadNow")}
         </Button>
       </SheetActions>
     </>
@@ -893,7 +905,7 @@ function ProductsPart({ team }: { team: Team }) {
       <SheetBody>
         <p className="text-xs leading-relaxed text-muted-foreground">{t("teams.products.hint")}</p>
         {products.data.length === 0 ? (
-          <EmptyState icon={Boxes} title={t("teams.products.noneTitle")} text={t("teams.products.noneText")} />
+          <EmptyState icon={BoxMultiple20Regular} title={t("teams.products.noneTitle")} text={t("teams.products.noneText")} />
         ) : (
           <Field label={t("teams.part.products")}>
             <MultiSelect
@@ -979,30 +991,30 @@ function MemberPicker({ teamId, value, onChange }: { teamId: string; value: Pers
             aria-label={t("teams.routing.removePerson", { name: p.display_name })}
             onClick={() => onChange(value.filter((x) => x.id !== p.id))}
           >
-            <X />
+            <Dismiss16Regular />
           </Button>
         </span>
       ))}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button variant="outline" size="xs">
-            <UserPlus /> {t("teams.routing.addPerson")}
+            <PersonAdd16Regular /> {t("teams.routing.addPerson")}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" collisionPadding={12} className="w-[min(20rem,calc(100vw-2rem))] p-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("teams.members.search")} aria-label={t("teams.members.search")} className="pl-8" autoFocus />
           </div>
           {found.isError && !found.data ? (
             <div role="alert" className="flex flex-wrap items-center gap-2 px-1 py-2 text-xs">
               <span className="min-w-0 flex-1 text-sev-critical">{t("teams.routing.loadFailed")}</span>
               <Button variant="outline" size="xs" onClick={() => void found.refetch()} disabled={found.isFetching}>
-                {found.isFetching ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("errors.retry")}
+                {found.isFetching ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowSync16Regular />} {t("errors.retry")}
               </Button>
             </div>
           ) : !found.data ? (
-            <Loader2 className="mx-auto my-2 size-4 animate-spin text-muted-foreground" />
+            <SpinnerIos16Regular className="mx-auto my-2 size-4 animate-spin text-muted-foreground" />
           ) : options.length === 0 ? (
             <p className="px-1 py-2 text-xs text-muted-foreground">{t("common.noResults")}</p>
           ) : (

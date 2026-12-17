@@ -2,7 +2,15 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { ChevronRight, CircleMinus, FileQuestion, type LucideIcon, Server, ShieldCheck, Sparkles, TrendingUp, Wrench } from "lucide-react"
+import type { FluentIcon } from "@fluentui/react-icons/headless"
+import { ArrowTrending20Regular } from "@fluentui/react-icons/headless/svg/arrow-trending"
+import { ChevronRight16Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
+import { DocumentQuestionMark20Regular } from "@fluentui/react-icons/headless/svg/document-question-mark"
+import { Server20Regular } from "@fluentui/react-icons/headless/svg/server"
+import { ShieldCheckmark20Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { Sparkle16Regular, Sparkle20Regular } from "@fluentui/react-icons/headless/svg/sparkle"
+import { SubtractCircle20Regular } from "@fluentui/react-icons/headless/svg/subtract-circle"
+import { Wrench20Regular } from "@fluentui/react-icons/headless/svg/wrench"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { EmptyState, PageHeader, Section } from "@/components/cobe/common"
 import { Pill } from "@/components/cobe/badges"
@@ -63,7 +71,7 @@ export function AboutPage() {
           className="mb-8"
           title={
             <span className="flex flex-wrap items-center gap-2">
-              <Sparkles className="size-4 text-primary" />
+              <Sparkle16Regular className="size-4 text-primary" />
               {t("about.current", { version })}
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{t("about.running")}</span>
             </span>
@@ -75,7 +83,7 @@ export function AboutPage() {
       ) : (
         <div className="mb-8">
           <EmptyState
-            icon={FileQuestion}
+            icon={DocumentQuestionMark20Regular}
             title={entries.length ? t("about.noNotes", { version }) : t("about.noChangelog")}
             text={entries.length ? t("about.noNotesText") : t("about.noChangelogText")}
           />
@@ -158,7 +166,7 @@ function OlderVersion({ entry }: { entry: ChangelogEntry }) {
           type="button"
           className="flex w-full items-start gap-2 rounded-xl px-4 py-3 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <ChevronRight className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
+          <ChevronRight16Regular className={cn("mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
           <span className="shrink-0 font-mono font-semibold tabular">{entry.version}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-muted-foreground">{entry.title}</span>
@@ -174,13 +182,13 @@ function OlderVersion({ entry }: { entry: ChangelogEntry }) {
 }
 
 /** Colour and symbol of each kind of change – tokens only, so light and dark both work (docs/UX.md). */
-const KIND_STYLE: Record<ChangeKind, { color: string; icon: LucideIcon }> = {
-  neu: { color: "--primary", icon: Sparkles },
-  verbessert: { color: "--success", icon: TrendingUp },
-  fixes: { color: "--warning", icon: Wrench },
-  sicherheit: { color: "--sev-critical", icon: ShieldCheck },
-  entfernt: { color: "--muted-foreground", icon: CircleMinus },
-  betrieb: { color: "--chart-2", icon: Server },
+const KIND_STYLE: Record<ChangeKind, { color: string; icon: FluentIcon }> = {
+  neu: { color: "--primary", icon: Sparkle20Regular },
+  verbessert: { color: "--success", icon: ArrowTrending20Regular },
+  fixes: { color: "--warning", icon: Wrench20Regular },
+  sicherheit: { color: "--sev-critical", icon: ShieldCheckmark20Regular },
+  entfernt: { color: "--muted-foreground", icon: SubtractCircle20Regular },
+  betrieb: { color: "--chart-2", icon: Server20Regular },
 }
 
 function KindBadge({ kind }: { kind: ChangeKind }) {

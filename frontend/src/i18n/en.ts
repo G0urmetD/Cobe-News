@@ -10,6 +10,7 @@ import docsEn from "./docs.en"
 import healthEn from "./health.en"
 import vendorEn from "./vendor.en"
 import threemaEn from "./threema.en"
+import shellEn from "./shell.en"
 // Flat key → text map (i18next with keySeparator disabled) – the keys of the news page and settings.
 const en: Record<string, string> = {
   "account.currentPassword": "Current password",
@@ -2046,5 +2047,6 @@ Object.assign(en, careEn)
 Object.assign(en, readerEn)
 Object.assign(en, newsRangeEn)
 Object.assign(en, threemaEn)
+Object.assign(en, shellEn)
 
 export default en

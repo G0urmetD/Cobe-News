@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
-import { Loader2, ShieldCheck } from "lucide-react"
+import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -137,7 +138,7 @@ function ReauthForm({
             {t("common.cancel")}
           </Button>
           <Button type="submit" disabled={busy || (req.totp && !/^\d{6}$/.test(code))}>
-            {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />} {t("reauth.entraDo")}
+            {busy ? <SpinnerIos16Regular className="animate-spin" /> : <ShieldCheckmark16Regular />} {t("reauth.entraDo")}
           </Button>
         </DialogFooter>
       </form>
@@ -190,7 +191,7 @@ function ReauthForm({
           {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!ready || busy}>
-          {busy && <Loader2 className="animate-spin" />} {t("reauth.confirm")}
+          {busy && <SpinnerIos16Regular className="animate-spin" />} {t("reauth.confirm")}
         </Button>
       </DialogFooter>
     </form>

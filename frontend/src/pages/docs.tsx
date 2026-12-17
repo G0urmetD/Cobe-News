@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router"
-import { BookOpen, ChevronLeft, ChevronRight, FileQuestion, Search, SearchX, ShieldCheck, X } from "lucide-react"
+import { BookOpen20Regular } from "@fluentui/react-icons/headless/svg/book-open"
+import { ChevronLeft20Regular } from "@fluentui/react-icons/headless/svg/chevron-left"
+import { ChevronRight20Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
+import { DocumentQuestionMark20Regular } from "@fluentui/react-icons/headless/svg/document-question-mark"
+import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
+import { SearchInfo20Regular } from "@fluentui/react-icons/headless/svg/search-info"
+import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -52,7 +59,7 @@ export function DocsPage() {
   }, [hash, index, query])
 
   if (!q.data) return <Pending error={q.error} onRetry={() => void q.refetch()} />
-  if (parsed.length === 0) return <EmptyState icon={BookOpen} title={t("docs.empty")} text={t("docs.emptyText")} />
+  if (parsed.length === 0) return <EmptyState icon={BookOpen20Regular} title={t("docs.empty")} text={t("docs.emptyText")} />
   if (!chapterId) return <Navigate to={`${docPath(parsed[0].chapter.id)}${hash}`} replace />
   const current = index >= 0 ? parsed[index] : null
 
@@ -81,7 +88,7 @@ export function DocsPage() {
             </>
           ) : (
             <EmptyState
-              icon={FileQuestion}
+              icon={DocumentQuestionMark20Regular}
               title={t("docs.notFound")}
               text={t("docs.notFoundText")}
               action={
@@ -101,7 +108,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
   const { t } = useTranslation()
   return (
     <div className="relative w-full max-w-md">
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
       <Input
         type="search"
         value={value}
@@ -120,7 +127,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
           title={t("docs.clearSearch")}
           className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          <X className="size-3.5" />
+          <Dismiss16Regular className="size-3.5" />
         </button>
       )}
     </div>
@@ -185,7 +192,7 @@ function AdminMark() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <ShieldCheck className="size-3.5 shrink-0 text-chart-2" aria-label={t("docs.adminOnly")} />
+        <ShieldCheckmark16Regular className="size-3.5 shrink-0 text-chart-2" aria-label={t("docs.adminOnly")} />
       </TooltipTrigger>
       <TooltipContent>{t("docs.adminOnly")}</TooltipContent>
     </Tooltip>
@@ -275,7 +282,7 @@ function Chapter({
 
 function PrevNext({ chapter, dir }: { chapter: DocChapter; dir: "prev" | "next" }) {
   const { t } = useTranslation()
-  const Icon = dir === "prev" ? ChevronLeft : ChevronRight
+  const Icon = dir === "prev" ? ChevronLeft20Regular : ChevronRight20Regular
   return (
     <Link
       to={docPath(chapter.id)}
@@ -297,7 +304,7 @@ function PrevNext({ chapter, dir }: { chapter: DocChapter; dir: "prev" | "next" 
 function Results({ hits, query, chapters, onOpen }: { hits: SearchHit[]; query: string; chapters: DocChapter[]; onOpen: () => void }) {
   const { t } = useTranslation()
   if (query.trim().length < 2) return <p className="text-sm text-muted-foreground">{t("docs.searchShort")}</p>
-  if (hits.length === 0) return <EmptyState icon={SearchX} title={t("docs.noResults")} text={t("docs.noResultsText")} />
+  if (hits.length === 0) return <EmptyState icon={SearchInfo20Regular} title={t("docs.noResults")} text={t("docs.noResultsText")} />
   const titleOf = (id: string) => chapters.find((c) => c.id === id)?.title ?? id
   return (
     <section aria-label={t("docs.search")}>

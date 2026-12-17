@@ -2,7 +2,18 @@ import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { BellRing, Boxes, CalendarClock, Loader2, Mail, MessageSquare, MessageSquareLock, MonitorSmartphone, MoonStar, Newspaper, Send, Trash2 } from "lucide-react"
+import { AlertOn20Regular } from "@fluentui/react-icons/headless/svg/alert-on"
+import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-multiple"
+import { CalendarClock20Regular } from "@fluentui/react-icons/headless/svg/calendar-clock"
+import { ChatLock20Regular } from "@fluentui/react-icons/headless/svg/chat-lock"
+import { Comment20Regular } from "@fluentui/react-icons/headless/svg/comment"
+import { DarkTheme20Regular } from "@fluentui/react-icons/headless/svg/dark-theme"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Mail20Regular } from "@fluentui/react-icons/headless/svg/mail"
+import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { PhoneDesktop20Regular } from "@fluentui/react-icons/headless/svg/phone-desktop"
+import { Send16Regular } from "@fluentui/react-icons/headless/svg/send"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -37,12 +48,12 @@ export function PersonalVendorCard() {
   // sub-tabs instead of one long page: the ways and what | quiet hours | absence | weekly review (`?part=`) – the last
   // two need a team (a person who only watches CVEs has neither)
   const parts = [
-    { key: "ways" as const, icon: BellRing, label: t("delivery.part.ways") },
-    { key: "quiet" as const, icon: MoonStar, label: t("delivery.part.quiet") },
+    { key: "ways" as const, icon: AlertOn20Regular, label: t("delivery.part.ways") },
+    { key: "quiet" as const, icon: DarkTheme20Regular, label: t("delivery.part.quiet") },
     ...(d?.in_team
       ? [
-          { key: "absence" as const, icon: CalendarClock, label: t("delivery.part.absence"), alert: !!d.absence?.deputy_absent || d.covering.length > 0 },
-          { key: "weekly" as const, icon: Newspaper, label: t("delivery.part.weekly") },
+          { key: "absence" as const, icon: CalendarClock20Regular, label: t("delivery.part.absence"), alert: !!d.absence?.deputy_absent || d.covering.length > 0 },
+          { key: "weekly" as const, icon: News20Regular, label: t("delivery.part.weekly") },
         ]
       : []),
   ]
@@ -166,7 +177,7 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
           </p>
           {initial.products.length === 0 ? (
             <p className="flex items-center gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-              <Boxes className="size-4 shrink-0" /> {initial.in_team === false ? t("personal.noTeamWatch") : t("personal.noProducts")}
+              <BoxMultiple20Regular className="size-4 shrink-0" /> {initial.in_team === false ? t("personal.noTeamWatch") : t("personal.noProducts")}
             </p>
           ) : (
             <ul className="flex flex-wrap gap-1.5">
@@ -182,9 +193,9 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
         </section>
 
         <section aria-label={t("personal.ways")} className="divide-y rounded-lg border px-3">
-          <Way icon={Mail} title={t("personal.email.title")} allowed={allowed.email} state={initial.email.state} on={initial.email.on}>
+          <Way icon={Mail20Regular} title={t("personal.email.title")} allowed={allowed.email} state={initial.email.state} on={initial.email.on}>
             <ToggleRow
-              label={<WayLabel icon={Mail} text={t("personal.email.title")} />}
+              label={<WayLabel icon={Mail20Regular} text={t("personal.email.title")} />}
               description={initial.email.address_ok ? t("personal.email.to", { address: initial.email.address }) : t("personal.email.noAddress")}
               checked={v.email_on}
               disabled={!initial.email.address_ok && !v.email_on}
@@ -192,7 +203,7 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
             />
           </Way>
           <Way
-            icon={MonitorSmartphone}
+            icon={PhoneDesktop20Regular}
             title={t("personal.desktop.title")}
             allowed={allowed.desktop}
             offText={initial.web_push ? undefined : t("personal.desktop.noPush")}
@@ -200,15 +211,15 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
             on={initial.desktop.on}
           >
             <ToggleRow
-              label={<WayLabel icon={MonitorSmartphone} text={t("personal.desktop.title")} />}
+              label={<WayLabel icon={PhoneDesktop20Regular} text={t("personal.desktop.title")} />}
               description={initial.desktop.devices > 0 ? t("personal.desktop.devices", { count: initial.desktop.devices }) : t("personal.desktop.noDevice")}
               checked={v.desktop_on}
               onCheckedChange={(x) => setV({ ...v, desktop_on: x })}
             />
           </Way>
-          <Way icon={MessageSquare} title={t("personal.teams.title")} allowed={allowed.teams} state={initial.teams.state} on={initial.teams.on}>
+          <Way icon={Comment20Regular} title={t("personal.teams.title")} allowed={allowed.teams} state={initial.teams.state} on={initial.teams.on}>
             <ToggleRow
-              label={<WayLabel icon={MessageSquare} text={t("personal.teams.title")} />}
+              label={<WayLabel icon={Comment20Regular} text={t("personal.teams.title")} />}
               description={
                 <>
                   {t("personal.teams.hintBefore")} <Term k="webhook">{t("personal.teams.webhook")}</Term> {t("personal.teams.hintAfter")}
@@ -234,7 +245,7 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
                 {initial.teams.url_set && (
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" disabled={testing || busy || dirty} onClick={() => void test()} title={dirty ? t("personal.teams.saveFirst") : undefined}>
-                      {testing ? <Loader2 className="animate-spin" /> : <Send />} {t("personal.teams.test")}
+                      {testing ? <SpinnerIos16Regular className="animate-spin" /> : <Send16Regular />} {t("personal.teams.test")}
                     </Button>
                     <Button
                       size="sm"
@@ -244,7 +255,7 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
                       title={t("personal.teams.removeShared")}
                       onClick={() => void put({ teams_on: false, teams_url: "" })}
                     >
-                      <Trash2 /> {t("personal.teams.remove")}
+                      <Delete16Regular /> {t("personal.teams.remove")}
                     </Button>
                   </div>
                 )}
@@ -252,7 +263,7 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
             )}
           </Way>
           {initial.threema && (
-            <Way icon={MessageSquareLock} title={t("personal.threema.title")} allowed={!!allowed.threema} state={initial.threema.state} on={initial.threema.on}>
+            <Way icon={ChatLock20Regular} title={t("personal.threema.title")} allowed={!!allowed.threema} state={initial.threema.state} on={initial.threema.on}>
               <ThreemaWayRow linked={initial.threema.linked} checked={v.threema_on} onCheckedChange={(x) => setV({ ...v, threema_on: x })} />
             </Way>
           )}
@@ -332,7 +343,7 @@ export function ThreemaWayRow({ linked, checked, onCheckedChange }: { linked: bo
   return (
     <>
       <ToggleRow
-        label={<WayLabel icon={MessageSquareLock} text={t("personal.threema.title")} />}
+        label={<WayLabel icon={ChatLock20Regular} text={t("personal.threema.title")} />}
         description={linked ? t("personal.threema.hint") : t("personal.threema.linkFirst")}
         checked={checked}
         disabled={!linked && !checked}

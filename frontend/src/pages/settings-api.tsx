@@ -2,7 +2,17 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { AlertTriangle, BookOpenText, ChevronRight, Copy, Download, Info, KeyRound, Loader2, Lock, Plus, Trash2 } from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { ArrowDownload16Regular } from "@fluentui/react-icons/headless/svg/arrow-download"
+import { BookInformation20Regular } from "@fluentui/react-icons/headless/svg/book-information"
+import { ChevronRight16Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
+import { Key16Regular, Key20Regular } from "@fluentui/react-icons/headless/svg/key"
+import { LockClosed16Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -66,8 +76,8 @@ export function ApiSettings() {
   const [params] = useSearchParams()
   const tab: ApiTab = params.get("tab") === "reference" ? "reference" : "tokens"
   const parts = [
-    { key: "tokens" as const, icon: KeyRound, label: t("apiTokens.tab.tokens") },
-    { key: "reference" as const, icon: BookOpenText, label: t("apiTokens.tab.reference") },
+    { key: "tokens" as const, icon: Key20Regular, label: t("apiTokens.tab.tokens") },
+    { key: "reference" as const, icon: BookInformation20Regular, label: t("apiTokens.tab.reference") },
   ]
   return (
     <>
@@ -144,7 +154,7 @@ function TokensCard() {
       </SettingsCard>
       {q.data && (
         <Sheet open={open} onOpenChange={(o) => !o && setOpen(false)}>
-          <IntegrationSheetContent icon={KeyRound} title={t("apiTokens.create")} description={t("apiTokens.createDesc")} help={{ chapter: "api", section: "tokens" }}>
+          <IntegrationSheetContent icon={Key20Regular} title={t("apiTokens.create")} description={t("apiTokens.createDesc")} help={{ chapter: "api", section: "tokens" }}>
             <CreateTokenForm key={session} data={q.data} onClose={() => setOpen(false)} />
           </IntegrationSheetContent>
         </Sheet>
@@ -162,7 +172,7 @@ function TokensBody({ data, onCreate }: { data: TokenList; onCreate: () => void 
       <SheetBody>
         <section aria-labelledby="api-what" className="space-y-1.5 rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
           <p id="api-what" className="flex items-center gap-2 font-medium text-foreground">
-            <Info className="size-4 shrink-0" /> {t("apiTokens.what")}
+            <Info16Regular className="size-4 shrink-0" /> {t("apiTokens.what")}
           </p>
           <ul className="list-disc space-y-0.5 pl-5">
             <li>
@@ -177,7 +187,7 @@ function TokensBody({ data, onCreate }: { data: TokenList; onCreate: () => void 
           </ul>
         </section>
         {data.items.length === 0 ? (
-          <EmptyState icon={KeyRound} title={t("apiTokens.empty")} text={t("apiTokens.emptyText")} />
+          <EmptyState icon={Key20Regular} title={t("apiTokens.empty")} text={t("apiTokens.emptyText")} />
         ) : (
           <ul className="divide-y rounded-lg border">
             {sortTokens(data.items).map((tok) => (
@@ -191,7 +201,7 @@ function TokensBody({ data, onCreate }: { data: TokenList; onCreate: () => void 
           {full ? t("apiTokens.full", { max: data.max_active }) : t("apiTokens.count", { count: live, max: data.max_active })}
         </span>
         <Button onClick={onCreate} disabled={full}>
-          <Plus /> {t("apiTokens.create")}
+          <Add16Regular /> {t("apiTokens.create")}
         </Button>
       </SheetActions>
     </>
@@ -269,7 +279,7 @@ function TokenRow({ token }: { token: ApiToken }) {
       </div>
       {!ended && (
         <Button variant="ghost" size="sm" className="text-destructive" disabled={busy} onClick={() => void revoke()} aria-label={t("apiTokens.revokeName", { name: token.name })}>
-          {busy ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("apiTokens.revoke")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Delete16Regular />} {t("apiTokens.revoke")}
         </Button>
       )}
     </li>
@@ -377,7 +387,7 @@ function CreateTokenForm({ data, onClose }: { data: TokenList; onClose: () => vo
           {t("common.cancel")}
         </Button>
         <Button type="submit" form="api-token-form" disabled={!valid || busy}>
-          {busy ? <Loader2 className="animate-spin" /> : <KeyRound />} {t("apiTokens.createButton")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Key16Regular />} {t("apiTokens.createButton")}
         </Button>
       </SheetActions>
     </>
@@ -393,13 +403,13 @@ function MadeToken({ made, onClose }: { made: TokenMade; onClose: () => void }) 
       <SheetBody>
         <div className="space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3" role="status">
           <p className="flex items-start gap-2 text-xs font-medium">
-            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" /> {t("apiTokens.onceTitle")}
+            <Warning16Regular className="mt-0.5 size-3.5 shrink-0 text-warning" /> {t("apiTokens.onceTitle")}
           </p>
           <Field label={t("apiTokens.token", { name: item.name })} hint={t("apiTokens.onceHint")}>
             <div className="flex gap-2">
               <Input value={token} readOnly onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" spellCheck={false} />
               <Button variant="outline" size="icon" onClick={() => void copyWithToast(token)} aria-label={t("apiTokens.copyToken")} title={t("apiTokens.copyToken")}>
-                <Copy />
+                <Copy16Regular />
               </Button>
             </div>
           </Field>
@@ -486,7 +496,7 @@ function ReferenceBody({ doc }: { doc: OpenApiDoc }) {
       <SheetBody>
         <div className="space-y-1.5 rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
           <p className="flex items-center gap-2 font-medium text-foreground">
-            <Lock className="size-3.5 shrink-0" /> {t("apiRef.auth")}
+            <LockClosed16Regular className="size-3.5 shrink-0" /> {t("apiRef.auth")}
           </p>
           <p>
             <code className="rounded bg-background/70 px-1.5 py-0.5 font-mono text-[11px] text-foreground">Authorization: Bearer cnt_…</code>
@@ -514,7 +524,7 @@ function ReferenceBody({ doc }: { doc: OpenApiDoc }) {
       <SheetActions>
         <span className="text-xs text-muted-foreground">{t("apiRef.version", { openapi: doc.openapi, version: doc.info?.version ?? "" })}</span>
         <Button variant="outline" onClick={download}>
-          <Download /> {t("apiRef.download")}
+          <ArrowDownload16Regular /> {t("apiRef.download")}
         </Button>
       </SheetActions>
     </>
@@ -534,7 +544,7 @@ function OperationItem({ doc, o }: { doc: OpenApiDoc; o: ApiOperation }) {
           type="button"
           className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg px-3 py-2.5 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
+          <ChevronRight16Regular className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
           <span className="rounded border border-success/40 bg-success/10 px-1.5 font-mono text-[11px] font-semibold text-success">{o.method}</span>
           <span className="min-w-0 font-mono text-[12.5px] break-all">{o.path}</span>
           <span className="min-w-0 flex-1 text-xs text-muted-foreground">{o.summary}</span>

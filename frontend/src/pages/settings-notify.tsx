@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { type QueryClient, useQueryClient } from "@tanstack/react-query"
-import { AlertTriangle, BellRing, Loader2, Pencil, Plus, RadioTower, Trash2 } from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { AlertOn16Regular, AlertOn20Regular } from "@fluentui/react-icons/headless/svg/alert-on"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Edit16Regular } from "@fluentui/react-icons/headless/svg/edit"
+import { Live16Regular, Live20Regular } from "@fluentui/react-icons/headless/svg/live"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -233,7 +239,7 @@ function RuleList({ onEdit, onChannels }: { onEdit: (r: NotifyRule | "new") => v
         <>
           <HelpLink chapter="benachrichtigungen" section="regeln" topic={t("settings.tab.rules")} />
           <Button size="sm" disabled={none} title={none ? t("notify.channelFirstTitle") : undefined} onClick={() => onEdit("new")}>
-            <Plus /> {t("notify.newRule")}
+            <Add16Regular /> {t("notify.newRule")}
           </Button>
         </>
       }
@@ -241,12 +247,12 @@ function RuleList({ onEdit, onChannels }: { onEdit: (r: NotifyRule | "new") => v
       {none && (
         <div className="p-5">
           <EmptyState
-            icon={RadioTower}
+            icon={Live20Regular}
             title={t("notify.channelFirstTitle")}
             text={t("notify.channelFirstText")}
             action={
               <Button size="sm" variant="outline" onClick={onChannels}>
-                <RadioTower /> {t("notify.toChannels")}
+                <Live16Regular /> {t("notify.toChannels")}
               </Button>
             }
           />
@@ -254,7 +260,7 @@ function RuleList({ onEdit, onChannels }: { onEdit: (r: NotifyRule | "new") => v
       )}
       {q.data.length === 0 && !none ? (
         <div className="p-5">
-          <EmptyState icon={BellRing} title={t("notify.emptyTitle")} text={t("notify.emptyText")} />
+          <EmptyState icon={AlertOn20Regular} title={t("notify.emptyTitle")} text={t("notify.emptyText")} />
         </div>
       ) : (
         q.data.length > 0 && (
@@ -264,7 +270,7 @@ function RuleList({ onEdit, onChannels }: { onEdit: (r: NotifyRule | "new") => v
               return (
                 <li key={r.id} className="flex items-start gap-3 px-5 py-3">
                   <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
-                    <BellRing className="size-4" />
+                    <AlertOn16Regular className="size-4" />
                   </span>
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <p className="text-sm font-medium">
@@ -279,10 +285,10 @@ function RuleList({ onEdit, onChannels }: { onEdit: (r: NotifyRule | "new") => v
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Button variant="ghost" size="icon-sm" aria-label={t("common.edit")} title={t("common.edit")} onClick={() => onEdit(r)}>
-                      <Pencil />
+                      <Edit16Regular />
                     </Button>
                     <Button variant="ghost" size="icon-sm" aria-label={t("common.remove")} title={t("common.remove")} onClick={() => void remove(r)}>
-                      <Trash2 />
+                      <Delete16Regular />
                     </Button>
                     <Switch
                       checked={r.enabled}
@@ -409,7 +415,7 @@ function RuleEditor({
         </Field>
         <div className="-mt-2">
           <Button variant="link" size="xs" className="h-auto px-0" onClick={onChannels}>
-            <Plus /> {t("notify.newChannel")}
+            <Add16Regular /> {t("notify.newChannel")}
           </Button>
         </div>
         <section className="rounded-lg border px-3">
@@ -436,7 +442,7 @@ function RuleEditor({
               <SourcePicker value={v.sources} onChange={(x) => setV({ ...v, sources: x })} options={sources} />
               {offChosen.off.length > 0 && (
                 <p role={offChosen.onlyOff ? "alert" : undefined} className={cn("flex items-start gap-1.5 text-xs", offChosen.onlyOff ? "text-destructive" : "text-warning")}>
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                  <Warning16Regular className="mt-0.5 size-3.5 shrink-0" />
                   {t(offChosen.onlyOff ? "notify.sourcesOnlyOff" : "notify.sourcesSomeOff", { count: offChosen.off.length })}
                 </p>
               )}
@@ -662,7 +668,7 @@ function TestButton({ disabled, onState }: { disabled: boolean; onState: (s: Tes
   }
   return (
     <Button variant="outline" disabled={disabled || left > 0} onClick={start}>
-      <BellRing /> {left > 0 ? t("desktop.testIn", { s: left }) : t("desktop.test")}
+      <AlertOn16Regular /> {left > 0 ? t("desktop.testIn", { s: left }) : t("desktop.test")}
     </Button>
   )
 }
@@ -678,7 +684,7 @@ function TestOutcome({ test }: { test: TestState }) {
     <div role="status" aria-live="polite" className={cn("space-y-1.5 rounded-lg border p-3 text-xs leading-relaxed", tone)}>
       {o === "waiting" ? (
         <p className="flex items-center gap-2">
-          <Loader2 className="size-3.5 animate-spin" /> {t(test.via === "push" ? "desktop.result.waitingPush" : "desktop.result.waitingTab")}
+          <SpinnerIos16Regular className="size-3.5 animate-spin" /> {t(test.via === "push" ? "desktop.result.waitingPush" : "desktop.result.waitingTab")}
         </p>
       ) : o.ok === true ? (
         <>
@@ -814,7 +820,7 @@ function DesktopStatus({ perm, saved, wanted }: { perm: NotificationPermission |
           {perm === "denied" && <span className="max-w-xs text-xs text-muted-foreground">{t("desktop.denied")}</span>}
           {perm === "default" && (
             <Button size="sm" variant="outline" onClick={() => void Notification.requestPermission()}>
-              <BellRing /> {t("desktop.askPermission")}
+              <AlertOn16Regular /> {t("desktop.askPermission")}
             </Button>
           )}
         </StatusRow>
@@ -825,7 +831,7 @@ function DesktopStatus({ perm, saved, wanted }: { perm: NotificationPermission |
         <StatusRow label={t("desktop.push.label")} help={t("desktop.push.help")}>
           <div className="flex items-center gap-2">
             {push.loading ? (
-              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+              <SpinnerIos16Regular className="size-4 animate-spin text-muted-foreground" />
             ) : push.block ? (
               <Pill color="--muted-foreground" dot>
                 {t("desktop.push.unavailable")}

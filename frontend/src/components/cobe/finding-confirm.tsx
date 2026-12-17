@@ -1,6 +1,9 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Loader2, ShieldCheck, ShieldOff, Undo2 } from "lucide-react"
+import { ArrowUndo16Regular } from "@fluentui/react-icons/headless/svg/arrow-undo"
+import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldProhibited20Regular } from "@fluentui/react-icons/headless/svg/shield-prohibited"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -21,7 +24,7 @@ export function ConfirmedPill({ c, compact = false }: { c: Confirmation; compact
       <TooltipTrigger asChild>
         <span tabIndex={0} className="relative z-10 cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           <Pill color="--success" fg="--success-fg">
-            <ShieldCheck /> {compact ? t(`confirm.status.${c.status}`) : t("confirm.badge", { status: t(`confirm.status.${c.status}`) })}
+            <ShieldCheckmark16Regular /> {compact ? t(`confirm.status.${c.status}`) : t("confirm.badge", { status: t(`confirm.status.${c.status}`) })}
           </Pill>
         </span>
       </TooltipTrigger>
@@ -42,7 +45,7 @@ export function LapsedPill({ l }: { l: ConfirmLapse }) {
       <TooltipTrigger asChild>
         <span tabIndex={0} className="cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           <Pill color="--warning">
-            <ShieldOff /> {t("confirm.lapsed", { why: t(`confirm.reason.${l.reason}`) })}
+            <ShieldProhibited20Regular /> {t("confirm.lapsed", { why: t(`confirm.reason.${l.reason}`) })}
           </Pill>
         </span>
       </TooltipTrigger>
@@ -84,13 +87,13 @@ export function ConfirmActions({
         onClick={() => undo.mutate(finding, { onSuccess: () => toast.success(t("confirm.undone")), onError: (e) => toast.error(errorText(t, e)) })}
         title={t("confirm.undoHint")}
       >
-        <Undo2 /> {t("confirm.undo")}
+        <ArrowUndo16Regular /> {t("confirm.undo")}
       </Button>
     )
   return (
     <>
       <Button variant="link" size="xs" className="h-auto px-0" onClick={() => setOpen(true)} title={t("confirm.forAll")}>
-        <ShieldCheck /> {t("confirm.action")}
+        <ShieldCheckmark16Regular /> {t("confirm.action")}
       </Button>
       {open && <ConfirmDialog product={product} finding={finding} title={title} onClose={() => setOpen(false)} />}
     </>
@@ -150,7 +153,7 @@ function ConfirmDialog({ product, finding, title, onClose }: { product: string; 
             {t("common.cancel")}
           </Button>
           <Button onClick={save} disabled={busy || !!problem}>
-            {busy ? <Loader2 className="animate-spin" /> : <ShieldCheck />} {t("confirm.save")}
+            {busy ? <SpinnerIos16Regular className="animate-spin" /> : <ShieldCheckmark16Regular />} {t("confirm.save")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,34 +1,41 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./shadcn-tailwind.css";
-@import "@fontsource-variable/geist";
 @import "@fontsource-variable/jetbrains-mono";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  /* Fluent 2: the system's Segoe UI (Windows), the platform font elsewhere – nothing loaded from outside (CSP) */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+  /* Cascadia where Windows has it, otherwise the bundled JetBrains Mono (CVE ids, versions, code) */
+  --font-mono: "Cascadia Mono", "Cascadia Code", "JetBrains Mono Variable", Consolas, ui-monospace, monospace;
+  --color-brand-bg: var(--brand-bg);
+  --color-brand-bg-hover: var(--brand-bg-hover);
+  --color-brand-bg-pressed: var(--brand-bg-pressed);
+  --color-on-brand: var(--on-brand);
+  --color-surface-2: var(--surface-2);
+  --color-header: var(--header);
+  --color-hover: var(--hover);
+  --color-pressed: var(--pressed);
+  --color-selected: var(--selected);
+  --color-row-hover: var(--row-hover);
+  --color-row-sel: var(--row-sel);
+  --color-stroke-acc: var(--stroke-acc);
+  --color-text-3: var(--text-3);
+  --shadow-flyout: var(--shadow64);
+  --shadow-menu: var(--shadow16);
+  --shadow-card: var(--shadow4);
   --color-sev-critical: var(--sev-critical);
   --color-sev-high: var(--sev-high);
   --color-sev-medium: var(--sev-medium);
   --color-sev-low: var(--sev-low);
   --color-sev-info: var(--sev-info);
-  --color-phase-ir: var(--phase-ir);
-  --color-phase-analysis: var(--phase-analysis);
-  --color-phase-closing: var(--phase-closing);
-  --color-phase-closed: var(--phase-closed);
-  --color-actor-security: var(--actor-security);
-  --color-actor-trendmicro: var(--actor-trendmicro);
-  --color-actor-microsoft: var(--actor-microsoft);
-  --color-actor-it: var(--actor-it);
-  --color-actor-third: var(--actor-third);
-  --color-actor-system: var(--actor-system);
   --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-success-fg: var(--success-fg);
   --color-sev-high-fg: var(--sev-high-fg);
-  --color-warning: var(--warning);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -60,129 +67,189 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Fluent 2: 4 px for controls (shadcn's rounded-md/-lg), 8 px for cards and panels (rounded-xl and up) */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-4xl: 8px;
 }
 
-/* ---------- Design tokens ---------- */
+/* ---------- Design tokens ----------
+   Close to the Microsoft admin portals (Defender, Entra – Fluent 2): a neutral page, white surfaces with a 1 px stroke,
+   one blue for action (primary buttons, links, focus, the selected navigation entry) and nothing else in colour but
+   meaning (severity, status). */
 :root {
-  --background: oklch(0.982 0.003 255);
-  --foreground: oklch(0.2 0.02 262);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 262);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0.02 262);
-  --primary: oklch(0.53 0.2 264);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.955 0.008 260);
-  --secondary-foreground: oklch(0.27 0.03 262);
-  --muted: oklch(0.955 0.006 260);
-  --muted-foreground: oklch(0.52 0.02 260);
-  --accent: oklch(0.95 0.02 264);
-  --accent-foreground: oklch(0.3 0.08 264);
-  --destructive: oklch(0.577 0.22 27);
-  --border: oklch(0.91 0.008 260);
-  --input: oklch(0.89 0.01 260);
-  --ring: oklch(0.6 0.17 264);
-  --chart-1: oklch(0.53 0.2 264);
-  --chart-2: oklch(0.65 0.14 190);
-  --chart-3: oklch(0.72 0.16 60);
-  --chart-4: oklch(0.6 0.2 25);
-  --chart-5: oklch(0.6 0.02 260);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.975 0.004 258);
-  --sidebar-foreground: oklch(0.3 0.02 262);
-  --sidebar-primary: oklch(0.53 0.2 264);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.935 0.018 264);
-  --sidebar-accent-foreground: oklch(0.25 0.06 264);
-  --sidebar-border: oklch(0.91 0.008 260);
-  --sidebar-ring: oklch(0.6 0.17 264);
+  --background: #fafafa;
+  --foreground: #242424;
+  --card: #ffffff;
+  --card-foreground: #242424;
+  --popover: #ffffff;
+  --popover-foreground: #242424;
+  /* brand: text, links, focus and indicators; brand-bg: filled primary buttons */
+  --primary: #0f6cbd;
+  --primary-foreground: #ffffff;
+  --brand-bg: #0f6cbd;
+  --brand-bg-hover: #115ea3;
+  --brand-bg-pressed: #0c3b5e;
+  --on-brand: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #242424;
+  --muted: #f5f5f5;
+  --muted-foreground: #616161;
+  --accent: #f5f5f5;
+  --accent-foreground: #242424;
+  --destructive: #b10e1c;
+  /* strokes: dividers and cards / control borders / the accessible bottom edge of inputs */
+  --border: #e0e0e0;
+  --input: #d1d1d1;
+  --stroke-acc: #616161;
+  --ring: #0f6cbd;
+  --surface-2: #f5f5f5;
+  --header: #ffffff;
+  --hover: #f5f5f5;
+  --pressed: #e0e0e0;
+  --selected: #ebebeb;
+  --row-hover: #f5f5f5;
+  --row-sel: #ebf3fc;
+  --text-3: #707070;
+  --code-bg: #f5f5f5;
+  --scrim: rgb(0 0 0 / 0.24);
+  --shadow4: 0 0 2px rgb(0 0 0 / 0.12), 0 2px 4px rgb(0 0 0 / 0.14);
+  --shadow16: 0 0 2px rgb(0 0 0 / 0.12), 0 8px 16px rgb(0 0 0 / 0.14);
+  --shadow64: 0 0 8px rgb(0 0 0 / 0.12), 0 32px 64px rgb(0 0 0 / 0.14);
+  /* charts: Fluent's shared colours – blue, teal, gold, pumpkin, grey */
+  --chart-1: #0f6cbd;
+  --chart-2: #038387;
+  --chart-3: #c19c00;
+  --chart-4: #ca5010;
+  --chart-5: #8a8a8a;
+  --radius: 4px;
+  --sidebar: #f0f0f0;
+  --sidebar-foreground: #242424;
+  --sidebar-primary: #0f6cbd;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ebebeb;
+  --sidebar-accent-foreground: #242424;
+  --sidebar-border: #e0e0e0;
+  --sidebar-ring: #0f6cbd;
 
-  /* Semantic: severity */
-  --sev-critical: oklch(0.56 0.22 22);
-  --sev-high: oklch(0.63 0.19 42);
-  --sev-medium: oklch(0.7 0.15 75);
-  --sev-low: oklch(0.58 0.13 240);
-  --sev-info: oklch(0.58 0.02 260);
-  /* Semantic: phases */
-  --phase-ir: oklch(0.58 0.2 20);
-  --phase-analysis: oklch(0.55 0.19 285);
-  --phase-closing: oklch(0.58 0.12 190);
-  --phase-closed: oklch(0.55 0.13 150);
-  /* Semantic: timeline actors */
-  --actor-security: oklch(0.53 0.2 264);
-  --actor-trendmicro: oklch(0.57 0.21 25);
-  --actor-microsoft: oklch(0.55 0.15 245);
-  --actor-it: oklch(0.58 0.12 185);
-  --actor-third: oklch(0.6 0.14 75);
-  --actor-system: oklch(0.58 0.02 260);
+  /* Semantic: severity (Defender) */
+  --sev-critical: #c50f1f;
+  --sev-high: #da3b01;
+  --sev-medium: #eaa300;
+  --sev-low: #0f6cbd;
+  --sev-info: #8a8a8a;
   /* Status */
-  --success: oklch(0.56 0.14 150);
-  --warning: oklch(0.7 0.15 70);
-  /* text on a pill's light tint of these (Pill fg – at least 4.5:1, AA): darker than the tint's own tone */
-  --sev-high-fg: oklch(0.52 0.17 42);
-  --success-fg: oklch(0.47 0.12 150);
+  --success: #107c10;
+  --warning: #8a5100;
+  /* text in a status colour where the colour itself is too light to read as text (AA) */
+  --success-fg: #107c10;
+  --sev-high-fg: #b83200;
+  /* text on a warning or yellow fill (Fluent: dark text on yellow; the dark brown of light mode takes white) */
+  --on-warning: #ffffff;
+  --on-sev-medium: #1a1a1a;
+  /* avatars (Fluent's colour pairs) */
+  --av-teal-bg: #c3f1f2;
+  --av-teal-fg: #00666d;
+  --av-steel-bg: #c4e1e8;
+  --av-steel-fg: #00333f;
+  --av-forest-bg: #d4e7bd;
+  --av-forest-fg: #294903;
+  --av-brown-bg: #e6d3c5;
+  --av-brown-fg: #50301a;
+  --av-pumpkin-bg: #efc4ad;
+  --av-pumpkin-fg: #712d09;
+  --av-gold-bg: #ecdfa5;
+  --av-gold-fg: #6c5700;
+  --av-lavender-bg: #e6dcf4;
+  --av-lavender-fg: #3c2c68;
+  --av-cranberry-bg: #f2c8cd;
+  --av-cranberry-fg: #6e0811;
 }
 
 .dark {
-  --background: oklch(0.215 0.013 264);
-  --foreground: oklch(0.95 0.005 260);
-  --card: oklch(0.252 0.015 264);
-  --card-foreground: oklch(0.95 0.005 260);
-  --popover: oklch(0.27 0.016 264);
-  --popover-foreground: oklch(0.95 0.005 260);
-  --primary: oklch(0.68 0.16 266);
-  --primary-foreground: oklch(0.2 0.03 264);
-  --secondary: oklch(0.3 0.017 264);
-  --secondary-foreground: oklch(0.93 0.005 260);
-  --muted: oklch(0.29 0.015 264);
-  --muted-foreground: oklch(0.74 0.015 260);
-  --accent: oklch(0.33 0.045 266);
-  --accent-foreground: oklch(0.93 0.02 266);
-  --destructive: oklch(0.68 0.19 22);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.68 0.16 266);
-  --chart-1: oklch(0.68 0.16 266);
-  --chart-2: oklch(0.72 0.12 190);
-  --chart-3: oklch(0.78 0.14 70);
-  --chart-4: oklch(0.68 0.18 25);
-  --chart-5: oklch(0.65 0.02 260);
-  --sidebar: oklch(0.232 0.014 264);
-  --sidebar-foreground: oklch(0.88 0.008 260);
-  --sidebar-primary: oklch(0.68 0.16 266);
-  --sidebar-primary-foreground: oklch(0.2 0.03 264);
-  --sidebar-accent: oklch(0.31 0.035 266);
-  --sidebar-accent-foreground: oklch(0.95 0.01 266);
-  --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.68 0.16 266);
+  --background: #1f1f1f;
+  --foreground: #ffffff;
+  --card: #292929;
+  --card-foreground: #ffffff;
+  --popover: #292929;
+  --popover-foreground: #ffffff;
+  --primary: #479ef5;
+  --primary-foreground: #0a0a0a;
+  --brand-bg: #115ea3;
+  --brand-bg-hover: #0f6cbd;
+  --brand-bg-pressed: #0c3b5e;
+  --on-brand: #ffffff;
+  --secondary: #2e2e2e;
+  --secondary-foreground: #ffffff;
+  --muted: #2e2e2e;
+  --muted-foreground: #adadad;
+  --accent: #3d3d3d;
+  --accent-foreground: #ffffff;
+  --destructive: #e37d80;
+  --border: #3d3d3d;
+  --input: #666666;
+  --stroke-acc: #adadad;
+  --ring: #479ef5;
+  --surface-2: #2e2e2e;
+  --header: #141414;
+  --hover: #3d3d3d;
+  --pressed: #1f1f1f;
+  --selected: #333333;
+  --row-hover: #323232;
+  --row-sel: #082338;
+  --text-3: #999999;
+  --code-bg: #1f1f1f;
+  --scrim: rgb(0 0 0 / 0.45);
+  --shadow4: 0 0 2px rgb(0 0 0 / 0.24), 0 2px 4px rgb(0 0 0 / 0.28);
+  --shadow16: 0 0 2px rgb(0 0 0 / 0.24), 0 8px 16px rgb(0 0 0 / 0.28);
+  --shadow64: 0 0 8px rgb(0 0 0 / 0.24), 0 32px 64px rgb(0 0 0 / 0.28);
+  --chart-1: #479ef5;
+  --chart-2: #4bb4b7;
+  --chart-3: #d9b425;
+  --chart-4: #e9835e;
+  --chart-5: #a0a0a0;
+  --sidebar: #1a1a1a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #479ef5;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-accent: #333333;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #3d3d3d;
+  --sidebar-ring: #479ef5;
 
-  --sev-critical: oklch(0.68 0.2 22);
-  --sev-high: oklch(0.73 0.17 45);
-  --sev-medium: oklch(0.8 0.14 80);
-  --sev-low: oklch(0.7 0.12 240);
-  --sev-info: oklch(0.7 0.02 260);
-  --phase-ir: oklch(0.7 0.18 20);
-  --phase-analysis: oklch(0.72 0.15 285);
-  --phase-closing: oklch(0.74 0.11 190);
-  --phase-closed: oklch(0.72 0.13 150);
-  --actor-security: oklch(0.7 0.15 266);
-  --actor-trendmicro: oklch(0.7 0.18 25);
-  --actor-microsoft: oklch(0.72 0.13 245);
-  --actor-it: oklch(0.74 0.11 185);
-  --actor-third: oklch(0.8 0.13 80);
-  --actor-system: oklch(0.68 0.02 260);
-  --success: oklch(0.72 0.14 150);
-  --warning: oklch(0.8 0.14 75);
-  /* dark: the tone itself reads well on its tint */
-  --sev-high-fg: var(--sev-high);
+  --sev-critical: #dc626d;
+  --sev-high: #e9835e;
+  --sev-medium: #f2c661;
+  --sev-low: #62abf5;
+  --sev-info: #8a8a8a;
+  --success: #54b054;
+  --warning: #f2c661;
+  --on-warning: #1a1a1a;
+  --on-sev-medium: #1a1a1a;
   --success-fg: var(--success);
+  --sev-high-fg: var(--sev-high);
+  --av-teal-bg: #0e4447;
+  --av-teal-fg: #a6e9ed;
+  --av-steel-bg: #00333f;
+  --av-steel-fg: #94c8d4;
+  --av-forest-bg: #294903;
+  --av-forest-fg: #bdd99b;
+  --av-brown-bg: #50301a;
+  --av-brown-fg: #ddc3b0;
+  --av-pumpkin-bg: #712d09;
+  --av-pumpkin-fg: #efc4ad;
+  --av-gold-bg: #6c5700;
+  --av-gold-fg: #ecdfa5;
+  --av-lavender-bg: #3c2c68;
+  --av-lavender-fg: #e6dcf4;
+  --av-cranberry-bg: #6e0811;
+  --av-cranberry-fg: #f2c8cd;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -191,6 +258,22 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Fluent body: 14/20 */
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline-color: var(--ring);
+  }
+  /* Fluent icons (headless – no CSS-in-JS runtime, CSP): high contrast mode, and the hidden half of a bundled icon */
+  @media (forced-colors: active) {
+    [data-fui-icon] {
+      forced-color-adjust: auto;
+    }
+  }
+  [data-fui-icon-hidden] {
+    display: none;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -201,6 +284,8 @@
   }
 }
 
+/* A scrolling list shows a soft shadow at the edge where more entries are hidden (only on a background in the popover
+   colour). */
 @utility scroll-shadow {
   background:
     linear-gradient(var(--popover) 30%, transparent) top / 100% 2rem no-repeat local,
@@ -210,6 +295,12 @@
 }
 
 @layer base {
+  /* table headers in Fluent style: normal case, no letter spacing – also where a page still asks for capitals */
+  [data-slot="table-head"],
+  [data-slot="table-head"] * {
+    text-transform: none !important;
+    letter-spacing: normal !important;
+  }
   ::selection {
     background: color-mix(in oklch, var(--primary) 25%, transparent);
   }

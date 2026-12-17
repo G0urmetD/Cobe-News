@@ -1,7 +1,16 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 import { useTranslation } from "react-i18next"
-import { Check, CheckCheck, ExternalLink, Loader2, MoreHorizontal, Newspaper, Package, RotateCcw, Search, Settings2 } from "lucide-react"
+import { ArrowCounterclockwise16Regular } from "@fluentui/react-icons/headless/svg/arrow-counterclockwise"
+import { Box16Regular } from "@fluentui/react-icons/headless/svg/box"
+import { Checkmark16Regular } from "@fluentui/react-icons/headless/svg/checkmark"
+import { CheckmarkCircle16Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { MoreHorizontal16Regular } from "@fluentui/react-icons/headless/svg/more-horizontal"
+import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { Open16Regular } from "@fluentui/react-icons/headless/svg/open"
+import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
+import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -302,7 +311,7 @@ export function NewsPage() {
         isAdmin && (
           <Button variant="outline" size="sm" asChild>
             <Link to="/settings/integrations#news">
-              <Settings2 /> {t("news.sources")}
+              <Options16Regular /> {t("news.sources")}
             </Link>
           </Button>
         )
@@ -318,7 +327,7 @@ export function NewsPage() {
           <QueryError error={list.error} onRetry={() => void list.refetch()} />
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> {t("news.loading")}
+            <SpinnerIos16Regular className="size-4 animate-spin" /> {t("news.loading")}
           </p>
         )}
       </div>
@@ -329,7 +338,7 @@ export function NewsPage() {
       <div className="space-y-5">
         {header}
         <EmptyState
-          icon={Newspaper}
+          icon={News20Regular}
           title={t("news.offTitle")}
           text={t(isAdmin ? "news.offTextAdmin" : "news.offText")}
           action={
@@ -471,7 +480,7 @@ export function NewsPage() {
             title={t(scope === "team" ? "news.oursHintTeam" : "news.oursHint")}
             className="h-8 rounded-full! px-3 text-xs"
           >
-            <Package className="size-3.5" />
+            <Box16Regular className="size-3.5" />
             {t(scope === "team" ? "news.oursTeam" : "news.ours")}
             {first?.counts?.ours !== undefined && <span className="text-muted-foreground tabular-nums">{first.counts.ours}</span>}
           </Toggle>
@@ -504,7 +513,7 @@ export function NewsPage() {
             disabled={typing || list.isPlaceholderData}
             title={typing || list.isPlaceholderData ? t("news.readAllWait") : undefined}
           >
-            <CheckCheck /> {t("news.readAll")}
+            <CheckmarkCircle16Regular /> {t("news.readAll")}
           </Button>
         )}
       </div>
@@ -515,12 +524,12 @@ export function NewsPage() {
         <QueryError error={list.error} onRetry={() => void list.refetch()} />
       ) : list.isLoading ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> {t("news.loading")}
+          <SpinnerIos16Regular className="size-4 animate-spin" /> {t("news.loading")}
         </p>
       ) : items.length === 0 ? (
         enabled && (
           <EmptyState
-            icon={Newspaper}
+            icon={News20Regular}
             title={t(notified ? "newsRange.idsEmpty" : state === "new" ? "news.emptyNew" : "reader.emptyAll")}
             text={t(notified ? "newsRange.idsEmptyText" : ranged ? "newsRange.emptyText" : state === "new" ? "news.emptyNewText" : "reader.emptyAllText")}
           />
@@ -592,7 +601,7 @@ function SearchBox({ applied, onSearch, onPending }: { applied: string; onSearch
   const short = isShortSearch(input)
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         value={input}
         onChange={(e) => setInput(e.target.value)}
@@ -634,7 +643,7 @@ function MoreBelow({ busy, onMore }: { busy: boolean; onMore: () => void }) {
   return (
     <div ref={ref} className="text-center">
       <Button variant="outline" size="sm" onClick={onMore} disabled={busy}>
-        {busy && <Loader2 className="animate-spin" />} {t("news.more")}
+        {busy && <SpinnerIos16Regular className="animate-spin" />} {t("news.more")}
       </Button>
     </div>
   )
@@ -760,7 +769,7 @@ const NewsCard = memo(function NewsCard({ n, onOpen, onToggle }: { n: NewsItem; 
           aria-label={unread ? t("news.markRead") : t("news.markUnread")}
           className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-60 transition group-hover:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100"
         >
-          {unread ? <Check className="size-4" /> : <RotateCcw className="size-4" />}
+          {unread ? <Checkmark16Regular className="size-4" /> : <ArrowCounterclockwise16Regular className="size-4" />}
         </button>
         <StoryMenu n={n} onToggle={onToggle} />
       </div>
@@ -805,12 +814,12 @@ function StoryMenu({ n, onToggle }: { n: NewsItem; onToggle: (n: NewsItem, read:
             title={t("reader.menu")}
             className="relative z-10 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-60 transition group-hover:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 data-[state=open]:opacity-100"
           >
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal16Regular className="size-4" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64">
           <DropdownMenuItem onSelect={() => onToggle(n, !!n.unread)}>
-            {n.unread ? <Check /> : <RotateCcw />} {n.unread ? t("news.markRead") : t("news.markUnread")}
+            {n.unread ? <Checkmark16Regular /> : <ArrowCounterclockwise16Regular />} {n.unread ? t("news.markRead") : t("news.markUnread")}
           </DropdownMenuItem>
           {targets.length > 0 && (
             <>
@@ -897,7 +906,7 @@ function NewsDrawer({
             <SheetTitle className="text-sm text-muted-foreground">{t(missing ? "news.gone" : "errors.loadFailed")}</SheetTitle>
           ) : (
             <SheetTitle className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> {t("news.loading")}
+              <SpinnerIos16Regular className="size-4 animate-spin" /> {t("news.loading")}
             </SheetTitle>
           )}
         </SheetHeader>
@@ -945,11 +954,11 @@ function NewsDrawer({
               </span>
               <MuteButton targets={storyTargets(d)} />
               <Button variant="outline" onClick={() => onToggle(d, !!d.unread)}>
-                {d.unread ? <Check /> : <RotateCcw />} {d.unread ? t("news.markRead") : t("news.markUnread")}
+                {d.unread ? <Checkmark16Regular /> : <ArrowCounterclockwise16Regular />} {d.unread ? t("news.markRead") : t("news.markUnread")}
               </Button>
               <Button asChild>
                 <a href={d.url} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> {t("news.openArticle")}
+                  <Open16Regular /> {t("news.openArticle")}
                 </a>
               </Button>
             </>

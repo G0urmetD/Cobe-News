@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next"
-import { AlertTriangle, Copy, Download, Lock } from "lucide-react"
+import { ArrowDownload16Regular } from "@fluentui/react-icons/headless/svg/arrow-download"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { LockClosed16Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Pill } from "@/components/cobe/badges"
@@ -57,7 +60,7 @@ export function TlsPane() {
           <ul className="space-y-1.5">
             {(s.system ?? []).map((w) => (
               <li key={w.code} className="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-                <AlertTriangle className="size-4 shrink-0 text-warning" />
+                <Warning16Regular className="size-4 shrink-0 text-warning" />
                 {w.code === "secret_key_short" ? (
                   <span>{t(`system.warning.secretKeyShort.${w.source}`, { min: w.min })}</span>
                 ) : (
@@ -80,7 +83,7 @@ export function TlsPane() {
                     : "flex gap-2 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs"
                 }
               >
-                <AlertTriangle className={SERIOUS.has(p) ? "size-4 shrink-0 text-destructive" : "size-4 shrink-0 text-warning"} />
+                <Warning16Regular className={SERIOUS.has(p) ? "size-4 shrink-0 text-destructive" : "size-4 shrink-0 text-warning"} />
                 <span>{t(`tls.problem.${p}`, { host: s.hostname, defaultValue: p })}</span>
               </li>
             ))}
@@ -146,7 +149,7 @@ export function TlsPane() {
                       void copyWithToast(s.fingerprint ?? "")
                     }}
                   >
-                    <Copy />
+                    <Copy16Regular />
                   </Button>
                 </dd>
               </div>
@@ -162,12 +165,12 @@ export function TlsPane() {
         {s.mode !== "external" && (
           <div className="flex flex-col gap-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <p className="flex gap-2">
-              <Lock className="mt-0.5 size-3.5 shrink-0" />
+              <LockClosed16Regular className="mt-0.5 size-3.5 shrink-0" />
               <span>{s.ours ? t("tls.selfsignedText") : t("tls.ownText")}</span>
             </p>
             {hasCert && (
               <Button variant="outline" size="sm" onClick={() => void download()} className="shrink-0">
-                <Download /> {t("tls.download")}
+                <ArrowDownload16Regular /> {t("tls.download")}
               </Button>
             )}
           </div>

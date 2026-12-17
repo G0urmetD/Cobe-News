@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
-import { Loader2 } from "lucide-react"
+import { SpinnerIos20Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { ApiError, api, setActivityListener, setSessionExpiredHandler, type ApiUser, type AuthConfig } from "@/lib/api"
@@ -187,7 +187,7 @@ export function useAuth() {
 export function FullPageSpinner() {
   return (
     <div className="flex min-h-svh items-center justify-center">
-      <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      <SpinnerIos20Regular className="size-6 animate-spin text-muted-foreground" />
     </div>
   )
 }

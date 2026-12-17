@@ -1,7 +1,9 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { Mail, MessageSquare, Trash2 } from "lucide-react"
+import { Comment20Regular } from "@fluentui/react-icons/headless/svg/comment"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Mail20Regular } from "@fluentui/react-icons/headless/svg/mail"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -74,7 +76,7 @@ function PersonalNewsForm({ initial }: { initial: PersonalNews }) {
           {(initial.allowed.email || initial.email.on) && (
             <div>
               <ToggleRow
-                label={<WayLabel icon={Mail} text={t("personal.email.title")} />}
+                label={<WayLabel icon={Mail20Regular} text={t("personal.email.title")} />}
                 description={initial.email.address_ok ? t("personal.email.to", { address: initial.email.address }) : t("personal.email.noAddress")}
                 checked={v.email_on}
                 disabled={(!initial.email.address_ok || !initial.allowed.email) && !v.email_on}
@@ -86,7 +88,7 @@ function PersonalNewsForm({ initial }: { initial: PersonalNews }) {
           {(initial.allowed.teams || initial.teams.on) && (
             <div>
               <ToggleRow
-                label={<WayLabel icon={MessageSquare} text={t("personal.teams.title")} />}
+                label={<WayLabel icon={Comment20Regular} text={t("personal.teams.title")} />}
                 description={t("personalNews.teamsHint")}
                 checked={v.teams_on}
                 disabled={!initial.allowed.teams && !v.teams_on}
@@ -109,7 +111,7 @@ function PersonalNewsForm({ initial }: { initial: PersonalNews }) {
                   {initial.teams.url_set && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Button size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => void save({ teams_on: false, teams_url: "" })}>
-                        <Trash2 /> {t("personal.teams.remove")}
+                        <Delete16Regular /> {t("personal.teams.remove")}
                       </Button>
                       <span className="text-xs text-muted-foreground">{t("personalNews.urlShared")}</span>
                     </div>

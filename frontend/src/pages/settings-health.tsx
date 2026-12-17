@@ -1,7 +1,10 @@
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
-import { Activity, Loader2, Plug, Settings2 } from "lucide-react"
+import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
+import { PlugConnected20Regular } from "@fluentui/react-icons/headless/svg/plug-connected"
+import { Pulse20Regular } from "@fluentui/react-icons/headless/svg/pulse"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -53,8 +56,8 @@ export function IntegrationsSettings() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SubTabs
           parts={[
-            { key: "sources" as const, icon: Plug, label: t("health.tab.sources") },
-            { key: "health" as const, icon: Activity, label: t("health.tab.health"), alert: problems > 0 },
+            { key: "sources" as const, icon: PlugConnected20Regular, label: t("health.tab.sources") },
+            { key: "health" as const, icon: Pulse20Regular, label: t("health.tab.health"), alert: problems > 0 },
           ]}
           active={view}
           to={(k) => (k === "health" ? "/settings/integrations?view=health" : "/settings/integrations")}
@@ -386,7 +389,7 @@ function HealthDrawer({ sel, onClose, onClosed }: { sel: { kind: HealthKind; key
             </>
           ) : (
             <SheetTitle className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> {t("health.loading")}
+              <SpinnerIos16Regular className="size-4 animate-spin" /> {t("health.loading")}
             </SheetTitle>
           )}
         </SheetHeader>
@@ -399,7 +402,7 @@ function HealthDrawer({ sel, onClose, onClosed }: { sel: { kind: HealthKind; key
           {d ? (
             <Button variant="outline" asChild>
               <Link to={d.item.kind === "structured" ? "/settings/integrations?vendor=sources#vendor" : `/settings/integrations#${d.item.kind === "vendor" ? "vendor" : "news"}`}>
-                <Settings2 /> {t("health.d.setup")}
+                <Options16Regular /> {t("health.d.setup")}
               </Link>
             </Button>
           ) : (

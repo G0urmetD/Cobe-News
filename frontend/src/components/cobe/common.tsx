@@ -1,10 +1,38 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Check, Copy } from "lucide-react"
+import { Link } from "react-router"
+import { Checkmark16Regular } from "@fluentui/react-icons/headless/svg/checkmark"
+import { ChevronRight12Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
+import { MoreHorizontal16Regular } from "@fluentui/react-icons/headless/svg/more-horizontal"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
+import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { initials } from "@/lib/format"
 import { copyWithToast } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
+
+/*
+ * The shared building blocks of a page (Fluent 2, the look of the Microsoft admin portals):
+ * - PageHeader: breadcrumb, title with its help as an (i), the page's commands top right (primary last);
+ * - CARD / CARD_HEAD / Section: a neutral card (8 px corners, 1 px stroke, no tint, no shadow) and its title row;
+ * - FACT_LABEL: a muted 12 px label above a value;
+ * - InfoTip: help next to a title instead of a sentence under it;
+ * - CommandBar / MoreMenu: a row of commands, more of them behind "…";
+ * - EmptyState / EmptyLine / WarnNote: empty lists and notes – one muted line, no tinted boxes.
+ */
+
+/** A card (Fluent): 8 px corners (`rounded-xl` in this theme), a 1 px stroke, the card surface, no tint, no shadow. */
+export const CARD = "rounded-xl border bg-card"
+
+/** The header row of a card: title left, small commands right, a hairline below. */
+export const CARD_HEAD = "flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b py-2 pr-3 pl-4"
+
+/** A label above a value (a fact list, a label in a read view): 12 px, muted, normal case. */
+export const FACT_LABEL = "text-xs text-muted-foreground"
 
 /** A value in monospace with copy on hover (CVE ids in the drawer). */
 export function Mono({ value, className }: { value: string; className?: string }) {
@@ -30,45 +58,167 @@ export function Mono({ value, className }: { value: string; className?: string }
         title={t("common.copy")}
         className="shrink-0 rounded p-0.5 text-muted-foreground opacity-40 transition-opacity group-hover/mono:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100"
       >
-        {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+        {copied ? <Checkmark16Regular className="size-3.5" /> : <Copy16Regular className="size-3.5" />}
       </button>
     </span>
   )
 }
 
+export type Crumb = { label: React.ReactNode; to?: string }
+
+/** Where the page sits: "Startseite › Findings › PT-2026-0001" (13 px, the last part is the page itself). */
+export function Breadcrumbs({ items }: { items: Crumb[] }) {
+  const { t } = useTranslation()
+  return (
+    <nav aria-label={t("shell.breadcrumb")} className="flex h-7 min-w-0 items-center text-[13px] text-muted-foreground">
+      <ol className="flex min-w-0 items-center gap-1">
+        {items.map((c, i) => (
+          <li key={i} className="flex min-w-0 items-center gap-1">
+            {i > 0 && <ChevronRight12Regular aria-hidden className="size-3 shrink-0" />}
+            {c.to && i < items.length - 1 ? (
+              <Link to={c.to} className="truncate rounded-sm hover:text-foreground hover:underline">
+                {c.label}
+              </Link>
+            ) : (
+              <span className={cn("truncate", i === items.length - 1 && "text-foreground")} aria-current={i === items.length - 1 ? "page" : undefined}>
+                {c.label}
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+/** A small (i) next to a title: the help that used to stand under it, on hover or focus. */
+export function InfoTip({ children, label }: { children: React.ReactNode; label?: string }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  // hovering with a mouse shows it like a tooltip; a click, a tap or Enter/Space pins it until Esc or a click beside it
+  const [pinned, setPinned] = useState(false)
+  const hover = (on: boolean) => (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && !pinned) setOpen(on)
+  }
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o)
+        if (!o) setPinned(false)
+      }}
+    >
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={label ?? t("common.pageInfo")}
+          onPointerEnter={hover(true)}
+          onPointerLeave={hover(false)}
+          onClick={(e) => {
+            e.preventDefault() // the toggle is ours: a hover-opened tip is pinned by the click, not closed
+            const close = open && pinned
+            setOpen(!close)
+            setPinned(!close)
+          }}
+          className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+        >
+          <Info16Regular className="size-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="bottom"
+        align="start"
+        collisionPadding={16}
+        className="w-auto max-w-[min(24rem,calc(100vw-2rem))] p-3 text-[13px] leading-5"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        {children}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/**
+ * The command bar of a page (Fluent): icon-and-text buttons in a row. Outline and secondary buttons drop their frame
+ * here and read as commands; the primary button stays blue. `<CommandBar.Separator />` and a spacer (`ml-auto`)
+ * structure it. `end`: the bar sits on the right (the title row of a page) – it lines up there and the primary button,
+ * the last one, gets its gap on the left.
+ */
+export function CommandBar({ children, className, end = false }: { children: React.ReactNode; className?: string; end?: boolean }) {
+  return (
+    <div
+      role="toolbar"
+      className={cn(
+        "flex min-h-10 min-w-0 flex-wrap items-center gap-0.5",
+        "[&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:border-transparent [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:bg-transparent [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:px-2 [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:font-normal [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:hover:bg-hover [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:active:bg-pressed",
+        "[&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])_svg]:text-muted-foreground [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost]):hover_svg]:text-foreground [&_[data-slot=button]_svg]:size-5!",
+        end ? "justify-end [&_[data-slot=button][data-variant=default]]:ml-1.5" : "[&_[data-slot=button][data-variant=default]]:mr-1.5",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+function CommandBarSeparator() {
+  return <span aria-hidden className="mx-1.5 h-5 w-px bg-border" />
+}
+CommandBar.Separator = CommandBarSeparator
+
+/**
+ * The head of a page: breadcrumb, then one row with the title (20 px semibold, its help as an (i)) on the left and the
+ * commands of the page on the right – the primary one last, rightmost. On a narrow screen the commands wrap below
+ * the title, still on the right. `crumbs` replaces the default trail (Cobe News › title); `crumbs={false}` leaves it
+ * out. `children`: what belongs to the head but is no command (pivots, a filter row) – below the title row.
+ */
 export function PageHeader({
   title,
   description,
   actions,
+  crumbs,
+  meta,
   children,
+  className,
 }: {
   title: React.ReactNode
+  /** help for the page – shown as an (i) next to the title */
   description?: React.ReactNode
+  /** the commands of the page, the primary one last */
   actions?: React.ReactNode
+  crumbs?: Crumb[] | false
+  /** a line under the title (state, counts, dates …) */
+  meta?: React.ReactNode
   children?: React.ReactNode
+  className?: string
 }) {
+  const trail = crumbs === false ? null : (crumbs ?? [{ label: "Cobe News", to: "/" }, { label: title }])
   return (
-    <div className="flex flex-col gap-4 pb-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 basis-80 space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          {description && <p className="text-sm text-muted-foreground">{description}</p>}
+    <div className={cn("flex flex-col pb-4", className)}>
+      {trail && <Breadcrumbs items={trail} />}
+      <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-1">
+        <div className="flex min-h-10 min-w-0 items-center gap-1.5">
+          <h1 className="min-w-0 text-xl leading-7 font-semibold [overflow-wrap:anywhere]">{title}</h1>
+          {description && <InfoTip>{description}</InfoTip>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {actions && (
+          <CommandBar end className="ml-auto">
+            {actions}
+          </CommandBar>
+        )}
       </div>
-      {children}
+      {meta && <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">{meta}</div>}
+      {children && <div className="mt-3 flex flex-col gap-4">{children}</div>}
     </div>
   )
 }
 
 export function EmptyState({ icon: Icon, title, text, action }: { icon: React.ElementType; title: string; text?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-14 text-center">
-      <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
-        <Icon className="size-5" />
-      </div>
-      <div className="space-y-1">
-        <p className="font-medium">{title}</p>
+    <div className="flex flex-col items-center justify-center gap-2 px-6 py-8 text-center">
+      <Icon className="size-6 text-muted-foreground" />
+      <div className="space-y-0.5">
+        <p className="text-sm font-semibold">{title}</p>
         {text && (
           <p className="max-w-sm text-sm text-muted-foreground">
             <MoreText>{text}</MoreText>
@@ -80,13 +230,49 @@ export function EmptyState({ icon: Icon, title, text, action }: { icon: React.El
   )
 }
 
+/** A note that needs attention (an ambiguous match, a missing prerequisite …): the warning icon and the text – no tinted box. */
+export function WarnNote({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <p className={cn("flex items-start gap-2 text-xs", className)}>
+      <Warning16Regular aria-hidden className="mt-px size-4 shrink-0 text-warning" />
+      <span className="min-w-0">{children}</span>
+    </p>
+  )
+}
+
+/** An empty or failed list as a card: one muted line, its help in an (i), at most one action on the right. */
+export function EmptyLine({
+  text,
+  info,
+  action,
+  icon: Icon,
+  className,
+}: {
+  text: string
+  info?: React.ReactNode
+  action?: React.ReactNode
+  icon?: React.ElementType
+  className?: string
+}) {
+  return (
+    <div className={cn(CARD, "flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5", className)}>
+      <p className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] text-muted-foreground">
+        {Icon && <Icon className="size-4 shrink-0" />}
+        <span className="min-w-0 break-words">{text}</span>
+        {info && <InfoTip>{info}</InfoTip>}
+      </p>
+      {action}
+    </div>
+  )
+}
+
+/** The Cobe News logo: the mark (two cards, public/favicon.svg) and the name – 24 px, for the 48 px header. In the
+ * collapsed (icon-only) navigation only the mark. */
 export function Logo({ className, withText = true }: { className?: string; withText?: boolean }) {
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-2", className)}>
-      {/* the Cobe News mark: the logo's two cards without the lettering, which would be unreadable at this size */}
-      <img src="/favicon.svg" alt="" aria-hidden className="size-8 shrink-0" />
-      {/* one line, never wrapped; in the collapsed (icon-only) sidebar only the mark – the name would spill out of the rail */}
-      {withText && <span className="truncate text-[15px] font-semibold tracking-tight whitespace-nowrap group-data-[collapsible=icon]:hidden">Cobe News</span>}
+      <img src="/favicon.svg" alt="" aria-hidden className="size-6 shrink-0" draggable={false} />
+      {withText && <span className="truncate text-base leading-none font-semibold whitespace-nowrap text-foreground">Cobe News</span>}
     </span>
   )
 }
@@ -118,62 +304,114 @@ export function MoreText({ children, className }: { children: React.ReactNode; c
   )
 }
 
-/** A card with a title row (settings and detail pages); the content brings its own padding. */
+/**
+ * A panel (Fluent card): 8 px corners, a 1 px stroke, no shadow; the header carries the title, optional actions and an
+ * optional "…" menu (`menu`: the menu's entries).
+ */
 export function Section({
   title,
   description,
   actions,
+  menu,
   children,
   className,
 }: {
   title: React.ReactNode
+  /** help for the panel – shown as an (i) next to the title */
   description?: React.ReactNode
   actions?: React.ReactNode
+  /** entries of the "…" menu in the header (DropdownMenuItem …) */
+  menu?: React.ReactNode
   children: React.ReactNode
   className?: string
 }) {
+  const { t } = useTranslation()
   return (
-    <section className={cn("flex flex-col rounded-xl border bg-card", className)}>
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold">{title}</h2>
-          {description && (
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              <MoreText>{description}</MoreText>
-            </p>
-          )}
+    <section className={cn(CARD, "flex min-w-0 flex-col", className)}>
+      <header className={CARD_HEAD}>
+        {/* the help of a panel sits in an (i) next to its title, not as a sentence under it */}
+        <div className="flex min-w-0 items-center gap-1">
+          <h2 className="text-sm leading-5 font-semibold">{title}</h2>
+          {description && <InfoTip label={typeof title === "string" ? t("common.infoAbout", { title }) : undefined}>{description}</InfoTip>}
         </div>
-        {actions && <div className="flex items-center gap-2">{actions}</div>}
+        {(actions || menu) && (
+          <div className="flex items-center gap-2">
+            {actions}
+            {menu && <MoreMenu>{menu}</MoreMenu>}
+          </div>
+        )}
       </header>
       <div className="min-h-0">{children}</div>
     </section>
   )
 }
 
-const avatarHues = [264, 190, 25, 150, 300, 60, 220, 330]
-
-function hueFor(id: string) {
-  let h = 0
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  return avatarHues[h % avatarHues.length]
+/** The "…" of a panel or a command bar: more actions in a menu. */
+export function MoreMenu({ children, label, align = "end" }: { children: React.ReactNode; label?: string; align?: "start" | "end" }) {
+  const { t } = useTranslation()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={label ?? t("common.more")} title={label ?? t("common.more")}>
+          <MoreHorizontal16Regular className="size-5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={align} className="w-60">
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }
 
-/** Avatar with the initials (as in the user menu). */
-export function PersonAvatar({ user, size = "md", className }: { user: { id: string; display_name: string } | null | undefined; size?: "sm" | "md" | "lg"; className?: string }) {
+export function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="pointer-events-none inline-flex h-5 items-center gap-0.5 rounded-[3px] border border-input px-1.5 font-sans text-xs leading-[18px] text-muted-foreground select-none">
+      {children}
+    </kbd>
+  )
+}
+
+// Fluent's avatar colours (light and dark in index.css): a person keeps theirs, derived from the account id
+const AVATAR_COLORS = ["teal", "steel", "forest", "brown", "pumpkin", "gold", "lavender", "cranberry"]
+
+function colorFor(id: string) {
+  let h = 0
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return AVATAR_COLORS[h % AVATAR_COLORS.length]
+}
+
+/** Avatar for a real user reference from the API. */
+export function PersonAvatar({
+  user,
+  size = "md",
+  className,
+  tooltip = true,
+}: {
+  user: { id: string | null; display_name: string; department?: string | null } | null | undefined
+  size?: "sm" | "md" | "lg"
+  className?: string
+  /** the name as a tooltip – not where the avatar sits in a button that is labelled already */
+  tooltip?: boolean
+}) {
   const name = user?.display_name ?? "?"
-  const hue = user?.id ? hueFor(user.id) : 260
-  const sz = { sm: "size-6 text-[10px]", md: "size-7 text-[11px]", lg: "size-9 text-sm" }[size]
+  const color = user?.id ? colorFor(user.id) : null // no id: the account was deleted, only its name is left
+  const sz = { sm: "size-6 text-[10px]", md: "size-7 text-[11px]", lg: "size-8 text-xs" }[size]
+  const avatar = (
+    <span
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold select-none", sz, className)}
+      style={{ backgroundColor: color ? `var(--av-${color}-bg)` : "var(--surface-2)", color: color ? `var(--av-${color}-fg)` : "var(--muted-foreground)" }}
+    >
+      {initials(name)}
+    </span>
+  )
+  if (!tooltip) return avatar
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span
-          className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-2 ring-background select-none", sz, className)}
-          style={{ backgroundColor: `oklch(0.9 0.05 ${hue})`, color: `oklch(0.35 0.12 ${hue})` }}
-        >
-          {initials(name)}
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{name}</TooltipContent>
+      <TooltipTrigger asChild>{avatar}</TooltipTrigger>
+      <TooltipContent>
+        {name}
+        {user?.department ? ` · ${user.department}` : ""}
+      </TooltipContent>
     </Tooltip>
   )
 }

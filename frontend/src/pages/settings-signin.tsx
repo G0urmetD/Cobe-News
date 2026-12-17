@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { CheckCircle2, Copy, Loader2, Plus, Search, Trash2, TriangleAlert, Users, XCircle } from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { CheckmarkCircle16Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { DismissCircle16Regular } from "@fluentui/react-icons/headless/svg/dismiss-circle"
+import { People20Regular } from "@fluentui/react-icons/headless/svg/people"
+import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -47,17 +55,17 @@ function TestOutcome({ r, kind }: { r: TestResult | null; kind: DirectoryKind })
   if (!r.ok)
     return (
       <p className="flex items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs">
-        <XCircle className="size-4 shrink-0 text-destructive" /> {directoryTestError(t, r.error)}
+        <DismissCircle16Regular className="size-4 shrink-0 text-destructive" /> {directoryTestError(t, r.error)}
       </p>
     )
   return (
     <div className="space-y-1.5">
       <p className="flex items-center gap-1.5 rounded-lg border border-success/40 bg-success/10 p-2.5 text-xs">
-        <CheckCircle2 className="size-4 shrink-0 text-success" /> {t(`signin.${kind}.testOk`)}
+        <CheckmarkCircle16Regular className="size-4 shrink-0 text-success" /> {t(`signin.${kind}.testOk`)}
       </p>
       {kind === "entra" && r.groups === "forbidden" && (
         <p className="flex items-center gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-          <TriangleAlert className="size-4 shrink-0 text-warning" /> {t("signin.entra.groupsForbidden")}
+          <Warning16Regular className="size-4 shrink-0 text-warning" /> {t("signin.entra.groupsForbidden")}
         </p>
       )}
     </div>
@@ -122,13 +130,13 @@ function EndSessionsDialog({
         </DialogHeader>
         {blocked ? (
           <p className="flex gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-            <TriangleAlert className="size-4 shrink-0 text-warning" /> {blocked}
+            <Warning16Regular className="size-4 shrink-0 text-warning" /> {blocked}
           </p>
         ) : (
           <>
             <ToggleRow label={t("signin.endSessions")} description={endHint} checked={end} onCheckedChange={setEnd} className="rounded-lg border px-3" />
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
-              {impact === null && <Loader2 className="size-3.5 animate-spin" />}
+              {impact === null && <SpinnerIos16Regular className="size-3.5 animate-spin" />}
               {impact === null ? t("signin.impactLoading") : impact === "failed" ? t("signin.impactFailed") : impact}
             </p>
           </>
@@ -285,7 +293,7 @@ function ApprovalSwitchDialog({ initial, on, onConfirm, onClose }: { initial: Ap
             />
             {all && initial.accounts_admin + initial.raises > 0 && (
               <p className="flex gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-                <TriangleAlert className="size-4 shrink-0 text-warning" /> {t("signin.approval.approveAllAdmins", { count: initial.accounts_admin + initial.raises })}
+                <Warning16Regular className="size-4 shrink-0 text-warning" /> {t("signin.approval.approveAllAdmins", { count: initial.accounts_admin + initial.raises })}
               </p>
             )}
           </>
@@ -442,7 +450,7 @@ function LdapForm({ initial }: { initial: LdapSettings }) {
       </SheetBody>
       <SheetActions>
         <Button variant="outline" disabled={busy !== null || list.length === 0 || plainBlocked} onClick={() => void test()}>
-          {busy === "test" && <Loader2 className="animate-spin" />} {t("signin.test")}
+          {busy === "test" && <SpinnerIos16Regular className="animate-spin" />} {t("signin.test")}
         </Button>
         {/* switched off: asked first – the sessions of its accounts end at once (toggle) */}
         <SaveBar busy={busy === "save"} dirty={dirty} disabled={!valid || busy === "test"} onSave={() => (initial.enabled && !v.enabled ? setAsking(true) : void save())} />
@@ -522,7 +530,7 @@ function EntraForm({ initial }: { initial: EntraSettings }) {
                   void copyWithToast(initial.redirect_uri)
                 }}
               >
-                <Copy />
+                <Copy16Regular />
               </Button>
             </div>
           </Field>
@@ -566,7 +574,7 @@ function EntraForm({ initial }: { initial: EntraSettings }) {
           disabled={busy !== null || !v.tenant_id || !v.client_id || !idsOk || (!v.client_secret && !initial.client_secret_set)}
           onClick={() => void test()}
         >
-          {busy === "test" && <Loader2 className="animate-spin" />} {t("signin.test")}
+          {busy === "test" && <SpinnerIos16Regular className="animate-spin" />} {t("signin.test")}
         </Button>
         <SaveBar busy={busy === "save"} dirty={dirty} disabled={!idsOk || busy === "test"} onSave={() => (initial.enabled && !v.enabled ? setAsking(true) : void save())} />
       </SheetActions>
@@ -611,7 +619,7 @@ function EntraMfaFields({ mode, context, onChange }: { mode: EntraMfaMode; conte
       )}
       {(mode !== "context" || !AUTH_CONTEXT.test(context)) && (
         <p className="flex items-start gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
-          <TriangleAlert className="size-4 shrink-0 text-warning" /> {t("signin.entra.noContext")}
+          <Warning16Regular className="size-4 shrink-0 text-warning" /> {t("signin.entra.noContext")}
         </p>
       )}
     </div>
@@ -787,7 +795,7 @@ export function MappingsPane() {
     <>
       <SheetBody>
         {q.data.length === 0 ? (
-          <EmptyState icon={Users} title={t("signin.map.emptyTitle")} text={t("signin.map.emptyText")} />
+          <EmptyState icon={People20Regular} title={t("signin.map.emptyTitle")} text={t("signin.map.emptyText")} />
         ) : (
           <ul className="divide-y rounded-lg border">
             {q.data.map((m) => (
@@ -801,7 +809,7 @@ export function MappingsPane() {
                 </div>
                 <Pill color={m.role === "admin" ? "--sev-high" : "--primary"}>{t(`role.${m.role}`)}</Pill>
                 <Button variant="ghost" size="icon-sm" aria-label={t("common.remove")} onClick={() => setRemoving({ id: m.id, name: m.group_name || m.group_id })}>
-                  <Trash2 />
+                  <Delete16Regular />
                 </Button>
               </li>
             ))}
@@ -823,7 +831,7 @@ export function MappingsPane() {
             </Field>
             <Field label={t("signin.map.search")}>
               <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input value={query} onChange={(e) => typeQuery(e.target.value)} placeholder={t("signin.map.searchPlaceholder")} className="pl-8" disabled={!usable} />
               </div>
             </Field>
@@ -833,7 +841,7 @@ export function MappingsPane() {
           ) : searchError ? (
             <p className="text-xs text-destructive">{searchError}</p>
           ) : searching && !groups ? (
-            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            <SpinnerIos16Regular className="size-4 animate-spin text-muted-foreground" />
           ) : groups && groups.length === 0 ? (
             <p className="text-xs text-muted-foreground">{t("common.noResults")}</p>
           ) : (
@@ -869,7 +877,7 @@ export function MappingsPane() {
               </Select>
             </Field>
             <Button disabled={!picked} onClick={() => void add()}>
-              <Plus /> {picked ? t("signin.map.addPicked", { name: picked.name }) : t("signin.map.add")}
+              <Add16Regular /> {picked ? t("signin.map.addPicked", { name: picked.name }) : t("signin.map.add")}
             </Button>
           </div>
         </div>
@@ -1010,7 +1018,7 @@ function PasskeysForm({ initial }: { initial: PasskeySettings }) {
           <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("signin.passkeys.boundTo", { rp: initial.rp_id, origin: initial.origin })}</p>
         ) : (
           <p className="flex items-start gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-            <TriangleAlert className="size-4 shrink-0 text-warning" />
+            <Warning16Regular className="size-4 shrink-0 text-warning" />
             {t(`passkey.unavailable.${initial.reason ?? "bad_host"}`, { defaultValue: t("errors.passkey_unavailable") })}
           </p>
         )}

@@ -1,8 +1,16 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { ArrowLeft, ArrowRight, Check, Loader2, Newspaper, PartyPopper, Terminal } from "lucide-react"
+import { ArrowLeft16Regular } from "@fluentui/react-icons/headless/svg/arrow-left"
+import { ArrowRight16Regular } from "@fluentui/react-icons/headless/svg/arrow-right"
+import { Checkmark16Regular } from "@fluentui/react-icons/headless/svg/checkmark"
+import { News16Regular } from "@fluentui/react-icons/headless/svg/news"
+import { CheckmarkCircle24Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { ErrorCircle16Regular } from "@fluentui/react-icons/headless/svg/error-circle"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { WindowConsole20Regular } from "@fluentui/react-icons/headless/svg/window-console"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { WarnNote } from "@/components/cobe/common"
 import { Field } from "@/components/cobe/form"
 import { NewPasswordFields, TotpEnroll } from "@/components/cobe/mfa"
 import { AuthLayout } from "@/pages/auth-layout"
@@ -51,34 +59,36 @@ export function SetupPage() {
     <AuthLayout wide>
       <div className="space-y-8">
         <div className="space-y-4">
-          <p className="text-xs font-medium tracking-wider text-primary uppercase">{t("setup.eyebrow")}</p>
+          <p className="text-[13px] text-muted-foreground">{t("setup.eyebrow")}</p>
           <ol className="flex items-center gap-2">
             {VISIBLE.map((s, i) => (
               <li key={s} className="flex min-w-0 flex-1 items-center gap-2" aria-current={i === idx ? "step" : undefined}>
                 <span
                   className={cn(
-                    "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
-                    i < idx && "border-primary bg-primary text-primary-foreground",
-                    i === idx && "border-primary text-primary ring-4 ring-primary/15",
-                    i > idx && "text-muted-foreground",
+                    "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors",
+                    i < idx && "border-brand-bg bg-brand-bg text-on-brand",
+                    i === idx && "border-2 border-primary text-primary",
+                    i > idx && "border-input text-muted-foreground",
                   )}
                 >
-                  {i < idx ? <Check className="size-3.5" /> : i + 1}
+                  {i < idx ? <Checkmark16Regular className="size-3.5" /> : i + 1}
                 </span>
-                <span className={cn("hidden min-w-0 truncate text-xs font-medium lg:block", i === idx ? "text-foreground" : "text-muted-foreground")}>{t(`setup.step.${s}`)}</span>
+                <span className={cn("hidden min-w-0 truncate text-[13px] lg:block", i === idx ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                  {t(`setup.step.${s}`)}
+                </span>
                 {i < VISIBLE.length - 1 && <span className={cn("h-px min-w-3 flex-1", i < idx ? "bg-primary" : "bg-border")} />}
               </li>
             ))}
           </ol>
         </div>
 
-        <div className="rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
+        <div className="border-t pt-6">
           {step === "token" && (
             <div className="space-y-6">
               <Header title={t("setup.tokenTitle")} text={t("setup.tokenText")} />
-              <div className="rounded-lg border bg-muted/50 p-4 font-mono text-xs leading-relaxed">
+              <div className="rounded-md border bg-surface-2 p-4 font-mono text-xs leading-relaxed">
                 <div className="mb-2 flex items-center gap-2 font-sans text-xs font-medium text-muted-foreground">
-                  <Terminal className="size-3.5" /> {t("setup.tokenWhere")}
+                  <WindowConsole20Regular className="size-3.5" /> {t("setup.tokenWhere")}
                 </div>
                 docker compose logs app | grep -A1 "Setup token"
               </div>
@@ -115,7 +125,7 @@ export function SetupPage() {
                 </Field>
               </div>
               <NewPasswordFields onValid={setPassword} autoFocus={false} />
-              <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("setup.emergencyHint")}</p>
+              <WarnNote className="text-muted-foreground">{t("setup.emergencyHint")}</WarnNote>
             </div>
           )}
 
@@ -128,27 +138,29 @@ export function SetupPage() {
 
           {step === "done" && (
             <div className="flex flex-col items-center gap-4 py-6 text-center">
-              <div className="flex size-14 items-center justify-center rounded-full bg-success/15 text-success">
-                <PartyPopper className="size-6" />
-              </div>
+              <CheckmarkCircle24Regular className="size-8 text-success" aria-hidden />
               <h2 className="text-xl font-semibold">{t("setup.doneTitle")}</h2>
               <p className="max-w-md text-sm text-muted-foreground">{t("setup.doneText")}</p>
               <Button size="lg" className="mt-2" onClick={() => void auth.refresh()}>
-                <Newspaper /> {t("setup.toNews")}
+                <News16Regular /> {t("setup.toNews")}
               </Button>
             </div>
           )}
 
-          {error && <p className="mt-6 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+          {error && (
+            <p role="alert" className="mt-6 flex items-start gap-2 text-sm text-destructive">
+              <ErrorCircle16Regular className="mt-0.5 size-4 shrink-0" aria-hidden /> {error}
+            </p>
+          )}
 
           {(step === "token" || step === "account") && (
             <div className="mt-8 flex items-center justify-between border-t pt-6">
-              <Button variant="ghost" onClick={() => (setStep("token"), setError(null))} disabled={step === "token"}>
-                <ArrowLeft /> {t("common.back")}
+              <Button variant="outline" onClick={() => (setStep("token"), setError(null))} disabled={step === "token"}>
+                <ArrowLeft16Regular /> {t("common.back")}
               </Button>
               <Button onClick={() => (step === "token" ? (setStep("account"), setError(null)) : void create())} disabled={!canNext || busy}>
-                {busy && <Loader2 className="animate-spin" />}
-                {step === "account" ? t("setup.create") : t("common.next")} <ArrowRight />
+                {busy && <SpinnerIos16Regular className="animate-spin" />}
+                {step === "account" ? t("setup.create") : t("common.next")} <ArrowRight16Regular />
               </Button>
             </div>
           )}
@@ -161,7 +173,7 @@ export function SetupPage() {
 function Header({ title, text }: { title: string; text: string }) {
   return (
     <div className="space-y-1.5">
-      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+      <h2 className="text-xl leading-7 font-semibold">{title}</h2>
       <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
     </div>
   )

@@ -1,6 +1,6 @@
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { X } from "lucide-react"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
 import { useFieldId } from "@/components/ui/field-context"
 import { normalizeWord, splitWords, wordProblem } from "@/lib/rule-filters"
 import { cn } from "@/lib/utils"
@@ -56,7 +56,7 @@ export function ChipInput({ value, onChange, placeholder, className }: { value: 
               onClick={() => onChange(value.filter((x) => x !== w))}
               className="text-muted-foreground hover:text-foreground"
             >
-              <X className="size-3" />
+              <Dismiss16Regular className="size-3" />
             </button>
           </span>
         ))}

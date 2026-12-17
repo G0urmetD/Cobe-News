@@ -1,6 +1,7 @@
 import { useRef } from "react"
 import { useTranslation } from "react-i18next"
-import { ChevronDown, X } from "lucide-react"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -82,7 +83,7 @@ export function MultiSelect({
           <Button variant="outline" className={cn("border-dashed", value.length && "border-solid", className)}>
             {label}
             {value.length > 0 && <span className="ml-0.5 rounded-md bg-primary/10 px-1.5 text-xs font-semibold text-primary tabular">{value.length}</span>}
-            <ChevronDown className="text-muted-foreground" />
+            <ChevronDown16Regular className="text-muted-foreground" />
           </Button>
         ) : (
           <button
@@ -107,11 +108,11 @@ export function MultiSelect({
                   }}
                   className="text-muted-foreground hover:text-foreground"
                 >
-                  <X className="size-3" />
+                  <Dismiss16Regular className="size-3" />
                 </span>
               </span>
             ))}
-            <ChevronDown className="ml-auto size-4 text-muted-foreground" />
+            <ChevronDown16Regular className="ml-auto size-4 text-muted-foreground" />
           </button>
         )}
       </PopoverTrigger>

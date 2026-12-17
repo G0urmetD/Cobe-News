@@ -1,6 +1,10 @@
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { BellOff, BellRing, Boxes, Loader2, ShieldAlert } from "lucide-react"
+import { AlertOff20Regular } from "@fluentui/react-icons/headless/svg/alert-off"
+import { AlertOn16Regular } from "@fluentui/react-icons/headless/svg/alert-on"
+import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-multiple"
+import { ShieldError16Regular } from "@fluentui/react-icons/headless/svg/shield-error"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { Button } from "@/components/ui/button"
 import { EmptyState, Mono } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
@@ -26,17 +30,21 @@ export function MutesCard() {
         <QueryError error={q.error} onRetry={() => void q.refetch()} />
       ) : q.isLoading ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> {t("reader.loading")}
+          <SpinnerIos16Regular className="size-4 animate-spin" /> {t("reader.loading")}
         </p>
       ) : items.length === 0 ? (
-        <EmptyState icon={BellOff} title={t("reader.mutes.none")} text={t("reader.mutes.noneText")} />
+        <EmptyState icon={AlertOff20Regular} title={t("reader.mutes.none")} text={t("reader.mutes.noneText")} />
       ) : (
         <ul className="divide-y rounded-lg border">
           {items.map((m) => {
             const left = remaining(m.until)
             return (
               <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 text-sm">
-                {m.kind === "product" ? <Boxes className="size-4 shrink-0 text-muted-foreground" /> : <ShieldAlert className="size-4 shrink-0 text-muted-foreground" />}
+                {m.kind === "product" ? (
+                  <BoxMultiple20Regular className="size-4 shrink-0 text-muted-foreground" />
+                ) : (
+                  <ShieldError16Regular className="size-4 shrink-0 text-muted-foreground" />
+                )}
                 <span className="min-w-0 flex-1">
                   {m.kind === "product" ? (
                     <Link to={`/vendor?product=${encodeURIComponent(m.key)}`} className="font-medium hover:underline">
@@ -51,7 +59,7 @@ export function MutesCard() {
                   {t(`reader.mutes.left.${left.unit}`, { count: left.count })}
                 </span>
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => unmute(m)}>
-                  <BellRing /> {t("reader.mutes.lift")}
+                  <AlertOn16Regular /> {t("reader.mutes.lift")}
                 </Button>
               </li>
             )

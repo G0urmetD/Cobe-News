@@ -1,6 +1,7 @@
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { CalendarRange, ChevronDown } from "lucide-react"
+import { CalendarDate20Regular } from "@fluentui/react-icons/headless/svg/calendar-date"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -66,9 +67,9 @@ export function NewsRangeControl({ value, onChange, markAt }: { value: NewsRange
           className={cn("h-9 max-w-full border-dashed", active && "border-solid")}
           aria-label={active ? `${t("newsRange.title")}: ${label}` : t("newsRange.title")}
         >
-          <CalendarRange className="text-muted-foreground" aria-hidden />
+          <CalendarDate20Regular className="text-muted-foreground" aria-hidden />
           {active ? <span className="min-w-0 truncate rounded-md bg-primary/10 px-1.5 text-xs font-semibold text-primary">{label}</span> : t("newsRange.title")}
-          <ChevronDown className="text-muted-foreground" aria-hidden />
+          <ChevronDown16Regular className="text-muted-foreground" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="max-h-(--radix-popover-content-available-height) w-[min(21rem,calc(100vw-1.5rem))] gap-3 overflow-y-auto p-3">

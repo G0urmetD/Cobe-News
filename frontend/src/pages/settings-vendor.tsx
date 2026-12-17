@@ -2,7 +2,18 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { Activity, Bug, CheckCircle2, ClipboardCheck, Layers, Library, Loader2, RefreshCw, Settings2, ShieldAlert, Stethoscope, XCircle } from "lucide-react"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { Bug16Regular } from "@fluentui/react-icons/headless/svg/bug"
+import { CheckmarkCircle16Regular, CheckmarkCircle20Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { ClipboardCheckmark16Regular } from "@fluentui/react-icons/headless/svg/clipboard-checkmark"
+import { DismissCircle16Regular } from "@fluentui/react-icons/headless/svg/dismiss-circle"
+import { Layer20Regular } from "@fluentui/react-icons/headless/svg/layer"
+import { Library16Regular } from "@fluentui/react-icons/headless/svg/library"
+import { Options20Regular } from "@fluentui/react-icons/headless/svg/options"
+import { Pulse20Regular } from "@fluentui/react-icons/headless/svg/pulse"
+import { ShieldError20Regular } from "@fluentui/react-icons/headless/svg/shield-error"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Stethoscope20Regular } from "@fluentui/react-icons/headless/svg/stethoscope"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -64,7 +75,7 @@ export function VendorCard() {
       <article id="vendor" className="flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-5">
         <div className="flex items-start gap-3">
           <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
-            <ShieldAlert className="size-5" />
+            <ShieldError20Regular className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{t("nav.vendor")}</p>
@@ -112,7 +123,7 @@ function VendorSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && void confirmDiscard().then((ok) => ok && onClose())}>
       <IntegrationSheetContent
-        icon={ShieldAlert}
+        icon={ShieldError20Regular}
         title={t("nav.vendor")}
         description={t("settings.vendor.desc")}
         help={
@@ -126,9 +137,9 @@ function VendorSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         <div className="border-b px-4 py-2">
           <SubTabs
             parts={[
-              { key: "settings" as const, icon: Settings2, label: t("vendor.care.tabSettings") },
-              { key: "sources" as const, icon: Layers, label: t("vendor.src.tab") },
-              { key: "care" as const, icon: Stethoscope, label: t("vendor.care.tab"), count: needCare || undefined },
+              { key: "settings" as const, icon: Options20Regular, label: t("vendor.care.tabSettings") },
+              { key: "sources" as const, icon: Layer20Regular, label: t("vendor.src.tab") },
+              { key: "care" as const, icon: Stethoscope20Regular, label: t("vendor.care.tab"), count: needCare || undefined },
             ]}
             active={view}
             to={to}
@@ -200,7 +211,7 @@ function CatalogCarePane({ enabled }: { enabled: boolean }) {
       <SheetBody>
         <section className="space-y-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <ClipboardCheck className="size-4 text-primary" /> {t("vendor.care.title")}
+            <ClipboardCheckmark16Regular className="size-4 text-primary" /> {t("vendor.care.title")}
           </h3>
           <p className="text-xs text-muted-foreground">
             <MoreText>{t("vendor.care.intro", { budget: d.budget_per_hour })}</MoreText>
@@ -239,7 +250,7 @@ function CatalogCarePane({ enabled }: { enabled: boolean }) {
           }}
         />
         {items.length === 0 ? (
-          <EmptyState icon={CheckCircle2} title={all ? t("vendor.care.empty") : t("vendor.care.emptyFollowed")} />
+          <EmptyState icon={CheckmarkCircle20Regular} title={all ? t("vendor.care.empty") : t("vendor.care.emptyFollowed")} />
         ) : (
           <ul className="divide-y rounded-lg border" aria-label={t("vendor.care.title")}>
             {items.map((i) => (
@@ -267,7 +278,7 @@ function CatalogCarePane({ enabled }: { enabled: boolean }) {
                 <ul className="space-y-0.5 text-xs">
                   {i.reasons.map((r, n) => (
                     <li key={n} className={cn("flex gap-1.5 break-words", r.level === "error" ? "text-sev-critical" : "text-foreground/90")}>
-                      <XCircle className={cn("mt-0.5 size-3.5 shrink-0", r.level === "error" ? "text-sev-critical" : "text-warning")} />
+                      <DismissCircle16Regular className={cn("mt-0.5 size-3.5 shrink-0", r.level === "error" ? "text-sev-critical" : "text-warning")} />
                       <span className="min-w-0">{careReason(t, r)}</span>
                     </li>
                   ))}
@@ -287,7 +298,7 @@ function CatalogCarePane({ enabled }: { enabled: boolean }) {
       <SheetActions>
         <span />
         <Button variant="outline" disabled={!enabled || busy || d.running} title={!enabled ? t("vendor.care.checkOff") : t("vendor.care.checkHint")} onClick={() => void check()}>
-          {busy || d.running ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("vendor.care.check")}
+          {busy || d.running ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowSync16Regular />} {t("vendor.care.check")}
         </Button>
       </SheetActions>
     </>
@@ -407,7 +418,7 @@ function VendorForm({ data }: { data: VendorAdmin }) {
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">{t("settings.vendor.catalog")}</h3>
             <Button variant="outline" size="sm" disabled={!data.settings.enabled || busy !== null} onClick={() => void run("catalog")}>
-              {busy === "catalog" ? <Loader2 className="animate-spin" /> : <Library />} {t("settings.vendor.catalogRefresh")}
+              {busy === "catalog" ? <SpinnerIos16Regular className="animate-spin" /> : <Library16Regular />} {t("settings.vendor.catalogRefresh")}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -427,7 +438,7 @@ function VendorForm({ data }: { data: VendorAdmin }) {
                   </p>
                   {s.error ? (
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-warning">
-                      <XCircle className="size-3.5" /> {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
+                      <DismissCircle16Regular className="size-3.5" /> {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
                       {s.next_fetch_at && (
                         <span className="text-muted-foreground">
                           · {t("settings.news.nextTry")} <Ts at={s.next_fetch_at} rel />
@@ -436,7 +447,7 @@ function VendorForm({ data }: { data: VendorAdmin }) {
                     </p>
                   ) : s.last_ok_at ? (
                     <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                      <CheckCircle2 className="size-3.5 text-success" /> <Ts at={s.last_ok_at} rel />
+                      <CheckmarkCircle16Regular className="size-3.5 text-success" /> <Ts at={s.last_ok_at} rel />
                       {s.next_fetch_at && (
                         <>
                           · {t("settings.vendor.next")} <Ts at={s.next_fetch_at} rel />
@@ -455,7 +466,7 @@ function VendorForm({ data }: { data: VendorAdmin }) {
       </SheetBody>
       <SheetActions>
         <Button variant="outline" disabled={!data.settings.enabled || busy !== null} onClick={() => void run("fetch")}>
-          {busy === "fetch" ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("settings.news.fetchNow")}
+          {busy === "fetch" ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowSync16Regular />} {t("settings.news.fetchNow")}
         </Button>
         <SaveBar busy={busy === "save"} dirty={dirty} disabled={!valid} onSave={() => void run("save")} />
       </SheetActions>
@@ -473,7 +484,7 @@ function QueryState({ s }: { s: VendorAdmin["sources"][number] }) {
   if (s.error)
     return (
       <p className="flex flex-wrap items-center gap-1 text-xs text-warning">
-        <XCircle className="size-3.5" /> {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
+        <DismissCircle16Regular className="size-3.5" /> {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
         {s.next_fetch_at && (
           <span className="text-muted-foreground">
             · {t("settings.news.nextTry")} <Ts at={s.next_fetch_at} rel />
@@ -484,7 +495,7 @@ function QueryState({ s }: { s: VendorAdmin["sources"][number] }) {
   if (s.last_ok_at)
     return (
       <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-        <CheckCircle2 className="size-3.5 text-success" /> <Ts at={s.last_ok_at} rel />
+        <CheckmarkCircle16Regular className="size-3.5 text-success" /> <Ts at={s.last_ok_at} rel />
         {s.next_fetch_at && (
           <>
             · {t("settings.vendor.next")} <Ts at={s.next_fetch_at} rel />
@@ -547,7 +558,7 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
       <SheetBody>
         <section className="space-y-1">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <Layers className="size-4 text-primary" /> {t("vendor.src.title")}
+            <Layer20Regular className="size-4 text-primary" /> {t("vendor.src.title")}
           </h3>
           <p className="text-xs text-muted-foreground">
             <MoreText>{t("vendor.src.intro")}</MoreText>
@@ -633,7 +644,7 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
         </LockedFields>
         <section className="space-y-1 pt-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <Bug className="size-4 text-primary" /> {t("vendor.src.exploitTitle")}
+            <Bug16Regular className="size-4 text-primary" /> {t("vendor.src.exploitTitle")}
           </h3>
           <p className="text-xs text-muted-foreground">
             <Term k="exploit">{t("glossary.exploit")}</Term> – <MoreText>{t("vendor.src.exploitIntro")}</MoreText>
@@ -687,7 +698,7 @@ function SourcesForm({ data }: { data: VendorAdmin }) {
           to={`/settings/integrations?view=health&source=${encodeURIComponent("structured:cvelist")}`}
           className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
         >
-          <Activity className="size-3.5" /> {t("vendor.src.health")}
+          <Pulse20Regular className="size-3.5" /> {t("vendor.src.health")}
         </Link>
       </SheetBody>
       <SheetActions>

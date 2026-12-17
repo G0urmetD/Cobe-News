@@ -2,35 +2,32 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import {
-  Archive,
-  ArrowUpRight,
-  BellRing,
-  Boxes,
-  Braces,
-  CalendarRange,
-  ChevronDown,
-  Copy,
-  DatabaseBackup,
-  FileSpreadsheet,
-  KeyRound,
-  Loader2,
-  Lock,
-  LockOpen,
-  type LucideIcon,
-  Plug,
-  Plus,
-  RotateCcw,
-  ScrollText,
-  Search,
-  Settings2,
-  ShieldAlert,
-  ShieldCheck,
-  ShieldQuestion,
-  TriangleAlert,
-  Users,
-  UsersRound,
-} from "lucide-react"
+import type { FluentIcon } from "@fluentui/react-icons/headless"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { AlertOn20Regular } from "@fluentui/react-icons/headless/svg/alert-on"
+import { Archive20Regular } from "@fluentui/react-icons/headless/svg/archive"
+import { ArrowCounterclockwise16Regular } from "@fluentui/react-icons/headless/svg/arrow-counterclockwise"
+import { ArrowUpRight16Regular } from "@fluentui/react-icons/headless/svg/arrow-up-right"
+import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-multiple"
+import { Braces16Regular } from "@fluentui/react-icons/headless/svg/braces"
+import { CalendarDate20Regular } from "@fluentui/react-icons/headless/svg/calendar-date"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { DatabaseArrowDown20Regular } from "@fluentui/react-icons/headless/svg/database-arrow-down"
+import { DocumentBulletList20Regular } from "@fluentui/react-icons/headless/svg/document-bullet-list"
+import { DocumentTable16Regular } from "@fluentui/react-icons/headless/svg/document-table"
+import { Key20Regular } from "@fluentui/react-icons/headless/svg/key"
+import { LockClosed16Regular, LockClosed20Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
+import { LockOpen20Regular } from "@fluentui/react-icons/headless/svg/lock-open"
+import { Options20Regular } from "@fluentui/react-icons/headless/svg/options"
+import { People20Regular } from "@fluentui/react-icons/headless/svg/people"
+import { PlugConnected20Regular } from "@fluentui/react-icons/headless/svg/plug-connected"
+import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
+import { ShieldCheckmark16Regular, ShieldCheckmark20Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldError16Regular, ShieldError20Regular } from "@fluentui/react-icons/headless/svg/shield-error"
+import { ShieldQuestion20Regular } from "@fluentui/react-icons/headless/svg/shield-question"
+import { SpinnerIos16Regular, SpinnerIos20Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -92,16 +89,16 @@ import { withReauth } from "@/lib/reauth"
 import { cn } from "@/lib/utils"
 import { Loading, NumberField, SaveBar, StaleNotice } from "@/pages/settings-shared"
 
-const GROUP_ICON: Record<AuditGroup, LucideIcon> = {
-  accounts: Users,
-  signin: KeyRound,
-  tokens: Plug,
-  notify: BellRing,
-  teams: UsersRound,
-  settings: Settings2,
-  backup: DatabaseBackup,
-  sources: Boxes,
-  other: ShieldQuestion,
+const GROUP_ICON: Record<AuditGroup, FluentIcon> = {
+  accounts: People20Regular,
+  signin: Key20Regular,
+  tokens: PlugConnected20Regular,
+  notify: AlertOn20Regular,
+  teams: People20Regular,
+  settings: Options20Regular,
+  backup: DatabaseArrowDown20Regular,
+  sources: BoxMultiple20Regular,
+  other: ShieldQuestion20Regular,
 }
 
 const ALL = "__all" // Radix Select needs a value for "no filter"
@@ -115,8 +112,8 @@ export function AuditSettings() {
   const [params] = useSearchParams()
   const tab: AuditTab = params.get("tab") === "retention" ? "retention" : "entries"
   const parts = [
-    { key: "entries" as const, icon: ScrollText, label: t("audit.tab.entries") },
-    { key: "retention" as const, icon: Archive, label: t("audit.tab.retention") },
+    { key: "entries" as const, icon: DocumentBulletList20Regular, label: t("audit.tab.entries") },
+    { key: "retention" as const, icon: Archive20Regular, label: t("audit.tab.retention") },
   ]
   return (
     <>
@@ -186,7 +183,7 @@ function EntriesPane() {
           <ChainBadge chain={chain} />
           <LockBadge lock={chain?.lock} />
           <Button variant="outline" size="sm" onClick={() => void runExport()} disabled={exporting} title={t("audit.exportHint")}>
-            {exporting ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />} {t("audit.export")}
+            {exporting ? <SpinnerIos16Regular className="animate-spin" /> : <DocumentTable16Regular />} {t("audit.export")}
           </Button>
           <HelpLink chapter="betrieb" section="protokoll" topic={t("audit.title")} />
         </>
@@ -234,7 +231,7 @@ function EntriesPane() {
         </Select>
         <RangeControl filters={filters} set={set} />
         <div className="relative sm:col-span-2 xl:col-span-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             type="search"
             value={typed}
@@ -254,14 +251,14 @@ function EntriesPane() {
         <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2 xl:col-span-4">
           <label className="flex h-8 items-center gap-2 text-sm whitespace-nowrap" title={t("audit.filter.notableHint")}>
             <Switch checked={filters.notable} onCheckedChange={(v) => set({ notable: v })} aria-describedby="audit-notable-hint" />
-            <ShieldAlert className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
+            <ShieldError16Regular className="size-4 text-amber-600 dark:text-amber-400" aria-hidden />
             {t("audit.filter.notable")}
             <span id="audit-notable-hint" className="sr-only">
               {t("audit.filter.notableHint")}
             </span>
           </label>
           <Button variant="ghost" size="sm" className="h-8" disabled={!filtered} onClick={reset}>
-            <RotateCcw /> {t("audit.filter.reset")}
+            <ArrowCounterclockwise16Regular /> {t("audit.filter.reset")}
           </Button>
         </div>
       </div>
@@ -295,7 +292,7 @@ function EntriesPane() {
       ) : items.length === 0 ? (
         <div className="p-5">
           <EmptyState
-            icon={ScrollText}
+            icon={DocumentBulletList20Regular}
             title={filtered ? t("audit.empty.filtered") : t("audit.empty.title")}
             text={filtered ? t("audit.empty.filteredText") : t("audit.empty.text")}
           />
@@ -324,7 +321,7 @@ function EntriesPane() {
             <span role="status">{t("audit.count", { count: items.length })}</span>
             {q.hasNextPage && (
               <Button variant="outline" size="sm" onClick={() => void q.fetchNextPage()} disabled={q.isFetchingNextPage}>
-                {q.isFetchingNextPage && <Loader2 className="animate-spin" />} {t("audit.more")}
+                {q.isFetchingNextPage && <SpinnerIos16Regular className="animate-spin" />} {t("audit.more")}
               </Button>
             )}
           </div>
@@ -352,9 +349,9 @@ function RangeControl({ filters, set }: { filters: AuditFilters; set: SetFilter 
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" className="w-full justify-start font-normal" aria-label={`${t("audit.filter.range")}: ${label}`}>
-          <CalendarRange className="text-muted-foreground" aria-hidden />
+          <CalendarDate20Regular className="text-muted-foreground" aria-hidden />
           <span className="truncate">{label}</span>
-          <ChevronDown className="ml-auto text-muted-foreground" aria-hidden />
+          <ChevronDown16Regular className="ml-auto text-muted-foreground" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 space-y-3 p-3">
@@ -399,7 +396,7 @@ function ChainBadge({ chain }: { chain: AuditChain | undefined }) {
   const tip = [chain.state === "ok" ? t("audit.chain.state.ok", { seq: chain.verified_seq ?? 0 }) : null, ok ? null : t("audit.chain.operatorTip"), t("audit.chain.tip")]
     .filter(Boolean)
     .join(" – ")
-  const Icon = chain.busy ? Loader2 : ok ? ShieldCheck : ShieldAlert
+  const Icon = chain.busy ? SpinnerIos20Regular : ok ? ShieldCheckmark20Regular : ShieldError20Regular
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <span
@@ -445,7 +442,7 @@ function LockBadge({ lock }: { lock: AuditLock | undefined }) {
   ]
     .filter(Boolean)
     .join(" – ")
-  const Icon = lock.active ? Lock : LockOpen
+  const Icon = lock.active ? LockClosed20Regular : LockOpen20Regular
   return (
     <span
       className={cn(
@@ -471,7 +468,7 @@ function LockBadge({ lock }: { lock: AuditLock | undefined }) {
 
 function EntryRow({ e, open, onToggle, chain, set }: { e: AuditEntry; open: boolean; onToggle: () => void; chain: AuditChain | undefined; set: SetFilter }) {
   const { t } = useTranslation()
-  const Icon = GROUP_ICON[e.group] ?? ShieldQuestion
+  const Icon = GROUP_ICON[e.group] ?? ShieldQuestion20Regular
   const n = changeCount(e)
   const id = `audit-${e.id}`
   return (
@@ -496,7 +493,7 @@ function EntryRow({ e, open, onToggle, chain, set }: { e: AuditEntry; open: bool
         <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-2 font-medium md:col-start-3">
           <Icon className="size-4 shrink-0 text-muted-foreground" aria-label={t(`audit.group.${e.group}`)} />
           <span className="truncate">{actionText(t, e.action)}</span>
-          {e.notable && <TriangleAlert className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-label={t("audit.notable")} />}
+          {e.notable && <Warning16Regular className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-label={t("audit.notable")} />}
           {n > 0 && (
             // compact: the column is narrow – the number, the words for screen readers and on hover
             <span className="shrink-0 rounded-full bg-muted px-1.5 text-[11px] font-normal text-muted-foreground tabular-nums" title={t("audit.changes", { count: n })}>
@@ -509,7 +506,7 @@ function EntryRow({ e, open, onToggle, chain, set }: { e: AuditEntry; open: bool
           <bdi>{targetText(t, e.target)}</bdi>
         </span>
         <span className="col-span-2 row-start-4 font-mono text-xs text-muted-foreground md:col-span-1 md:col-start-5 md:row-start-1 md:truncate">{e.ip ?? "—"}</span>
-        <ChevronDown className={cn("hidden size-4 text-muted-foreground transition-transform md:col-start-6 md:row-start-1 md:block", open && "rotate-180")} aria-hidden />
+        <ChevronDown16Regular className={cn("hidden size-4 text-muted-foreground transition-transform md:col-start-6 md:row-start-1 md:block", open && "rotate-180")} aria-hidden />
         <span className="sr-only">{t("audit.details.expand")}</span>
       </button>
       {open && <EntryDetails id={id} e={e} chain={chain} set={set} />}
@@ -528,12 +525,12 @@ function ValueActions({ value, onFilter, href, copy }: { value: string; onFilter
     <span className="inline-flex shrink-0 items-center opacity-0 transition-opacity group-focus-within/v:opacity-100 group-hover/v:opacity-100 [@media(hover:none)]:opacity-100">
       {onFilter && (
         <button type="button" className={cls} onClick={onFilter} aria-label={t("audit.act.filter", { value })} title={t("audit.act.filter", { value })}>
-          <Plus className="size-3.5" />
+          <Add16Regular className="size-3.5" />
         </button>
       )}
       {href && (
         <Link to={href} className={cls} aria-label={t("audit.act.open", { value })} title={t("audit.act.open", { value })}>
-          <ArrowUpRight className="size-3.5" />
+          <ArrowUpRight16Regular className="size-3.5" />
         </Link>
       )}
       {copy && (
@@ -544,7 +541,7 @@ function ValueActions({ value, onFilter, href, copy }: { value: string; onFilter
           aria-label={t("audit.act.copy", { value })}
           title={t("audit.act.copy", { value })}
         >
-          <Copy className="size-3.5" />
+          <Copy16Regular className="size-3.5" />
         </button>
       )}
     </span>
@@ -758,7 +755,7 @@ function EntryDetails({ id, e, chain, set }: { id: string; e: AuditEntry; chain:
                   <ul className="space-y-0.5">
                     {e.anomalies.map((a) => (
                       <li key={a} className="flex items-start gap-1.5 text-amber-800 dark:text-amber-300">
-                        <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                        <Warning16Regular className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                         {t(`audit.anomaly.${a}`, { defaultValue: a })}
                       </li>
                     ))}
@@ -782,18 +779,18 @@ function EntryDetails({ id, e, chain, set }: { id: string; e: AuditEntry; chain:
             aria-label={t("audit.act.json")}
             title={t("audit.act.json")}
           >
-            <Braces className="size-3.5" />
+            <Braces16Regular className="size-3.5" />
           </button>
         </span>
         <Ts at={e.at} zone />
         {e.app_version && <span>{t("audit.foot.version", { version: e.app_version })}</span>}
         <span className={cn("inline-flex items-center gap-1", state === "ok" && "text-emerald-700 dark:text-emerald-400", state === "problem" && "font-medium text-destructive")}>
           {state === "ok" ? (
-            <ShieldCheck className="size-3.5" aria-hidden />
+            <ShieldCheckmark16Regular className="size-3.5" aria-hidden />
           ) : state === "problem" ? (
-            <ShieldAlert className="size-3.5" aria-hidden />
+            <ShieldError16Regular className="size-3.5" aria-hidden />
           ) : (
-            <Lock className="size-3.5" aria-hidden />
+            <LockClosed16Regular className="size-3.5" aria-hidden />
           )}
           {t(`audit.chain.${state}`)}
         </span>
@@ -811,7 +808,7 @@ function ContextState({ loading }: { loading: boolean }) {
   const { t } = useTranslation()
   return (
     <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-      {loading && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+      {loading && <SpinnerIos16Regular className="size-3.5 animate-spin" aria-hidden />}
       {loading ? t("audit.ctx.loading") : t("audit.ctx.failed")}
     </p>
   )
@@ -833,7 +830,7 @@ function Changes({ changes }: { changes: ReturnType<typeof detailRows>["changes"
             <dt className="font-medium [overflow-wrap:anywhere]">{fieldText(t, c.field)}</dt>
             {c.secret || c.changedOnly ? (
               <dd className="flex items-center gap-1.5 text-muted-foreground sm:col-span-2">
-                {c.secret && <Lock className="size-3.5 shrink-0" aria-hidden />}
+                {c.secret && <LockClosed16Regular className="size-3.5 shrink-0" aria-hidden />}
                 {c.secret ? t("audit.details.secret") : t("audit.details.changedOnly")}
               </dd>
             ) : (
@@ -921,7 +918,7 @@ function RetentionPane() {
           onChange={setDays}
         />
         <p className="flex gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-          <DatabaseBackup className="mt-0.5 size-3.5 shrink-0" />
+          <DatabaseArrowDown20Regular className="mt-0.5 size-3.5 shrink-0" />
           <span>{t("audit.retention.backup")}</span>
         </p>
       </div>

@@ -2,7 +2,9 @@ import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { Loader2, Star, StarOff } from "lucide-react"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Star16Regular } from "@fluentui/react-icons/headless/svg/star"
+import { StarOff16Regular } from "@fluentui/react-icons/headless/svg/star-off"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -134,7 +136,7 @@ export function WatchAllButton({ cves, origin, order, className }: { cves: strin
     <Tooltip>
       <TooltipTrigger asChild>
         <Button type="button" variant="outline" size="xs" className={className} disabled={busy || ids.isPending} onClick={(e) => void run(e)}>
-          {busy ? <Loader2 className="animate-spin" /> : allOn ? <StarOff /> : <Star />}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : allOn ? <StarOff16Regular /> : <Star16Regular />}
           {allOn ? t("watch.all.unwatch") : t("watch.all.watch", { count: missing.length })}
         </Button>
       </TooltipTrigger>

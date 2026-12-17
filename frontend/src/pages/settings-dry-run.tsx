@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { AlertTriangle, FlaskConical, Loader2 } from "lucide-react"
+import { Beaker16Regular } from "@fluentui/react-icons/headless/svg/beaker"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Pill } from "@/components/cobe/badges"
@@ -57,7 +59,7 @@ export function DryRunPanel({ rule }: { rule: Pick<RuleIn, "severities" | "sourc
           </SelectContent>
         </Select>
         <Button variant="outline" size="sm" disabled={busy || rule.kinds.length === 0} onClick={() => void run()}>
-          {busy ? <Loader2 className="animate-spin" /> : <FlaskConical />} {t("dlog.dry.run")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Beaker16Regular />} {t("dlog.dry.run")}
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">{t("dlog.dry.hint")}</p>
@@ -73,7 +75,7 @@ export function DryRunPanel({ rule }: { rule: Pick<RuleIn, "severities" | "sourc
           </p>
           {r.flood && (
             <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs">
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+              <Warning16Regular className="mt-0.5 size-3.5 shrink-0 text-destructive" />
               <span>
                 <span className="font-medium">{t("dlog.dry.flood")}</span> {t("dlog.dry.floodText", { peak: r.peak_per_day, limit: r.flood_limit })}
               </span>

@@ -1,7 +1,15 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { BookOpen, Check, Copy, ExternalLink, Info, Lightbulb, Link2, ShieldCheck, TriangleAlert } from "lucide-react"
+import { BookOpen16Regular } from "@fluentui/react-icons/headless/svg/book-open"
+import { Checkmark16Regular } from "@fluentui/react-icons/headless/svg/checkmark"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Info20Regular } from "@fluentui/react-icons/headless/svg/info"
+import { Lightbulb20Regular } from "@fluentui/react-icons/headless/svg/lightbulb"
+import { Link16Regular } from "@fluentui/react-icons/headless/svg/link"
+import { Open16Regular } from "@fluentui/react-icons/headless/svg/open"
+import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { Warning20Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Pill } from "@/components/cobe/badges"
 import { copyWithToast } from "@/lib/clipboard"
@@ -74,7 +82,7 @@ function SectionHeading({ level, id, text, admin, chapter, live }: { level: 2 | 
         title={t("docs.copyLink")}
         className="rounded p-1 text-muted-foreground opacity-40 transition-opacity group-hover/h:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
-        <Link2 className="size-3.5" />
+        <Link16Regular className="size-3.5" />
       </button>
     </H>
   )
@@ -87,7 +95,7 @@ export function AdminPill() {
       <TooltipTrigger asChild>
         <span tabIndex={0} className="inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           <Pill color="--chart-2">
-            <ShieldCheck aria-hidden /> {t("docs.adminOnly")}
+            <ShieldCheckmark16Regular aria-hidden /> {t("docs.adminOnly")}
           </Pill>
         </span>
       </TooltipTrigger>
@@ -143,7 +151,7 @@ export function CodeBlock({ lang, text }: { lang: string; text: string }) {
           title={t("docs.copyCode")}
           className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          {copied ? <Checkmark16Regular className="size-3.5" /> : <Copy16Regular className="size-3.5" />}
           <span>{t("common.copy")}</span>
         </button>
       </div>
@@ -204,9 +212,9 @@ function DocTable({ block, live }: { block: Extract<Block, { t: "table" }>; live
 }
 
 const CALLOUT: Record<CalloutKind, { color: string; icon: React.ElementType }> = {
-  note: { color: "--primary", icon: Info },
-  tip: { color: "--success", icon: Lightbulb },
-  warning: { color: "--warning", icon: TriangleAlert },
+  note: { color: "--primary", icon: Info20Regular },
+  tip: { color: "--success", icon: Lightbulb20Regular },
+  warning: { color: "--warning", icon: Warning20Regular },
 }
 
 function Callout({ kind, blocks, chapter, live }: { kind: CalloutKind; blocks: Block[]; chapter: string; live: Record<string, string> }) {
@@ -266,7 +274,7 @@ function InlineNode({ x, live }: { x: Inline; live: Record<string, string> }) {
         return (
           <a href={x.href} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline-offset-4 hover:underline">
             <Inlines c={x.c} live={live} />
-            <ExternalLink className="ml-0.5 inline size-3 align-[-1px]" aria-hidden />
+            <Open16Regular className="ml-0.5 inline size-3 align-[-1px]" aria-hidden />
             <span className="sr-only"> ({t("docs.external")})</span>
           </a>
         )
@@ -333,7 +341,7 @@ function LiveValue({ value }: { value: string }) {
         title={t("common.copy")}
         className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
-        {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+        {copied ? <Checkmark16Regular className="size-3.5" /> : <Copy16Regular className="size-3.5" />}
       </button>
     </span>
   )
@@ -350,7 +358,7 @@ export function HelpLink({ chapter, section, topic }: { chapter: string; section
       title={label}
       className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
     >
-      <BookOpen className="size-3.5" aria-hidden /> {t("docs.help")}
+      <BookOpen16Regular className="size-3.5" aria-hidden /> {t("docs.help")}
     </Link>
   )
 }

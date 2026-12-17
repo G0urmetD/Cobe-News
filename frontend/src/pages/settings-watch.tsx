@@ -2,32 +2,29 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import {
-  Ban,
-  Bug,
-  BellOff,
-  CalendarDays,
-  CalendarPlus,
-  ChevronDown,
-  CircleHelp,
-  Copy,
-  Eye,
-  ExternalLink,
-  Flame,
-  Keyboard,
-  Loader2,
-  Newspaper,
-  Package,
-  PackageX,
-  RefreshCw,
-  ShieldAlert,
-  ShieldCheck,
-  Skull,
-  Star,
-  Tag,
-  Trash2,
-  TrendingUp,
-} from "lucide-react"
+import { AlertOff16Regular } from "@fluentui/react-icons/headless/svg/alert-off"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { ArrowTrending20Regular } from "@fluentui/react-icons/headless/svg/arrow-trending"
+import { Box20Regular } from "@fluentui/react-icons/headless/svg/box"
+import { BoxDismiss20Regular } from "@fluentui/react-icons/headless/svg/box-dismiss"
+import { Bug20Regular } from "@fluentui/react-icons/headless/svg/bug"
+import { CalendarAdd16Regular, CalendarAdd20Regular } from "@fluentui/react-icons/headless/svg/calendar-add"
+import { CalendarLtr16Regular } from "@fluentui/react-icons/headless/svg/calendar-ltr"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Eye20Regular } from "@fluentui/react-icons/headless/svg/eye"
+import { Fire16Regular, Fire20Regular } from "@fluentui/react-icons/headless/svg/fire"
+import { Keyboard20Regular } from "@fluentui/react-icons/headless/svg/keyboard"
+import { News16Regular, News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { Open16Regular } from "@fluentui/react-icons/headless/svg/open"
+import { Prohibited20Regular } from "@fluentui/react-icons/headless/svg/prohibited"
+import { QuestionCircle16Regular } from "@fluentui/react-icons/headless/svg/question-circle"
+import { ShieldCheckmark16Regular, ShieldCheckmark20Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldError16Regular, ShieldError20Regular } from "@fluentui/react-icons/headless/svg/shield-error"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Star16Regular, Star20Regular } from "@fluentui/react-icons/headless/svg/star"
+import { Tag20Regular } from "@fluentui/react-icons/headless/svg/tag"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -129,7 +126,7 @@ export function WatchPage() {
         title={t("watch.title")}
         description={
           <span className="inline-flex flex-wrap items-center gap-1">
-            {t("watch.tipBefore")} <Star className="inline size-3.5 text-warning" aria-hidden />
+            {t("watch.tipBefore")} <Star16Regular className="inline size-3.5 text-warning" aria-hidden />
             <span className="sr-only">☆</span> {t("watch.tipAfter")}
           </span>
         }
@@ -196,7 +193,7 @@ function AddCve({ data, onAdded, compact = false }: { data: WatchList; onAdded: 
           disabled={full}
         />
         <Button type="submit" disabled={!id || busy || full}>
-          {busy ? <Loader2 className="animate-spin" /> : <Star />} {t("watch.watchButton")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Star16Regular />} {t("watch.watchButton")}
         </Button>
         <WhatHelp />
       </div>
@@ -217,7 +214,7 @@ function WhatHelp() {
     <Popover>
       <PopoverTrigger asChild>
         <Button type="button" variant="ghost" size="icon" aria-label={t("watch.what")} title={t("watch.what")}>
-          <CircleHelp />
+          <QuestionCircle16Regular />
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -262,7 +259,7 @@ function NotifyHint({ data }: { data: WatchList }) {
   if (!key || !action) return null
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-warning/30 bg-warning/10 px-3 py-1.5 text-xs" role="status" title={t(key)}>
-      <BellOff className="size-3.5 shrink-0 text-warning" aria-hidden />
+      <AlertOff16Regular className="size-3.5 shrink-0 text-warning" aria-hidden />
       <span className="font-medium">{t("watch.notifyOff")}</span>
       {action === "link" ? (
         <Link to="/settings/notifications?tab=vendor" className="font-medium text-primary underline-offset-2 hover:underline">
@@ -434,7 +431,7 @@ function WatchBody({ data, seenBefore, onChanged }: { data: WatchList; seenBefor
       </div>
       {rows.length === 0 ? (
         <EmptyState
-          icon={Star}
+          icon={Star20Regular}
           title={t("watch.filter.none")}
           action={
             <Button size="sm" variant="outline" onClick={() => setFilter("all")}>
@@ -534,7 +531,7 @@ function WatchGroupSection({
       ? o.title || t(`watch.group.untitled.${o.kind}`)
       : t("watch.group.manual")
   const link = byProduct ? productLink(pr) : originLink(o)
-  const Icon = { story: Newspaper, finding: ShieldAlert, manual: Keyboard, product: Package, name: Tag, none: PackageX }[kind]
+  const Icon = { story: News20Regular, finding: ShieldError20Regular, manual: Keyboard20Regular, product: Box20Regular, name: Tag20Regular, none: BoxDismiss20Regular }[kind]
   const hint = kind === "manual" ? t("watch.group.manualHint") : kind === "none" ? t("watch.group.noProductHint") : undefined
   const id = `watch-group-${g.key}`
   const panel = `${id}-rows`
@@ -573,7 +570,7 @@ function WatchGroupSection({
           aria-label={t(collapsed ? "watch.group.expand" : "watch.group.collapse", { title })}
           className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <ChevronDown className={cn("size-4 transition-transform", collapsed && "-rotate-90")} />
+          <ChevronDown16Regular className={cn("size-4 transition-transform", collapsed && "-rotate-90")} />
         </button>
         <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-label={t(`watch.group.kind.${kind}`)} />
         <h3 id={`${id}-title`} className="min-w-[12rem] flex-1 text-sm font-medium [overflow-wrap:anywhere] sm:min-w-0 sm:flex-none" title={hint}>
@@ -599,7 +596,7 @@ function WatchGroupSection({
           {g.counts.kev > 0 && (
             <span title={t("watch.tile.kev")}>
               <Pill color="--sev-critical">
-                <Flame /> KEV {g.counts.kev}
+                <Fire16Regular /> KEV {g.counts.kev}
               </Pill>
             </span>
           )}
@@ -617,7 +614,7 @@ function WatchGroupSection({
           )}
         </span>
         <Button variant="ghost" size="xs" className="ml-auto text-destructive" disabled={busy} onClick={() => void remove()}>
-          {busy ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("watch.group.remove")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Delete16Regular />} {t("watch.group.remove")}
         </Button>
       </div>
       {!collapsed && (
@@ -737,8 +734,8 @@ function KevCell({ kev }: { kev: NonNullable<WatchItem["kev"]> }) {
       <TooltipTrigger asChild>
         <span tabIndex={0} className="inline-flex max-w-full cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           <Pill color="--sev-critical" className="max-w-full">
-            <Flame /> <span className="truncate">KEV · {fmtDayFrom(kev.added)}</span>
-            {kev.ransomware && <Skull aria-label={t("vendor.ransomware")} />}
+            <Fire16Regular /> <span className="truncate">KEV · {fmtDayFrom(kev.added)}</span>
+            {kev.ransomware && <ShieldError16Regular aria-label={t("vendor.ransomware")} />}
           </Pill>
         </span>
       </TooltipTrigger>
@@ -784,7 +781,7 @@ function FixCell({ w }: { w: WatchItem }) {
   if (w.fixed_count === 0) return <Pill color="--muted-foreground">{t("watch.noFix")}</Pill>
   return (
     <Pill color="--success" title={w.fixed.join("\n")} className="max-w-full">
-      <ShieldCheck /> <span className="truncate font-mono text-[11px]">{w.fixed[0]}</span>
+      <ShieldCheckmark16Regular /> <span className="truncate font-mono text-[11px]">{w.fixed[0]}</span>
       {w.fixed_count > 1 && <span className="shrink-0">+{w.fixed_count - 1}</span>}
     </Pill>
   )
@@ -839,7 +836,7 @@ function WatchRow({
             {muted && (
               <span title={t("reader.mute.watchHelp", { date: fmtDate(muted.until) })}>
                 <Pill color="--muted-foreground">
-                  <BellOff /> {t("reader.mute.badge")}
+                  <AlertOff16Regular /> {t("reader.mute.badge")}
                 </Pill>
               </span>
             )}
@@ -881,7 +878,7 @@ function WatchRow({
           aria-label={t("watch.toggle", { cve: w.cve })}
           className="absolute top-2 right-2 flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 lg:static lg:size-7"
         >
-          <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+          <ChevronDown16Regular className={cn("size-4 transition-transform", open && "rotate-180")} />
         </button>
       </div>
       {open && (
@@ -943,7 +940,7 @@ function WatchDetails({ w, onChanged }: { w: WatchItem; onChanged: () => void })
             ))}
             {q.data.events.length === 0 && <li className="text-xs text-muted-foreground">{t("watch.tl.empty")}</li>}
             <li className="relative text-xs">
-              <Dot icon={Eye} tone="--muted-foreground" />
+              <Dot icon={Eye20Regular} tone="--muted-foreground" />
               <span className="font-medium">{t("watch.tl.since")}</span> · <Ts at={q.data.since} rel className="text-muted-foreground" />
             </li>
           </ol>
@@ -952,20 +949,20 @@ function WatchDetails({ w, onChanged }: { w: WatchItem; onChanged: () => void })
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
         <Button variant="outline" size="sm" asChild>
           <Link to={`/?q=${encodeURIComponent(w.cve)}`}>
-            <Newspaper /> {q.data ? t("watch.storiesN", { count: q.data.stories }) : t("watch.storiesPlain")}
+            <News16Regular /> {q.data ? t("watch.storiesN", { count: q.data.stories }) : t("watch.storiesPlain")}
           </Link>
         </Button>
         {w.advisory && (
           <Button variant="outline" size="sm" asChild>
             <a href={w.advisory.url} target="_blank" rel="noopener noreferrer" title={`${ADVISORY_SOURCE_LABEL[w.advisory.source] ?? w.advisory.source} · ${w.advisory.ident}`}>
-              <ExternalLink /> {t("watch.openAdvisory")}
+              <Open16Regular /> {t("watch.openAdvisory")}
             </a>
           </Button>
         )}
         {w.exploits && w.exploits.length > 0 && <ExploitHints hints={w.exploits.map((x) => ({ ...x, cve: w.cve }))} />}
         <MuteButton targets={[{ kind: "cve", key: w.cve, label: w.cve }]} size="sm" />
         <Button variant="ghost" size="sm" className="ml-auto text-destructive" disabled={busy} onClick={() => void remove()}>
-          {busy ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("watch.unwatchButton")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Delete16Regular />} {t("watch.unwatchButton")}
         </Button>
       </div>
     </div>
@@ -987,7 +984,7 @@ function Dot({ icon: Icon, tone }: { icon: React.ElementType; tone: string }) {
 function TimelineEntry({ e }: { e: WatchEvent }) {
   const { t, i18n } = useTranslation()
   const pct = (v: number | null | undefined) => (v === null || v === undefined ? "–" : `${epssPercent(v, i18n.language)} %`)
-  let icon: React.ElementType = ShieldCheck
+  let icon: React.ElementType = ShieldCheckmark20Regular
   let tone = "--success"
   let text: React.ReactNode
   let sub: React.ReactNode = null
@@ -995,7 +992,7 @@ function TimelineEntry({ e }: { e: WatchEvent }) {
     text = t("watch.tl.fix", { fixed: e.fixed.join(", ") }) + (e.more > 0 ? ` ${t("watch.tl.fixMore", { count: e.more })}` : "")
     if (e.by.length) sub = t("watch.tl.fixBy", { by: e.by.map((b) => `${ADVISORY_SOURCE_LABEL[b.source] ?? b.source} ${b.ident}`).join(", ") })
   } else if (e.what === "kev") {
-    icon = Flame
+    icon = Fire20Regular
     tone = "--sev-critical"
     text = (
       <>
@@ -1004,7 +1001,7 @@ function TimelineEntry({ e }: { e: WatchEvent }) {
     )
     sub = [e.due && t("watch.tl.kevDue", { date: fmtDay(e.due) }), e.ransomware && t("watch.ransomware")].filter(Boolean).join(" · ") || null
   } else if (e.what === "epss") {
-    icon = TrendingUp
+    icon = ArrowTrending20Regular
     tone = e.score !== null ? epssTone(e.score) : "--sev-high"
     const high = e.reasons.includes("high")
     text = (
@@ -1014,12 +1011,12 @@ function TimelineEntry({ e }: { e: WatchEvent }) {
     )
     sub = e.from !== null ? t("watch.tl.epssFrom", { from: pct(e.from), score: pct(e.score) }) : t("watch.tl.epssNow", { score: pct(e.score) })
   } else if (e.what === "exploit") {
-    icon = Bug
+    icon = Bug20Regular
     tone = "--sev-high"
     text = t("watch.tl.exploit")
     sub = <ExploitHints hints={e.exploits} />
   } else {
-    icon = Ban
+    icon = Prohibited20Regular
     tone = "--warning"
     text = t("watch.tl.withdrawn", { ident: e.ident || "?" })
     sub = e.source ? (ADVISORY_SOURCE_LABEL[e.source] ?? e.source) : null
@@ -1043,7 +1040,7 @@ function WatchEmpty({ data, onAdded }: { data: WatchList; onAdded: () => void })
       <span aria-hidden className="inline-flex items-center gap-1.5 rounded-lg border bg-card px-2.5 py-1.5 font-mono text-[12.5px] shadow-xs">
         CVE-2026-12345
         <span className="rounded bg-warning/15 p-0.5 text-warning">
-          <Star className="size-3.5 fill-current" />
+          <Star16Regular className="size-3.5 fill-current" />
         </span>
       </span>
       <div className="max-w-md space-y-1">
@@ -1116,7 +1113,7 @@ function CalendarBody() {
     <>
       <SheetBody>
         <p className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
-          <CalendarDays className="mt-0.5 size-4 shrink-0" />
+          <CalendarLtr16Regular className="mt-0.5 size-4 shrink-0" />
           <span>
             {scope} {t("cal.entries", { count: d.entries })} {t("cal.content")}
           </span>
@@ -1127,7 +1124,7 @@ function CalendarBody() {
               <div className="flex gap-2">
                 <Input value={url} readOnly onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" aria-label={t("cal.url")} />
                 <Button variant="outline" size="icon" onClick={() => void copyWithToast(url)} aria-label={t("common.copy")} title={t("common.copy")}>
-                  <Copy />
+                  <Copy16Regular />
                 </Button>
               </div>
             </Field>
@@ -1150,7 +1147,7 @@ function CalendarBody() {
             )}
           </p>
         ) : (
-          <EmptyState icon={CalendarPlus} title={t("cal.none")} text={t("cal.noneText")} />
+          <EmptyState icon={CalendarAdd20Regular} title={t("cal.none")} text={t("cal.noneText")} />
         )}
         <section aria-labelledby="cal-outlook" className="space-y-1 text-xs leading-relaxed text-muted-foreground">
           <p id="cal-outlook" className="text-sm font-medium text-foreground">
@@ -1167,13 +1164,13 @@ function CalendarBody() {
       <SheetActions>
         {d.active ? (
           <Button variant="ghost" className="text-destructive" disabled={busy} onClick={() => void remove()}>
-            <Trash2 /> {t("cal.delete")}
+            <Delete16Regular /> {t("cal.delete")}
           </Button>
         ) : (
           <span />
         )}
         <Button onClick={() => void make()} disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" /> : d.active ? <RefreshCw /> : <CalendarPlus />} {d.active ? t("cal.renew") : t("cal.make")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : d.active ? <ArrowSync16Regular /> : <CalendarAdd16Regular />} {d.active ? t("cal.renew") : t("cal.make")}
         </Button>
       </SheetActions>
     </>

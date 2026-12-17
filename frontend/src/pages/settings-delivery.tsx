@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { AlertTriangle, CalendarClock, Loader2, Search, UserRound, X } from "lucide-react"
+import { CalendarClock16Regular } from "@fluentui/react-icons/headless/svg/calendar-clock"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
+import { Person16Regular } from "@fluentui/react-icons/headless/svg/person"
+import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -184,12 +189,12 @@ export function DeputyPicker({ url, value, onChange }: { url: string; value: Per
     <div className="flex flex-wrap items-center gap-2">
       {value ? (
         <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-secondary py-0.5 pr-0.5 pl-2 text-sm font-medium">
-          <UserRound className="size-3.5 text-muted-foreground" />
+          <Person16Regular className="size-3.5 text-muted-foreground" />
           <span className="min-w-0 truncate" title={value.username}>
             {value.display_name}
           </span>
           <Button variant="ghost" size="icon-xs" aria-label={t("delivery.absence.clearDeputy")} onClick={() => onChange(null)}>
-            <X />
+            <Dismiss16Regular />
           </Button>
         </span>
       ) : (
@@ -198,16 +203,16 @@ export function DeputyPicker({ url, value, onChange }: { url: string; value: Per
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button variant="outline" size="sm">
-            <Search /> {value ? t("delivery.absence.otherDeputy") : t("delivery.absence.pickDeputy")}
+            <Search16Regular /> {value ? t("delivery.absence.otherDeputy") : t("delivery.absence.pickDeputy")}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" collisionPadding={12} className="w-[min(22rem,calc(100vw-2rem))] p-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("teams.members.search")} aria-label={t("teams.members.search")} className="pl-8" autoFocus />
           </div>
           {!found.data ? (
-            <Loader2 className="mx-auto my-2 size-4 animate-spin text-muted-foreground" />
+            <SpinnerIos16Regular className="mx-auto my-2 size-4 animate-spin text-muted-foreground" />
           ) : options.length === 0 ? (
             <p className="px-1 py-2 text-xs text-muted-foreground">{t("delivery.absence.noCandidates")}</p>
           ) : (
@@ -250,12 +255,12 @@ export function AbsenceLine({ a, name }: { a: AbsenceView; name?: string }) {
   return (
     <span className="block">
       <span className="inline-flex items-center gap-1">
-        <CalendarClock className="size-3.5 shrink-0" /> {text}
+        <CalendarClock16Regular className="size-3.5 shrink-0" /> {text}
         {a.also_me && ` · ${t("delivery.absence.alsoMeShort")}`}
       </span>
       {(a.deputy_absent || !a.deputy.active) && (
         <span className="mt-0.5 flex items-center gap-1 text-warning" role="status">
-          <AlertTriangle className="size-3.5 shrink-0" /> {t("delivery.absence.deputyAway", { name: name ?? t("delivery.absence.you") })}
+          <Warning16Regular className="size-3.5 shrink-0" /> {t("delivery.absence.deputyAway", { name: name ?? t("delivery.absence.you") })}
         </span>
       )}
     </span>

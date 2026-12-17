@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next"
-import { ArrowDownRight, ArrowUpRight, ExternalLink, History } from "lucide-react"
+import { ArrowDownRight16Regular } from "@fluentui/react-icons/headless/svg/arrow-down-right"
+import { ArrowUpRight16Regular } from "@fluentui/react-icons/headless/svg/arrow-up-right"
+import { History16Regular, History20Regular } from "@fluentui/react-icons/headless/svg/history"
+import { Open16Regular } from "@fluentui/react-icons/headless/svg/open"
 import { Pill } from "@/components/cobe/badges"
 import { EmptyState } from "@/components/cobe/common"
 import { Term } from "@/components/cobe/glossary"
@@ -27,7 +30,7 @@ export function ChangedBadge({ c }: { c: AdvisoryChange }) {
       <TooltipTrigger asChild>
         <span tabIndex={0} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
           <Pill color={hasWorse(c) ? "--sev-critical" : "--warning"}>
-            <History /> {t("changes.badge", { date: fmtDay(c.at) })}
+            <History16Regular /> {t("changes.badge", { date: fmtDay(c.at) })}
           </Pill>
         </span>
       </TooltipTrigger>
@@ -64,7 +67,7 @@ export function ChangeList({ changes, showAdvisory = true }: { changes: Advisory
               <Ts at={c.at} rel />
               {showAdvisory && c.url && (
                 <a href={c.url} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 text-primary hover:underline">
-                  <ExternalLink className="size-3" /> {t("vendor.openAdvisory")}
+                  <Open16Regular className="size-3" /> {t("vendor.openAdvisory")}
                 </a>
               )}
             </div>
@@ -77,9 +80,9 @@ export function ChangeList({ changes, showAdvisory = true }: { changes: Advisory
               {lines.map((l, i) => (
                 <li key={i} className={cn("flex gap-1.5", TONE[l.tone])}>
                   {l.tone === "worse" ? (
-                    <ArrowUpRight className="mt-0.5 size-3.5 shrink-0" />
+                    <ArrowUpRight16Regular className="mt-0.5 size-3.5 shrink-0" />
                   ) : l.tone === "better" ? (
-                    <ArrowDownRight className="mt-0.5 size-3.5 shrink-0" />
+                    <ArrowDownRight16Regular className="mt-0.5 size-3.5 shrink-0" />
                   ) : (
                     <span className="mt-1.5 size-1 shrink-0 rounded-full bg-current" />
                   )}
@@ -101,7 +104,7 @@ export function ProductChanges({ productKey }: { productKey: string }) {
   if (q.isError) return <QueryError error={q.error} onRetry={() => void q.refetch()} />
   if (!q.data) return <DrawerSkeleton label={t("vendor.loading")} />
   const shown = q.data.changes
-  if (!shown.length) return <EmptyState icon={History} title={t("changes.none")} text={t("changes.noneText")} />
+  if (!shown.length) return <EmptyState icon={History20Regular} title={t("changes.none")} text={t("changes.noneText")} />
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">{t("changes.intro")}</p>
@@ -117,7 +120,7 @@ export function StoryChanges({ changes }: { changes: AdvisoryChange[] }) {
   return (
     <section className="space-y-2">
       <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        <History className="size-3.5" /> {t("changes.title")}
+        <History16Regular className="size-3.5" /> {t("changes.title")}
       </h3>
       <ChangeList changes={changes} showAdvisory={false} />
     </section>
@@ -139,7 +142,7 @@ export function ProductChangedHint({ changed }: { changed?: { count: number; at:
             changed.impact ? "font-medium text-sev-critical" : "text-muted-foreground",
           )}
         >
-          <History className="size-3 shrink-0" /> {t("changes.badge", { date: fmtDay(changed.at) })}
+          <History16Regular className="size-3 shrink-0" /> {t("changes.badge", { date: fmtDay(changed.at) })}
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs leading-relaxed">
