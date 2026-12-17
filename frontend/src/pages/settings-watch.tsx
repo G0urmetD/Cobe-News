@@ -313,6 +313,8 @@ function WatchBody({ data, seenBefore, onChanged }: { data: WatchList; seenBefor
     if (!mine.length) return // not (yet) in the list
     handledGroup.current = groupFocus
     scrollTo.current = `group-${groupFocus}`
+    // once per arriving link (guarded by the ref), not derivable during render: the person may close the group again
+    // oxlint-disable-next-line react/set-state-in-effect
     setCollapsed((c) => {
       if (!c.has(groupFocus)) return c
       const next = new Set(c)
@@ -339,6 +341,8 @@ function WatchBody({ data, seenBefore, onChanged }: { data: WatchList; seenBefor
     if (!w) return // not (yet) in the list
     handled.current = focus
     scrollTo.current = focus
+    // once per arriving link (guarded by the ref), not derivable during render: the person may close the row again
+    // oxlint-disable-next-line react/set-state-in-effect
     setOpen((o) => (o.has(focus) ? o : new Set([...o, focus])))
     if (!matchesWatchFilter(w, filter, seenBefore)) setFilter("all")
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the link (or its row) arrives
