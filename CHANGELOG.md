@@ -2,6 +2,33 @@
 
 Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 
+## 0.1.62 – Neues Aussehen, neues Logo, Vorabversionen
+
+### Neu
+- **Neues Aussehen**: Cobe News sieht aus wie ein modernes Verwaltungsportal – neutrale Flächen, Blau nur für Aktionen, Links und Auswahl, Kopfzeile mit Logo, Aktivität (Admins), Einstellungen und Kontomenü, links die Navigation mit Auswahlbalken, Seitenkopf mit Pfad, Titel und ⓘ statt langer Erklärsätze, Aktionen oben rechts. Schwere als farbiges Quadrat mit Text, Zustände als Symbol mit Text; Hinweise als schlichte Zeilen, Warnungen und Fehler als Meldungsleisten. Neue Symbole (Fluent) und die Systemschrift (Segoe UI auf Windows).
+- **Neues Logo**: eine Kachel mit Viertelkreis-Ausschnitt und Punkt – in der Kopfzeile, bei der Anmeldung, als Favicon (hell und dunkel nach dem System) und im App-Symbol für Benachrichtigungen.
+- **Kontomenü** oben rechts: Profil, Sprache, Darstellung, Handbuch, Version und Abmelden; die Einstellungen über das Zahnrad (Admins). Auf dem Telefon stehen Sprache, Darstellung, die Einstellungen und der Hinweis auf eine neue Version direkt im Menü.
+- **Vorabversionen auf GitHub**: Ein Tag `v0.1.62-rc.1` baut, prüft und signiert wie ein Release, die Images heißen aber nur `…:0.1.62-rc.1` (nie `:0.1.62`, nie `:latest`) und der GitHub-Release ist als Pre-release markiert – zum Testen von Dingen, die sich vorab nicht selbst prüfen lassen (BETRIEB.md, Release).
+
+### Verbessert
+- **Anmeldung und Einrichtung ohne Sprach- und Darstellungsumschalter**: Vor der Anmeldung gilt eine im Browser getroffene Wahl, sonst die Browsersprache (Englisch für „en…“, sonst Deutsch); die Darstellung folgt dem System. Geändert wird beides angemeldet im Kontomenü oder im Profil – erst dann wird es gespeichert.
+- **News**: ungelesene Meldungen mit blauem Balken am Rand und fettem Titel statt eines Punkts; kritische Meldungen ohne roten Rahmen.
+- **Vendor News**: Kacheln und Produktkarten neu geordnet (Kategorie und Bewertung rutschen bei wenig Platz unter den Namen, nichts überlappt mehr); in der Navigation die Zahl der betroffenen gefolgten Produkte statt eines roten Punkts (in derselben Auswahl „Mein Team / Alle“ wie die Seite); Such- und Filterzeile auf Tablet und Telefon zweizeilig.
+- **Einstellungen**: Bereichsliste links ab 1280 px, darunter eine Bereichsauswahl; alle Bereiche ohne getönte Kästen und Großbuchstaben-Beschriftungen, Listen bis an den Rand ihrer Karte, Tastaturfokus überall sichtbar, auf dem Telefon nichts mehr seitlich zu scrollen (u. a. TLS, Sicherung).
+- **Fehler der Quellen lesbar**: statt Codes wie „http_5xx:503“ ein Text wie „Serverfehler bei der Quelle (HTTP 503) – meist vorübergehend“.
+- **Protokoll**: Änderungen zeigen den alten Wert durchgestrichen und den neuen daneben statt rot/grün.
+
+### Fixes
+- Das Sicherheitsfenster eines anderen Benutzers hieß „Meine Sitzungen“.
+- Eine im Profil gewählte Sprache wurde nicht gespeichert.
+- Im Änderungsverlauf (Info-Seite) erschienen Sternchen statt kursiver Menüpfade.
+
+### Sicherheit
+- **Abhängigkeiten aktualisiert**, u. a. react-router 8.5.5 (Denial of Service über das Routen-Manifest, Prototype Pollution) und vite 8.4.4 (Codeausführung über den Entwicklungsserver – betrifft nur die Entwicklung, nicht das Image); dazu TypeScript 7, vitest 5, i18next 27, radix-ui 1.9, FastAPI 0.168, SQLAlchemy 2.1.10, cryptography 51 und frische Basis-Images (Node 24.24, PostgreSQL 18.7, nginx 1.30.9). `npm audit` und `uv audit` ohne Befund.
+
+### Betrieb
+- Keine Migration, keine neue Variable. **Zurück auf 0.1.61** wie bei jedem Update (Images der Vorversion).
+
 ## 0.1.61 – Threema als Benachrichtigungskanal
 
 ### Neu
