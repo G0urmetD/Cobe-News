@@ -13,9 +13,10 @@ ihr wirklich einsetzt.**
 
 Cobe News ist ein selbst betriebenes Werkzeug für Security-Teams. Es sammelt Security-Nachrichten von BSI, CISA,
 Herstellern und Fachpresse, prüft Hersteller-Advisories gegen eure genauen Produkte und Versionen, bewertet die
-Dringlichkeit mit CISA KEV und EPSS und benachrichtigt Teams und Personen per E-Mail, Microsoft Teams, Push oder Webhook.
+Dringlichkeit mit CISA KEV und EPSS und benachrichtigt Teams und Personen per E-Mail, Microsoft Teams, Threema, Push oder
+Webhook.
 
-![Vendor News: gefolgte Produkte mit der Version, die alle bekannten Schwachstellen behebt, nach Dringlichkeit sortiert](docs/images/vendor-news.png)
+![Vendor News: gefolgte Produkte mit der Version, die alle bekannten Schwachstellen behebt, nach Dringlichkeit sortiert](docs/images/vendor-news.webp)
 
 ## Funktionen
 
@@ -34,17 +35,23 @@ Dringlichkeit mit CISA KEV und EPSS und benachrichtigt Teams und Personen per E-
   landen oder ihr EPSS-Wert springt.
 - **Teams und Zuständigkeit** – Teams aus AD- oder Entra-ID-Gruppen, Produkte je Team, Benachrichtigungen an die
   Zuständigen.
-- **Benachrichtigungen** – E-Mail, Microsoft Teams, Slack, Discord, Mattermost, Telegram, ntfy, Gotify, signierte
-  generische Webhooks und Desktop-Push, mit Regeln nach Schwere, Quelle, Thema, Team, Systemen (Hersteller, einzelne
-  Produkte oder „Unsere Produkte“ aus Vendor News) und Schlagwörtern. Dazu persönliche Benachrichtigungen je Person –
-  mit Ruhezeiten, Abwesenheit und Vertretung; die Links führen direkt zum Treffer.
+- **Benachrichtigungen** – E-Mail, Microsoft Teams, Slack, Discord, Mattermost, Telegram, Threema (über ein eigenes
+  Threema Gateway, Ende-zu-Ende-verschlüsselt, auch Threema Work), Threema Broadcast, ntfy, Gotify, signierte generische
+  Webhooks und Desktop-Push, mit Regeln nach Schwere, Quelle, Thema, Team, Systemen (Hersteller, einzelne Produkte oder
+  „Unsere Produkte“ aus Vendor News) und Schlagwörtern. Dazu persönliche Benachrichtigungen je Person per E-Mail,
+  Teams, Threema oder Desktop-Push – mit Ruhezeiten, Abwesenheit und Vertretung; die Links führen direkt zum Treffer.
 - **Anmeldung** – lokale Konten, Active Directory (LDAP) und Entra ID (OIDC), mit TOTP und Passkeys; auf Wunsch
   merkt sich ein Gerät den zweiten Faktor für eine Weile (ab Werk aus).
 - **Betrieb** – Protokoll (Audit-Log), lesende REST-API und Prometheus-Metriken, verschlüsselte Sicherungen mit
   automatischem Rücksicherungs-Test, HTTPS ab Werk.
-- Oberfläche auf **Deutsch und Englisch**, helles und dunkles Design, eingebautes Handbuch.
+- Oberfläche auf **Deutsch und Englisch**, helles und dunkles Design (folgt dem System oder wird im Kontomenü gewählt),
+  eingebautes Handbuch.
 
-![News: Meldungen aller Quellen mit Schwere, Themen und CVEs](docs/images/news.png)
+![News: Meldungen aller Quellen mit Schwere, Themen und CVEs](docs/images/news.webp)
+
+![Beobachtete CVEs: einzelne CVEs nach Produkt gruppiert, mit Schwere, KEV, EPSS und Fix](docs/images/watched-cves.webp)
+
+![Kanäle: E-Mail, Microsoft Teams, Slack, Discord, Telegram, Mattermost, Threema, Threema Broadcast, ntfy, Gotify und Webhook](docs/images/channels.png)
 
 ## Schnellstart
 
@@ -63,8 +70,8 @@ Unter Linux als Benutzer ohne sudo-Rechte gibt das Skript stattdessen den einen 
 
 **<https://localhost:8095>** öffnen (das selbstsignierte Zertifikat löst beim ersten Aufruf eine Browser-Warnung aus),
 das einmalige Setup-Token aus dem Log eingeben (60 Minuten gültig) und das erste Admin-Konto mit einer
-Authenticator-App (TOTP) anlegen. Danach die Quellen unter *Einstellungen → Integrationen → News* einschalten und unter
-*Vendor News* den eigenen Produkten folgen.
+Authenticator-App (TOTP) anlegen. Danach die Quellen unter *Einstellungen* (Zahnrad oben rechts) *→ Integrationen →
+News* einschalten und unter *Vendor News* den eigenen Produkten folgen.
 
 Ab Werk lauscht die App nur auf diesem Rechner. Adresse, Port, Zertifikat, Reverse Proxy und ausgehender Proxy werden in
 `.env` gesetzt – siehe [`.env.example`](.env.example). Hinter einem eigenen Reverse Proxy auf demselben Host (nginx,
@@ -77,7 +84,8 @@ einrichtet) und der Proxy (nginx). Statt zu bauen, lassen sich die veröffentlic
 `COMPOSE_FILE=docker-compose.yml:docker-compose.image.yml` und `COBE_NEWS_VERSION=<Version>` setzen, dann
 `docker compose pull && docker compose up -d` – wie man die Signaturen mit cosign prüft:
 [`docs/BETRIEB.md`](docs/BETRIEB.md#veröffentlichtes-image-statt-lokalem-build). Ohne diese beiden Zeilen ändert sich
-nichts.
+nichts. Vorabversionen zum Testen sind auf GitHub als Pre-release markiert; ihre Images tragen nur den vollen Tag
+(z. B. `COBE_NEWS_VERSION=0.1.62-rc.1`), nie `latest` – siehe [`docs/BETRIEB.md`](docs/BETRIEB.md#release).
 
 Mit Portainer (ohne Checkout): [`docker-compose.portainer.yml`](docker-compose.portainer.yml) in den Web-Editor des
 Stacks einfügen und einen der beiden Blöcke mit Umgebungsvariablen oben in der Datei eintragen (mit oder ohne eigenen
@@ -85,8 +93,9 @@ Reverse Proxy: Passwörter, `BASE_URL` und ein Schalter) – siehe [`docs/BETRIE
 
 ## Dokumentation
 
-- **Handbuch in der App** – Benutzermenü → *Dokumentation* (`/docs`), Deutsch und Englisch: Einrichtung, Anmeldung,
-  Kanäle und Regeln, Vendor News, Sicherungen, API und FAQ. Die Quelle liegt in [`docs/handbuch/`](docs/handbuch/README.md).
+- **Handbuch in der App** – Kontomenü oben rechts → *Dokumentation* (`/docs`), Deutsch und Englisch: Einrichtung,
+  Anmeldung, Kanäle und Regeln, Vendor News, Sicherungen, API und FAQ. Die Quelle liegt in
+  [`docs/handbuch/`](docs/handbuch/README.md).
 - **Betriebs-Referenz** – [`docs/BETRIEB.md`](docs/BETRIEB.md): Konfiguration, HTTPS, Netz, PostgreSQL, Sicherung und
   Wiederherstellung, Katalogpflege, Entwicklung und Tests.
 - **Befunde von Image-Scannern** – [`docs/SICHERHEIT-SCANS.md`](docs/SICHERHEIT-SCANS.md): was die Prüfung im Release
