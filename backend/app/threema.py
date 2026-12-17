@@ -61,7 +61,7 @@ log = logging.getLogger("cobe_news.threema")
 API = "https://msgapi.threema.ch"
 SECTION = "threema"
 STATE = "threema_state"  # {credits, credits_at} – written by the checks, not an admin's form (no rev)
-ID = re.compile(r"^[A-Z0-9*]{8}$")
+ID = re.compile(r"^(?:\*[A-Z0-9]{7}|[A-Z0-9]{8})$")  # a person's ID, or a Gateway ID: "*" and 7 more – "*" nowhere else
 HEX_KEY = re.compile(r"^[0-9a-f]{64}$")
 MESSAGE_ID = re.compile(r"^[0-9a-f]{16}$")
 SECRET = re.compile(r"^[\x21-\x7e]{8,64}$")  # printable ASCII, no blank – the Gateway's API secret
@@ -495,9 +495,14 @@ async def _prepare(gw: Gateway, threema_id: str, text: str, expected: bytes | No
 
 async def send_text(gw: Gateway, threema_id: str, text: str, *, expected_key: bytes | None = None) -> SendResult:
     """One end-to-end text message (send_e2e). `expected_key`: the recipient's pinned key – a different current key is
-    refused with "key_changed" (nothing is sent). Never raises for Gateway problems: the code is in SendResult.error."""
+    refused with "key_changed" (nothing is sent). Never raises for Gateway problems: the code is in SendResult.error.
+    A failure before the send (the key lookup – also its read timeout) is never "maybe": nothing went out yet."""
     try:
-        tid, nonce, box = await _prepare(gw, threema_id, cut_text(text), expected_key)
+        try:
+            tid, nonce, box = await _prepare(gw, threema_id, cut_text(text), expected_key)
+        except ThreemaError as exc:
+            exc.maybe = False  # only the lookup was asked – the message itself was not sent
+            raise
         status, data = await _request(gw, "POST", "/send_e2e", form={"to": tid, "nonce": nonce.hex(), "box": box.hex(), "noDeliveryReceipts": "1"})
         if status != 200:
             raise _error(status)
@@ -513,9 +518,35 @@ async def send_text(gw: Gateway, threema_id: str, text: str, *, expected_key: by
         return SendResult(False, None, exc.code, exc.detail, exc.status, exc.maybe)
 
 
-async def send_bulk(gw: Gateway, items: list[tuple[str, str]], *, expected_keys: dict[str, bytes] | None = None) -> list[SendResult]:
+def _error_code(v: object) -> int | None:
+    """A bulk answer's `errorCode` (an HTTP status, e.g. 402) – a number, also when it comes as a string of digits."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v if 100 <= v <= 599 else None
+    if isinstance(v, str) and v.strip().isascii() and v.strip().isdigit() and len(v.strip()) == 3:
+        return int(v.strip())
+    return None
+
+
+# a request is started only with at least this much left of the caller's deadline: the connection is made (or certainly
+# fails) before it – the deadline then cuts off at most a request already being written (maybe sent, never twice)
+START_MARGIN = (TIMEOUT.connect or 10.0) + 2.0
+
+
+async def send_bulk(
+    gw: Gateway,
+    items: list[tuple[str, str]],
+    *,
+    expected_keys: dict[str, bytes] | None = None,
+    progress: dict[int, SendResult | None] | None = None,
+    deadline: float | None = None,
+) -> list[SendResult]:
     """Several (Threema ID, text) at once (send_e2e_bulk, at most BULK_MAX per request – split): one SendResult per
-    item, in order. `expected_keys` by Threema ID: pinned keys as in send_text."""
+    item, in order. `expected_keys` by Threema ID: pinned keys as in send_text.
+    `progress` (for a caller that may be cancelled – its deadline): each item's result as soon as it is certain, None
+    while its request is out (it may arrive); an item not in it was not sent. `deadline` (the event loop's clock): no
+    request is started with less than START_MARGIN left – those items are "timeout" (not sent, tried again later)."""
     out: list[SendResult | None] = [None] * len(items)
     pinned = {(valid_id(k) or k): v for k, v in (expected_keys or {}).items()}
     ready_items: list[tuple[int, dict]] = []
@@ -523,12 +554,23 @@ async def send_bulk(gw: Gateway, items: list[tuple[str, str]], *, expected_keys:
         try:
             tid, nonce, box = await _prepare(gw, threema_id, cut_text(text), pinned.get(valid_id(threema_id) or ""))
         except ThreemaError as exc:
-            out[i] = SendResult(False, None, exc.code, exc.detail, exc.status)
+            out[i] = SendResult(False, None, exc.code, exc.detail, exc.status)  # only a lookup: nothing sent
+            if progress is not None:
+                progress[i] = out[i]
             continue
         entry = {"to": tid, "nonce": base64.b64encode(nonce).decode(), "box": base64.b64encode(box).decode(), "noDeliveryReceipts": True}
         ready_items.append((i, entry))
+    loop = asyncio.get_running_loop()
     for start in range(0, len(ready_items), BULK_MAX):
         chunk = ready_items[start : start + BULK_MAX]
+        if deadline is not None and loop.time() + START_MARGIN > deadline:
+            for i, _ in chunk:
+                out[i] = SendResult(False, None, "timeout", "deadline")
+                if progress is not None:
+                    progress[i] = out[i]
+            continue
+        if progress is not None:
+            progress.update((i, None) for i, _ in chunk)  # out: may arrive from here on
         try:
             status, data = await _request(gw, "POST", "/send_e2e_bulk", body=[e for _, e in chunk], auth_in_query=True)
             if status != 200:
@@ -542,8 +584,8 @@ async def send_bulk(gw: Gateway, items: list[tuple[str, str]], *, expected_keys:
             for (i, _), a in zip(chunk, answer, strict=True):
                 if isinstance(a, dict) and isinstance(a.get("messageId"), str) and MESSAGE_ID.match(a["messageId"].lower()):
                     out[i] = SendResult(True, a["messageId"].lower())
-                elif isinstance(a, dict) and isinstance(a.get("errorCode"), int) and not isinstance(a.get("errorCode"), bool):
-                    e = _error(a["errorCode"])
+                elif isinstance(a, dict) and (ec := _error_code(a.get("errorCode"))) is not None:
+                    e = _error(ec)
                     out[i] = SendResult(False, None, e.code, e.detail, e.status)
                 else:
                     out[i] = SendResult(False, None, "bad_response", "answer format", status, True)
@@ -551,6 +593,8 @@ async def send_bulk(gw: Gateway, items: list[tuple[str, str]], *, expected_keys:
             log.info("threema bulk: %s %s%s", exc.code, exc.detail, " (maybe sent)" if exc.maybe else "")
             for i, _ in chunk:
                 out[i] = SendResult(False, None, exc.code, exc.detail, exc.status, exc.maybe)
+        if progress is not None:
+            progress.update((i, out[i]) for i, _ in chunk)
     if any(r is not None and r.error == "no_credits" for r in out):
         gw.credits_zero.append(True)
     return [r if r is not None else SendResult(False, None, "bad_response") for r in out]

@@ -47,6 +47,9 @@ class FakeGateway:
         # a send that arrives but whose answer is lost: "timeout" (read timeout), "garbage" (200, unreadable) – and
         # "refused" (connect error: nothing arrives)
         self.answer: str | None = None
+        # a key lookup that times out (read timeout) for this ID after this many answered ones (0: every one)
+        self.lookup_timeout: dict[str, int] = {}
+        self.lookups: dict[str, int] = {}
 
     def person(self, tid: str) -> PrivateKey:
         self.people[tid] = PrivateKey.generate()
@@ -71,6 +74,9 @@ class FakeGateway:
                 return httpx.Response(401)
         if path.startswith("/pubkeys/"):
             tid = path.rsplit("/", 1)[1]
+            self.lookups[tid] = self.lookups.get(tid, 0) + 1
+            if tid in self.lookup_timeout and self.lookups[tid] > self.lookup_timeout[tid]:
+                raise httpx.ReadTimeout("read timed out")
             if tid == GW_ID:
                 return httpx.Response(200, text=self.registered.hex()) if self.registered else httpx.Response(404)
             return httpx.Response(200, text=bytes(self.people[tid].public_key).hex()) if tid in self.people else httpx.Response(404)

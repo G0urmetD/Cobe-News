@@ -12,6 +12,8 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 
 ### Verbessert
 - **Zustellung je Empfänger**: Scheitert ein Threema-Kanal sicher nur an einzelnen IDs (gebremst, keine Verbindung, Fehler je Empfänger), wiederholt Cobe News es später nur für diese. Bleibt die Antwort nach dem Senden aus oder ist unlesbar, zählt die Nachricht als gesendet und geht nicht noch einmal hinaus (auch bei Threema Broadcast) – lieber eine verlorene als eine doppelte. Fehlende Credits zeigt der Kanal als „Keine Threema-Credits mehr“; die Credits werden danach alle 15 Minuten neu abgefragt.
+- **Sicher nicht gesendet heißt: später noch einmal**: Kommt keine Verbindung zustande oder scheitert schon die Abfrage des Empfängerschlüssels, versucht Cobe News es später erneut – auch beim persönlichen Weg. Ein Bestätigungscode, der sicher nicht hinausging, zählt nicht gegen die Code-Grenzen. Reicht die Zeit einer Zustellrunde nicht mehr für eine neue Anfrage, startet sie erst in der nächsten Runde.
+- **Absender freigeben**: Blockiert die Threema-App unbekannte Absender (bei Threema Work oft von der Firma vorgegeben), verwirft sie die Nachrichten still, obwohl Threema „gesendet“ meldet. Beim Verknüpfen zeigt Cobe News deshalb die Gateway-ID als Absender und den Hinweis, sie in Threema als Kontakt zu speichern; Handbuch und Betriebsdoku beschreiben es.
 - **Zustellprotokoll und Fehler** kennen die neuen Kanäle; Hilfe und Handbuch (Benachrichtigungen, Anmeldung, Betrieb) beschreiben Gateway, Kanäle und persönlichen Weg.
 
 ### Sicherheit

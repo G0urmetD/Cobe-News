@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import de from "@/i18n/de"
 import en from "@/i18n/en"
@@ -25,6 +27,12 @@ import {
 const t = (key: string, opts?: Record<string, unknown>) => `${key}${opts ? JSON.stringify(opts) : ""}`
 
 describe("Threema IDs and secrets", () => {
+  it("takes the asterisk only as the first character of a Gateway ID", () => {
+    expect(threemaIdOk("*COBENWS")).toBe(true)
+    for (const bad of ["ECHO*CHO", "ABCDEFG*", "**ABCDEF", "ECHO-CHO", "ECHO123"]) expect(threemaIdOk(bad), bad).toBe(false)
+    expect(personIdOk("*COBENWS")).toBe(false)
+    expect(gatewayIdOk("**ABCDEF")).toBe(false)
+  })
   it("takes IDs of 8 characters, upper-cased", () => {
     expect(normalizeId(" echo1234 ")).toBe("ECHO1234")
     expect(threemaIdOk("echo1234")).toBe(true)
@@ -116,6 +124,12 @@ describe("Threema texts", () => {
     for (const k of Object.keys(threemaDe)) {
       expect(de[k], k).toBe(threemaDe[k])
       expect(en[k], k).toBe(threemaEn[k])
+    }
+  })
+  it("never overrides a text of the other channels (merged last into de.ts / en.ts)", () => {
+    for (const [lang, own] of [["de", threemaDe], ["en", threemaEn]] as const) {
+      const base = readFileSync(join(import.meta.dirname, `../i18n/${lang}.ts`), "utf8")
+      for (const k of Object.keys(own)) expect(base.includes(`"${k}":`), k).toBe(false)
     }
   })
   it("names every channel type and the new error categories in both languages", () => {

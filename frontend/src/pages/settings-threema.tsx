@@ -830,6 +830,7 @@ export function ThreemaLinkPanel() {
             </span>
           )}
         </p>
+        {d.sender && <p className="text-xs leading-relaxed text-muted-foreground">{t("threema.link.blockUnknown", { sender: iso(d.sender) })}</p>}
         <div className="flex flex-wrap items-end gap-2">
           <Field label={t("threema.link.code")} className="min-w-0 flex-1 basis-40">
             <Input

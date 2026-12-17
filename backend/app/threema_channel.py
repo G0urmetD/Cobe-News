@@ -23,6 +23,7 @@ attempt did to each recipient (reached, paused, its error) is written after it (
 database work.
 """
 
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -188,6 +189,13 @@ def _budget(channel_id: uuid.UUID) -> bool:
     return True
 
 
+def _unbudget(channel_id: uuid.UUID) -> None:
+    """The last code of _budget given back – it certainly did not go out."""
+    q = _codes.get(channel_id)
+    if q:
+        q.pop()
+
+
 async def send_code(db: AsyncSession, ch: NotifyChannel, r: NotifyThreemaRecipient, lang: str) -> None:
     """A new one-time code to the recipient (a code before ends). Re-verifying a verified or paused recipient leaves it
     as it is until the new code is confirmed. The caller commits."""
@@ -211,6 +219,7 @@ async def send_code(db: AsyncSession, ch: NotifyChannel, r: NotifyThreemaRecipie
     if gw.credits_zero:
         await remember_zero(db)
     if not res.ok and not res.maybe:
+        _unbudget(ch.id)  # certainly not sent (also a failed key lookup): it does not count against the channel's hour
         raise ChannelError(res.error or "http", 422 if res.error in ("unknown_id", "invalid_id") else 502)
     # (a code that may have gone out counts – sending it again would only cost another credit)
     r.code_hash, r.code_key = _hash(r.id, code), pk.hex()
@@ -328,6 +337,23 @@ def _error(code: str, detail: str = "", status: int | None = None, retry_after: 
     return NotifyError(category, detail if detail not in ("dns", "tls") else "", retry_after=retry_after, code=status)
 
 
+def _record(t, targets: list[Recipient], results: list[threema.SendResult], m: str | None) -> tuple[list[threema.SendResult], int, int]:  # noqa: ANN001
+    """Each recipient's outcome on the target (for settle): (the failures worth a retry, reached, of those maybe)."""
+    retry: list[threema.SendResult] = []
+    reached = maybe = 0
+    for r, res in zip(targets, results, strict=True):
+        ok = res.ok or res.maybe  # maybe sent: counted as reached – a retry would send a second copy
+        t.outcomes.append(Outcome(r, ok, res.error, m))
+        if ok:
+            reached += 1
+            maybe += 0 if res.ok else 1
+            if m:  # a later message of the same round must keep this mark (settle writes r.sent as it is now)
+                r.sent = [*r.sent, m][-SENT_KEEP:]
+        elif res.error not in PAUSING:
+            retry.append(res)
+    return retry, reached, maybe
+
+
 async def send(t, text: str, key: str) -> None:  # noqa: ANN001 - a notify.Target
     """One message to the channel's verified recipients that do not have it yet – or NotifyError. Each recipient's
     outcome is kept on the target (t.outcomes) for settle()."""
@@ -342,19 +368,23 @@ async def send(t, text: str, key: str) -> None:  # noqa: ANN001 - a notify.Targe
     targets = [r for r in t.threema if not (m and m in r.sent)]
     if not targets:
         return  # every recipient got it on an earlier try
-    results = await threema.send_bulk(gw, [(r.threema_id, text) for r in targets], expected_keys={r.threema_id: r.key for r in targets})
-    retry: list[threema.SendResult] = []
-    reached = maybe = 0
-    for r, res in zip(targets, results, strict=True):
-        ok = res.ok or res.maybe  # maybe sent: counted as reached – a retry would send a second copy
-        t.outcomes.append(Outcome(r, ok, res.error, m))
-        if ok:
-            reached += 1
-            maybe += 0 if res.ok else 1
-            if m:  # a later message of the same round must keep this mark (settle writes r.sent as it is now)
-                r.sent = [*r.sent, m][-SENT_KEEP:]
-        elif res.error not in PAUSING:
-            retry.append(res)
+    progress: dict[int, threema.SendResult | None] = {}
+    try:
+        results = await threema.send_bulk(
+            gw, [(r.threema_id, text) for r in targets], expected_keys={r.threema_id: r.key for r in targets}, progress=progress, deadline=getattr(t, "deadline", None)
+        )
+    except asyncio.CancelledError:
+        # cut off by the round's deadline: what is certain counts as it is (reached, refused, a changed key pauses); a
+        # request that was out may have arrived – its recipients count as reached (as a lost answer does), the retry
+        # must not send them a second copy; an item never sent is tried again. settle() writes it.
+        cut = [
+            progress[i] if progress.get(i) is not None else threema.SendResult(False, None, "timeout", "deadline", maybe=i in progress) for i in range(len(targets))
+        ]
+        _record(t, targets, cut, m)
+        if n := sum(1 for i in progress if progress[i] is None):
+            log.warning("threema channel %s: cut off while sending to %d recipient(s) – counted as sent, not sent again", t.id, n)
+        raise
+    retry, reached, maybe = _record(t, targets, results, m)
     if maybe:
         log.warning("threema channel %s: %d recipient(s) without a confirmed answer (%s) – counted as sent, not sent again", t.id, maybe, next(x.error for x in results if x.maybe))
     if retry:
