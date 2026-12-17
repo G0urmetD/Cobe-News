@@ -15,7 +15,8 @@ beim vorigen Release.
 Zugesichert ist damit: Zum Zeitpunkt des Builds (Stand der Schwachstellen-Datenbank steht im Bericht) enthält keines der
 drei Images einen bekannten hohen oder kritischen Befund, der sich durch ein Update beheben ließe. Nicht zugesichert:
 dass ein Scan gar nichts findet (siehe unten), und was nach dem Release bekannt wird – ein Scan Wochen später findet
-mehr, behoben wird das mit dem nächsten Release.
+mehr, behoben wird das mit dem nächsten Release. Einzige Abweichung: eine **befristete Ausnahme** für einen einzelnen
+Befund (unten), solange die Distribution die korrigierte Version noch nicht ausliefert.
 
 Dazu trägt der Build selbst bei:
 
@@ -75,6 +76,19 @@ Warum das vertretbar ist:
 
 Ein Scanner, der Befunde ohne Korrektur mitzählt (Trivy ohne `--ignore-unfixed`, Grype ohne `--only-fixed`), zeigt sie
 weiter an; die Zahlen unterscheiden sich je nach Scanner und Datenbankstand leicht.
+
+## Befristete Ausnahmen
+
+Meldet die Schwachstellen-Datenbank eine korrigierte Version, die die Distribution noch nicht ausliefert, ließe sich der
+Befund mit keinem Build beheben – die Prüfung würde jeden Release blockieren. Für diesen Fall kennt
+`scripts/scan-images.sh` Ausnahmen: je **ein Befund (CVE) in einem Image**, mit **Enddatum** und Begründung, fest im
+Skript (keine `.trivyignore`). Bis zum Enddatum (einschließlich, UTC) blockiert dieser Befund nicht; er bleibt in den
+Berichten und steht in `summary.md` in einem eigenen Abschnitt. Nach dem Enddatum blockiert er wieder. Sobald die
+Korrektur ausgeliefert wird, nimmt der nächste Build sie mit (`apk upgrade`), und die Ausnahme wird entfernt.
+
+| Image | Befund | Bis | Begründung |
+|---|---|---|---|
+| `cobe-news-proxy` | [CVE-2026-38754](https://avd.aquasec.com/nvd/cve-2026-38754) (busybox, busybox-binsh, ssl_client 1.37.0-r32) | 31.01.2027 | Absturz (DoS) in der Shell von busybox. Im Proxy läuft die Shell nur beim Start für die Startskripte von nginx, mit Werten aus der `.env` – nicht mit Eingaben von außen. Korrigiert in 1.37.0-r33, für Alpine 3.24 noch nicht veröffentlicht (Stand 17. Dezember 2026). |
 
 ## Selbst scannen
 
