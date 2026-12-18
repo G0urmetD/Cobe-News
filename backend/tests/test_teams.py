@@ -417,6 +417,31 @@ async def test_welcome_mail_off_by_default_and_retry_rules(directory_fake, mails
         assert sorted(w.status for w in await s.scalars(select(TeamWelcome))) == ["failed", "sent"]
 
 
+async def test_welcome_mail_put_off_by_the_server_is_tried_again_later(directory_fake, mails, monkeypatch):
+    await _settings(welcome_mail=True)
+    await _smtp()
+    await _team("Security", ("ldap", SEC))
+    directory_fake.set("ldap", SEC, [person(1), person(2), person(3)])
+    await _sync()
+    asked, later = [], True
+
+    async def send_mail(cfg, to, *_):  # noqa: ANN001, ANN002, ANN202
+        asked.append(to[0])
+        if later and to[0].startswith("user1"):
+            raise notify.NotifyError("deferred", code=451, refused=[notify.refused_out(to[0], 451, "greylisted")])
+
+    monkeypatch.setattr(notify, "send_mail", send_mail)
+    monkeypatch.setattr(teams, "_later", {})
+    assert await _welcome() == 2 and sorted(asked) == ["user1@corp.example", "user2@corp.example", "user3@corp.example"]
+    assert await _welcome() == 0 and len(asked) == 3  # not every round
+    async with db.session() as s:
+        assert sorted((w.status, w.error) for w in await s.scalars(select(TeamWelcome)) if w.error) == [("pending", "deferred")]
+    later = False
+    for k in teams._later:
+        teams._later[k] = 0.0
+    assert await _welcome() == 1 and asked[-1] == "user1@corp.example"
+
+
 async def test_welcome_mail_waits_for_smtp_and_skips_blocked(directory_fake, mails, admin_client):
     await _settings(welcome_mail=True)
     await _team("Security", ("ldap", SEC))

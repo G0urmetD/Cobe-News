@@ -357,8 +357,12 @@ async def _one(db: AsyncSession, smtp: dict, cache: dict, team_id: uuid.UUID, us
         try:
             await delivery_log.record(db, error=exc, started=started, **logged)
             again = exc.category in teams.WELCOME_RETRY and tries < TRIES
-            await _done(db, team_id, user_id, week, status="pending" if again else "failed", error=exc.category)
+            own = exc.category == "deferred" and bool(exc.refused)  # the server puts off this recipient: only this mail waits
+            later = {"claimed_at": notify._failure(max(tries - 1, 0), exc, datetime.now(UTC))["next_try_at"]} if own and again else {}
+            await _done(db, team_id, user_id, week, status="pending" if again else "failed", error=exc.category, **later)
             log.info("weekly: not sent (%s)", exc.category)
+            if own:
+                return False
             until = await _pause(db, tries, exc, datetime.now(UTC)) if exc.category in teams.WELCOME_RETRY else None
         except Exception:  # noqa: BLE001 - the state could not be written: left at "sending" (failed after STALE)
             await db.rollback()

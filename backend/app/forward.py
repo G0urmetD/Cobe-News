@@ -513,6 +513,8 @@ async def deliver(t: notify.Target, f: Forward, lang: str, smtp: dict | None, ke
             ts = str(int(time.time()))
             headers |= {"X-Cobe-Timestamp": ts, "X-Cobe-Signature": notify.sign(t.hmac, ts, body)}
         if t.header_name and t.header_value:
+            if not notify.header_value_ok(t.header_value):  # stored before it was checked when saved
+                raise notify.NotifyError("not_configured", "header_value")
             headers[t.header_name] = t.header_value
         await notify.post(t.url, body, headers, use_proxy=t.use_proxy)
     else:
@@ -653,9 +655,30 @@ async def forward(body: ForwardIn, user: Reader, db: Db) -> dict:
     now = clock()
     _check_rate(user.id, now)
     rkey = (team.id, key)
-    version = ch.version  # as it is sent to: edited meanwhile, the outcome is not written over the change
     _reserve(rkey, now)
     _attempts[user.id].append(now)  # counts also when the channel fails: it was asked
+    cid, asked = ch.id, False
+    try:
+        await dbm.release(db)  # nothing open while waiting
+        async with notify.sending(cid, notify.CLICK_WAIT):
+            fresh = await db.get(NotifyChannel, cid, populate_existing=True)  # as it is after waiting
+            if fresh is None:
+                raise api_error(409, "forward_no_channel")
+            asked = True
+            return await _send(db, fresh, team, msg, rkey, user.id, body.lang, now)
+    except notify.Busy as exc:
+        raise api_error(409, "forward_busy") from exc
+    finally:
+        if not asked:  # nothing was sent: may be tried again at once, and does not count
+            _recent.pop(rkey, None)
+            if now in _attempts[user.id]:
+                _attempts[user.id].remove(now)
+
+
+async def _send(db, ch: NotifyChannel, team: Team, msg: Forward, rkey: tuple[uuid.UUID, str], user_id: uuid.UUID, lang: str, now: float) -> dict:  # noqa: ANN001
+    """The forward itself, with the channel to itself (notify.sending)."""
+    key = rkey[1]
+    version = ch.version  # as it is sent to: edited meanwhile, the outcome is not written over the change
     # the delivery log: the team and the thing – never the sender or the comment (no log of who forwarded what)
     logged = {
         "kind": "forward",
@@ -665,14 +688,14 @@ async def forward(body: ForwardIn, user: Reader, db: Db) -> dict:
         "ref": uuid.uuid4().hex,
         "items": [{"kind": msg.kind, "id": key.split(":", 1)[1], "title": msg.title, "severity": msg.severity}],
         "total": 1,
-        "lang": body.lang,
+        "lang": lang,
         "team_id": team.id,
         "team_name": team.name,
     }
     started = time.monotonic()
     for k in [k for k, (at, _) in _partly.items() if now - at >= SAME_WINDOW]:
         _partly.pop(k, None)
-    pkey = (*rkey, user.id)
+    pkey = (*rkey, user_id)
     once = _partly[pkey][1] if pkey in _partly else f"forward:{uuid.uuid4()}"
     t: notify.Target | None = None
     try:
@@ -681,7 +704,7 @@ async def forward(body: ForwardIn, user: Reader, db: Db) -> dict:
         await dbm.release(db)  # nothing open while the channel is asked
         t.deadline = asyncio.get_running_loop().time() + DEADLINE
         async with asyncio.timeout_at(t.deadline):
-            await deliver(t, msg, body.lang, smtp, once)
+            await deliver(t, msg, lang, smtp, once)
     except (notify.NotifyError, TimeoutError) as exc:
         await _recipients(db, t)
         _recent.pop(rkey, None)  # not sent: may be tried again at once

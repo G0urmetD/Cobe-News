@@ -45,6 +45,7 @@ import socket
 import ssl
 import time
 import uuid
+from collections import Counter
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
@@ -107,6 +108,8 @@ REQUEST_DEADLINE = 25.0  # one request as a whole (a receiver that trickles byte
 CHANNEL_DEADLINE = 90.0  # everything one channel sends in one round
 MESSAGE_CODES = (400, 413, 422)  # HTTP answers that can be about this very message – the next one may go through
 GIVE_UP = {"message": 5, "recipients": 8}  # automatic attempts (2, 4, 8 … min apart) of a message only it, or only some recipients, failed
+SAME_ROUND = timedelta(seconds=45)  # something that got through so shortly before a refusal still shows that the channel works
+PROBES = 3  # refusals in a round while nothing shows that the channel works: then the rest waits
 ALONE_PAUSE_MAX = timedelta(minutes=30)  # nothing but such refusals so far: the longest pause – a new story tells which it is
 BODY_MAX = 64 * 1024  # what is read of a response (Telegram / Discord errors, retry_after)
 RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1, "info": 0}
@@ -228,8 +231,9 @@ ACCENTS = {"critical": "#c62828", "high": "#e0661c", "medium": "#c98a12", "low":
 
 class NotifyError(Exception):
     """not_configured | invalid_url | host_not_allowed | forbidden_target | http | timeout | connection | auth |
-    rejected | tls | dns | refused | proxy | secret_unreadable | rate_limited. `detail` never holds a URL or a secret. `code`:
-    the HTTP status of the answer, or the SMTP reply code of the mail server (the delivery log shows it). `scope`:
+    rejected | deferred (the mail server: not now, SMTP 4xx – nothing was taken) | tls | dns | refused | proxy |
+    secret_unreadable | rate_limited | busy (another sender has the channel – nothing was tried). `detail` never holds a
+    URL or a secret. `code`: the HTTP status of the answer, or the SMTP reply code of the mail server (the delivery log shows it). `scope`:
     "message" when the answer can be about this very message (the channel goes on with the next one). `refused`: a mail
     whose recipients were all refused – who, with the server's answer (refused_out). `partial`: some recipients of a
     Threema channel have the message (threema_channel.send). `maybe`: whether it may have arrived all the same – True: it
@@ -1419,10 +1423,19 @@ def sign(secret: str, ts: str, body: bytes) -> str:
 # ---------------------------------------------------------------- sending: mail
 
 
+def _temporary(code: object) -> bool:
+    """An SMTP reply code that says "not now" (4xx: greylisting, a full queue) – nothing was taken."""
+    return isinstance(code, int) and 400 <= code < 500
+
+
 def _classify_mail(exc: BaseException) -> str:
+    if isinstance(exc, aiosmtplib.SMTPRecipientsRefused):  # one of them may be taken later: try again
+        return "deferred" if any(_temporary(x.code) for x in exc.recipients) else "rejected"
+    if isinstance(exc, aiosmtplib.SMTPResponseException) and _temporary(exc.code):
+        return "deferred"
     if isinstance(exc, aiosmtplib.SMTPAuthenticationError):
         return "auth"
-    if isinstance(exc, aiosmtplib.SMTPRecipientsRefused | aiosmtplib.SMTPSenderRefused):
+    if isinstance(exc, aiosmtplib.SMTPSenderRefused):
         return "rejected"
     seen: BaseException | None = exc
     while seen is not None:
@@ -1435,7 +1448,7 @@ def _classify_mail(exc: BaseException) -> str:
         if isinstance(seen, TimeoutError | aiosmtplib.SMTPConnectTimeoutError | aiosmtplib.SMTPTimeoutError):
             return "timeout"
         seen = seen.__cause__ or seen.__context__
-    if isinstance(exc, aiosmtplib.SMTPResponseException) and 400 <= (exc.code or 0) < 600:
+    if isinstance(exc, aiosmtplib.SMTPResponseException) and 500 <= (exc.code or 0) < 600:
         return "rejected"  # the server answered – and said no
     text = str(exc).lower()
     return "tls" if "tls" in text or "ssl" in text else "refused" if "refused" in text else "connection"
@@ -1511,7 +1524,9 @@ async def send_mail(cfg: dict, to: list[str], subject: str, text: str, body: str
         raise NotifyError("forbidden_target") from exc
     except aiosmtplib.SMTPRecipientsRefused as exc:
         refused = [refused_out(x.recipient, x.code, x.message) for x in exc.recipients]
-        raise NotifyError("rejected", code=next((x["code"] for x in refused if x["code"]), None), refused=refused) from exc
+        category = _classify_mail(exc)
+        code = next((x["code"] for x in refused if x["code"] and (category == "rejected" or _temporary(x["code"]))), None)
+        raise NotifyError(category, code=code, refused=refused) from exc
     except (aiosmtplib.SMTPException, OSError, UnicodeError) as exc:
         # the category and the reply code only: the server's own text (its banner, an internal host name) is not shown
         # or stored. Refused for good after the content was sent (a filter, the size): that mail, not the server
@@ -2699,6 +2714,7 @@ class Row:
     rule: NotifyRule
     mark: tuple[str, uuid.UUID]  # ("news", story id) | ("vendor", event id) | ("health", source health event id)
     again: bool = False  # an older story that became "actively exploited" (pending_exploited)
+    listed: bool = False  # a catalogue lists it as exploited: told with this message, not once more after it
 
     @property
     def tag(self) -> str:
@@ -2736,7 +2752,7 @@ async def channel_pending(db: AsyncSession, ch: NotifyChannel, lang_of=None) -> 
             for i, s in await pending(db, rule, ch.id, since, (added, added_seq)):
                 if ("news", i.id) not in out:
                     # what it matched by and its source: of the rule that brings it (the first by name)
-                    out[("news", i.id)] = Row(_story(i, s, hits=rule_hits(i, rule, want)), rule, ("news", i.id))
+                    out[("news", i.id)] = Row(_story(i, s, hits=rule_hits(i, rule, want)), rule, ("news", i.id), listed=i.exploited_seq is not None)
                     carried.append((i, s, rule))
                 brought.setdefault(i.id, []).append(rule.id)
             for i, s in await pending_exploited(db, rule, ch.id, (added, added_seq)):
@@ -2811,8 +2827,10 @@ class Message:
 
 
 def _message(rows: list[Row], lang: str) -> Message:
-    """One message of these rows: one story as itself, more as a summary (the LIST first by priority listed)."""
-    extra = {"again": frozenset(x.mark[1] for x in rows if x.again), "exploited": frozenset(x.mark[1] for x in rows if "exploited" in (x.story.topics or []))}
+    """One message of these rows: one story as itself, more as a summary (the LIST first by priority listed). What came
+    because it is exploited now (`again`) is marked as that whatever its topics say: pending_exploited goes by that mark
+    alone – without it the story would come again every round."""
+    extra = {"again": frozenset(x.mark[1] for x in rows if x.again), "exploited": frozenset(x.mark[1] for x in rows if x.again or x.listed or "exploited" in (x.story.topics or []))}
     if len(rows) == 1:
         x = rows[0]
         return Message([x.story], 1, lang, x.rule.name, [x.rule.name], [(x.mark[0], x.mark[1], x.rule.id)], [{"id": str(x.rule.id), "name": x.rule.name}], **extra)
@@ -2842,7 +2860,7 @@ def summary(stories: list[tuple[Story, str, uuid.UUID]], lang: str, rules: list[
     names = sorted({r["name"] for r in rules if r.get("name")})
     label = ", ".join(names[:3]) + (" …" if len(names) > 3 else "") if names else "Cobe News"
     items = [(kind, uuid.UUID(st.id), rid) for st, kind, rid in stories]
-    extra = {"again": again, "exploited": frozenset(uuid.UUID(st.id) for st, _, _ in stories if "exploited" in (st.topics or []))}
+    extra = {"again": again, "exploited": again | frozenset(uuid.UUID(st.id) for st, _, _ in stories if "exploited" in (st.topics or []))}
     if len(stories) == 1:
         return Message([stories[0][0]], 1, lang, label, names, items, rules, **extra)
     top = sorted((x[0] for x in stories), key=priority, reverse=True)
@@ -2884,10 +2902,13 @@ def _planned(rows: list[Row], past: list[_Refused], last_ok: datetime | None, *,
     due, NotifyChannel.next_try_at):
 
     - a story that was in no refused message: as always. It shows whether the channel works,
-    - refused, and nothing got through in that round or since: the channel itself may be the reason (a chat that does not
-      exist answers 400 as well) – planned as always, but not together with the new ones,
+    - refused while nothing showed that the channel works ("maybe" – a chat that does not exist answers 400 as well), and
+      nothing got through since: the same message again, the one tried longest ago first (PROBES of them a round); from
+      its second refusal on a summary is halved – the half without the story it is about goes through and is the proof,
+    - something got through after that: all of those once more as always – refused now, it is the message,
     - refused although the channel works: that message alone, GIVE_UP attempts in all; a summary is halved, its halves go
-      out as a message each – until the story it is about is alone,
+      out as a message each – until the story it is about is alone. Given up only when something got through since its
+      first attempt: a channel that began to refuse everything meanwhile loses nothing,
     - some recipients did not get it (Threema): exactly the same message again – the others have it already."""
     if not past:
         return plan(rows), False
@@ -2900,27 +2921,57 @@ def _planned(rows: list[Row], past: list[_Refused], last_ok: datetime | None, *,
             first[t] = e.at
             if e.scope != "maybe":
                 sure.add(t)
-    fresh, unclear, groups = [], [], {}
+    tries = Counter(p.ref for p in past)
+    since = {p.ref: p.at for p in past}  # newest first: what stays is the first attempt
+
+    def works(ref: str, before: str = "") -> bool:
+        """Something got through since the first attempt of this message (a new half: of the one it comes from)."""
+        at = since.get(ref) or since.get(before)
+        return at is None or (last_ok is not None and last_ok > at - SAME_ROUND)
+
+    fresh: list[Row] = []
+    cleared: list[Row] = []
+    unclear: dict[str, tuple[_Refused, list[Row]]] = {}
+    groups: dict[str, tuple[_Refused, list[Row]]] = {}
     for x in rows:
         e = newest.get(x.tag)
         if e is None:
             fresh.append(x)
+        elif x.tag not in sure and last_ok is not None and last_ok > e.at:
+            cleared.append(x)
         elif x.tag in sure or (last_ok is not None and last_ok > first[x.tag]):
             groups.setdefault(e.ref, (e, []))[1].append(x)
         else:
-            unclear.append(x)
-    out = [*plan(fresh), *plan(unclear)]
+            unclear.setdefault(e.ref, (e, []))[1].append(x)
+    out = plan(fresh)
     if not retry:
-        return out, bool(groups)
+        return out, len(fresh) < len(rows)
+
+    def halves(group: list[Row]) -> list[list[Row]]:
+        group = sorted(group, key=lambda x: x.story.published_at)
+        return [group[: len(group) // 2], group[len(group) // 2 :]] if len(group) > 1 else [group]
+
+    for m in plan(cleared):
+        out.append(replace(m, proven=True, final=m.total == 1 and tries[delivery_log.ref_of(m.key)] + 1 >= GIVE_UP["message"]))
     for e, group in groups.values():
-        final = sum(1 for p in past if p.ref == e.ref) + 1 >= GIVE_UP["recipients" if e.scope == "recipients" else "message"]
-        parts = [group]
-        if e.scope != "recipients" and len(group) > 1:
-            group = sorted(group, key=lambda x: x.story.published_at)
-            parts, final = [group[: len(group) // 2], group[len(group) // 2 :]], False
-        for part in parts:
-            out += [replace(_message(xs, lang), proven=True, final=final) for lang, xs in _by_lang(part)]
+        some = e.scope == "recipients"
+        parts = [group] if some else halves(group)
+        for m in [_message(xs, lang) for part in parts for lang, xs in _by_lang(part)]:
+            sure_of_it = some or works(delivery_log.ref_of(m.key), e.ref)
+            last = len(parts) == 1 and tries[e.ref] + 1 >= GIVE_UP["recipients" if some else "message"]
+            out.append(replace(m, proven=sure_of_it, final=last and sure_of_it))
+    for e, group in sorted(unclear.values(), key=lambda x: x[0].at):
+        out += [_message(xs, lang) for part in (halves(group) if tries[e.ref] > 1 else [group]) for lang, xs in _by_lang(part)]
     return out, False
+
+
+async def _may_probe(db: AsyncSession, ch: NotifyChannel, now: datetime) -> bool | None:
+    """A paused channel whose last answer can as well have been about the message alone ("maybe"): what was never tried
+    need not wait for the end of the pause – it may be the proof that the channel works. At most one such round per first
+    pause (2 min): False = not yet. After any other error (a sign-in, no connection …) the pause holds: None."""
+    q = select(DeliveryLog.scope, DeliveryLog.at).where(DeliveryLog.channel_id == ch.id, DeliveryLog.kind == "rule", DeliveryLog.manual.is_(False))
+    last = (await db.execute(q.order_by(DeliveryLog.at.desc(), DeliveryLog.id.desc()).limit(1))).first()
+    return last.at <= now - _pause(1) if last is not None and last.scope == "maybe" else None
 
 
 def _pause(failures: int) -> timedelta:
@@ -2989,6 +3040,7 @@ class _Job:
     messages: list[Message]
     held: bool = False  # a refused message waits for its next attempt: the channel's error and next try stay
     partly: bool = False  # NotifyChannel.partly: `failures` counts those attempts, not the channel's
+    until: datetime | None = None  # its pause is not over: only what was never tried goes out (_planned, retry=False)
     turn: int = 0  # _Sending.turn when the messages were planned – another one since: something went out by hand
     skipped: bool = False  # could not look at (all of) its messages: the next round has to
     version: int = 0  # the channel as it was read: an admin's edit meanwhile (a new URL) wins over this round's outcome
@@ -3068,14 +3120,17 @@ class _Sending:
 _channels: dict[uuid.UUID, _Sending] = {}
 
 
+CLICK_WAIT = 8.0  # s: how long a click (a test, a forward) waits for a channel another sender has
+
+
 class Busy(Exception):
     """Another sender has had the channel for the whole time waited."""
 
 
 @asynccontextmanager
 async def sending(channel_id: uuid.UUID, wait: float = CHANNEL_DEADLINE) -> AsyncIterator[_Sending]:
-    """The channel to oneself while sending to it – the round, "Erneut senden", and whoever else reads or writes what a
-    recipient got (a team forward to a Threema channel: load, send and settle inside). What was read before has to be
+    """The channel to oneself while sending to it – the round, "Erneut senden", a test and a team forward: each reads what
+    it needs (a Threema channel's recipients), sends and writes the outcome inside. What was read before has to be
     read again when somebody else had it meanwhile (`turn` moved on). Busy after `wait` seconds.
     In this process only: Cobe News runs as one (the round itself relies on that)."""
     c = _channels.setdefault(channel_id, _Sending())
@@ -3166,6 +3221,7 @@ async def _messages(db: AsyncSession, gate: asyncio.Lock, job: _Job, smtp: dict,
     err: NotifyError | None = None  # the channel failed: the rest waits for its next try
     soft: NotifyError | None = None  # only a message or some recipients did: the rest goes out
     works = False  # something shows that the channel itself works
+    probes = 0  # refusals without such a sign
     refused: list[dict] | None = None  # what the last mail said of its recipients
     t = job.target
     # a channel that could not even be set up: its first message is the attempt that failed (the delivery log)
@@ -3203,6 +3259,9 @@ async def _messages(db: AsyncSession, gate: asyncio.Lock, job: _Job, smtp: dict,
         if asyncio.get_running_loop().time() >= deadline:
             job.skipped = True  # no time left for the others: the next round
             break
+        probes += scope == "maybe"
+        if not works and probes >= PROBES:
+            break  # it may well be the channel: the rest waits, and is tried first then
     now = datetime.now(UTC)
     if err is None and soft is not None and not works:
         err = soft  # nothing but refusals, and nothing that shows the channel works: it may be the channel
@@ -3213,8 +3272,14 @@ async def _messages(db: AsyncSession, gate: asyncio.Lock, job: _Job, smtp: dict,
         log.info("notify channel %s (%s): %s%s", job.name, job.type, "goes on, but " if partly else "", values["last_error"])
         # counted in the database, not from what was read before sending
         values["failures"] = NotifyChannel.failures + 1 if again else 1
-    elif job.held:
+        if job.until is not None and (partly or err is soft):
+            # only messages failed, tried within a pause: what waits for its end is not put off by that – and goes on at
+            # once when the pause was the channel's and something showed now that it works
+            values["next_try_at"] = now if works and not job.partly else min(values["next_try_at"], job.until)
+    elif job.held and job.partly:
         values = {}  # what went out is news; the refused message's error and next try stay
+    elif job.held:
+        values = {"partly": True, "failures": 1, "next_try_at": now}  # the channel works: what was refused before goes on next
     else:
         values = {"failures": 0, "next_try_at": None, "last_error": None, "partly": False}
     if refused is not None:
@@ -3246,11 +3311,13 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
     jobs: list[_Job] = []
     idle: list[uuid.UUID] = []
     unread: list[_Job] = []
+    soon = False  # a channel whose new stories may go out in a moment (_may_probe): the next round looks again
     for ch in list(await db.scalars(stmt)):
         due = ch.next_try_at is None or ch.next_try_at <= now
-        if not due and not ch.partly:
+        if not due and not ch.partly and not (probe := await _may_probe(db, ch, now)):
+            soon = soon or probe is False
             continue
-        job = _Job(ch.id, ch.name, ch.type, ch.failures or 0, [], partly=ch.partly, version=ch.version, turn=_turn(ch.id))
+        job = _Job(ch.id, ch.name, ch.type, ch.failures or 0, [], partly=ch.partly, until=None if due else ch.next_try_at, version=ch.version, turn=_turn(ch.id))
         try:
             async with db.begin_nested():
                 rows = await channel_pending(db, ch)
@@ -3275,8 +3342,11 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
     await dbm.release(db)  # nothing pending or open while the channels are sent to
     gate = asyncio.Lock()
     if idle:
-        await _write(db, gate, "idle retries", update(NotifyChannel).where(NotifyChannel.id.in_(idle)).values(next_try_at=None, partly=False).execution_options(synchronize_session=False))
-    complete = True
+        mine = update(NotifyChannel).where(NotifyChannel.id.in_(idle)).execution_options(synchronize_session=False)
+        # the error of a message given up (or gone) meanwhile is not the channel's: it works. A channel's own error stays
+        fine = mine.where(NotifyChannel.partly.is_(True)).values(next_try_at=None, partly=False, failures=0, last_error=None, last_error_at=None)
+        await _write(db, gate, "idle retries", fine, mine.values(next_try_at=None))
+    complete = not soon
     for job in unread:
         values = {**_failure(0 if job.partly else job.failures, job.error, now), "partly": False}
         state = update(NotifyChannel).where(NotifyChannel.id == job.id, NotifyChannel.version == job.version).values(**values).execution_options(synchronize_session=False)
@@ -3314,6 +3384,21 @@ EXAMPLE = Story(
 
 
 async def send_test(db: AsyncSession, ch: NotifyChannel, lang: str = "de") -> list[dict]:
+    """_send_test with the channel to itself. Somebody is waiting for the answer: "busy" when the round (or another
+    sender) still has it after CLICK_WAIT."""
+    cid = ch.id
+    await dbm.release(db)  # nothing open while waiting
+    try:
+        async with sending(cid, CLICK_WAIT):
+            now = await db.get(NotifyChannel, cid, populate_existing=True)  # as it is after waiting
+            if now is None:
+                raise NotifyError("not_configured")
+            return await _send_test(db, now, lang)
+    except Busy as exc:
+        raise NotifyError("busy") from exc
+
+
+async def _send_test(db: AsyncSession, ch: NotifyChannel, lang: str) -> list[dict]:
     """A test message with the newest story (or an example) – marks nothing as sent. When it went out, the channel works:
     an old error is cleared and a pause ends (what waits for the retry goes out in the next round). Returns the
     recipients the mail server refused while the others got it (refused_out; []: none)."""

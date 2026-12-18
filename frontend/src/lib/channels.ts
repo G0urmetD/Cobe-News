@@ -333,17 +333,19 @@ type T = (key: string, opts?: Record<string, unknown>) => string
 /** "rate_limited: 429" → the text of the category (the stored error is "<category>[: detail]"). */
 export const errorCategoryText = (t: T, error: string) => t(`notify.err.${error.split(":")[0]}`, { defaultValue: error })
 
-/** "a@corp.example (550: no such user here)" – an address the mail server did not take, with its answer. */
-export function refusedText(x: RefusedRecipient): string {
+/** "a@corp.example (550: no such user here)" – an address the mail server did not take, with its answer; a 4xx ("try
+ *  later") is named as temporary. */
+export function refusedText(t: T, x: RefusedRecipient): string {
   const why = [x.code, x.answer].filter(Boolean).join(": ")
-  return why ? `${iso(x.address)} (${iso(why)})` : iso(x.address)
+  const later = x.code && x.code >= 400 && x.code < 500 ? `${t("channels.temporary")}, ` : ""
+  return why ? `${iso(x.address)} (${later}${iso(why)})` : iso(x.address)
 }
 
 /** What is wrong with a channel as its list and the rules show it – null: nothing. Single messages or recipients
  *  (`partly`): said as such, everything else goes out. */
 export function channelProblem(t: T, c: Pick<NotifyChannel, "last_error" | "partly" | "refused">): string | null {
   if (c.last_error) return c.partly ? t("channels.partly", { error: errorCategoryText(t, c.last_error) }) : errorCategoryText(t, c.last_error)
-  if (c.refused?.length) return t("channels.refused", { names: c.refused.map(refusedText).join(", ") })
+  if (c.refused?.length) return t("channels.refused", { names: c.refused.map((x) => refusedText(t, x)).join(", ") })
   return null
 }
 
@@ -352,7 +354,7 @@ export function sendError(t: T, r: SendResult): string {
   if (r.ok) return ""
   const base = t(`notify.err.${r.error}`, { defaultValue: r.error })
   const text = r.detail ? `${base} (${r.detail})` : base
-  return r.refused?.length ? `${text} – ${r.refused.map(refusedText).join(", ")}` : text
+  return r.refused?.length ? `${text} – ${r.refused.map((x) => refusedText(t, x)).join(", ")}` : text
 }
 
 /** The UI language as the server takes it for texts ("de" | "en"). */

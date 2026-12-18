@@ -11,10 +11,11 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 from conftest import add_user, make_client, sign_in
+from sqlalchemy import select
 
 from app import db, forward, news, notify, vendor
 from app import settings as settings_store
-from app.models import User, NewsItem, NewsSource, NotifyChannel, Team, TeamMember, VendorAdvisory, VendorAdvisoryProduct, VendorFetch, VendorFollow, VendorVersion
+from app.models import DeliveryLog, User, NewsItem, NewsSource, NotifyChannel, Team, TeamMember, VendorAdvisory, VendorAdvisoryProduct, VendorFetch, VendorFollow, VendorVersion
 
 SLACK = "https://hooks.slack.com/services/T000/B000/XXXXXXXXXXXXXXXX"
 TEAMS = "https://prod-01.westeurope.logic.azure.com/workflows/abc/triggers/manual/paths/invoke?sig=secret"
@@ -482,3 +483,35 @@ def test_forward_card_in_every_chat_format():
     # the webhook: topics and product as the notifications' stories have them
     w = forward.render_webhook(f, "Hook", "de", "d1")["forward"]
     assert w["topics"] == ["exploited", "zeroday"] and w["product"] == "PAN-OS (Firewalls)"
+
+
+# ---------------------------------------------------------------- the channel to itself; a header nothing can carry
+
+
+async def test_a_busy_channel_is_said_after_a_short_wait_and_costs_nothing(setup, monkeypatch):
+    monkeypatch.setattr(notify, "CLICK_WAIT", 0.05)
+    body = {"team_id": setup.team, "story_id": await _story(), "comment": "", "lang": "de"}
+    async with notify.sending(uuid.UUID(setup.channel), 1):
+        for _ in range(forward.PER_HOUR + 1):  # nothing was sent: not counted, and no "just forwarded"
+            r = await setup.c.post("/api/forward", json=body)
+            assert (r.status_code, _code(r)) == (409, "forward_busy")
+    assert not setup.hooks.calls
+    assert (await setup.c.post("/api/forward", json=body)).status_code == 200 and len(setup.hooks.calls) == 1
+    r = await setup.c.post("/api/forward", json=body)
+    assert _code(r) == "forward_duplicate"
+
+
+async def test_a_stored_header_value_no_header_can_carry_is_named(setup):
+    from app.crypto import encrypt_str
+
+    ch = await _channel(setup.admin, type="webhook", url=HOOK, header_name="X-Key", header_value="key")
+    async with db.session() as s:
+        c = await s.get(NotifyChannel, uuid.UUID(ch))
+        c.secrets = {**c.secrets, "header_value": encrypt_str("schlüssel")}
+        (await s.get(Team, uuid.UUID(setup.team))).forward_channel_id = c.id
+        await s.commit()
+    r = await setup.c.post("/api/forward", json={"team_id": setup.team, "story_id": await _story(), "comment": "", "lang": "de"})
+    assert r.status_code == 502 and r.json()["detail"] == {"code": "forward_failed", "detail": "not_configured"} and not setup.hooks.calls
+    async with db.session() as s:
+        (row,) = await s.scalars(select(DeliveryLog))
+    assert (row.kind, row.ok, row.error) == ("forward", False, "not_configured")

@@ -1061,7 +1061,7 @@ def rate(title: str, text: str, body: str = "") -> tuple[str, list[dict]]:
             continue
         raise_to(SEVERITIES[max(1, SEVERITIES.index(sev) - 1)] if weaker else sev)
         reasons.append({"kind": kind, "value": m.group(0).strip()[:60], **({"in_text": True} if weaker else {})})
-    return level, reasons[:5]
+    return level, top_reasons(reasons)
 
 
 def cves(text: str) -> list[str]:
@@ -1532,7 +1532,7 @@ def story(entry: dict, now: datetime) -> dict | None:
     published = min(published, now)  # a feed's future date would keep its story on top for ever
     summary_text = text if summary_src == raw else html_to_text(summary_src)  # most feeds: one text, read once
     if entry.get("severity") in SEVERITIES:  # a catalog entry rates itself (CISA/ENISA: exploited)
-        severity, reasons = entry["severity"], list(entry.get("reasons") or [])[:5]
+        severity, reasons = entry["severity"], top_reasons(list(entry.get("reasons") or []))
     else:
         teaser = summary_text if entry.get("summary") else _short(summary_text, 400)
         severity, reasons = rate(title, teaser, text if text != summary_text else "")
@@ -1758,6 +1758,24 @@ async def _carried_by(db: AsyncSession, known: NewsItem, src: NewsSource, *, fre
         notify.changed()
 
 
+REASONS_MAX = 5
+
+
+def top_reasons(reasons: list) -> list:
+    """The first REASONS_MAX of a story's reasons – never without what a catalogue of exploited vulnerabilities said (KEV,
+    EUVD, CISA's ransomware flag): the topics "exploited" and "ransomware" rest on it (topics_of)."""
+    kept = [r for r in reasons if isinstance(r, dict) and (r.get("kind") in ("kev", "euvd") or (r.get("kind"), r.get("value")) == ("ransomware", "CISA"))][:REASONS_MAX]
+    free = REASONS_MAX - len(kept)
+    out = []
+    for r in reasons:
+        if r in kept:
+            out.append(r)
+        elif free > 0:
+            out.append(r)
+            free -= 1
+    return out
+
+
 def _rated_higher(known: NewsItem, s: dict) -> str | None:
     """The rating only rises: `s` (the same story, its own source's later version or a further source's) rates it higher
     – the story takes that rating with its reasons first. The rating before, when it rose (else None)."""
@@ -1765,7 +1783,7 @@ def _rated_higher(known: NewsItem, s: dict) -> str | None:
         return None
     was = known.severity
     known.severity = s["severity"]
-    known.reasons = [*s["reasons"], *(r for r in (known.reasons or []) if r not in s["reasons"])][:5]
+    known.reasons = top_reasons([*s["reasons"], *(r for r in (known.reasons or []) if r not in s["reasons"])])
     return was
 
 
@@ -1805,7 +1823,7 @@ async def _newly_exploited(db: AsyncSession, known: NewsItem, src: NewsSource, s
         return
     known.exploited_seq, known.exploited_at = await next_seq(db), now
     # its topic "exploited" comes with the catalogue's reason – also when the rating was as high already (_rated_higher)
-    known.reasons = [*s["reasons"], *(r for r in (known.reasons or []) if r not in s["reasons"])][:5]
+    known.reasons = top_reasons([*s["reasons"], *(r for r in (known.reasons or []) if r not in s["reasons"])])
     await db.flush()
     await retopic(db, NewsItem.id == known.id)
     from app import notify

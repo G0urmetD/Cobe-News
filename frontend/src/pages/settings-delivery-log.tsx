@@ -72,7 +72,7 @@ const outcomeTone = (a: DeliveryAttempt) => (!a.ok ? "text-destructive" : a.outc
 function Refused({ a }: { a: DeliveryAttempt }) {
   const { t } = useTranslation()
   if (!a.refused?.length) return null
-  return <p className="text-xs [overflow-wrap:anywhere] text-warning">{t("channels.refused", { names: a.refused.map(refusedText).join(", ") })}</p>
+  return <p className="text-xs [overflow-wrap:anywhere] text-warning">{t("channels.refused", { names: a.refused.map((x) => refusedText(t, x)).join(", ") })}</p>
 }
 
 function Attempt({ a }: { a: DeliveryAttempt }) {

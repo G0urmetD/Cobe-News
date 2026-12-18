@@ -13,12 +13,13 @@ from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
 from types import SimpleNamespace
 
+import aiosmtplib
 import httpx
 import pytest
 from aiosmtpd.controller import Controller
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from sqlalchemy import select, update
+from sqlalchemy import Interval, literal, select, update
 from test_threema_egress import _proxy, only_proxy  # noqa: F401 - fixture
 from test_notify import HOOK, SLACK, Hooks, _channel, _channels, _code, _dispatch, _rule, _source, _stories, _unpause
 from test_push import FCM, Browser
@@ -40,10 +41,13 @@ class Picky:
 
     def __init__(self):
         self.got: list[list[str]] = []
+        self.busy = True  # later@corp.example is put off (451: greylisting)
 
     async def handle_RCPT(self, server, session, envelope, address, rcpt_options):  # noqa: ANN001, ANN201, N802
         if address.startswith("left"):
             return f"550 5.1.1 <{address}>: no such user here"
+        if address.startswith("later") and self.busy:
+            return "451 4.7.1 greylisted, please try again later"
         envelope.rcpt_tos.append(address)
         return "250 OK"
 
@@ -227,6 +231,8 @@ async def test_one_refused_story_does_not_hold_back_the_next(admin_client, monke
         assert len(service.asked) == 2 + n and "Poison" in service.asked[-1]
     await _unpause()
     assert await _dispatch() == {} and len(service.asked) == 7
+    c = (await _channels(admin_client))["Slack"]  # given up: the channel itself has no trouble
+    assert (c["partly"], c["last_error"], c["next_try_at"], c["failures"]) == (False, None, None, 0)
     tries = [x for x in await _log(ok=False)]
     assert [x.gave_up for x in tries] == [False] * 4 + [True] and tries[-1].scope == "message" and {x.ref for x in tries} == {tries[0].ref}
     await _stories(src, "high", title="The next day")
@@ -283,6 +289,187 @@ async def test_a_channel_that_refuses_everything_gives_nothing_up(admin_client, 
     assert await _dispatch() == {"Slack": 3}
     async with db.session() as s:
         assert set(await s.scalars(select(NotifyDelivery.item_id).where(NotifyDelivery.channel_id == uuid.UUID(ch["id"])))) == {x.id for x in items}
+
+
+async def _pass(minutes: float) -> None:
+    """So much time goes by: for the pauses and for what the delivery log says of the earlier attempts."""
+    d = literal(timedelta(minutes=minutes), Interval)
+    async with db.session() as s:
+        await s.execute(update(NotifyChannel).values(next_try_at=NotifyChannel.next_try_at - d))
+        await s.execute(update(DeliveryLog).values(at=DeliveryLog.at - d))
+        await s.commit()
+
+
+async def test_a_refused_summary_is_halved_without_any_other_message(admin_client, monkeypatch):
+    """Nothing else arrives that could show the channel works: the half that goes through does."""
+    service = Filter("Poison")
+    src = await _source()
+    ch = await _slack(admin_client, monkeypatch, service)
+    (bad,) = await _stories(src, "low", title="Poison")
+    good = await _stories(src, *["critical"] * 5, title="Good {n}")
+    for _ in range(2):
+        assert await _dispatch() == {} and service.got == []
+        await _unpause()
+    assert len(service.asked) == 2
+    assert await _dispatch() == {"Slack": 3}  # halved: the first half is through
+    assert (await _channels(admin_client))["Slack"]["partly"] is True
+    for _ in range(9):
+        await _unpause()
+        await _dispatch()
+    async with db.session() as s:
+        marks = {x.item_id: x.gave_up for x in await s.scalars(select(NotifyDelivery).where(NotifyDelivery.channel_id == uuid.UUID(ch["id"])))}
+    assert marks == {x.id: False for x in good} | {bad.id: True}
+    for n in range(5):
+        assert sum(f"Good {n}" in x for x in service.got) == 1
+    c = (await _channels(admin_client))["Slack"]
+    assert (c["partly"], c["last_error"], c["next_try_at"], c["failures"]) == (False, None, None, 0)
+
+
+async def test_a_new_story_does_not_wait_out_a_pause_that_may_be_the_message(admin_client, monkeypatch):
+    service = Filter("Poison")
+    src = await _source()
+    await _slack(admin_client, monkeypatch, service)
+    await _stories(src, "low", title="Poison")
+    for _ in range(4):
+        assert await _dispatch() == {}
+        await _unpause()
+    assert await _dispatch() == {}  # the pause is at its longest now
+    c = (await _channels(admin_client))["Slack"]
+    assert c["partly"] is False and datetime.fromisoformat(c["next_try_at"]) - datetime.now(UTC) > timedelta(minutes=20)
+    await _stories(src, "critical", title="Patch now")
+    assert await _dispatch() == {} and len(service.asked) == 5  # not right after the last refusal …
+    await _pass(3)
+    assert await _dispatch() == {"Slack": 1}  # … two minutes later, though nothing new arrived meanwhile
+    c = (await _channels(admin_client))["Slack"]
+    assert c["partly"] is True and datetime.fromisoformat(c["next_try_at"]) <= datetime.now(UTC)
+
+
+async def test_a_channel_that_refuses_everything_is_not_hammered(admin_client, monkeypatch):
+    """New stories are tried within such a pause – every two minutes at most, PROBES a round – and do not put off its end."""
+    service = Filter("Cobe")
+    src = await _source()
+    await _slack(admin_client, monkeypatch, service)
+    await _stories(src, "low", title="First")
+    for _ in range(5):
+        await _unpause()
+        await _dispatch()
+    end = datetime.fromisoformat((await _channels(admin_client))["Slack"]["next_try_at"])
+    asks = []
+    for k in range(10):  # ten minutes of the pause, two new stories each minute
+        await _stories(src, "high", "high", title=f"Minute {k} {{n}}")
+        before = len(service.asked)
+        assert await _dispatch() == {}
+        asks.append(len(service.asked) - before)
+        await _pass(1)
+        end -= timedelta(minutes=1)
+        c = (await _channels(admin_client))["Slack"]
+        assert c["partly"] is False and abs(datetime.fromisoformat(c["next_try_at"]) - end) < timedelta(seconds=1)
+    assert max(asks) <= notify.PROBES and not any(x and y for x, y in zip(asks, asks[1:]))
+    assert not any(x.gave_up for x in await _log())
+
+
+async def test_a_channel_that_begins_to_refuse_everything_loses_no_story(admin_client, monkeypatch):
+    """One story refused while the channel worked, then the chat is gone (400 to everything): the attempts in that time
+    say nothing about the story – it is kept, and goes out once the channel works again."""
+    service = Filter("Odd")
+    src = await _source()
+    ch = await _slack(admin_client, monkeypatch, service)
+    (odd,) = await _stories(src, "high", title="Odd")
+    await _older(odd)
+    await _stories(src, "high", title="Fine")
+    assert await _dispatch() == {"Slack": 1}
+    await _stories(src, "high", title="Second")
+    service.bad.add("Cobe")
+    await _pass(3)
+    for _ in range(8):
+        await _dispatch()
+        await _pass(31)
+    c = (await _channels(admin_client))["Slack"]
+    assert c["partly"] is False and c["last_error"]  # it is the channel, and shown so
+    service.bad.clear()
+    for _ in range(2):
+        await _dispatch()
+        await _unpause()
+    assert sum("Second" in x for x in service.got) == 1
+    async with db.session() as s:
+        marks = {x.item_id: x.gave_up for x in await s.scalars(select(NotifyDelivery).where(NotifyDelivery.channel_id == uuid.UUID(ch["id"])))}
+    assert len(marks) == 3 and [x for x, gave_up in marks.items() if gave_up] in ([], [odd.id])  # at most the one refused for itself
+
+
+async def test_a_real_channel_error_holds_back_new_stories_too(admin_client, hooks):
+    src = await _source()
+    ch = await _channel(admin_client, name="Slack", type="slack", url=SLACK)
+    await _rule(admin_client, "Alles", [ch["id"]], severities=[])
+    (story,) = await _stories(src, "critical")
+    hooks.queue["hooks.slack.com"] = [httpx.Response(404)] * 3
+    for _ in range(3):
+        await _unpause()
+        await _dispatch()
+    await _pass(3)
+    await _stories(src, "critical")
+    assert await _dispatch() == {} and len(hooks.calls) == 3
+    # nothing waits any more: its own error stays to be seen
+    async with db.session() as s:
+        await s.execute(update(NewsItem).values(backlog=True))
+        await s.commit()
+    await _unpause()
+    assert await _dispatch() == {}
+    c = (await _channels(admin_client))["Slack"]
+    assert c["next_try_at"] is None and c["last_error"] and c["failures"] == 3
+
+
+async def test_a_mail_server_that_says_later_is_asked_again(admin_client, mailbox):
+    await _smtp(admin_client, mailbox.port)
+    src = await _source()
+    ch = await _channel(admin_client, name="Mail", type="email", recipients=["later@corp.example"])
+    await _rule(admin_client, "Kritisch", [ch["id"]], severities=["critical"])
+    await _stories(src, "critical")
+    assert await _dispatch() == {}
+    c = (await _channels(admin_client))["Mail"]
+    assert (c["last_error"], c["failures"], c["partly"]) == ("deferred", 1, False) and c["refused"][0]["code"] == 451
+    assert [(x.error, x.code, x.outcome) for x in await _log(kind="rule")] == [("deferred", 451, "smtp")]
+    mailbox.busy = False
+    await _unpause()
+    assert await _dispatch() == {"Mail": 1} and mailbox.got == [["later@corp.example"]]
+
+
+async def test_one_recipient_put_off_while_the_others_get_it(admin_client, mailbox):
+    """Sent: the others never get it twice – the one put off is named, with the code that says "temporary"."""
+    await _smtp(admin_client, mailbox.port)
+    src = await _source()
+    ch = await _channel(admin_client, name="Mail", type="email", recipients=["soc@corp.example", "later@corp.example"])
+    await _rule(admin_client, "Kritisch", [ch["id"]], severities=["critical"])
+    await _stories(src, "critical")
+    assert await _dispatch() == {"Mail": 1}
+    c = (await _channels(admin_client))["Mail"]
+    assert [(x["address"], x["code"]) for x in c["refused"]] == [("later@corp.example", 451)] and c["last_error"] is None
+    await _unpause()
+    assert await _dispatch() == {} and mailbox.got == [["soc@corp.example"]]
+
+
+@pytest.mark.parametrize(("exc", "category"), [
+    (aiosmtplib.SMTPConnectResponseError(421, "too busy"), "deferred"),
+    (aiosmtplib.SMTPAuthenticationError(454, "temporary authentication failure"), "deferred"),
+    (aiosmtplib.SMTPAuthenticationError(535, "bad credentials"), "auth"),
+    (aiosmtplib.SMTPSenderRefused(451, "later", "a@corp.example"), "deferred"),
+    (aiosmtplib.SMTPSenderRefused(550, "no", "a@corp.example"), "rejected"),
+    (aiosmtplib.SMTPDataError(452, "disk full"), "deferred"),
+    (aiosmtplib.SMTPDataError(554, "spam"), "rejected"),
+    (aiosmtplib.SMTPRecipientsRefused([aiosmtplib.SMTPRecipientRefused(550, "x", "a"), aiosmtplib.SMTPRecipientRefused(450, "x", "b")]), "deferred"),
+    (aiosmtplib.SMTPRecipientsRefused([aiosmtplib.SMTPRecipientRefused(550, "x", "a")]), "rejected"),
+])  # fmt: skip
+def test_what_a_mail_server_says(exc, category):
+    assert notify._classify_mail(exc) == category
+
+
+async def test_a_test_message_waits_shortly_for_a_busy_channel(admin_client, hooks, monkeypatch):
+    await _source()
+    ch = await _channel(admin_client, name="Slack", type="slack", url=SLACK)
+    monkeypatch.setattr(notify, "CLICK_WAIT", 0.05)
+    url = f"/api/admin/notify/channels/{ch['id']}/test"
+    async with notify.sending(uuid.UUID(ch["id"]), 1):
+        r = (await admin_client.post(url, json={"lang": "de"})).json()
+    assert (r["ok"], r["error"]) == (False, "busy") and not hooks.calls
 
 
 async def test_a_mail_the_content_filter_refuses_does_not_hold_back_the_next(admin_client, mailbox):

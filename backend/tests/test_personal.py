@@ -469,6 +469,27 @@ async def test_cap_per_round(mails, monkeypatch):
     assert len(mails.sent) == 2 and "2 neue" in mails.sent[1]["subject"]
 
 
+async def test_a_mail_put_off_by_the_server_is_sent_later(mails, web):
+    """SMTP 4xx (greylisting): nothing was taken – again after the pause; a refusal for good (5xx) is final."""
+    await _switch()
+    a = await _person("anja")
+    await _team([a])
+    await _ways(a, email=True)
+    for error, then in (("deferred", "sent"), ("rejected", "failed")):
+        ev = await _event("panos")
+        mails.fail[:] = [error]
+        await _dispatch()
+        (row,) = await _rows(event_id=ev)
+        assert (row.status, row.error) == ("pending" if then == "sent" else "failed", error)
+        mails.fail.clear()
+        async with db.session() as s:
+            p = await s.get(PersonNotify, a.id)
+            p.state_email = {**p.state_email, "next_try_at": None}
+            await s.commit()
+        await _dispatch()
+        assert (await _rows(event_id=ev))[0].status == then
+
+
 async def test_retry_and_permanent_failure_rules(mails, web):
     await _switch()
     a = await _person("anja")

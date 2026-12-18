@@ -229,7 +229,7 @@ function TestChannelButton({ channel, iconOnly = false, disabled = false }: { ch
     setBusy(true)
     try {
       const r = await api.post<SendResult>(`/api/admin/notify/channels/${channel.id}/test`, { lang: uiLang(i18n.language) })
-      if (r.ok && r.refused?.length) toast.warning(t("channels.testPartial", { names: r.refused.map(refusedText).join(", ") }))
+      if (r.ok && r.refused?.length) toast.warning(t("channels.testPartial", { names: r.refused.map((x) => refusedText(t, x)).join(", ") }))
       else if (r.ok) toast.success(t("notify.testSent", { name: channel.name }))
       else toast.error(sendError(t, r))
     } catch (e) {

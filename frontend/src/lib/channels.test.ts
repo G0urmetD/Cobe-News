@@ -75,8 +75,10 @@ describe("recipients the mail server refused, messages a service refused", () =>
   const tr = (key: string, opts?: Record<string, unknown>) => (opts && !("defaultValue" in opts) ? `${key}${JSON.stringify(opts)}` : key)
   const left = { address: "left@corp.example", code: 550, answer: "no such user" }
   it("names the address and the answer", () => {
-    expect(refusedText(left)).toBe("\u2068left@corp.example\u2069 (\u2068550: no such user\u2069)")
-    expect(refusedText({ address: "a@b.example", code: null, answer: "" })).toBe("\u2068a@b.example\u2069")
+    expect(refusedText(tr, left)).toBe("\u2068left@corp.example\u2069 (\u2068550: no such user\u2069)")
+    expect(refusedText(tr, { address: "a@b.example", code: null, answer: "" })).toBe("\u2068a@b.example\u2069")
+    // a 4xx says "later": named as temporary
+    expect(refusedText(tr, { address: "a@b.example", code: 451, answer: "greylisted" })).toBe("\u2068a@b.example\u2069 (channels.temporary, \u2068451: greylisted\u2069)")
     expect(sendError(tr, { ok: false, error: "rejected", detail: "", refused: [left] })).toContain("left@corp.example")
   })
   it("the channel's line: the whole channel, single messages, or only an address", () => {

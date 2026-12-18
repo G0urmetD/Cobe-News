@@ -13,7 +13,7 @@ from sqlalchemy import select, update
 from test_personal import _person, _switch, _team, mails  # noqa: F401
 from test_quiet_absence import freeze, utc
 
-from app import db, settings as settings_store, weekly
+from app import db, notify, settings as settings_store, weekly
 from app.models import PersonNotify, TeamMember, TeamProduct, TeamWeekly, TeamWeeklySend, VendorEvent, VendorFollow, VendorVersion
 
 REAL_AFFECTED, REAL_EOL = weekly._affected, weekly._eol
@@ -157,6 +157,32 @@ async def test_a_mail_server_failure_retries_one_that_may_have_arrived_does_not(
     mails.fail.clear()
     assert await _run(monkeypatch, MONDAY + timedelta(minutes=4)) == 1
     assert len(mails.sent) == 1
+
+
+async def test_a_recipient_put_off_holds_back_nobody_and_gets_it_later(mails, monkeypatch):
+    """Greylisting (SMTP 451) for one address: the others get theirs in the same round, this one after a growing pause –
+    five tries in all."""
+    await _switch()
+    a, b, c = await _person("anja"), await _person("bert"), await _person("cleo")
+    tid, _ = await _team([a, b, c])
+    await _weekly(tid)
+    for u in (a, b, c):
+        await _optin(u)
+    asked, sent, later = [], [], True
+
+    async def send_mail(cfg, to, *_):  # noqa: ANN001, ANN002, ANN202
+        asked.append(to[0])
+        if later and to[0].startswith("anja"):
+            raise notify.NotifyError("deferred", code=451, refused=[notify.refused_out(to[0], 451, "greylisted")])
+        sent.append(to[0])
+
+    monkeypatch.setattr(notify, "send_mail", send_mail)
+    assert await _run(monkeypatch, MONDAY) == 2 and sorted(sent) == ["bert@corp.example", "cleo@corp.example"]
+    assert asked.count("anja@corp.example") == 1
+    assert await _run(monkeypatch, MONDAY + timedelta(minutes=1)) == 0 and len(asked) == 3
+    assert sorted((r.status, r.error) for r in await _sends()) == [("pending", "deferred"), ("sent", None), ("sent", None)]
+    later = False
+    assert await _run(monkeypatch, MONDAY + timedelta(minutes=3)) == 1 and sent[-1] == "anja@corp.example" and len(sent) == 3
 
 
 async def test_content_sections_links_and_escaping(mails, monkeypatch):

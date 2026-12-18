@@ -234,10 +234,10 @@ your Threema ID.
 - **Large teams.** With very many recipients Cobe News spreads the sending over several rounds: at most 2000 messages
   and about 30 seconds per round. Whoever has waited longest comes first. The next round follows right away, and the
   other tasks (news, Vendor News, push) go on in between.
-- **Exactly once.** Each story comes at most once per way – also after a restart. If the server refuses or
-  no connection is made at all (e.g. the mail server cannot be reached, the proxy does not let it through), Cobe News
-  tries again later with growing pauses, at most twelve times. If the message went out and only the answer is missing, it
-  may have arrived – then not.
+- **Exactly once.** Each story comes at most once per way – also after a restart. If the server says "not now" (e.g.
+  greylisting) or no connection is made at all (e.g. the mail server cannot be reached, the proxy does not let it
+  through), Cobe News tries again later with growing pauses, at most twelve times. If the mail server refuses your address
+  for good, it does not. If the message went out and only the answer is missing, it may have arrived – then not either.
 - A click in the message opens the story in [Vendor News](/docs/vendor-news).
 - **End of support.** With *Versions & EOL* the [warnings](/docs/vendor-news#eol-vorwarnung) 90 and 30 days before the
   end of support of each version entered of your products come as well.
@@ -350,8 +350,10 @@ Security stories of **your own choice** to your e-mail address or your own Teams
 - **Absence**: while you are [away](#abwesenheit) (without "Also to me"), nothing comes and nothing waits for your
   return – the news list has everything. There is no deputy here.
 - **Muted**: stories whose CVEs you all [muted](#stummschalten) do not come.
-- **Errors**: if the mail server or Teams refuses or no connection is made, Cobe News tries again later with a growing
-  pause; if only the answer is missing (the message may have arrived), not. Below the way stands the last delivery or the last error.
+- **Errors**: if the mail server does not accept mail right now (e.g. greylisting), Teams answers with an error or no
+  connection is made, Cobe News tries again later with a growing pause. If the mail server refuses your address for good or
+  only the answer is missing (the message may have arrived), it does not. Below the way stands the last delivery or the
+  last error.
 - While an admin switches the way off or your account is deactivated, nothing comes – not later either. The tab stays
   as long as a way of yours is on: switching off and changing the choice always works, switching on again only once the
   admin allows it.
@@ -569,6 +571,8 @@ Good to know:
   whoever). The message says when it works again.
 - If sending fails, the reason is in the notice (e.g. “the channel rejected the message”) – an admin should then check
   the channel. You can try again right away.
+- "The team's channel is sending right now": Cobe News is sending something else to the channel at this moment. It waits a
+  few seconds by itself; if it takes longer, try again in a moment. Such a try does not count towards the limits.
 - If a Threema channel reached only **some** of its recipients, the notice names who has the message and who misses it
   (by the recipient's label, otherwise a shortened Threema ID). Click "Forward" again within the next 10 minutes and it
   goes only to those who miss it.
@@ -772,7 +776,10 @@ Good to know:
 - Errors only show their kind (refused, no connection, TLS …), never the server's text.
 - If the server does not accept **single recipients** (say an address that no longer exists), the mail goes out to the
   others and is not repeated. Who did not get it is shown with the server's answer on the channel and in the
-  [delivery log](#zustellprotokoll) – also for a test. Remove the address or have it corrected.
+  [delivery log](#zustellprotokoll) – also for a test. Remove the address or have it corrected. If it says **temporary**
+  (code 4xx, e.g. greylisting), the address is fine: the recipient misses this one mail, the next one normally arrives.
+- If the server does not accept the whole mail **for now** (code 4xx), Cobe News tries again with a growing pause, as after
+  any error.
 
 ### Mattermost {#mattermost}
 
@@ -937,7 +944,8 @@ With **Threema Broadcast** (part of Threema Work) a "Threema Broadcast" channel 
 
 "Test" sends a test message right away with the newest story (or an example story). It is marked as a test and does not
 count as sent. The **saved** channel is tested – so save first. Two tests of the same channel are at least 3 seconds
-apart.
+apart. "The channel is sending right now" means: something else is going out to the channel at this moment – test again in
+a moment.
 
 If sending fails, the story stays open for that channel. Cobe News tries again with a growing pause: 2, 4, 8 … minutes
 up to 6 hours at most. If the service asks for a wait (HTTP 429, or 503 with `Retry-After`), Cobe News waits at least
@@ -951,12 +959,20 @@ otherwise: the channel goes on, new stories come without a pause. Cobe News trie
 channel shows "Single messages did not arrive, the channel goes on". The same applies when only some recipients of a
 Threema channel were not reached.
 
+**If nothing else arrived yet**, it can be the message or the channel (say a chat that no longer exists). The channel then
+shows the error and pauses for 30 minutes at most. New stories do not wait for the end of this pause: Cobe News tries them
+every two minutes, three messages at a time at most. From the second refusal on it halves a summary. As soon as something
+arrives, the channel goes on. A message is given up only if the channel accepted something since its first attempt – a
+channel that refuses everything loses no story. After a clear error of the channel (sign-in, deleted URL, no connection),
+however, everything waits for the next try.
+
 | Error | What to do |
 |---|---|
 | Target not allowed | The address is internal. See [Allowed targets](#webhook-ziele). |
 | This host is not allowed | Teams/Slack: host in `WEBHOOK_HOSTS`; Discord: only `discord.com`. |
 | Sign-in refused | HTTP 401/403 or SMTP sign-in: check token, password or auth header. |
 | Refused by the recipient | HTTP 404/410 (URL deleted, e.g. workflow removed) or recipients refused: check the URL or addresses. |
+| The mail server does not accept the mail right now (temporary) | SMTP code 4xx, e.g. greylisting or a full queue: nothing to do, Cobe News tries again. If it stays, check the mail server. |
 | Throttled by the service | too many messages; Cobe News waits and tries again. |
 | No answer | timeout: check network, proxy and firewall. |
 | TLS error | check the target's certificate; an own CA comes through `CA_FILE`. |

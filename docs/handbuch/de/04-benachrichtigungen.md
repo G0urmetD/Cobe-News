@@ -243,10 +243,11 @@ gleich – du brauchst nur deine Threema-ID.
 - **Große Teams.** Bei sehr vielen Empfängern verteilt Cobe News den Versand auf mehrere Runden: höchstens 2000
   Nachrichten und etwa 30 Sekunden pro Runde. Wer am längsten wartet, kommt zuerst dran. Die nächste Runde folgt
   sofort, und die übrigen Aufgaben (News, Vendor News, Push) laufen dazwischen weiter.
-- **Genau einmal.** Jede Meldung kommt pro Weg höchstens einmal – auch nach einem Neustart. Lehnt der Server ab oder
-  kommt gar keine Verbindung zustande (z. B. E-Mail-Server nicht erreichbar, der Proxy lässt sie nicht zu), versucht
-  Cobe News es später mit wachsender Pause erneut, höchstens zwölfmal. Ging die Nachricht hinaus und blieb nur die Antwort
-  aus, könnte sie angekommen sein – dann nicht.
+- **Genau einmal.** Jede Meldung kommt pro Weg höchstens einmal – auch nach einem Neustart. Sagt der Server „gerade
+  nicht“ (z. B. Greylisting) oder kommt gar keine Verbindung zustande (z. B. E-Mail-Server nicht erreichbar, der Proxy
+  lässt sie nicht zu), versucht Cobe News es später mit wachsender Pause erneut, höchstens zwölfmal. Lehnt der
+  Mail-Server deine Adresse endgültig ab, nicht. Ging die Nachricht hinaus und blieb nur die Antwort aus, könnte sie
+  angekommen sein – dann auch nicht.
 - Ein Klick in der Nachricht öffnet die Meldung in [Vendor News](/docs/vendor-news).
 - **Support-Ende.** Mit *Versionen & EOL* kommen auch die [Vorwarnungen](/docs/vendor-news#eol-vorwarnung) 90 und 30
   Tage vor dem Support-Ende jeder eingetragenen Version deiner Produkte.
@@ -363,8 +364,9 @@ Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder 
 - **Abwesenheit**: Bist du [abwesend](#abwesenheit) (ohne „Trotzdem auch an mich“), kommt nichts, und nichts wartet auf
   deine Rückkehr – die News-Liste hat alles. Eine Vertretung gibt es hier nicht.
 - **Stummgeschaltet**: Meldungen, deren CVEs du alle [stummgeschaltet](#stummschalten) hast, kommen nicht.
-- **Fehler**: Lehnt der E-Mail-Server oder Teams ab oder kommt keine Verbindung zustande, versucht Cobe News es später
-  mit wachsender Pause erneut; blieb nur die Antwort aus (die Nachricht könnte angekommen sein), nicht. Unter dem Weg steht die
+- **Fehler**: Nimmt der E-Mail-Server gerade nicht an (z. B. Greylisting), antwortet Teams mit einem Fehler oder kommt
+  keine Verbindung zustande, versucht Cobe News es später mit wachsender Pause erneut. Lehnt der Mail-Server deine Adresse
+  endgültig ab oder blieb nur die Antwort aus (die Nachricht könnte angekommen sein), nicht. Unter dem Weg steht die
   letzte Zustellung oder der letzte Fehler.
 - Schaltet ein Admin den Weg aus oder wird dein Konto deaktiviert, kommt in dieser Zeit nichts – auch nicht später. Den
   Reiter siehst du dann weiter, solange ein Weg von dir an ist: ausschalten und die Auswahl ändern geht immer, einschalten
@@ -594,6 +596,8 @@ Gut zu wissen:
   10 Minuten (egal von wem). Die Meldung sagt, wann es wieder geht.
 - Klappt der Versand nicht, steht der Grund im Hinweis (z. B. „der Kanal hat die Nachricht abgelehnt“) – dann sollte
   ein Admin den Kanal prüfen. Du kannst es danach sofort noch einmal versuchen.
+- „Der Kanal des Teams sendet gerade“: Cobe News verschickt in diesem Moment etwas anderes an den Kanal. Es wartet ein
+  paar Sekunden von selbst; dauert es länger, versuch es gleich noch einmal. Dieser Versuch zählt nicht zu den Grenzen.
 - Hat ein Threema-Kanal nur **einen Teil** seiner Empfänger erreicht, nennt der Hinweis, wer die Nachricht hat und wem
   sie fehlt (mit der Bezeichnung des Empfängers, sonst einer verkürzten Threema-ID). Klickst du in den nächsten
   10 Minuten noch einmal auf „Weiterleiten“, geht sie nur an die, denen sie fehlt.
@@ -805,7 +809,11 @@ Gut zu wissen:
 - Fehler zeigen nur die Art (abgelehnt, keine Verbindung, TLS …), nie den Text des Servers.
 - Nimmt der Server nur **einzelne Empfänger** nicht an (etwa eine Adresse, die es nicht mehr gibt), geht die Mail an die
   übrigen raus und wird nicht wiederholt. Wer sie nicht bekommen hat, steht mit der Antwort des Servers am Kanal und im
-  [Zustellprotokoll](#zustellprotokoll) – auch beim Testen. Nimm die Adresse heraus oder lass sie berichtigen.
+  [Zustellprotokoll](#zustellprotokoll) – auch beim Testen. Nimm die Adresse heraus oder lass sie berichtigen. Steht
+  **vorübergehend** dabei (Code 4xx, z. B. Greylisting), ist die Adresse in Ordnung: Diese eine Mail fehlt dem Empfänger,
+  die nächste kommt in der Regel wieder an.
+- Nimmt der Server die ganze Mail **vorübergehend** nicht an (Code 4xx), versucht Cobe News es wie bei jedem Fehler mit
+  wachsender Pause erneut.
 
 ### Mattermost {#mattermost}
 
@@ -985,7 +993,8 @@ Gateway.
 
 „Testen“ schickt sofort eine Testnachricht mit der neuesten Meldung (oder einer Beispielmeldung). Sie ist als Test
 markiert und gilt nicht als verschickt. Getestet wird der **gespeicherte** Kanal – also erst speichern. Zwischen zwei
-Tests desselben Kanals liegen mindestens 3 Sekunden.
+Tests desselben Kanals liegen mindestens 3 Sekunden. „Der Kanal sendet gerade“ heißt: In diesem Moment geht etwas anderes
+an den Kanal – gleich noch einmal testen.
 
 Scheitert der Versand, bleibt die Meldung für diesen Kanal offen. Cobe News versucht es mit wachsender Pause erneut:
 2, 4, 8 … Minuten bis höchstens 6 Stunden. Verlangt der Dienst eine Wartezeit (HTTP 429 oder 503 mit `Retry-After`),
@@ -1000,12 +1009,20 @@ nur noch die Meldung übrig ist, an der es liegt – die anderen kommen an. Dana
 Zustellprotokoll lässt sie sich von Hand erneut senden. Am Kanal steht so lange „Einzelne Nachrichten kamen nicht an,
 der Kanal läuft weiter“. Dasselbe gilt, wenn von einem Threema-Kanal nur einzelne Empfänger nicht erreicht wurden.
 
+**Kam noch nichts anderes an**, kann es an der Nachricht liegen oder am Kanal (etwa ein Chat, den es nicht mehr gibt).
+Dann zeigt der Kanal den Fehler und pausiert höchstens 30 Minuten. Neue Meldungen warten diese Pause nicht ab: Cobe News
+versucht sie alle zwei Minuten, höchstens drei Nachrichten auf einmal. Ab der zweiten Ablehnung halbiert es eine
+Sammelnachricht. Kommt etwas an, läuft der Kanal weiter. Aufgegeben wird nur, wenn der Kanal seit dem ersten
+Versuch etwas angenommen hat – ein Kanal, der alles ablehnt, verliert keine Meldung. Nach einem klaren Fehler des Kanals
+(Anmeldung, gelöschte URL, keine Verbindung) wartet dagegen alles bis zum nächsten Versuch.
+
 | Fehler | Was tun |
 |---|---|
 | Ziel nicht erlaubt | Die Adresse ist intern. Siehe [Erlaubte Ziele](#webhook-ziele). |
 | Dieser Host ist nicht erlaubt | Teams/Slack: Host in `WEBHOOK_HOSTS`; Discord: nur `discord.com`. |
 | Anmeldung abgelehnt | HTTP 401/403 oder SMTP-Anmeldung: Token, Passwort oder Auth-Header prüfen. |
 | Vom Empfänger abgelehnt | HTTP 404/410 (URL gelöscht, z. B. Workflow entfernt) oder Empfänger abgelehnt: URL bzw. Adressen prüfen. |
+| Der Mailserver nimmt die Mail gerade nicht an (vorübergehend) | SMTP-Code 4xx, z. B. Greylisting oder eine volle Warteschlange: nichts zu tun, Cobe News versucht es erneut. Bleibt es dabei, den Mail-Server prüfen. |
 | Vom Dienst gebremst | zu viele Nachrichten; Cobe News wartet und versucht es erneut. |
 | Keine Antwort | Zeitüberschreitung: Netz, Proxy und Firewall prüfen. |
 | TLS-Fehler | Zertifikat des Ziels prüfen; eine eigene CA kommt über `CA_FILE`. |

@@ -1444,13 +1444,24 @@ bekommt so eine zweite Nachricht zum selben Befund.
   geht die nächste Nachricht trotzdem raus, sobald feststeht, dass der Kanal selbst funktioniert (etwas anderes kam an).
   Die abgelehnte wird für sich versucht (Pause höchstens 30 Min.), eine Sammelnachricht dabei halbiert; nach 5 Versuchen
   (einzelne Empfänger: 8) gibt die Runde auf (`gave_up` in `delivery_log` und `notify_deliveries`, „Erneut senden“ geht
-  weiterhin). Kommt gar nichts an, gilt es als Fehler des Kanals – dann wird nichts aufgegeben.
+  weiterhin). Kommt gar nichts an, gilt es als Fehler des Kanals (`scope` „maybe“) – dann wird nichts aufgegeben, auch
+  nicht, wenn der Kanal erst später anfängt, alles abzulehnen: Aufgegeben wird nur, was abgelehnt blieb, obwohl seit dem
+  ersten Versuch etwas anderes ankam. Solange es unklar ist: höchstens 3 solche Versuche je Runde, eine
+  Sammelnachricht wird ab der zweiten Ablehnung halbiert, und noch nie Versuchtes geht auch in der Pause raus (frühestens
+  2 Min. nach der letzten Ablehnung; das Ende der Pause verschiebt das nicht). Nach einem klaren Kanalfehler
+  (401/403/404, 5xx, keine Verbindung) gilt die Pause für alles.
+- **Vorübergehende Absagen des Mail-Servers** (SMTP 4xx, Kategorie `deferred`: Greylisting, volle Warteschlange): nichts
+  wurde angenommen, also neuer Versuch – bei Kanälen mit der üblichen Pause, bei persönlichen Meldungen bis zu 12-mal,
+  bei Wochenrückblick und Willkommens-Mail bis zu 5-mal. Betrifft es nur eine Adresse, gehen Wochenrückblick und
+  Willkommens-Mail der anderen weiter. Ein 5xx bleibt endgültig.
 - **Abgelehnte E-Mail-Empfänger**: Nimmt der Mail-Server einen Teil nicht an, gilt die Mail als verschickt (Ergebnis
-  `partial`); Adresse, Code und Antwort stehen in `notify_channels.refused` und `delivery_log.refused`.
+  `partial`); Adresse, Code und Antwort stehen in `notify_channels.refused` und `delivery_log.refused`. Ein 4xx heißt in der
+  Oberfläche „vorübergehend“; wiederholt wird die Mail auch dann nicht (die anderen hätten sie doppelt).
 - **Regeln nicht auswertbar** (z. B. `statement_timeout`): nur dieser Kanal pausiert, zeigt „Die Regeln des Kanals
 ließen
   sich nicht auswerten“ und hat einen Eintrag im Protokoll; die anderen werden beliefert.
-- **Ein Sender je Kanal**: Runde und „Erneut senden“ warten aufeinander (im Prozess – die App läuft mit einem Worker)
+- **Ein Sender je Kanal**: Runde, „Erneut senden“, „Testen“ und „An mein Team weiterleiten“ warten aufeinander – die
+  beiden letzten höchstens 8 Sekunden, dann „Der Kanal sendet gerade“ (im Prozess – die App läuft mit einem Worker)
 und
   lesen danach neu, was der Kanal schon hat.
 - **Mindestens einmal**: Jede Nachricht wird direkt nach dem Versand in einer eigenen kurzen Transaktion als verschickt

@@ -151,17 +151,18 @@ async def test_many_stories_one_summary_and_one_round_per_gap(mails):  # noqa: F
     assert len(mails.sent) == 2 and "Danach" in mails.sent[1]["text"] and "Nummer 3" not in mails.sent[1]["text"]
 
 
-async def test_a_certain_failure_comes_again_an_uncertain_one_never(mails):  # noqa: F811
+@pytest.mark.parametrize("error", ["refused", "deferred"])
+async def test_a_certain_failure_comes_again_an_uncertain_one_never(mails, error):  # noqa: F811
     await _allow()
     src = await _source()
     u, c = await _signed()
     async with c:
         await c.put("/api/me/news-notify", json=_body())
     await _news(src, "Erste Meldung")
-    mails.fail.append("refused")  # the mail server refused the connection: certainly nothing delivered
+    mails.fail.append(error)  # the mail server refused the connection, or said "later": certainly nothing delivered
     assert await _dispatch() == {"failed": 1}
     p = await _row(u.id)
-    assert p.email_claim_at is None and p.state_email["last_error"] == "refused" and p.email_next_at is not None
+    assert p.email_claim_at is None and p.state_email["last_error"] == error and p.email_next_at is not None
     mails.fail.clear()
     async with db.session() as s:  # the pause is over
         p = await s.get(PersonNews, u.id)
