@@ -1342,7 +1342,8 @@ def _one_per_line(scheme: str, rows: list[dict], v: V) -> bool:
     """Affected releases only, without a range, and a single one of the installed version's line."""
     if any(x.get("status") != "affected" or _row_end(x) for x in rows):
         return False
-    return sum((o := _cna_version(scheme, x.get("version"))) is not None and o.key[:2] == v.key[:2] for x in rows) == 1
+    line = (*v.key, 0)[:2]  # "14" for an installed 14.0
+    return sum((o := _cna_version(scheme, x.get("version"))) is not None and (*o.key, 0)[:2] == line for x in rows) == 1
 
 
 def _pan_end(x: dict, v: V) -> dict | None:

@@ -378,6 +378,9 @@ def test_the_one_release_listed_is_the_fix_of_the_nvd():
     got = {v: evaluate(catalog.product("nextcloud"), "nvd", data, v) for v in ("19.0.1", "19.0.2", "19.0.3")}
     assert {v: g.status for v, g in got.items()} == {"19.0.1": "affected", "19.0.2": "possible", "19.0.3": "not_affected"}
     assert got["19.0.2"].reason == "line_fixed_nvd"
+    match = {"vulnerable": True, "criteria": "cpe:2.3:o:google:android:*:*:*:*:*:*:*:*", "versionEndExcluding": "14.0"}
+    data = _data("Google", "Android", [{"version": "14", "status": "affected"}], "unaffected") | {"configs": [{"nodes": [{"cpeMatch": [match]}]}]}
+    assert evaluate(catalog.product("android"), "nvd", data, "14.0").status == "possible"  # CVE-2023-21320
 
 
 def test_esxi_without_a_vendor_and_the_beta_next_to_it():
