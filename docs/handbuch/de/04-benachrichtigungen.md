@@ -591,6 +591,9 @@ Gut zu wissen:
   10 Minuten (egal von wem). Die Meldung sagt, wann es wieder geht.
 - Klappt der Versand nicht, steht der Grund im Hinweis (z. B. „der Kanal hat die Nachricht abgelehnt“) – dann sollte
   ein Admin den Kanal prüfen. Du kannst es danach sofort noch einmal versuchen.
+- Hat ein Threema-Kanal nur **einen Teil** seiner Empfänger erreicht, nennt der Hinweis, wer die Nachricht hat und wem
+  sie fehlt (mit der Bezeichnung des Empfängers, sonst einer verkürzten Threema-ID). Klickst du in den nächsten
+  10 Minuten noch einmal auf „Weiterleiten“, geht sie nur an die, denen sie fehlt.
 - Cobe News speichert nicht, wer was weitergeleitet hat.
 - Ist *Teams* aus oder bist du in keinem Team, gibt es den Knopf nicht.
 
@@ -881,7 +884,14 @@ den Text nicht. Das Gateway ist ab Werk aus; jede Nachricht kostet Credits (bei 
    Threema behält diesen Schlüssel für die ID **für immer**.
 4. **Gateway-ID** (`*XXXXXXX`) und **API-Secret** eintragen und speichern.
 5. „Prüfen“: Cobe News fragt die Credits ab und vergleicht den Schlüssel mit dem, der bei Threema für die ID hinterlegt
-   ist. Mit einer eigenen Threema-ID im Feld „Testnachricht an“ kommt zusätzlich eine Testnachricht.
+   ist. Mit einer eigenen Threema-ID im Feld „Testnachricht an“ kommt zusätzlich eine Testnachricht. Zum Schlüssel gibt
+   es drei Antworten:
+   - **Er passt.** Alles gut.
+   - **Er gehört nicht zu dieser Gateway-ID.** Bei Threema ist ein anderer hinterlegt; niemand könnte die Nachrichten
+     lesen. Cobe News sendet deshalb nichts (die Zeile zeigt „angehalten – Schlüssel passt nicht“), auch keine
+     Testnachricht, bis der richtige private Schlüssel eingetragen und geprüft ist.
+   - **Nicht prüfbar.** Threema nennt für die Gateway-ID keinen Schlüssel. Das hält nichts an. Schick dir eine
+     Testnachricht: Ist sie in Threema lesbar, passt der Schlüssel.
 6. **Einschalten** und speichern.
 
 - **Credits**: Cobe News fragt sie beim Prüfen und danach alle sechs Stunden ab (nur solange das Gateway an ist). Unter
@@ -894,14 +904,19 @@ den Text nicht. Das Gateway ist ab Werk aus; jede Nachricht kostet Credits (bei 
   [Sicherung](/docs/sicherung) von Cobe News enthält ihn nur verschlüsselt mit dem Hauptschlüssel.
 - **Schlüssel ersetzen** ist nur sinnvoll, solange die Gateway-ID noch nicht beantragt ist (oder für eine neue
   Gateway-ID). Hat „Prüfen“ den Schlüssel des eingeschalteten Gateways bei Threema bestätigt, lehnt Cobe News das
-  Ersetzen ab – zuerst das Gateway ausschalten. Nach dem Ersetzen sendet Cobe News nichts, bis „Prüfen“ zeigt, dass der
-  neue Schlüssel zu dem bei Threema passt (die Zeile zeigt „angehalten – Schlüssel prüfen“).
+  Ersetzen ab – zuerst das Gateway ausschalten. Nach dem Ersetzen sendet Cobe News nichts, bis du „Prüfen“ ausführst
+  (die Zeile zeigt „angehalten – „Prüfen“ ausführen“) – und auch dann nichts, wenn der Schlüssel nicht passt.
+- **Geheimnisse nicht lesbar** (z. B. nach einer Wiederherstellung mit einem anderen `SECRET_KEY`): Die Zeile zeigt
+  „angehalten – Geheimnisse nicht lesbar“. Trag API-Secret und **denselben** privaten Schlüssel wie vorher noch einmal
+  ein – das geht auch bei eingeschaltetem Gateway.
 - **Gateway aus oder angehalten** ist für die persönlichen Nachrichten eine Pause: Was schon wartete (etwa in einer
   Ruhezeit), wird danach gesendet; was in der Pause neu dazukam, wird auf diesem Weg nicht nachgeschickt. Wartendes
   verfällt nach einer Woche.
 - **Gateway-ID wechseln**: Das ist ein neuer Absender. Alle Empfänger der Threema-Kanäle werden pausiert und müssen neu
   bestätigt werden, alle persönlichen Verknüpfungen enden. Das API-Secret ist neu einzutragen.
-- **Proxy**: Ist auf dem Server `HTTPS_PROXY` gesetzt, gehen die Anfragen ab Werk darüber („Über den Proxy“).
+- **Proxy**: Ist auf dem Server `HTTPS_PROXY` gesetzt, gehen die Anfragen ab Werk darüber („Über den Proxy“). Der Proxy
+  muss `msgapi.threema.ch` (Gateway) und `broadcast.threema.ch` (nur für Threema Broadcast) erlauben, jeweils Port 443.
+  Lehnt er ab, ging nichts hinaus: Cobe News zeigt es als Fehler und versucht es später erneut.
 - Verbindungen gehen nur an `https://msgapi.threema.ch` (TLS geprüft, nur öffentliche Adressen, Zeitlimits) – nie an
   eine einstellbare Adresse. Cobe News braucht keinen Rückkanal und ist von außen nicht erreichbar; Lesebestätigungen
   gibt es deshalb nicht.
@@ -931,10 +946,15 @@ das nicht.
   Threema-Format (`*`, `_`, `~`) und keine Erwähnung (`@[…]`) auslösen. Höchstens 3500 Bytes pro Nachricht, bei vielen
   Meldungen eine Sammelnachricht.
 - Scheitert die Zustellung an einzelne Empfänger sicher (z. B. gebremst, keine Verbindung), versucht Cobe News es
-  später nur für diese erneut – wer die Meldung schon hat, bekommt sie nicht zweimal. Bleibt die Antwort nach dem Senden
-  aus oder ist unlesbar (Zeitüberschreitung, abgebrochene Verbindung), ist die Nachricht vielleicht angekommen: Cobe News
-  zählt sie dann als gesendet und schickt sie nicht noch einmal (das Protokoll des Servers vermerkt es) – lieber eine
-  verlorene als eine doppelte Nachricht.
+  später nur für diese erneut. Gemerkt wird je Empfänger **jede Meldung**, auch die aus einer Sammelnachricht: Wer sie
+  schon hat, bekommt sie nicht noch einmal einzeln.
+- Lehnt Threema Nachrichten an **einen** Empfänger immer wieder ab, während die anderen sie bekommen (mindestens fünf
+  Versuche über mindestens eine Stunde), wird er **pausiert** („pausiert – Zustellung scheitert“, mit dem letzten Fehler)
+  und hält den Kanal nicht mehr auf. „Fortsetzen“ nimmt ihn ohne neuen Code wieder auf; Meldungen aus der Pause kommen
+  nicht nach.
+- Bleibt die Antwort nach dem Senden aus oder ist unlesbar (Zeitüberschreitung, abgebrochene Verbindung), ist die
+  Nachricht vielleicht angekommen: Cobe News zählt sie dann als gesendet und schickt sie nicht noch einmal (das
+  Protokoll des Servers vermerkt es) – lieber eine verlorene als eine doppelte Nachricht.
 
 ### Threema Broadcast {#threema-broadcast}
 
@@ -942,7 +962,8 @@ Mit **Threema Broadcast** (Teil von Threema Work) schickt ein Kanal „Threema B
 oder **Gruppe** einer Broadcast-ID. Wer darin ist, verwaltet ihr in Threema Broadcast – Cobe News braucht dafür kein
 Gateway.
 
-1. In Threema Broadcast unter *API* einen **API-Schlüssel** erstellen.
+1. In Threema Broadcast einen **API-Schlüssel** erstellen: in den Einstellungen unter deinem Profil (englische
+   Oberfläche: *Settings → Your profile → API Keys*).
 2. In Cobe News einen Kanal „Threema Broadcast“ anlegen, den Schlüssel eintragen und „Laden“ klicken.
 3. **Broadcast-ID** und **Verteilerliste oder Gruppe** aus den Listen wählen, speichern und testen.
 
@@ -975,6 +996,7 @@ neuen Versuch wartet, geht in der nächsten Runde raus. Ändern des Ziels setzt 
 | Keine Antwort | Zeitüberschreitung: Netz, Proxy und Firewall prüfen. |
 | TLS-Fehler | Zertifikat des Ziels prüfen; eine eigene CA kommt über `CA_FILE`. |
 | Gespeichertes Geheimnis nicht lesbar | Der Schlüssel hat sich geändert: URL, Token bzw. Geheimnis neu eingeben. |
+| Der Proxy lässt die Verbindung nicht zu | Das Ziel im Proxy freigeben (Threema: `msgapi.threema.ch`, `broadcast.threema.ch`) oder die Anmeldung am Proxy prüfen. Gesendet wurde nichts. |
 | Keine Threema-Credits mehr | Im Threema Gateway Credits kaufen; Cobe News versucht es später erneut. |
 | Kein bestätigter Empfänger | Im Threema-Kanal mindestens eine ID mit Code bestätigen. |
 | Threema hat das Senden abgelehnt | HTTP 400: Ist die Gateway-ID im End-to-End-Modus eingerichtet? Die Empfänger bleiben bestätigt. |

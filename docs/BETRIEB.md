@@ -1470,44 +1470,53 @@ bekommt so eine zweite Nachricht zum selben Befund.
   der dorthin auflöst), meldet er danach „Ziel nicht erlaubt“ – dessen Adresse oder Netz in `WEBHOOK_PRIVATE_NETS` in
   der `.env` eintragen und `docker compose up -d` (die Schublade des Kanals zeigt den Fehler, „Testen“ prüft es).
 - **Threema** (0.1.61, `app/threema.py`, `app/threema_broadcast.py`, `app/threema_channel.py`, `app/threema_link.py`,
-  `app/threema_api.py`, Migration `0050`): Kanalarten `threema` (Threema Gateway im End-to-End-Modus, PyNaCl
-  `crypto_box`, Container-Typ 0x01 mit PKCS#7-Auffüllung, höchstens 3500 Bytes Text) und `threema_bc` (Threema
-  Broadcast API v1, `X-API-Key`, Verteilerliste oder Gruppe), dazu der persönliche Weg `threema` (Hersteller-News
-  meiner Produkte, beobachtete CVEs, Security-Meldungen). Das Gateway ist ein Abschnitt `threema` in `settings`
-  (Gateway-ID, an/aus, Proxy, Warngrenze der Credits; die zuletzt gelesenen Credits in `threema_state`); API-Secret und privater Schlüssel
+  `app/threema_api.py`, Migrationen `0050`, `0053`): Kanalarten `threema` (Threema Gateway im End-to-End-Modus, PyNaCl
+  `crypto_box`, Container-Typ 0x01 mit PKCS#7-Auffüllung, höchstens 3500 Bytes Text) und `threema_bc` (Threema Broadcast
+  API v1, `X-API-Key`, Verteilerliste oder Gruppe), dazu der persönliche Weg `threema` (Hersteller-News meiner Produkte,
+  beobachtete CVEs, Security-Meldungen). Das Gateway ist ein Abschnitt `threema` in `settings` (Gateway-ID, an/aus,
+  Proxy, Warngrenze der Credits; die zuletzt gelesenen Credits in `threema_state`); API-Secret und privater Schlüssel
   liegen verschlüsselt wie alle Geheimnisse, der Browser bekommt nur „gesetzt“ und den öffentlichen Schlüssel – den
   privaten nur ein einziges Mal, in der Antwort auf „Schlüsselpaar erzeugen“ (zum Sichern: Threema behält den Schlüssel
   einer End-to-End-ID für immer, ein verlorener privater Schlüssel kostet die Gateway-ID). Ersetzen: abgelehnt
   (`threema_key_in_use`), solange das Gateway an ist und „Prüfen“ den Schlüssel bei Threema bestätigt hat
   (`key_confirmed` = Gateway-ID und öffentlicher Schlüssel); nach dem Ersetzen `key_replaced` – nichts wird gesendet,
-  bis „Prüfen“ die Übereinstimmung sieht.
-  Empfänger eines Kanals (`notify_threema_recipients`, höchstens 50) gelten erst nach einem Code (nur sein Hash
-  gespeichert, 10 Minuten, fünf Versuche); ihr öffentlicher Schlüssel wird dabei festgehalten – liefert `/pubkeys`
-  später einen anderen, wird der Empfänger pausiert (`key_changed`). Eine persönliche Verknüpfung (`person_threema`,
-  eine aktive je ID) endet dann ebenso. Wechselt die Gateway-ID, werden alle Empfänger pausiert und alle Verknüpfungen
-  beendet (im Protokoll gezählt); wartende Codes verfallen. Versand je Empfänger mit eigenem Vermerk: ein sicherer
-  Teilfehler (429, keine Verbindung, Fehler je Empfänger) wiederholt nur die offenen Empfänger. Fehlt die Antwort nach
-  dem Schreiben der Anfrage oder ist sie unlesbar (Lese-Timeout, abgebrochene Verbindung, 200 ohne Nachrichten-ID, die
-  Frist der Runde mitten im Versand), gilt die Nachricht als gesendet (Warnung im Log) – nie doppelt; ebenso beim
-  persönlichen Weg und bei Threema Broadcast. Kam keine Verbindung zustande (Verbindungsaufbau, Zeitlimit davor), ging
-  sicher nichts hinaus: Kanäle und der persönliche Weg versuchen es erneut; ebenso, wenn schon die Abfrage des
-  Schlüssels scheitert (auch deren Zeitlimit – gesendet wurde da noch nichts, ein Code zählt dann nicht gegen die
-  Grenzen). Eine Anfrage beginnt nur, wenn von der Frist des Versuchs noch mindestens Verbindungs-Zeitlimit + 2 s übrig
-  sind (sonst nächste Runde). Blockiert die Threema-App eines Empfängers Unbekannte (*Einstellungen → Datenschutz →
-  Unbekannte blockieren*, bei Threema Work evtl. per Richtlinie), verwirft sie die Nachrichten still, Threema meldet sie
-  trotzdem als gesendet: Die Person fügt die Gateway-ID in Threema als Kontakt hinzu (der persönliche Weg zeigt sie an). HTTP 400/404 beim Senden
-  (`refused`, Absender nicht im End-to-End-Modus o. Ä.) pausiert keinen Empfänger und beendet keine Verknüpfung – nur
-  ein 404 von `/pubkeys` heißt „ID unbekannt“. Schlüssel aus dem Zwischenspeicher beim Senden höchstens 1 Stunde alt.
-  HTTP 402 → „Keine Threema-Credits mehr“, Credits gelten als 0 und werden dann alle 15 Minuten neu abgefragt. Grenzen für
-  Codes im Speicher des Prozesses (ein Worker): Kanal 1/Minute je Empfänger und 20/Stunde je Kanal, persönlich
-  5/Stunde je Person und 3/Stunde je ID. Broadcast: Threema nennt 10 000 Anfragen je Tag; Cobe News stellt höchstens
-  9000 für alle Broadcast-Kanäle zusammen, `Retry-After` wird eingehalten; die Listen (Identitäten, Verteilerlisten,
-  Gruppen) haben laut Dokumentation kein Paging. Ziele fest: nur `https://msgapi.threema.ch` und `https://broadcast.threema.ch`, TLS geprüft (`CA_FILE`),
-  nur öffentliche Adressen (`WEBHOOK_PRIVATE_NETS` gilt nicht), keine Weiterleitungen, Zeitlimits; mit `HTTPS_PROXY`
-  über den Proxy, wenn der Schalter „Über den Proxy“ an ist (ab Werk). Fehlertexte nennen nur die Art (Status,
-  Ausnahmeklasse), nie URL, Secret oder Schlüssel. Credits: stündlicher Schritt `threema credits`, fragt höchstens alle
-  sechs Stunden und nur bei eingeschaltetem Gateway; unter der Warngrenze ein Hinweis in der Oberfläche und eine
-  Warnung im Log. Kein Rückkanal (keine Callback-URL, keine Lesebestätigungen).
+  bis „Prüfen“ gelaufen ist. Sieht „Prüfen“ bei Threema einen anderen Schlüssel (`key_mismatch`), ist das Gateway nicht
+  bereit: Kanäle `not_configured`, der persönliche Weg pausiert, keine Testnachricht. Nennt Threema für die eigene ID
+  keinen Schlüssel (4xx außer 429), hält das nichts an (`key_match: null`). Nicht entschlüsselbare Geheimnisse
+  (`unreadable`, anderer `SECRET_KEY`): denselben Schlüssel noch einmal eintragen, er wird neu verschlüsselt. Empfänger
+  eines Kanals (`notify_threema_recipients`, höchstens 50) gelten erst nach einem Code (nur sein Hash gespeichert, 10
+  Minuten, fünf Versuche); ihr öffentlicher Schlüssel wird dabei festgehalten – liefert `/pubkeys` später einen anderen,
+  wird der Empfänger pausiert (`key_changed`). Eine persönliche Verknüpfung (`person_threema`, eine aktive je ID) endet
+  dann ebenso. Wechselt die Gateway-ID, werden alle Empfänger pausiert und alle Verknüpfungen beendet (im Protokoll
+  gezählt); wartende Codes verfallen. Versand je Empfänger mit eigenem Vermerk je Meldung (`sent`: Hashes von `art:id`,
+  die letzten 500; die Vermerke ganzer Nachrichten aus 0.1.61 gelten weiter): ein sicherer Teilfehler (429, keine
+  Verbindung, Fehler je Empfänger) wiederholt nur die offenen Empfänger. Lehnt Threema einen Empfänger allein fünfmal
+  über mindestens eine Stunde ab (`failures`, `failing_since`), wird er pausiert (`failing`) und per „Fortsetzen“ ohne
+  Code wieder aufgenommen (Audit `recipient_resumed`). Fehlt die Antwort nach dem Schreiben der Anfrage oder ist sie
+  unlesbar (Lese-Timeout, abgebrochene Verbindung, 200 ohne Nachrichten-ID, die Frist der Runde mitten im Versand), gilt
+  die Nachricht als gesendet (Warnung im Log) – nie doppelt; ebenso beim persönlichen Weg und bei Threema Broadcast. Kam
+  keine Verbindung zustande (Verbindungsaufbau, Namensauflösung, Zeitlimit davor) oder ließ der Proxy sie nicht zu
+  (`proxy`, z. B. HTTP 403/407 auf das CONNECT; beide Threema-Adressen dort erlauben), ging sicher nichts hinaus –
+  maßgeblich ist, ob die Anfrage selbst geschrieben wurde (`netaddr.Wire`): Kanäle und der persönliche Weg versuchen es
+  erneut; ebenso, wenn schon die Abfrage des Schlüssels scheitert (auch deren Zeitlimit – gesendet wurde da noch nichts,
+  ein Code zählt dann nicht gegen die Grenzen). Eine Anfrage beginnt nur, wenn von der Frist des Versuchs noch
+  mindestens Verbindungs-Zeitlimit + 2 s übrig sind (sonst nächste Runde). Blockiert die Threema-App eines Empfängers
+  Unbekannte (*Einstellungen → Datenschutz → Unbekannte blockieren*, bei Threema Work evtl. per Richtlinie), verwirft
+  sie die Nachrichten still, Threema meldet sie trotzdem als gesendet: Die Person fügt die Gateway-ID in Threema als
+  Kontakt hinzu (der persönliche Weg zeigt sie an). HTTP 400/404 beim Senden (`refused`, Absender nicht im
+  End-to-End-Modus o. Ä.) pausiert keinen Empfänger und beendet keine Verknüpfung – nur ein 404 von `/pubkeys` heißt „ID
+  unbekannt“. Schlüssel aus dem Zwischenspeicher beim Senden höchstens 1 Stunde alt. HTTP 402 → „Keine Threema-Credits
+  mehr“, Credits gelten als 0 und werden dann alle 15 Minuten neu abgefragt. Grenzen für Codes im Speicher des Prozesses
+  (ein Worker): Kanal 1/Minute je Empfänger und 20/Stunde je Kanal, persönlich 5/Stunde je Person und 3/Stunde je ID.
+  Broadcast: Threema nennt 10 000 Anfragen je Tag; Cobe News stellt höchstens 9000 für alle Broadcast-Kanäle zusammen,
+  `Retry-After` wird eingehalten; die Listen (Identitäten, Verteilerlisten, Gruppen) haben laut Dokumentation kein
+  Paging. Ziele fest: nur `https://msgapi.threema.ch` und `https://broadcast.threema.ch`, TLS geprüft (`CA_FILE`), nur
+  öffentliche Adressen (`WEBHOOK_PRIVATE_NETS` gilt nicht), keine Weiterleitungen, Zeitlimits; mit `HTTPS_PROXY` über
+  den Proxy, wenn der Schalter „Über den Proxy“ an ist (ab Werk). Fehlertexte nennen nur die Art (Status,
+  Ausnahmeklasse), nie URL, Secret oder Schlüssel. Credits: Schritt `threema credits` in jeder Runde, fragt höchstens
+  alle sechs Stunden (bei 0 Credits und nach einem Fehlversuch alle 15 Minuten) und nur bei eingeschaltetem Gateway;
+  unter der Warngrenze ein Hinweis in der Oberfläche und eine Warnung im Log. Kein Rückkanal (keine Callback-URL, keine
+  Lesebestätigungen).
 - **SMTP-Server** (*Kanäle → E-Mail-Server*): ein Relay im Firmennetz ist in Ordnung, aber nie Loopback,
   Link-Local/Cloud-Metadaten, „any“, Multicast (das auch nicht mit `SMTP_ALLOW_INTERNAL`), die eigenen Docker-Netze oder
   der Docker-Host; der Name wird einmal aufgelöst, geprüft und genau diese Adresse verbunden (TLS prüft weiter den

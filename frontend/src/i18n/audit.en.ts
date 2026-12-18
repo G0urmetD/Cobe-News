@@ -611,6 +611,7 @@ const auditEn: Record<string, string> = {
   "audit.field.recipient_added": "Recipient added",
   "audit.field.recipient_removed": "Recipient removed",
   "audit.field.recipient_verified": "Recipient confirmed",
+  "audit.field.recipient_resumed": "Recipient resumed",
   "audit.field.recipients_paused": "Recipients paused",
   "audit.field.links_ended": "Links ended",
   "audit.field.gateway_id": "Gateway ID",

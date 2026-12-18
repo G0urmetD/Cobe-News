@@ -614,6 +614,7 @@ const auditDe: Record<string, string> = {
   "audit.field.recipient_added": "Empfänger hinzugefügt",
   "audit.field.recipient_removed": "Empfänger entfernt",
   "audit.field.recipient_verified": "Empfänger bestätigt",
+  "audit.field.recipient_resumed": "Empfänger fortgesetzt",
   "audit.field.recipients_paused": "Empfänger pausiert",
   "audit.field.links_ended": "Verknüpfungen beendet",
   "audit.field.gateway_id": "Gateway-ID",

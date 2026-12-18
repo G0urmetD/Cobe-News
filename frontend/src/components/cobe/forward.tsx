@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Field } from "@/components/cobe/form"
 import { uiLang } from "@/lib/channels"
-import { errorText } from "@/lib/errors"
+import { errorText, listOf } from "@/lib/errors"
 import { COMMENT_MAX, type ForwardThing, forwardState, forwardTo } from "@/lib/forward-api"
 import { useMyTeams } from "@/lib/teams-api"
 
@@ -72,7 +72,8 @@ function ForwardDialog({ thing, title, teams, onClose }: { thing: ForwardThing; 
     setBusy(true)
     try {
       const r = await forwardTo({ ...thing, team_id: team, comment: comment.trim(), lang: uiLang(i18n.language) })
-      toast.success(t("forward.sent", { team: r.team }))
+      if (r.missing?.length) toast.warning(t("forward.sentWithout", { team: r.team, names: listOf(r.missing) }))
+      else toast.success(t("forward.sent", { team: r.team }))
       onClose()
     } catch (e) {
       toast.error(errorText(t, e))
