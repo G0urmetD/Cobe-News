@@ -58,6 +58,7 @@ def test_no_cpe_in_two_products_without_a_filter_or_a_reason(cat):
         frozenset({"wazuh", "wazuh-agent"}),  # one CPE for server and agent in NVD
         frozenset({"windows-server", "hyper-v-server-2019"}),  # the standalone Hyper-V Server is a Windows Server 2019
         frozenset({"ansible", "ansible-core"}),  # both endoflife.date products, NVD has one CPE
+        frozenset({"sonarqube-community", "sonarqube-server"}),  # both endoflife.date products, NVD has one CPE
     }
     by = defaultdict(list)
     for p in cat.values():

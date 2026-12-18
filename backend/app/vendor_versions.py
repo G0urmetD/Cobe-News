@@ -137,6 +137,8 @@ def _generic_key(text: str) -> tuple[int, ...] | None:
     s = re.sub(r"^(?:v(?=\d)|version\s+)", "", s)
     # "3.3 Patch 5" is 3.3.0 Patch 5 (Cisco ISE: its records write both, NVD "3.3.0:patch5") – not a release 3.3.5
     s = re.sub(r"^(\d+\.\d+)(?=[\s_-]+(?:patch[\s_-]*|p)\d+$)", r"\1.0", s)
+    # "7.2-64570 Update 4" (Synology) is 7.2.0 build 64570 – not a release 7.2.64570 above 7.2.1-69057
+    s = re.sub(r"^(\d+\.\d+)(?=-\d{4,6}(?:$|[-\s]))", r"\1.0", s)
     spans = [(m.group(0), m.start(), m.end()) for m in re.finditer(r"\d+|[a-z]+", s)]
     out: list[int] = []
     for i, (tok, at, end) in enumerate(spans):

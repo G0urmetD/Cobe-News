@@ -145,3 +145,6 @@
   cna: [[Apple, iOS and iPadOS], [apple, ipados]]
 - key: watchos
   cpes: [o:apple:watchos]
+- key: ibm-i
+  cpes: [o:ibm:i, a:ibm:i]
+  cna: [[IBM, i]]

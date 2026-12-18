@@ -151,6 +151,8 @@
   vendor: OpenJS Foundation
 - key: filemaker
   vendor: Claris
+  cpes: [a:claris:filemaker_server, a:claris:filemaker_pro]
+  cna: [[Claris, FileMaker Server], [Claris, FileMaker Pro]]
 - key: git
   vendor: Git
 - key: godot
@@ -159,12 +161,15 @@
   vendor: Grunt
 - key: internet-explorer
   vendor: Microsoft
+  cpes: [a:microsoft:internet_explorer]
 - key: jekyll
   vendor: Jekyll
 - key: jhipster
   vendor: JHipster
 - key: nix
   vendor: NixOS
+  cpes: [a:nixos:nix]
+  cna: [[NixOS, Nix]]
 - key: pnpm
   vendor: pnpm
 - key: terraform
@@ -177,3 +182,20 @@
   vendor: Wireshark Foundation
 - key: yarn
   vendor: Yarn
+- key: openvpn
+  cpes: [a:openvpn:openvpn]
+  cna: [[OpenVPN, OpenVPN]]
+- key: opentofu
+  cna: [[opentofu, opentofu]]
+- key: goaccess
+  cna: [[allinurl, goaccess]]
+- key: renovate
+  cna: [[renovatebot, renovate]]
+- key: visual-studio
+  cpes: [a:microsoft:visual_studio_2017, a:microsoft:visual_studio_2019, a:microsoft:visual_studio_2022, a:microsoft:visual_studio_2026]
+  cna: [[Microsoft, Visual Studio]]
+  cpe_lines:  # NVD names one product per release
+    - {cpe: "a:microsoft:visual_studio_2017", from: "15.0", below: "16"}
+    - {cpe: "a:microsoft:visual_studio_2019", from: "16.0", below: "17"}
+    - {cpe: "a:microsoft:visual_studio_2022", from: "17.0", below: "18"}
+    - {cpe: "a:microsoft:visual_studio_2026", from: "18.0", below: "19"}

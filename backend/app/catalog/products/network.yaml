@@ -175,6 +175,8 @@
   example: 10.80 RU5
   where: lancom
 - key: openwrt
+  cpes: [o:openwrt:openwrt]
+  cna: [[openwrt, openwrt]]
 - key: hpe-comware
   label: HPE Comware (FlexNetwork)
   vendor: HPE
@@ -260,10 +262,11 @@
 - key: unifi-talk
   label: Ubiquiti UniFi Talk
   vendor: Ubiquiti
-  cpes: []
   kw: [UniFi Talk]
   example: 4.0.12
   hint: nocpe
+  cpes: [a:ui:unifi_talk_application]
+  cna: [[Ubiquiti Inc, UniFi Talk Application]]
 - key: edgeos
   label: Ubiquiti EdgeRouter (EdgeOS)
   vendor: Ubiquiti

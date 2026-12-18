@@ -170,6 +170,7 @@ class Product(_Strict):
     belongs: list[Belongs] | None = Field(None, max_length=4, description="Typed versions of another product's form (split products).")
     editions: list[Edition] | None = Field(None, max_length=12, description="Editions sharing version numbers – a record's row for one edition decides only for its builds.")
     line_depth: int | None = Field(None, ge=2, le=6, description="Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15).")
+    older_unsaid: bool = Field(False, description="The vendor's CVE records do not mention end-of-life lines although they are vulnerable (Citrix): versions below every named line stay 'possibly'.")
     excluded_names: list[Text] | None = Field(
         None,
         max_length=8,

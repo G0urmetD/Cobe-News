@@ -80,6 +80,8 @@
   belongs: [{pattern: '^\s*v?2\.\d+\.\d+\s*$', to: jenkins}]  # 2.492.2: an LTS release
 - key: sonarqube-server
   vendor: SonarSource
+  cpes: [a:sonarsource:sonarqube]
+  cna: [[SonarSource, SonarQube]]
 - key: teams
   label: Microsoft Teams
   vendor: Microsoft
@@ -100,6 +102,8 @@
 - key: greenlight
   vendor: BigBlueButton
 - key: rocket-chat
+  cpes: [a:rocket.chat:rocket.chat]
+  cna: [[RocketChat, Rocket.Chat], [Rocket.Chat, Rocket.Chat]]
 
 # ---------------------------------------------------------------- added 0.1.45 (Katalog-Erweiterung)
 - key: "3cx"

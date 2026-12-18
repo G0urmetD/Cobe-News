@@ -57,6 +57,7 @@
   example: 7.66.1
   version_cmd: datadog-agent version
   hint: nocpe
+  cna: [[DataDog, datadog-agent]]
 - key: uptime-kuma
   label: Uptime Kuma
   vendor: Louis Lam

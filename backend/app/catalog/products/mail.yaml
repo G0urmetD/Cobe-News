@@ -62,6 +62,8 @@
 - key: exim
   cpes: [a:exim:exim]
 - key: proxmox-mail-gateway
+  cpes: [a:proxmox:proxmox_mail_gateway]
+  cna: [[Proxmox, Proxmox Mail Gateway]]
 - key: seppmail
   label: SEPPmail Secure E-Mail Gateway
   vendor: SEPPmail

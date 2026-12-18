@@ -586,6 +586,12 @@ def _trim_configs(configs) -> list:
     return out
 
 
+def _package(a: dict) -> str:
+    """The name of an entry that names a package instead of vendor and product (Red Hat's CNA for upstream projects:
+    "packageName: keycloak") – without it the CVE reached no product until NVD had analysed it."""
+    return _s(a.get("packageName"), 200)
+
+
 def affected_rows(affected, budget: int, *, cpes: bool) -> tuple[list[dict], int, bool]:  # noqa: ANN001
     """CVE 5 affected entries as Vendor News keeps them – the NVD's copy and cvelistV5 alike: (entries, what is left of
     the budget, whether entries were left out). `cpes`: with their CPEs (CISA's rows name the product only so)."""
@@ -608,7 +614,7 @@ def affected_rows(affected, budget: int, *, cpes: bool) -> tuple[list[dict], int
             cut = cut or len(changes) > room
             versions.append(row)
             budget -= 1 + len(ch)
-        row = {"vendor": _s(a.get("vendor"), 120), "product": _s(a.get("product"), 200), "defaultStatus": _s(a.get("defaultStatus"), 20), "versions": versions}
+        row = {"vendor": _s(a.get("vendor"), 120), "product": _s(a.get("product"), 200) or _package(a), "defaultStatus": _s(a.get("defaultStatus"), 20), "versions": versions}
         if cut:
             row["cut"] = True
         if cpes:

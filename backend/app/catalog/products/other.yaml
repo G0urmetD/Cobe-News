@@ -35,6 +35,8 @@
   vendor: Apache Software Foundation
 - key: apache-artemis
   vendor: Apache Software Foundation
+  cpes: [a:apache:artemis]
+  cna: [[Apache Software Foundation, Apache ActiveMQ Artemis], [Apache Software Foundation, Apache Artemis]]
 - key: apache-celeborn
   vendor: Apache Software Foundation
 - key: apache-flink
@@ -49,6 +51,8 @@
   vendor: Apache Software Foundation
 - key: apache-subversion
   vendor: Apache Software Foundation
+  cpes: [a:apache:subversion]
+  cna: [[Apache Software Foundation, Apache Subversion]]
 - key: backdrop
   vendor: Backdrop CMS
   cpes: [a:backdropcms:backdrop]
@@ -98,6 +102,7 @@
   cna: [[Wikimedia Foundation, MediaWiki], [mediawiki, mediawiki]]
 - key: mulesoft-runtime
   vendor: MuleSoft
+  cpes: [a:mulesoft:mule_runtime, a:salesforce:mule]
 - key: otobo
   vendor: Rother OSS
 - key: phpbb
@@ -127,6 +132,8 @@
   vendor: WordPress
 - key: youtrack
   vendor: JetBrains
+  cpes: [a:jetbrains:youtrack]
+  cna: [[JetBrains, YouTrack]]
 - key: zookeeper
   vendor: Apache Software Foundation
 # endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
@@ -138,3 +145,32 @@
   cna: [["Joomla! Project", "Joomla! CMS"], [joomla, "joomla!"]]
 - key: statamic
   cna: [[statamic, cms], [statamic, statamic]]
+- key: openbao
+  cpes: [a:openbao:openbao]
+  cna: [[openbao, openbao]]
+- key: kiali
+  cpes: [a:kiali:kiali]
+  cna: [[kiali, kiali]]
+- key: silverstripe  # not a:silverstripe:framework: the framework has patch numbers of its own
+  cpes: [a:silverstripe:silverstripe]
+- key: mautic
+  cpes: [a:acquia:mautic, a:mautic:mautic]
+  cna: [[Mautic, Mautic]]
+- key: meilisearch
+  cna: [[meilisearch, meilisearch]]
+- key: dapr
+  cpes: [a:linuxfoundation:dapr]
+  cna: [[dapr, dapr]]
+- key: cachet
+  cpes: [a:chachethq:cachet]
+  cna: [[cachethq, cachet]]
+- key: keda
+  cna: [[kedacore, keda]]
+- key: kuma
+  cna: [[kumahq, kuma]]
+- key: ceph
+  cpes: [a:redhat:ceph, a:linuxfoundation:ceph, a:ceph:ceph]
+  cna: [[ceph, ceph]]
+- key: bitcoin-core
+  cpes: [a:bitcoin:bitcoin_core]
+  cna: [[bitcoin, bitcoin core]]

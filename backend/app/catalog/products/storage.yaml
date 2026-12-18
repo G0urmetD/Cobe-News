@@ -45,9 +45,13 @@
   example: 5.4.0
 - key: truenas
   vendor: iXsystems
+  cpes: [o:ixsystems:truenas_firmware]
+  cna: [[iXsystems, TrueNAS], [TrueNAS, TrueNAS]]
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: samba
+  cpes: [a:samba:samba]
+  cna: [[Samba, Samba]]
 - key: openzfs
   vendor: OpenZFS
 

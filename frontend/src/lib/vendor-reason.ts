@@ -6,7 +6,7 @@ import type { VersionVerdict } from "@/lib/vendor-api"
  *  wording (`<reason>_by`: "laut NVD …"); the others get "Quelle: …" appended. */
 export const SOURCE_WORDED = new Set(["in_list", "line_none", "default_affected", "all_listed"])
 /** Reasons that name their sources themselves */
-const SOURCE_NAMED = new Set(["all_listed_disputed", "vendor_unaffected", "older_untested", "cloud"])
+const SOURCE_NAMED = new Set(["all_listed_disputed", "vendor_unaffected", "line_fixed_nvd", "older_untested", "cloud"])
 
 /** The source of a verdict as the drawer names it: "Hersteller", "NVD" … – a CNA that is not the vendor with its name
  *  ("GitHub (nicht der Hersteller)"; one known only by its UUID as "CNA"). */

@@ -88,3 +88,9 @@
 # endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
 - key: neo4j
   cna: [[neo4j, Enterprise Edition], [neo4j, Community Edition], [neo4j, neo4j]]
+- key: etcd
+  cpes: [a:etcd:etcd]
+  cna: [[etcd-io, etcd]]
+- key: clickhouse
+  cpes: [a:clickhouse:clickhouse]
+  cna: [[ClickHouse, ClickHouse], [ClickHouse, ClickHouse OSS]]

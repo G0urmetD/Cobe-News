@@ -233,6 +233,7 @@
   hint: citrix
   normalize: [netscaler]
   where: netscaler
+  older_unsaid: true
 - key: zyxel-firewall
   label: Zyxel Firewalls (ATP/USG FLEX)
   vendor: Zyxel
@@ -405,6 +406,8 @@
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: sns-smc
+  cpes: [a:stormshield:stormshield_management_center]
+  cna: [[Stormshield, Stormshield Management Center]]
 
 # ---------------------------------------------------------------- Windows Server roles (0.1.45) – the Windows Server CPEs, a filter word picks the role
 - key: windows-rras

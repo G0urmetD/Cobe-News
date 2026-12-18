@@ -494,6 +494,12 @@
           "description": "Rules that turn display forms into the compared form (app/version_input.py).",
           "title": "Normalize"
         },
+        "older_unsaid": {
+          "default": false,
+          "description": "The vendor's CVE records do not mention end-of-life lines although they are vulnerable (Citrix): versions below every named line stay 'possibly'.",
+          "title": "Older Unsaid",
+          "type": "boolean"
+        },
         "osv": {
           "anyOf": [
             {

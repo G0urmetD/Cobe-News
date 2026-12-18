@@ -92,14 +92,20 @@
   vendor: jQuery
 - key: jquery-ui
   vendor: jQuery
+  cpes: [a:jqueryui:jquery_ui]
+  cna: [[jquery, jquery-ui]]
 - key: nextjs
   vendor: Vercel
+  cpes: [a:vercel:next.js]
+  cna: [[vercel, next.js]]
 - key: numpy
   vendor: NumPy
 - key: oniguruma
   vendor: Oniguruma
 - key: phoenix-framework
   vendor: Phoenix Framework
+  cpes: [a:phoenixframework:phoenix]
+  cna: [[phoenixframework, phoenix]]
 - key: react
   vendor: Meta
 - key: react-native
@@ -110,14 +116,20 @@
   vendor: Open Robotics
 - key: spring-boot
   vendor: Broadcom (Spring)
+  cpes: [a:vmware:spring_boot]
+  cna: [[Spring, Spring Boot]]
 - key: spring-cloud
   vendor: Broadcom (Spring)
 - key: spring-security
   vendor: Broadcom (Spring)
+  cpes: [a:vmware:spring_security]
+  cna: [[Spring, Spring Security], [VMware, Spring Security]]
 - key: tailwind-css
   vendor: Tailwind Labs
 - key: twig
   vendor: Symfony
+  cpes: [a:symfony:twig]
+  cna: [[twigphp, Twig], [Twig, twig/twig]]
 - key: vuetify
   vendor: Vuetify
 # endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
@@ -133,3 +145,25 @@
   cna: [[AmauriC, tarteaucitron.js], [amauri, tarteaucitronjs]]
 - key: wagtail
   cna: [[wagtail, wagtail], [torchbox, wagtail]]
+- key: strapi
+  cpes: [a:strapi:strapi]
+  cna: [[strapi, strapi]]
+- key: oracle-apex
+  cpes: [a:oracle:application_express, a:oracle:apex]
+  cna: [[Oracle Corporation, Oracle APEX], [Oracle Corporation, Oracle Application Express]]
+- key: livewire
+  cpes: [a:laravel:livewire]
+  cna: [[livewire, livewire]]
+- key: micronaut
+  cpes: [a:objectcomputing:micronaut]
+  cna: [[micronaut-projects, micronaut-core]]
+- key: angularjs
+  cpes: [a:angularjs:angularjs]
+  cna: [[Google, AngularJS]]
+- key: bun
+  cna: [[Bun, Bun]]
+- key: bootstrap
+  cpes: [a:getbootstrap:bootstrap]
+  cna: [[twbs, bootstrap]]
+- key: quasar
+  cna: [[quasarframework, quasar]]

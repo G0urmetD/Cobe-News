@@ -27,6 +27,7 @@
   hint: citrix
   normalize: [netscaler]
   where: netscaler
+  older_unsaid: true
 - key: big-ip
   label: F5 BIG-IP
   vendor: F5

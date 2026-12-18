@@ -32,7 +32,7 @@
   aliases: [Integrated Lights-Out 5]
   example: "3.10"
   where: ilo
-- key: hpe-ilo7  # no CPE in NVD yet (checked 2026-11-02)
+- key: hpe-ilo7  # no CPE in NVD yet (checked 2026-12-18)
   label: HPE iLO 7
   vendor: HPE
   cpes: []
@@ -41,6 +41,7 @@
   example: "1.12"
   hint: nocpe
   where: ilo
+  cna: [["Hewlett Packard Enterprise (HPE)", "HPE Integrated Lights-Out (iLO) 7"]]
 - key: dell-idrac10  # checked 2026-11-03 against CVE-2026-35155 and CVE-2026-23855: Dell's CNA rows say "Dell / iDRAC10", NVD's CPE is o:dell:idrac10_firmware
   label: Dell iDRAC10
   vendor: Dell

@@ -860,6 +860,7 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
     relevant = False
     cut = False  # the record's list was cut when it was stored: what it does not name may have been in the rest
     fixes: list[V] = []
+    own_end = False  # the end of the installed release line is named, and the version is past it
     dashed = False  # "pan-os:-": the product without a version (NVD's "not applicable") – says nothing about versions
     for cfg in configs or []:
         cut = cut or (isinstance(cfg, dict) and bool(cfg.get("cut")))
@@ -924,7 +925,12 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                     continue
                 start = parsed.get("versionStartIncluding") or parsed.get("versionStartExcluding")
                 end = parsed.get("versionEndIncluding") or parsed.get("versionEndExcluding")
+                if start is not None and end is not None and end < start:
+                    results.append(Verdict("possible", "unparsed_data"))  # an empty range: a slip – what was meant is unclear
+                    continue
                 starts.append(start)
+                if end is not None and not upto(v, end, "versionEndIncluding" in parsed) and (start is None or v > start) and end.depth > 2 and end.key[:2] == v.key[:2]:
+                    own_end = True
                 lo_ok = start is None or v > start or (v == start and "versionStartIncluding" in parsed)
                 hi_ok = end is None or upto(v, end, "versionEndIncluding" in parsed)
                 if lo_ok and hi_ok:
@@ -961,7 +967,7 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
     if decided_not:
         if starts and all(s is not None and v < s for s in starts) and not listed:
             return Verdict("possible", "older_than_listed")  # below every range: an old release nobody assessed
-        return Verdict("not_affected", "fixed")
+        return Verdict("not_affected", "fixed", None, {"own_line": True} if own_end else {})
     return Verdict("possible", "not_listed")
 
 
@@ -992,6 +998,7 @@ def _cna_version(scheme: str, text) -> V | None:
 
 
 _OPEN = ("", "0", "*", "n/a", "unspecified")
+_FIX_BUILD = re.compile(r"(?i)\+security-\d+$")
 _ESXI_BUILD = re.compile(r"(?i)^ESXi(\d)(\d)U(\d+)([a-z]?)-\d+$")
 _VERSION_LIST = re.compile(r"^\d+(?:\.\d+)+(?:\s*,\s*\d+(?:\.\d+)+)+$")
 
@@ -1060,19 +1067,70 @@ def eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR, cn
     return _from(_eval_cna(product, affected, v), by, cna)
 
 
+_COMMIT = re.compile(r"(?i)^(?=.*[a-f]|.{20})[0-9a-f]{7,64}$")
+
+
+def _is_commit(x: dict) -> bool:
+    """A row that names commits, not releases: versionType "git" with a hash at either end (or no version at all)."""
+    if str(x.get("versionType") or "").lower() != "git":
+        return False
+    texts = [str(x.get(k) or "").strip() for k in ("version", "lessThan", "lessThanOrEqual")]
+    return any(_COMMIT.match(t) for t in texts) or all(t in _OPEN for t in texts)
+
+
+NO_VENDOR = {(), ("n", "a"), ("na",), ("unknown",), ("unspecified",), ("none",)}
+
+
+def _vendor_fits(vendor: str, prod: str, wv: str, want: str) -> bool:
+    """The vendor of a CNA row is the wanted one. Rows without a vendor (Red Hat's and others' "packageName: keycloak",
+    VMware's "n/a / VMware vCenter Server") count by their product name: with the vendor's name in front, or exactly
+    the wanted name where that is a name of its own ("openssh", "Keycloak" – not "Server" or "Core")."""
+    got = _norm(vendor)
+    if got not in NO_VENDOR:
+        return got[:1] == _norm(wv)[:1] or name_matches(vendor, wv)
+    p, w, v = _norm(prod), _norm(want), _norm(wv)
+    if v and p[:1] == v[:1] and len(p) > 1:
+        return True
+    return p == w and (p[:1] == v[:1] or (len("".join(w)) >= 5 and not set(w) <= _COMMON_WORDS))
+
+
+_COMMON_WORDS = frozenset(
+    "access agent analyzer api app application backup bridge browser center central chat client cloud cluster common connect connector console container "
+    "control controller core database desktop director directory dns document edge endpoint engine enterprise essentials files firewall "
+    "foundation framework gateway identity ios kernel library mail manager mobile monitor network office operator orchestrator platform player plugin portal "
+    "protect proxy reader remote router runtime scanner security server service services software standard storage studio suite support switch "
+    "system tools vault view viewer web windows workspace workstation".split()
+)
+
+
 def _names_product(product: dict, names: list[tuple[str, str]], a: dict) -> bool:
     """A CNA row is about this product (its name and vendor), and not about another one the names would take."""
     vendor, prod = str(a.get("vendor") or ""), str(a.get("product") or "")
-    if not any(name_matches(prod, want, vendor) and (_norm(vendor)[:1] == _norm(wv)[:1] or name_matches(vendor, wv)) for wv, want in names):
+    if not any(name_matches(prod, want, vendor) and _vendor_fits(vendor, prod, wv, want) for wv, want in names):
         return False
     return not any(name_matches(prod, n, vendor) for n in product.get("excluded_names") or [])  # Dovecot: OX Dovecot Pro
 
 
 def _row_end(x: dict) -> str:
     """The upper bound of a range row as a version: Dell's "7.30.10.50 or later" – fixed in that version (or a later
-    one), Juniper's "24.2R1-S2, 24.2R2" – the first release with the fix (the second is a later one of the line)."""
-    text = re.sub(r"(?i)\s+or\s+later\s*$", "", str(x.get("lessThan") or x.get("lessThanOrEqual") or "")).strip()
-    return text.split(",")[0].strip() if "," in text else text
+    one). A list ("24.2R1-S2, 24.2R2") was reduced to the installed line's by _own_ends."""
+    return re.sub(r"(?i)\s+or\s+later\s*$", "", str(x.get("lessThan") or x.get("lessThanOrEqual") or "")).strip()
+
+
+def _own_ends(scheme: str, rows: list[dict], v: V) -> list[dict]:
+    """Rows whose upper bound lists several fixed releases: of those in the installed version's line the first
+    (Juniper "24.2R1-S2, 24.2R2" – the second is a later one of the line), else the next one above it, else the highest
+    (TeamCity "2026.3, 2026.2.3, 2026.1.7", Flink "1.20.4,2.0.2,2.1.2")."""
+    out: list[dict] = []
+    for x in rows:
+        k = "lessThan" if x.get("lessThan") else "lessThanOrEqual"
+        text = x.get(k)
+        if isinstance(text, str) and "," in text:
+            ends = sorted((e, p) for p in (_row_end({k: t}) for t in text.split(",")) if p and (e := _cna_version(scheme, p)) is not None)
+            mine = [p for e, p in ends if e.key[:2] == v.key[:2]] or [p for e, p in ends if e > v] or [p for _, p in ends[-1:]]
+            x = {**x, k: mine[0] if mine else text.split(",")[0].strip()}
+        out.append(x)
+    return out
 
 
 @dataclass
@@ -1121,7 +1179,8 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
             raw = [x for x in a.get("versions") or [] if isinstance(x, dict)]
             # commit ranges (the Linux kernel's versionType "git": "6fa01ccd… < 8dbed691…") say nothing about a release –
             # read as versions they were an "affected, fix 8dbed691…" for every kernel; the semver rows decide
-            versions = _split_list([_range_row(x) for x in raw if str(x.get("versionType") or "").lower() != "git"])
+            # (but many CNAs write "git" next to plain versions: Zabbix "7.0.0 – 7.0.13", Symfony, wolfSSL – those count)
+            versions = _split_list([_range_row(x) for x in raw if not _is_commit(x)])
             if raw and not versions:
                 continue
             if not any(x.get("status") == "affected" for x in versions) and a.get("defaultStatus") != "affected":
@@ -1134,7 +1193,7 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
                 edition_skipped = True
                 continue  # SharePoint 2019's row for an installed 2016 build
             cut = cut or bool(a.get("cut") or src.get("cut"))
-            blocks.append((a, versions))
+            blocks.append((a, _own_ends(scheme, versions, v)))
     if not relevant:
         return None
     if v is None:
@@ -1175,7 +1234,8 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
             for x in versions
             if not _flavours(f"{x.get('version')} {_row_end(x)}") and (k := _cna_version(scheme, x.get("version")) or _cna_version(scheme, _row_end(x))) is not None
         }
-        has_ranges = any(x.get("status") == "affected" and (x.get("lessThan") or x.get("lessThanOrEqual")) for x in versions)
+        # (only exclusive ends: Fortinet's "7.4.0 – ≤ 7.4.4" next to "7.6.0" names the last affected release of each line)
+        has_ranges = any(x.get("status") == "affected" and x.get("lessThan") for x in versions)
         for x in versions:
             status = x.get("status")
             start_text = x.get("version")
@@ -1213,6 +1273,17 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
                     if (v.key + (0,) * depth)[:depth] != (end.key + (0,) * depth)[:depth]:
                         continue  # Exchange: the row of 2019 CU15 says nothing about a CU14 build
                 row_spoke = True
+                if status == "affected" and start is not None and v.key[:2] == start.key[:2] and _FIX_BUILD.search(str(start_text)):
+                    # Grafana CVE-2025-4123 "11.6.1+security-01 < 11.6.2": the fixed build as the start of the range
+                    matched = True
+                    results.append(Verdict("possible", "unparsed_data"))
+                    continue
+                if status == "affected" and start is not None and end is not None and not line and (end < start or (end == start and not incl)):
+                    # an empty range ("4.22.0 < 4.21.5", Samba): a slip – for that release line the record decides nothing
+                    if v.key[:2] == start.key[:2]:
+                        matched = True
+                        results.append(Verdict("possible", "unparsed_data"))
+                    continue
                 if end is not None:
                     tops.append(end)
                 if status == "affected" and end is None and start is not None and not x.get("changes") and any(start < k <= v for k in starts):
@@ -1295,7 +1366,9 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
             if d == "affected":
                 results.append(_default_affected(scheme, versions, v))
             elif d == "unaffected":
-                results.append(Verdict("not_affected", "out_of_range"))
+                # Citrix: the rows name the supported lines only, the bulletin calls the older ones end of life and vulnerable
+                older = product.get("older_unsaid") and tops and v.key[:2] < min(k.key[:2] for k in tops)
+                results.append(Verdict("possible", "older_than_listed") if older else Verdict("not_affected", "out_of_range"))
     best: Verdict | None = None
     for r in results:
         best = worst(best, r)
@@ -1577,13 +1650,27 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
         # for 19.3.7) –, NVD's range takes in more (PAN-OS CVE-2026-0262: NVD "< 10.2.7", the vendor 10.2 on only;
         # GitLab: NVD "< 19.4.2"): one says no, the other yes – "possibly", with both named
         return Verdict("possible", "vendor_unaffected", a.fixed, {"by": "nvd"}), a, b
+    if a.status == "affected" and b.status == "affected" and not a.fixed and b.fixed:
+        return Verdict(a.status, a.reason, b.fixed, a.detail), a, b  # NVD lists the affected releases only, the CNA names the fix (Junos)
+    own_line = a.status == "not_affected" and a.detail.get("own_line")
+    if own_line and b.status == "affected" and _other_line(product, b, v):
+        # one range over every line ("< 8.2.2": Redis CVE-2025-49844), where NVD names the fix of the installed one (7.4.6)
+        return _like(b, "possible", "line_fixed_nvd"), a, b
     if a.status == "affected" or b.status == "affected":
         return (a if a.status == "affected" else b), a, b
+    if own_line and b.status == "possible" and b.reason == "not_listed":
+        return a, a, b  # the CNA lists some releases one by one, NVD names the end of the installed line (MySQL 8.0.x)
     if b.status == "not_affected" and a.status in ("possible", "not_affected"):
         return b, a, b  # the CNA (mostly the vendor itself) decides where NVD's CPEs are less precise
     if a.status == "not_affected" and b.status == "possible" and b.reason == "unparsed_data":
         return a, a, b  # the CNA wrote prose ("versions prior to v22.09"): NVD's analysed ranges decide (BookStack CVE-2022-40690)
     return worst(a, b), a, b
+
+
+def _other_line(product: dict, b: Verdict, v: V | None) -> bool:
+    """The CNA's fix is one of another release line than the installed version."""
+    fix = parse(product.get("scheme") or "generic", b.fixed) if b.fixed else None
+    return b.reason == "in_range" and v is not None and fix is not None and fix.key[:2] != v.key[:2]
 
 
 _PRE_TOKEN = re.compile(r"(?i)(?<![\w.])v?\d{1,9}(?:\.\d{1,9})+(?:[-.]?(?:alpha|beta|rc|pre|preview|dev|ea|cr|m|a|b)\.?\d{0,6}(?![a-z]))?")

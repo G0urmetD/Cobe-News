@@ -7,10 +7,11 @@
 - key: prisma-access-agent
   label: Prisma Access Agent
   vendor: Palo Alto Networks
-  cpes: []
   adv: paloalto
   names: [Prisma Access Agent]
   kw: [Prisma Access Agent]
+  cpes: [a:paloaltonetworks:prisma_access_agent]
+  cna: [[Palo Alto Networks, Prisma Access Agent]]
 - key: cortex-xdr
   label: Cortex XDR Agent
   vendor: Palo Alto Networks
@@ -264,7 +265,7 @@
   aliases: [MobileIron Sentry, Standalone Sentry]
   example: "9.18.0"
   where: web_about
-- key: eset-protect  # no CPE in NVD (checked 2026-11-02)
+- key: eset-protect  # no CPE in NVD (checked 2026-12-18)
   label: "ESET PROTECT (On-Prem)"
   vendor: ESET
   cpes: []
@@ -273,6 +274,7 @@
   example: "11.1"
   hint: nocpe
   where: web_about
+  cna: [[ESET, ESET PROTECT On-Prem], [ESET, "ESET Protect (on-prem)"]]
 # ---------------------------------------------------------------- added 0.1.47
 - key: bloodhound
   label: BloodHound (Community Edition)
