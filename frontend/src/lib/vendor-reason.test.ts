@@ -37,6 +37,8 @@ describe("the reason of a verdict names its source", () => {
     expect(reasonText(t, { reason: "all_listed_disputed", detail: { by: "bsi" } })).toContain("laut BSI alle Versionen betroffen")
     expect(reasonText(t, { reason: "all_listed_disputed", detail: { by: "bsi" } })).not.toContain("Quelle")
     expect(reasonText(t, { reason: "vendor_unaffected", detail: { by: "nvd" } })).not.toContain("Quelle")
+    expect(reasonText(t, { reason: "cisa_affected", detail: { by: "adp" } })).toContain("laut CISA betroffen, laut NVD nicht")
+    expect(reasonText(t, { reason: "cisa_affected", detail: { by: "adp" } })).not.toContain("Quelle")
     // a verdict of before (no origin): as it was
     expect(reasonText(t, { reason: "in_range", detail: {} })).toBe("im betroffenen Versionsbereich")
   })

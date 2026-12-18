@@ -245,6 +245,7 @@
   label: "WithSecure Elements / Policy Manager (F-Secure)"
   vendor: WithSecure
   cpes: [a:withsecure:elements_endpoint_protection, a:withsecure:f-secure_policy_manager, a:withsecure:client_security, a:withsecure:server_security, a:withsecure:policy_manager_proxy]
+  cna: [[WithSecure, Elements], [withsecure, elements endpoint protection], [withsecure, f-secure policy manager], [withsecure, client security], [withsecure, server security], [withsecure, policy manager proxy]]
   kw: [WithSecure, F-Secure]
   aliases: [F-Secure, F-Secure Policy Manager, WithSecure Client Security]
   example: "16.0"

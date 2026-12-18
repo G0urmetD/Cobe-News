@@ -41,3 +41,29 @@
     - {from: "6.0.0", before: "6.0.30"}
     - {from: "6.1.0", before: "6.1.23"}
     - {from: "6.2.0", before: "6.2.11"}
+
+- cve: CVE-2023-34992
+  products: [fortisiem]
+  source: https://www.fortiguard.com/psirt/FG-IR-23-130
+  checked: 2026-12-19
+  why: Fortinet took two variants into its advisory on 31 January 2024 and moved the fixes; the record still ends at 7.0.0, 6.7.5, 6.5.1 and 6.4.2
+  affected:
+    - {from: "6.4.0", before: "6.4.4"}
+    - {from: "6.5.0", before: "6.5.3"}
+    - {from: "6.6.0", before: "6.6.4"}
+    - {from: "6.7.0", before: "6.7.9"}
+    - {from: "7.0.0", before: "7.0.3"}
+    - {from: "7.1.0", before: "7.1.2"}
+
+- cve: CVE-2024-23109
+  products: [fortisiem]
+  source: https://www.fortiguard.com/psirt/FG-IR-23-130
+  checked: 2026-12-19
+  why: the same advisory; the record leaves 7.1.0 out (CVE-2024-23108 of it has the page's list)
+  affected:
+    - {from: "6.4.0", before: "6.4.4"}
+    - {from: "6.5.0", before: "6.5.3"}
+    - {from: "6.6.0", before: "6.6.4"}
+    - {from: "6.7.0", before: "6.7.9"}
+    - {from: "7.0.0", before: "7.0.3"}
+    - {from: "7.1.0", before: "7.1.2"}

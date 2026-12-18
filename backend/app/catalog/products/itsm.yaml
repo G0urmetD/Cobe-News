@@ -75,7 +75,7 @@
   label: "Ivanti Neurons for ITSM (on-prem)"
   vendor: Ivanti
   cpes: [a:ivanti:neurons_for_itsm]
-  cna: [[Ivanti, "Neurons for ITSM (on-prem)"], [Ivanti, Neurons for ITSM]]
+  cna: [[Ivanti, "Neurons for ITSM (on-prem)"], [Ivanti, Neurons for ITSM], [Ivanti, ITSM]]
   kw: [Neurons for ITSM, Ivanti ITSM]
   aliases: [Ivanti Service Manager, HEAT ITSM]
   example: "2024.3"

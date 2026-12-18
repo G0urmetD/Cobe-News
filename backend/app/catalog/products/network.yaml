@@ -214,7 +214,7 @@
   label: HPE Aruba EdgeConnect SD-WAN (Silver Peak)
   vendor: HPE Aruba Networking
   cpes: [a:arubanetworks:edgeconnect_sd-wan_orchestrator, o:hpe:edgeconnect_operating_system, a:arubanetworks:edgeconnect_enterprise, a:arubanetworks:aruba_edgeconnect_enterprise_orchestrator]
-  cna: [[Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Gateways], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking EdgeConnect SD-WAN Gateway], [Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Gateway (ECOS)], [Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Orchestrator], [arubanetworks, edgeconnect sd-wan orchestrator], [hpe, edgeconnect operating system], [arubanetworks, edgeconnect enterprise]]
+  cna: [[Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Gateways], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking EdgeConnect SD-WAN], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking EdgeConnect SD-WAN Gateway], [Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Gateway (ECOS)], [Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Orchestrator], [arubanetworks, edgeconnect sd-wan orchestrator], [hpe, edgeconnect operating system], [arubanetworks, edgeconnect enterprise]]
   kw: [EdgeConnect, Silver Peak]
   aliases: [Silver Peak, Orchestrator]
   example: 9.4.2.0

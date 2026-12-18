@@ -177,6 +177,7 @@ const vendorEn: Record<string, string> = {
     "version not decisive – the fix of your release line is installed, but another range of the record (other models or platforms, for example) still includes it",
   "vendor.reason.line_fixed_nvd": "version not decisive – the NVD names the fix of your release line, the CVE record still includes your version",
   "vendor.reason.vendor_unaffected": "version not decisive – not affected according to the vendor, in the affected range according to the NVD",
+  "vendor.reason.cisa_affected": "version not decisive – affected according to CISA, not according to the NVD",
   "vendor.reason.prerelease_only":
     "Version not decidable – only a third party (not the vendor) names every version before a pre-release as affected; NVD and the description name pre-releases only",
   "vendor.reason.source": "source: {{src}}",

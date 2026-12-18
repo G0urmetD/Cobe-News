@@ -62,6 +62,7 @@
   label: Rockwell FactoryTalk (View, Linx, AssetCentre)
   vendor: Rockwell Automation
   cpes: [a:rockwellautomation:factorytalk_view, a:rockwellautomation:factorytalk_linx, a:rockwellautomation:factorytalk_assetcentre]
+  cna: [[Rockwell Automation, FactoryTalk View SE], [rockwellautomation, factorytalk view], [rockwellautomation, factorytalk linx], [rockwellautomation, factorytalk assetcentre]]
   kw: [FactoryTalk]
   example: "14.0"
   hint: ot

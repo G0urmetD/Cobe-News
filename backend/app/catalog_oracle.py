@@ -504,6 +504,13 @@ def _line_ended(product: dict, configs: object, v: V) -> bool:
     return any(e is not None and e <= v and e.key[:2] == v.key[:2] for e in ends)
 
 
+def _cisa_in_line(product: dict, blocks: object, v: V) -> bool:
+    """CISA's rows say something about the installed release line above the version, or name it itself."""
+    scheme = product.get("scheme") or "generic"
+    ends = [_v(scheme, end or start) for _, x in _rows(product, blocks) if x.get("status") == "affected" for start, end, _ in _plain(x)]
+    return any(e is not None and e >= v and e.key[:2] == v.key[:2] for e in ends)
+
+
 def claims(product: dict, data: dict, left: Counter | None = None) -> list[Claim]:
     """What the record calls affected and fixed, in the plainest reading. `left`: what it says and nobody is asked for."""
     left = Counter() if left is None else left
@@ -578,8 +585,11 @@ def check(product: dict, cve: str, data: dict, left: Counter | None = None) -> t
                 continue
             if part == "both" and c.kind == "line" and _line_ended(product, data.get("configs"), v):
                 continue  # "17.0.x" of the CNA, and the NVD names the fix of that line
-            if part == "both" and c.part == "adp" and (ask("cna", got.value)[0] != "none" or not ask("nvd", got.value)[0].startswith(("none", "possible"))):
-                left["CISA's rows where the vendor's or the NVD's decide"] += 1
+            if part == "both" and c.part == "adp" and (ask("cna", got.value)[0] != "none" or (c.fixed and ask("nvd", got.value)[0].startswith("affected"))):
+                left["CISA's rows where the CNA's decide, or the NVD calls it affected"] += 1
+                continue
+            if part == "both" and c.part == "adp" and not c.fixed and _line_ended(product, data.get("configs"), v) and not _cisa_in_line(cisa, data.get("adp"), v):
+                left["CISA's wider rows where the NVD names the fix of the installed line"] += 1
                 continue
             verdict, _ = ask(part, got.value)
             if part == "nvd" and verdict == "none" and data.get("cna"):

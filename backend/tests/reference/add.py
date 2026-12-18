@@ -77,6 +77,8 @@ def cut_nvd(raw: dict, products: list[dict]) -> dict:
     out |= {"descriptions": _short(raw.get("descriptions")), "metrics": {}, "references": [], "configurations": configs}
     who = {"assigner": raw.get("sourceIdentifier") or "", "desc": _first(raw)}
     affected = [{"source": s.get("source"), "affectedData": _ours(s.get("affectedData") or [], products, who)} for s in raw.get("affected") or []]
+    if not any(evaluate(p, "cvelist", {"cna": affected[:1], **who}, None) is not None for p in products):
+        affected = affected[:1] + (raw.get("affected") or [])[1:]  # CISA's rows whole, as in cut_cve
     return out | {"affected": [s for s in affected if s["affectedData"]]}
 
 

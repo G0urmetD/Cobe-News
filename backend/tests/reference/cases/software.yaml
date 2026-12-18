@@ -770,3 +770,29 @@
     R36: affected
     R36 P3: affected
     R36 P4: not affected
+
+- cve: CVE-2024-4609
+  products: [rockwell-factorytalk]
+  source: https://www.rockwellautomation.com/en-us/support/advisory.SD1670.html
+  basis: record  # the page refuses automated requests; Rockwell is the CNA
+  why: Rockwell's row "FactoryTalk View SE", before 14 – the NVD's range ends at 11.0
+  versions:
+    "13.0": {is: affected, fix: "14"}
+    "14.0": not affected
+
+- cve: CVE-2024-22059
+  products: [ivanti-neurons-itsm]
+  source: https://forums.ivanti.com/s/article/Security-Advisory-May-2024
+  basis: record  # the page needs a browser
+  why: Ivanti's product is called "ITSM" in the record; the NVD's range ends before 2023.3
+  versions:
+    "2023.3": affected
+    "2023.4": not affected
+
+- cve: CVE-2024-4454
+  products: [withsecure-elements]
+  source: https://support.withsecure.com/en/security-advisories/cve-2024-4454/
+  basis: vendor
+  why: the record names "Elements" 23.9, the NVD the products' main versions; the fix came by the update channel
+  versions:
+    "23.9": affected

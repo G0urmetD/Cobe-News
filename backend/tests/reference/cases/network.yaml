@@ -484,3 +484,61 @@
     7.1.1-7058: affected
     7.1.2-7019: affected
     7.1.2: {is: affected, shown: possibly, why: the version typed does not name the build}
+
+- cve: CVE-2026-13375
+  products: [watchguard-fireware]
+  source: https://psirt.watchguard.com/CVE-2026-13375
+  basis: vendor
+  why: Fireware's builds ("-B719894") are no betas
+  versions:
+    2025.1-B719894: affected
+    12.4-B592447: affected
+    12.12.1-B730000: not affected
+    2026.2.1: not affected
+
+- cve: CVE-2024-25611
+  products: [arubaos]
+  source: https://www.arubanetworks.com/assets/alert/ARUBA-PSA-2024-002.txt
+  basis: record  # the page refuses automated requests; HPE is the CNA, its row goes by another product name
+  why: CISA's rows name the lines out of support (10.3), the NVD's analysis leaves them out
+  versions:
+    10.5.0.1: {is: affected, fix: 10.5.1.0}
+    10.5.1.0: not affected
+    10.3.0.0: {is: affected, shown: possibly, why: "only CISA's rows name 10.3, the NVD does not"}
+
+- cve: CVE-2024-41136
+  products: [aruba-edgeconnect]
+  source: https://csaf.arubanetworks.com/2024/hpe_aruba_networking_-_hpesbnw04673.txt
+  basis: record  # the page cannot be reached any more; HPE is the CNA
+  why: 'HPE''s row ("ECOS 9.3.x.x: 9.3.3.0 and below") goes by a name of its own, the NVD lists 9.3.0 only'
+  versions:
+    9.3.3.0: affected
+    9.3.3.1: not affected
+    9.0.5.0: affected
+    9.1.11.0: affected
+
+- cve: CVE-2023-34992
+  products: [fortisiem]
+  source: https://www.fortiguard.com/psirt/FG-IR-23-130
+  basis: vendor
+  why: the advisory was extended on 31 January 2024, the records were not (corrections.yaml)
+  versions:
+    7.1.1: {is: affected, fix: 7.1.2}
+    7.1.2: not affected
+    7.0.2: {is: affected, fix: 7.0.3}
+    6.7.8: {is: affected, fix: 6.7.9}
+    6.6.3: {is: affected, fix: 6.6.4}
+    6.5.2: {is: affected, fix: 6.5.3}
+    6.4.3: {is: affected, fix: 6.4.4}
+    6.4.4: not affected
+    6.3.0: not affected
+
+- cve: CVE-2024-23109
+  products: [fortisiem]
+  source: https://www.fortiguard.com/psirt/FG-IR-23-130
+  basis: vendor
+  why: the record leaves 7.1.0 out (corrections.yaml)
+  versions:
+    7.1.0: {is: affected, fix: 7.1.2}
+    7.1.2: not affected
+    7.0.3: not affected

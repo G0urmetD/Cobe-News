@@ -1192,6 +1192,10 @@ _W_OLDER = re.compile(r"(?i)older,?\s+unsupported\s+versions?(?:\s+(?:are|is))?(
 _W_OTHERS = re.compile(r"(?i)all\s+other\s+versions?")
 
 
+# EdgeConnect "ECOS 9.3.x.x: 9.3.3.0 and below" with the end "<=9.3.3.0", "ECOS 9.0.x.x: all builds …" with "<=9.0.x.x" (HPE)
+_ECOS = re.compile(r"^ECOS (\d+(?:\.\d+)*(?:\.x)+):\s")
+
+
 def _majors_span(a: str, b: str) -> bool:
     """Joomla's "1.5.0-5.4.8": a range over several major versions – both sides written alike, three parts at least, and
     a few major versions apart (a kernel's "4.18.0-348.7.1" and "6.8.0-56.58" are one version)."""
@@ -1214,6 +1218,8 @@ def _worded(x: dict) -> list[dict]:
         return [*_worded({**x, "lessThan": m[1]}), {"version": m[2], "lessThan": "*", "status": "unaffected"}]
     if not isinstance(text, str) or len(text) > VTEXT_MAX or text.strip()[:1] in ("<", ">", "="):
         return [x]
+    if x.get("lessThanOrEqual") and (m := _ECOS.match(text)):
+        return [{**x, "version": m[1], "lessThanOrEqual": re.sub(r"(?:\.x)+$", ".*", _row_end(x).lstrip("<= "))}]
     if _CHANNEL.match(text) and not _row_end(x):
         return [got] if _row_end(got := _range_row(x)) else [{**x, "unread": True}]
     t = _ARROW.sub(" to ", text.strip())  # ISC: "9.10.0->9.10.8"
@@ -2410,10 +2416,18 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
     if "adp" not in data and len(cna) > 1:
         cna, adp = cna[:1], cna[1:]  # stored before 0.1.47 (one list, the CNA's block first): the others are ADPs
     b = eval_cna(product, cna, v, *cna_by(product, data))
+    if b is None and a is not None and a.status == "not_affected" and adp and product.get("cpes"):
+        # no row of the CNA is about the product, CISA's calls the version affected and the NVD's narrower analysis clears
+        # it (ArubaOS CVE-2024-25611: 10.3, out of support): nobody says which is right. But where the NVD names the fix of
+        # the installed line and CISA only a range over several, that fix counts (Linux CVE-2024-1086, Fluent Bit
+        # CVE-2024-4323: 2.2.3, VMware Cloud Foundation CVE-2022-22948: CISA "4.0 – < 5.0", NVD "< 4.4.1")
+        cisa = eval_cna(_adp_product(product), _adp_rows(adp), v, "adp")
+        if cisa is not None and cisa.status == "affected" and cisa.reason in ("in_range", "in_list") and not ("own_fix" in a.note and _other_line(product, cisa, v)):
+            return _like(cisa, "possible", "cisa_affected"), a, cisa
     if b is None and (a is None or (a.status == "possible" and a.reason != "line_fixed")) and adp and product.get("cpes"):
         # CISA's ADP only where the CNA does not name the product and NVD's analysis decides nothing (none, or only
         # "possibly": vCenter's exact update CPEs, CVE-2024-37080 – CISA's "8.0 < 8.0u2d" settles it) – never over a
-        # clear NVD verdict (VMware Cloud Foundation CVE-2022-22948: CISA "4.0 – < 5.0", NVD "< 4.4.1")
+        # clear NVD verdict
         b = eval_cna(_adp_product(product), _adp_rows(adp), v, "adp")
     if a is None or b is None:
         if b is not None and a is None and _prerelease_only(product, data, cna, b, v):

@@ -524,7 +524,7 @@ def test_the_last_affected_release_of_the_installed_line_lies_below():
 
 @pytest.mark.parametrize(("key", "beta", "release"), [("checkmk", "2.5.0-b1", "2.5.0"), ("checkmk", "1.6.0-b1", "1.6.0"), ("bind-9", "9.19.1-b1", "9.19.1"), ("django", "5.0-b1", "5.0"), ("magento", "2.4.7-b1", "2.4.7")])
 def test_a_beta_with_a_dash(key, beta, release):
-    """"2.5.0-b1" is a beta as "2.5.0b1" – it was patch 1 of 2.5.0. Palo Alto's SD-WAN means a build."""
+    """"2.5.0-b1" is a beta as "2.5.0b1" – it was patch 1 of 2.5.0. Only for the products whose vendor calls its betas so."""
     product = catalog.product(key)
     cna = _cna(*product["cna"][0], [_row(release, lessThan="99")]) if product.get("cna") else None
     if cna:
@@ -533,9 +533,62 @@ def test_a_beta_with_a_dash(key, beta, release):
     assert parse("generic", version_input.effective(product, beta)) < parse("generic", release)
 
 
-def test_a_build_of_the_sd_wan_with_a_dash():
-    product = catalog.product("prisma-sdwan-ion")
-    assert parse("generic", version_input.effective(product, "6.5.3-b15")) > parse("generic", "6.5.3")
+def test_elsewhere_a_b_with_a_dash_is_a_build():
+    """Palo Alto's SD-WAN, WatchGuard's Fireware (CVE-2026-13375: "2025.1-B719894"), the builds of a JDK: read as written."""
+    assert parse("generic", version_input.effective(catalog.product("prisma-sdwan-ion"), "6.5.3-b15")) > parse("generic", "6.5.3")
+    fireware = catalog.product("watchguard-fireware")
+    for text in ("2025.1-B719894", "12.4-B592447", "12.11.6-B728352"):
+        assert parse("generic", version_input.effective(fireware, text)) >= parse("generic", text.split("-")[0]), text
+    assert [p["key"] for p in sorted(catalog.load()["products"], key=lambda p: p["key"]) if "dash_beta" in (p.get("normalize") or ())] == ["bind-9", "checkmk", "django", "magento"]
+    assert "beta" not in version_input.effective({"key": "x", "label": "x", "scheme": "generic"}, "21.0.5-b11")
+
+
+def test_the_rows_of_edgeconnect_name_their_line_before_a_colon():
+    """HPE CVE-2024-41136: "ECOS 9.3.x.x: 9.3.3.0 and below", end "<=9.3.3.0" – unread, the NVD's "9.3.0" cleared 9.3.3.0."""
+    said = [("ECOS 9.3.x.x: 9.3.3.0 and below", "<=9.3.3.0"), ("ECOS 9.0.x.x: all builds are affected and are out of maintenance.", "<=9.0.x.x")]
+    cna = _cna("Hewlett Packard Enterprise (HPE)", "HPE Aruba Networking EdgeConnect SD-WAN", [_row(t, lessThanOrEqual=e) for t, e in said], "unaffected")
+    assert _status("aruba-edgeconnect", cna, _cpe("a:arubanetworks:edgeconnect_sd-wan_orchestrator", ("9.3.0", "*")), "9.3.3.0", "9.3.3.1", "9.0.5.0", "9.4.1.0") == ["affected", "not_affected", "affected", "not_affected"]
+
+
+CISA = [
+    ("arubaos", "arubanetworks", "arubaos", [_row("10.3.0.0", lessThan="10.4.0.0")], "o:arubanetworks:arubaos", ({"StartIncluding": "8.11.0.0", "EndExcluding": "8.11.2.1"}, {"StartIncluding": "10.4.0.0", "EndExcluding": "10.4.1.0"}), "10.3.0.0"),  # CVE-2024-25611
+    ("concrete-cms", "concretecms", "concrete_cms", [_row("9.2.0", lessThanOrEqual="9.2.2")], "a:concretecms:concrete_cms", (("9.2.1", "*"),), "9.2.2"),  # CVE-2023-44762
+    ("big-ip", "f5", "big-ip_access_policy_manager", [_row("15.1.0", lessThan="15.1.10.3")], "a:f5:big-ip_access_policy_manager", ({"StartIncluding": "15.1.0", "EndExcluding": "15.1.10"},), "15.1.10"),  # CVE-2023-5450
+]
+
+
+@pytest.mark.parametrize(("key", "vendor", "name", "rows", "cpe", "bounds", "version"), CISA)
+def test_the_nvd_does_not_clear_what_cisa_calls_affected(key, vendor, name, rows, cpe, bounds, version):
+    """No row of the CNA is about the product, CISA's calls the version affected, the NVD's analysis is narrower: possibly.
+    And the oracle asks: cleared, it is a miss."""
+    product = catalog.product(key)
+    data = {"cna": _cna("n/a", "n/a", [_row("n/a")]), "adp": _cna(vendor, name, rows, "unknown"), "configs": _cpe(cpe, *bounds), "desc": ""}
+    got = evaluate(product, "nvd", data, version)
+    assert (got.status, got.reason, got.fixed, got.detail) == ("possible", "cisa_affected", None, {"by": "adp"})
+    assert evaluate(product, "nvd", {**data, "adp": []}, version).status == "not_affected"
+    assert not [m for m in catalog_oracle.check(product, "CVE-2099-0001", data)[1] if m.part == "both"]
+
+
+def test_the_oracle_asks_for_cisas_rows_where_no_row_of_the_cna_applies(monkeypatch):
+    """The NVD's word alone, as it was: CVE-2024-25611 with ArubaOS 10.3.0.0 "not affected"."""
+    key, vendor, name, rows, cpe, bounds, version = CISA[0]
+    data = {"cna": [], "adp": _cna(vendor, name, rows, "unknown"), "configs": _cpe(cpe, *bounds), "desc": ""}
+    real = catalog_oracle.evaluate
+    monkeypatch.setattr(catalog_oracle, "evaluate", lambda p, s, d, v: real(p, s, {**d, "adp": []} if s == "nvd" else d, v))
+    misses = catalog_oracle.check(catalog.product(key), "CVE-2099-0001", data)[1]
+    assert (version, "not_affected/fixed") in {(m.version, m.got) for m in misses if m.part == "both"}
+
+
+def test_the_nvds_fix_of_the_installed_line_counts_against_a_wider_row_of_cisas():
+    """Fluent Bit CVE-2024-4323: fixed in 2.2.3 and 3.0.4 (its own page), CISA has one range "2.0.7 ≤ 3.0.3"; Linux
+    CVE-2024-1086: the kernel's long-term lines, CISA "3.15 < 6.8"."""
+    for key, vendor, name, row, cpe, bounds, ok, bad in (
+        ("fluent-bit", "treasuredata", "fluent_bit", _row("2.0.7", lessThanOrEqual="3.0.3"), "a:treasuredata:fluent_bit", ("2.0.7", "2.2.3"), "2.2.3", "2.2.2"),
+        ("linux", "linux", "linux_kernel", _row("3.15", lessThan="6.8"), "o:linux:linux_kernel", ("5.11", "5.15.149"), "5.15.149", "5.15.148"),
+    ):
+        data = {"cna": [], "adp": _cna(vendor, name, [row], "unknown"), "configs": _cpe(cpe, {"StartIncluding": bounds[0], "EndExcluding": bounds[1]}), "desc": ""}
+        assert [evaluate(catalog.product(key), "nvd", data, v).status for v in (ok, bad)] == ["not_affected", "affected"]
+        assert not [m for m in catalog_oracle.check(catalog.product(key), "CVE-2099-0001", data)[1] if m.part == "both"]
 
 
 def test_a_hotfix_next_to_the_next_release_of_its_line():

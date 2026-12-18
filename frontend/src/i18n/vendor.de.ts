@@ -178,6 +178,7 @@ const vendorDe: Record<string, string> = {
     "Version nicht eindeutig – der Fix deiner Release-Linie ist eingespielt, ein anderer Bereich des Eintrags (z. B. andere Modelle oder Plattformen) schließt sie noch ein",
   "vendor.reason.line_fixed_nvd": "Version nicht eindeutig – das NVD nennt den Fix deiner Release-Linie, der CVE-Eintrag schließt deine Version trotzdem ein",
   "vendor.reason.vendor_unaffected": "Version nicht eindeutig – laut Hersteller nicht betroffen, laut NVD im betroffenen Bereich",
+  "vendor.reason.cisa_affected": "Version nicht eindeutig – laut CISA betroffen, laut NVD nicht",
   "vendor.reason.prerelease_only":
     "Version nicht eindeutig – nur ein Dritter (nicht der Hersteller) nennt alle Versionen vor einer Vorabversion als betroffen; NVD und Beschreibung nennen nur Vorabversionen",
   "vendor.reason.source": "Quelle: {{src}}",
