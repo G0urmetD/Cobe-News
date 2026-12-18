@@ -305,8 +305,8 @@ async def test_a_browser_removed_mid_round_keeps_the_others_cursors(reader_clien
     await _stories(await _source(), 1)
     real = webpush.send_all
 
-    async def send_all(sub, payloads, key):  # noqa: ANN001
-        out = notify.NotifyError("http", "HTTP 500") if fails and sub.endpoint == FCM2 else await real(sub, payloads, key)
+    async def send_all(sub, payloads, key, done=None):  # noqa: ANN001
+        out = notify.NotifyError("http", "HTTP 500") if fails and sub.endpoint == FCM2 else await real(sub, payloads, key, done)
         if sub.endpoint == FCM2:  # olga unsubscribes while the round is sending
             async with db.session() as s:
                 await s.execute(delete(PushSubscription).where(PushSubscription.endpoint == FCM2))
@@ -460,7 +460,7 @@ async def test_the_retry_of_a_round_that_broke_off_repeats_nothing(reader_client
     got: list[dict] = []
     fail_at = [3]
 
-    async def send(sub, payload, key):  # noqa: ANN001
+    async def send(sub, payload, key, wire=None):  # noqa: ANN001
         if len(got) + 1 == fail_at[0]:
             fail_at[0] = -1
             raise notify.NotifyError("http", "HTTP 503")
@@ -484,3 +484,55 @@ async def test_the_retry_of_a_round_that_broke_off_repeats_nothing(reader_client
         assert sorted(p["id"] for p in got) == sorted(str(x) for x in await s.scalars(select(NewsItem.id)))  # four, once each
         sub = (await s.scalars(select(PushSubscription))).one()
         assert sub.told == [] and sub.cursor == await news.last_seq(s)
+
+
+async def test_a_push_without_an_answer_counts_as_sent(reader_client, monkeypatch):
+    """Written, then silence: it may be on the way – the retry brings the others, not this one again. The last one of the
+    round: the failure is noted, nothing is left to send."""
+    got, silent = [], [2]
+
+    async def send(sub, payload, key, wire=None):  # noqa: ANN001
+        got.append(payload)
+        if len(got) == silent[0]:
+            raise notify.NotifyError("timeout", maybe=True)
+
+    monkeypatch.setattr(webpush, "send", send)
+    await _desktop(reader_client.user)
+    await reader_client.post("/api/me/push", json={"endpoint": FCM, "keys": Browser().keys()})
+    await _stories(await _source(), 5)
+    for n, silent[0] in ((2, 2), (6, 0)):
+        async with db.session() as s:
+            await s.execute(update(PushSubscription).values(next_try_at=None))
+            await s.commit()
+        await _dispatch()
+        assert len(got) == n or n == 6
+    singles = [p["id"] for p in got if p["kind"] == "story"]
+    assert len(singles) == len(set(singles)) and len(got) <= 6
+    # the last one of a round without an answer
+    got.clear()
+    silent[0] = 1
+    async with db.session() as s:
+        src = (await s.scalars(select(NewsSource).where(NewsSource.key == "p"))).one()
+    await _stories(src, 1, prefix="Late")
+    await _dispatch()
+    async with db.session() as s:
+        sub = (await s.scalars(select(PushSubscription))).one()
+        assert sub.failures == 1 and sub.next_try_at and sub.told == [] and sub.cursor == await news.last_seq(s)
+        await s.execute(update(PushSubscription).values(next_try_at=None))
+        await s.commit()
+    await _dispatch()
+    assert len(got) == 1
+
+
+async def test_every_browser_of_a_person_gets_the_messages(monkeypatch):
+    """send_all leaves the list it is given alone – a person's browsers share it (app/personal.py)."""
+    got = []
+
+    async def send(sub, payload, key, wire=None):  # noqa: ANN001
+        got.append((sub, payload["id"]))
+
+    monkeypatch.setattr(webpush, "send", send)
+    payloads = [{"id": "a"}, {"id": "b"}]
+    for browser in ("one", "two"):
+        assert await webpush.send_all(browser, payloads, None) is None
+    assert got == [("one", "a"), ("one", "b"), ("two", "a"), ("two", "b")]

@@ -228,13 +228,22 @@ ACCENTS = {"critical": "#c62828", "high": "#e0661c", "medium": "#c98a12", "low":
 
 class NotifyError(Exception):
     """not_configured | invalid_url | host_not_allowed | forbidden_target | http | timeout | connection | auth |
-    rejected | tls | dns | refused | secret_unreadable | rate_limited. `detail` never holds a URL or a secret. `code`:
+    rejected | tls | dns | refused | proxy | secret_unreadable | rate_limited. `detail` never holds a URL or a secret. `code`:
     the HTTP status of the answer, or the SMTP reply code of the mail server (the delivery log shows it). `scope`:
     "message" when the answer can be about this very message (the channel goes on with the next one). `refused`: a mail
-    whose recipients were all refused – who, with the server's answer (refused_out)."""
+    whose recipients were all refused – who, with the server's answer (refused_out). `partial`: some recipients of a
+    Threema channel have the message (threema_channel.send). `maybe`: whether it may have arrived all the same – True: it
+    was written and no answer came; False: certainly not; None: not known (then the category decides)."""
 
     def __init__(
-        self, category: str, detail: str = "", retry_after: float | None = None, code: int | None = None, scope: str | None = None, refused: list[dict] | None = None
+        self,
+        category: str,
+        detail: str = "",
+        retry_after: float | None = None,
+        code: int | None = None,
+        scope: str | None = None,
+        refused: list[dict] | None = None,
+        maybe: bool | None = None,
     ):
         super().__init__(category)
         self.category = category
@@ -243,6 +252,8 @@ class NotifyError(Exception):
         self.code = code
         self.scope = scope
         self.refused = refused or []
+        self.partial = False
+        self.maybe = maybe
 
 
 # ---------------------------------------------------------------- target URLs
@@ -460,7 +471,7 @@ def overview_path(stories: list[Story], total: int, refs: list[tuple[str, str]] 
 def overview_link(stories: list[Story], total: int, refs: list[tuple[str, str]] | None = None, *, test: bool = False) -> str:
     """The URL of a message's button ("Cobe News öffnen"): one story – the story; more – overview_path; a test – the
     start page (its story may be an example)."""
-    if test or not stories:
+    if test or not (stories or refs):
         return get_config().base_url + "/"
     if total == 1 and len(stories) == 1:
         return _open(stories[0])
@@ -1549,14 +1560,17 @@ def _retry_after(reply: Reply) -> float | None:
     return min(wait, RETRY_AFTER_MAX) if wait > 0 else None
 
 
-async def _post_once(url: str, body: bytes, headers: dict[str, str], *, use_proxy: bool, policy: dict | None = None) -> Reply:
+async def _post_once(url: str, body: bytes, headers: dict[str, str], *, use_proxy: bool, policy: dict | None = None, wire: netaddr.Wire | None = None) -> Reply:
     """One POST: no redirects, timeouts, without a proxy the name is resolved once, checked (netaddr.channel_policy:
     public addresses, private ones only in WEBHOOK_PRIVATE_NETS, never loopback / link-local / own Docker networks / the
-    Docker host – or `policy`, e.g. PUBLIC_ONLY) and exactly that address connected to. Errors carry no URL."""
+    Docker host – or `policy`, e.g. PUBLIC_ONLY) and exactly that address connected to. Errors carry no URL, but whether the request was written (NotifyError.maybe);
+    `wire.written`: the same for a caller that cuts it off."""
     proxy = get_config().proxy if use_proxy else None
     policy = policy if policy is not None else netaddr.channel_policy()
     if netaddr.forbidden_literal(url, **policy):
         raise NotifyError("forbidden_target")
+    wire = wire if wire is not None else netaddr.Wire()
+    wire.written = transport is not None  # a test's transport reports nothing
     taken: Reply | None = None  # a 2xx: the receiver has the message – whatever happens to the answer's body after that
     try:
         async with (
@@ -1569,10 +1583,12 @@ async def _post_once(url: str, body: bytes, headers: dict[str, str], *, use_prox
                 trust_env=False,
                 verify=tls_verify(),
             ) as c,
-            c.stream("POST", url, content=body, headers={"Accept-Encoding": bounded.ACCEPT_ENCODING, **headers}) as resp,
+            c.stream("POST", url, content=body, headers={"Accept-Encoding": bounded.ACCEPT_ENCODING, **headers}, extensions={"trace": wire.trace}) as resp,
         ):
             if 200 <= resp.status_code < 300:
                 taken = Reply(resp.status_code, resp.headers, b"")
+            else:
+                wire.written = False  # answered: not taken
             try:  # only peeked at (errors, retry_after): up to BODY_MAX, also after decompression
                 data = await bounded.read_limited(resp, BODY_MAX, truncate=True)
             except bounded.BadEncoding:
@@ -1581,32 +1597,34 @@ async def _post_once(url: str, body: bytes, headers: dict[str, str], *, use_prox
     except (TimeoutError, httpx.TimeoutException) as exc:
         if taken is not None:
             return taken  # sent – a retry would send it a second time
-        raise NotifyError("timeout") from exc
+        raise NotifyError("timeout", maybe=wire.written and not isinstance(exc, (httpx.ConnectTimeout, httpx.PoolTimeout))) from exc
+    except httpx.ProxyError as exc:  # the proxy does not let us through (403, 407, 502 …): the receiver was never asked
+        raise NotifyError("proxy", netaddr.proxy_status(exc), maybe=False) from exc
     except httpx.ConnectError as exc:
         text = str(exc).lower()
         if "forbidden target" in text:
-            raise NotifyError("forbidden_target") from exc
+            raise NotifyError("forbidden_target", maybe=False) from exc
         if "cannot resolve" in text:
-            raise NotifyError("dns") from exc
+            raise NotifyError("dns", maybe=False) from exc
         if "ssl" in text or "certificate" in text:
-            raise NotifyError("tls") from exc
-        raise NotifyError("connection", "ConnectError") from exc
+            raise NotifyError("tls", maybe=False) from exc
+        raise NotifyError("connection", "ConnectError", maybe=False) from exc
     except httpx.HTTPError as exc:
         if taken is not None:
             return taken
-        raise NotifyError("connection", type(exc).__name__) from exc
+        raise NotifyError("connection", type(exc).__name__, maybe=wire.written) from exc
 
 
 # public addresses only – whatever WEBHOOK_PRIVATE_NETS lists (a person's own Teams webhook, app/personal.py)
 PUBLIC_ONLY: dict = {"private_ok": False, "allow": ()}
 
 
-async def post(url: str, body: bytes, headers: dict[str, str], *, use_proxy: bool = True, describe=None, policy: dict | None = None) -> Reply:  # noqa: ANN001
+async def post(url: str, body: bytes, headers: dict[str, str], *, use_proxy: bool = True, describe=None, policy: dict | None = None, wire: netaddr.Wire | None = None) -> Reply:  # noqa: ANN001
     """POST a body; a 429 that asks for a short wait is waited for (asyncio.sleep – the event loop goes on) and tried
     once more; otherwise NotifyError with the wait the service asked for. `describe(reply)` gives a safe error detail.
-    `policy`: the egress policy (netaddr) instead of the channels' one."""
+    `policy`: the egress policy (netaddr) instead of the channels' one. `wire`: _post_once."""
     for attempt in (1, 2):
-        reply = await _post_once(url, body, headers, use_proxy=use_proxy, policy=policy)
+        reply = await _post_once(url, body, headers, use_proxy=use_proxy, policy=policy, wire=wire)
         if 200 <= reply.status < 300:
             return reply
         detail = (describe(reply) if describe else "") or f"HTTP {reply.status}"
@@ -1751,6 +1769,14 @@ def delivery_id(channel_id: uuid.UUID, key: str) -> str:
     return str(uuid.uuid5(DELIVERY_NS, f"{channel_id}|{key}")) if key else str(uuid.uuid4())
 
 
+def _threema_rest(have: set[str], label: str, stories: list[Story], total: int, lang: str, refs: list[tuple[str, str]]) -> str:
+    """A summary for a recipient that has some of it (`have`: their tags, Message.marks): the other stories only, counted
+    and linked as a message of their own."""
+    got = {":".join(x.split(":")[:2]) for x in have}
+    left = [s for s in stories if f"{_ref_kind(s)}:{s.id}" not in got]
+    return render_threema(label, left[:LIST], total - len(got), lang, refs=[(k, i) for k, i in refs if f"{k}:{i}" not in got])
+
+
 async def deliver(
     t: Target,
     stories: list[Story],
@@ -1764,11 +1790,13 @@ async def deliver(
     key: str = "",
     rule_ids: list[str] | None = None,
     refs: list[tuple[str, str]] | None = None,
+    more: list[Story] | None = None,
 ) -> None:
     """One message to one channel – or NotifyError. `key`: what the message carries (its stories / events) – the
     webhook's delivery id is derived from it (none, e.g. a test: a new id each time). `rule_ids`: the rules that brought
     it (the mail's footer links to them). `refs`: (kind, id) of everything the message carries – its general link
-("Cobe News öffnen") opens exactly these (overview_link)."""
+("Cobe News öffnen") opens exactly these (overview_link). `more`: the stories a summary counts but does not list – a
+    Threema recipient that has some of it already gets the others (threema_channel.send)."""
     lang = lang if lang in LABELS else "de"
     t.refused = []
     if t.type == "email":
@@ -1793,7 +1821,7 @@ async def deliver(
 
         text = render_threema(label, stories, total, lang, test=test, refs=refs)
         if t.type == "threema":
-            await threema_channel.send(t, text, key)
+            await threema_channel.send(t, text, key, lambda have: _threema_rest(have, label, [*stories, *(more or [])], total, lang, refs or []))
         else:
             await threema_channel.send_broadcast(t, text, lang)
         return
@@ -2739,6 +2767,7 @@ class Message:
     rules: list[str]
     items: list[tuple[str, uuid.UUID, uuid.UUID]]  # (kind, story or event, rule) – marked as sent once the message went out
     by: list[dict] = field(default_factory=list)  # the rules that brought it: [{"id", "name"}] (the delivery log)
+    more: list[Story] = field(default_factory=list)  # counted in a summary, not listed in it (beyond LIST)
     again: frozenset[uuid.UUID] = frozenset()  # older stories it brings as "actively exploited" (Row.again)
     exploited: frozenset[uuid.UUID] = frozenset()  # every story it names as exploited (NotifyDelivery.exploited)
     # only this message (or some of its recipients) failed before, while the channel worked (_planned)
@@ -2772,13 +2801,13 @@ class Message:
         }
 
     def without(self, done: set[str]) -> "Message | None":
-        """The message without what the channel got meanwhile (`done`: tags) – None when nothing of it is left to show."""
+        """The message without what the channel got meanwhile (`done`: tags) – None when nothing of it is left."""
         left = [x for x in self.items if tag(x[0], x[1], x[1] in self.again) not in done]
         if len(left) == len(self.items):
             return self
         ids = {str(x[1]) for x in left}
-        stories = [x for x in self.stories if x.id in ids]
-        return replace(self, items=left, stories=stories, total=len(left)) if stories else None
+        stories = [x for x in [*self.stories, *self.more] if x.id in ids]
+        return replace(self, items=left, stories=stories[:LIST], more=stories[LIST:], total=len(left)) if left else None
 
 
 def _message(rows: list[Row], lang: str) -> Message:
@@ -2789,9 +2818,9 @@ def _message(rows: list[Row], lang: str) -> Message:
         return Message([x.story], 1, lang, x.rule.name, [x.rule.name], [(x.mark[0], x.mark[1], x.rule.id)], [{"id": str(x.rule.id), "name": x.rule.name}], **extra)
     names = sorted({x.rule.name for x in rows})
     label = ", ".join(names[:3]) + (" …" if len(names) > 3 else "")
-    top = sorted(rows, key=lambda x: priority(x.story), reverse=True)[:LIST]
+    top = sorted(rows, key=lambda x: priority(x.story), reverse=True)
     by = sorted({str(x.rule.id): x.rule.name for x in rows}.items(), key=lambda kv: (kv[1], kv[0]))
-    return Message([x.story for x in top], len(rows), lang, label, names, [(x.mark[0], x.mark[1], x.rule.id) for x in rows], [{"id": i, "name": n} for i, n in by], **extra)
+    return Message([x.story for x in top[:LIST]], len(rows), lang, label, names, [(x.mark[0], x.mark[1], x.rule.id) for x in rows], [{"id": i, "name": n} for i, n in by], [x.story for x in top[LIST:]], **extra)
 
 
 def _by_lang(rows: list[Row]) -> list[tuple[str, list[Row]]]:
@@ -2816,8 +2845,8 @@ def summary(stories: list[tuple[Story, str, uuid.UUID]], lang: str, rules: list[
     extra = {"again": again, "exploited": frozenset(uuid.UUID(st.id) for st, _, _ in stories if "exploited" in (st.topics or []))}
     if len(stories) == 1:
         return Message([stories[0][0]], 1, lang, label, names, items, rules, **extra)
-    top = sorted((x[0] for x in stories), key=priority, reverse=True)[:LIST]
-    return Message(top, len(stories), lang, label, names, items, rules, **extra)
+    top = sorted((x[0] for x in stories), key=priority, reverse=True)
+    return Message(top[:LIST], len(stories), lang, label, names, items, rules, top[LIST:], **extra)
 
 
 # ---------------------------------------------------------------- messages only they themselves fail
@@ -3072,7 +3101,7 @@ async def _attempt(t: Target, m: Message, smtp: dict, deadline: float, who: str)
     t.refused = []
     try:
         async with asyncio.timeout_at(deadline):
-            await deliver(t, m.stories, m.total, m.lang, m.label, rules=m.rules, smtp=smtp, key=m.key, rule_ids=[str(r.get("id") or "") for r in m.by], refs=m.refs)
+            await deliver(t, m.stories, m.total, m.lang, m.label, rules=m.rules, smtp=smtp, key=m.key, rule_ids=[str(r.get("id") or "") for r in m.by], refs=m.refs, more=m.more)
     except NotifyError as exc:
         return exc
     except TimeoutError:
@@ -3086,6 +3115,9 @@ async def _attempt(t: Target, m: Message, smtp: dict, deadline: float, who: str)
 def _scope(t: Target | None, exc: NotifyError) -> str | None:
     """Whether a failure concerns only the message ("message" – if the channel works), only some recipients of a Threema
     channel ("recipients": others got it, now or before) – or the channel (None)."""
+    if getattr(exc, "partial", False):
+        return "recipients"
+    # cut off by the round's deadline: what is certain of each recipient is in the outcomes
     if t is not None and t.outcomes and (any(o.ok for o in t.outcomes) or len(t.outcomes) < len(t.threema)):
         return "recipients"
     return exc.scope
@@ -3125,9 +3157,7 @@ async def _reread(db: AsyncSession, gate: asyncio.Lock, job: _Job) -> bool:
             await db.rollback()
             log.warning("notify channel %s: what it got meanwhile is not readable (%s)", job.id, type(exc).__name__)
             return False
-    left = [m.without(done) for m in job.messages]
-    job.skipped = any(m is None and set(o.marks) - done for m, o in zip(left, job.messages, strict=True))  # only unlisted ones left
-    job.messages = [m for m in left if m is not None]
+    job.messages = [m for x in job.messages if (m := x.without(done)) is not None]
     return True
 
 

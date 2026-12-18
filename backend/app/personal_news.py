@@ -617,12 +617,18 @@ async def _settle(db: AsyncSession, job: _Job, outcome: notify.NotifyError | Non
         f = notify._failure(job.failures, outcome, now)
         new = {**state, "failures": f["failures"], "last_error": f["last_error"], "last_error_at": now.isoformat()}
         log.info("personal news %s of %s: %s", job.way, job.user_id, f["last_error"])
-        if outcome.category in personal.RETRY and not partly and f["failures"] < personal.MAX_TRIES:
+        if _again(outcome, partly, f["failures"]):
             await _unclaim(db, job)
         else:
             await _set(db, job.user_id, {col(job.way, "claim_at"): None}, mine)
         await _set(db, job.user_id, {col(job.way, "next_at"): f["next_try_at"], col(job.way, "state"): new})
     await db.commit()
+
+
+def _again(outcome: notify.NotifyError, partly: bool, failures: int) -> bool:
+    """Whether a failed job's stories come again: nothing went out, certainly (by its category, personal.RETRY, or the
+    request was never written – a proxy that refuses, a connection that hangs), and there are tries left."""
+    return (outcome.category in personal.RETRY or outcome.maybe is False) and not partly and failures < personal.MAX_TRIES
 
 
 def _ended(pairs: list) -> list:
@@ -652,7 +658,7 @@ async def _settle_all(db: AsyncSession, jobs: list[_Job], results: list, now: da
             continue
         f = notify._failure(job.failures, outcome, now)
         log.info("personal news %s of %s: %s", job.way, job.user_id, f["last_error"])
-        again = outcome.category in personal.RETRY and not partly and f["failures"] < personal.MAX_TRIES
+        again = _again(outcome, partly, f["failures"])
         mine["back" if again else "free"].append(job)
         mine["fail"].append((job, f["next_try_at"], {"failures": f["failures"], "last_error": f["last_error"], "last_error_at": now.isoformat()}))
         out["failed"] += 1

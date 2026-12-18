@@ -2,8 +2,10 @@
 the channel and in the delivery log, the others never get it twice), one refused message next to a channel that works
 (goes on, tried on its own, a summary halved, given up in the end – and sent by hand after that), an answer that only
 means the channel itself, Retry-After as a date and with a 503, a 200 whose body breaks off, and what can be saved but
-not sent to. Mail through a local fake SMTP server, HTTP against a MockTransport."""
+not sent to; a proxy that does not let the request through. Mail through a local fake SMTP server, HTTP against a
+MockTransport or a local proxy."""
 
+import asyncio
 import json
 import socket
 import uuid
@@ -14,9 +16,11 @@ import httpx
 import pytest
 from aiosmtpd.controller import Controller
 from sqlalchemy import select, update
+from test_threema_egress import _proxy, only_proxy  # noqa: F401 - fixture
 from test_notify import HOOK, SLACK, Hooks, _channel, _channels, _code, _dispatch, _rule, _source, _stories, _unpause
 
 from app import db, netaddr, notify
+from app.config import get_config
 from app.models import DeliveryLog, NewsItem, NotifyChannel, NotifyDelivery
 
 
@@ -351,3 +355,64 @@ async def test_the_webhook_body_names_what_the_key_does(admin_client, hooks):
     await _dispatch()
     marks = sorted(f"news:{x.id}" for x in items)
     assert json.loads(hooks.calls[0].content)["id"] == notify.delivery_id(uuid.UUID(ch["id"]), ",".join(marks))
+
+
+# ---------------------------------------------------------------- the proxy; certainly not sent or maybe sent
+
+
+def _via(monkeypatch, url: str | None) -> None:  # noqa: ANN001
+    real = get_config()
+
+    class Cfg:
+        proxy = url
+
+        def __getattr__(self, name: str):  # noqa: ANN204
+            return getattr(real, name)
+
+    monkeypatch.setattr(notify, "transport", None)
+    monkeypatch.setattr(notify, "get_config", Cfg)
+
+
+@pytest.mark.parametrize("answer", [b"403 Forbidden", b"407 Proxy Authentication Required", b"502 Bad Gateway"])
+async def test_a_proxy_that_refuses_is_named(admin_client, monkeypatch, only_proxy, answer):  # noqa: F811
+    src = await _source()
+    ch = await _channel(admin_client, name="Slack", type="slack", url=SLACK)
+    await _rule(admin_client, "Alles", [ch["id"]], severities=[])
+    await _stories(src, "critical")
+    async with _proxy(answer) as (url, seen):
+        _via(monkeypatch, url)
+        assert await _dispatch() == {}
+    assert seen == [b"CONNECT hooks.slack.com:443 HTTP/1.1"]
+    (row,) = await _log()
+    assert (row.error, row.detail, row.scope) == ("proxy", f"HTTP {answer[:3].decode()}", None)
+    c = (await _channels(admin_client))["Slack"]
+    assert c["last_error"] == f"proxy: HTTP {answer[:3].decode()}" and c["partly"] is False
+
+
+async def test_an_error_says_whether_the_request_was_written(monkeypatch, only_proxy):  # noqa: F811
+    async def failing(url: str, **kw) -> notify.NotifyError:  # noqa: ANN003
+        with pytest.raises(notify.NotifyError) as e:
+            await notify.post(url, b"{}", {}, **kw)
+        return e.value
+
+    monkeypatch.setattr(notify, "REQUEST_DEADLINE", 0.3)
+    for answer, want in ((b"403 Forbidden", ("proxy", False)), (b"", ("connection", False)), (None, ("timeout", False))):
+        async with _proxy(answer) as (url, _seen):
+            _via(monkeypatch, url)
+            err = await failing(SLACK)
+            assert (err.category, err.maybe) == want, answer
+
+    async def silent(r: asyncio.StreamReader, w: asyncio.StreamWriter) -> None:
+        await r.readuntil(b"\r\n\r\n")
+        await r.read()
+        w.close()
+
+    srv = await asyncio.start_server(silent, "127.0.0.1", 0)
+    _via(monkeypatch, None)
+    monkeypatch.setattr(netaddr, "forbidden_literal", lambda *_a, **_k: False)
+    monkeypatch.setattr(netaddr, "pinned_transport", lambda verify, **_k: httpx.AsyncHTTPTransport())
+    err = await failing(f"http://127.0.0.1:{srv.sockets[0].getsockname()[1]}/")
+    srv.close()
+    assert (err.category, err.maybe) == ("timeout", True)
+    monkeypatch.setattr(notify, "transport", httpx.MockTransport(lambda _r: httpx.Response(500)))
+    assert (await failing(SLACK)).maybe is None  # answered: the category says it

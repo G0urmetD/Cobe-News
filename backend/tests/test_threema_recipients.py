@@ -10,13 +10,13 @@ from types import SimpleNamespace
 import httpx
 import pytest
 from nacl.public import PrivateKey
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from test_notify import _dispatch, _rule, _source, _stories
 from test_threema import ANNA, BC_KEY, BERT, GW_ID, SECRET, _check, _code, _personal_on, _recipient, _set_up, _threema_channel, _unpause, _verified, gw  # noqa: F401
 
 from app import db, forward, main, notify, threema, threema_broadcast, threema_channel
 from app import settings as settings_store
-from app.models import AuditEntry, NotifyChannel, NotifyThreemaRecipient, Team, TeamMember
+from app.models import AuditEntry, DeliveryLog, NotifyChannel, NotifyThreemaRecipient, Team, TeamMember
 
 # ruff: noqa: F811
 
@@ -63,7 +63,7 @@ async def test_a_story_a_recipient_got_in_a_summary_never_comes_again_alone(admi
     stories = await _stories(src, "high", "high", "high", "high", title="NEU {n}")
     await _dispatch()  # one summary of four – Anna has it
     assert len(gw.texts(ANNA)) == 2
-    # two of them are gone until the retry: what is left comes one by one – only to Bert
+    # two of them are gone until the retry: what is left of the message comes again – only to Bert
     async with db.session() as s:
         for st in stories[:2]:
             await s.delete(await s.merge(st))
@@ -71,7 +71,8 @@ async def test_a_story_a_recipient_got_in_a_summary_never_comes_again_alone(admi
     gw.bulk_errors.clear()
     await _unpause()
     await _dispatch()
-    assert len(gw.texts(ANNA)) == 2 and len(gw.texts(BERT)) == 3
+    assert len(gw.texts(ANNA)) == 2 and len(gw.texts(BERT)) == 2
+    assert [f"NEU {n}" in gw.texts(BERT)[1] for n in range(4)] == [False, False, True, True]
     assert len((await _recipient(rid)).sent) == 4
 
 
@@ -90,6 +91,46 @@ async def test_a_summary_after_a_partial_failure_marks_every_story_and_can_leave
     for key in ("news:2", "vendor:3", "news:1,news:2", "news:1,news:2,vendor:3"):
         await threema_channel.send(t, "nochmal", key)
     assert len(gw.requests) == n  # nobody misses anything
+
+
+@pytest.mark.parametrize("logged", [True, False])
+async def test_after_a_partial_failure_each_recipient_gets_exactly_what_is_missing(admin_client, gw, logged):
+    """Anna has the first story, Bert has none of the twelve: the round brings Anna eleven, Bert all – also when the log
+    no longer knows of the first try (then as one summary, with Anna's text counting only what is new to her)."""
+    _, _, _, src = await _two(admin_client, gw)
+    gw.bulk_errors[BERT] = 429
+    (first,) = await _stories(src, "critical", title="Zuerst")
+    await _dispatch()
+    gw.bulk_errors.clear()
+    rest = await _stories(src, *["high"] * 11, title="Story {n}.")
+    if not logged:
+        async with db.session() as s:
+            await s.execute(delete(DeliveryLog))
+            await s.commit()
+    await _unpause()
+    await _dispatch()
+    anna, bert = gw.texts(ANNA)[1:], gw.texts(BERT)[1:]  # [0] is the code
+    assert _n(gw, ANNA, "Zuerst") == 1 and _n(gw, BERT, "Zuerst") == 1
+    assert len(anna) == 2 and "11 neue" in anna[1] and anna[1].count("• ") == 10 and "1 weitere" in anna[1]
+    assert str(first.id) not in anna[1] and all(str(x.id) in anna[1] for x in rest)  # the link opens exactly the eleven
+    if logged:
+        assert len(bert) == 2 and {"11 neue" in x for x in bert} == {True, False}
+    else:
+        assert len(bert) == 1 and "12 neue" in bert[0] and "2 weitere" in bert[0] and str(first.id) in bert[0]
+    n = len(gw.requests)
+    await _dispatch()
+    assert len(gw.requests) == n
+
+
+async def test_what_a_summary_did_not_list_still_reaches_who_misses_only_that(admin_client, gw):
+    """Twelve stories, ten listed: a recipient that has exactly those gets the other two by name."""
+    stories = [notify.replace(notify.EXAMPLE, id=str(uuid.uuid4()), title=f"Story {n}.") for n in range(12)]
+    m = notify.summary([(x, "news", uuid.uuid4()) for x in stories], "de", [])
+    assert len(m.stories) == 10 and len(m.more) == 2 and m.total == 12
+    text = notify._threema_rest({f"news:{x.id}" for x in m.stories}, m.label, [*m.stories, *m.more], m.total, "de", m.refs)
+    assert "2 neue" in text and all(x.title in text for x in m.more) and "weitere" not in text
+    left = m.without({f"news:{x.id}" for x in m.stories})
+    assert left.total == 2 and left.stories == m.more and m.without(set(m.marks)) is None
 
 
 async def test_marks_of_the_first_prerelease_still_count(admin_client, gw):
