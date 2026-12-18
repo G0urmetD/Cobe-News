@@ -867,6 +867,9 @@ def _flavour_lines(configs: list, wanted: set[str], scheme: str, v: V, want_plai
     return plain if want_plain else special
 
 
+_TRIAL = re.compile(r"(?i)(?:alpha|beta|rc|preview)[-_.]?\d*$")  # what comes before the release itself
+
+
 def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
     scheme = product.get("scheme") or "generic"
     wanted = product_cpes(product, v)
@@ -895,6 +898,7 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
     own_major = False  # … of a product whose line is its major version (PostgreSQL "13.0 < 13.5")
     top: tuple[V, bool] | None = None  # the highest end of all, and whether it is a fix ("< x")
     own_end = False  # the end of the installed release line is named, and the version is past it
+    at_end = False  # … and it is exactly the installed version: the fix
     dashed = False  # "pan-os:-": the product without a version (NVD's "not applicable") – says nothing about versions
     for cfg in configs or []:
         cut = cut or (isinstance(cfg, dict) and bool(cfg.get("cut")))
@@ -931,8 +935,10 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                     exact, any_upd = from_cpe(scheme, cv, cu)
                     if exact is None:
                         base, n = from_cpe(scheme, cv, "-")[0], _count_numbers(cv.replace("\\", ""))
-                        if base is not None and 1 < n <= min(base.depth, v.depth) and v.key[:n] != base.key[:n]:
-                            listed.append(base)  # "2.4.2:ext-1" (Adobe Commerce) for an installed 2.4.7: another release
+                        n = min(n, v.depth)
+                        if base is not None and (n > 1 and v.key[:n] != base.key[:n] or v >= base and _TRIAL.match(cu)):
+                            # "2.4.2:ext-1" (Adobe Commerce) for an installed 2.4.7: another release; "8.0:beta" (ESXi): before 8.0
+                            listed.append(base)
                             continue
                         results.append(Verdict("possible", "unparsed_data"))
                         continue
@@ -973,6 +979,7 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                 starts.append(start)
                 if end is not None and (top is None or end >= top[0]):
                     top = (end, "versionEndExcluding" in parsed)
+                at_end = at_end or (v == end and "versionEndExcluding" in parsed)
                 if end is not None and not upto(v, end, "versionEndIncluding" in parsed) and (start is None or v > start) and end.depth > 2 and end.key[:2] == v.key[:2]:
                     own_end = True
                     own_fix = own_fix or ("versionEndExcluding" in parsed and _same_line(v, end))
@@ -1020,7 +1027,7 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
     if decided_not:
         if starts and all(s is not None and v < s for s in starts) and not listed:
             return Verdict("possible", "older_than_listed")  # below every range: an old release nobody assessed
-        return Verdict("not_affected", "fixed", None, {}, frozenset(n for n, on in (("own_line", own_end), ("own_fix", own_fix), ("own_major", own_major), ("past_fix", top is not None and top[1] and v >= top[0])) if on))
+        return Verdict("not_affected", "fixed", None, {}, frozenset(n for n, on in (("own_line", own_end), ("own_fix", own_fix), ("own_major", own_major), ("at_end", at_end), ("past_fix", top is not None and top[1] and v >= top[0])) if on))
     return Verdict("possible", "not_listed")
 
 
@@ -1294,7 +1301,8 @@ NO_VENDOR = {(), ("n", "a"), ("na",), ("unknown",), ("unspecified",), ("none",)}
 def _vendor_fits(vendor: str, prod: str, wv: str, want: str) -> bool:
     """The vendor of a CNA row is the wanted one. Rows without a vendor (Red Hat's and others' "packageName: keycloak",
     VMware's "n/a / VMware vCenter Server") count by their product name: with the vendor's name in front, or exactly
-    the wanted name where that is a name of its own ("openssh", "Keycloak" – not "Server" or "Core")."""
+    the wanted name where that is a name of its own ("openssh", "Keycloak" – not "Server" or "Core") or the catalogue
+    names the row without a vendor itself ("n/a / ESXi")."""
     got = _norm(vendor)
     if want == "*":
         return got == _norm(wv)
@@ -1303,7 +1311,7 @@ def _vendor_fits(vendor: str, prod: str, wv: str, want: str) -> bool:
     p, w, v = _norm(prod), _norm(want), _norm(wv)
     if v and p[:1] == v[:1] and len(p) > 1:
         return True
-    return p == w and (p[:1] == v[:1] or (len("".join(w)) >= 5 and not set(w) <= _COMMON_WORDS))
+    return p == w and (v in NO_VENDOR or p[:1] == v[:1] or (len("".join(w)) >= 5 and not set(w) <= _COMMON_WORDS))
 
 
 _COMMON_WORDS = frozenset(
@@ -2058,6 +2066,10 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
         return a, a, b
     if a.status == "not_affected" and a.reason == "newer_than_listed" and "above_fixes" in b.note:
         return a, a, b  # newer than all the NVD lists, and than the fix the CNA names (Keycloak CVE-2023-4918: 22.0.3)
+    if a.status == "not_affected" and "at_end" in a.note and b.status == "affected" and b.reason == "in_list":
+        # the one release the CNA lists is the one the NVD calls fixed: HackerOne and Red Hat listed the fixed release for
+        # years (Nextcloud CVE-2020-8236: 19.0.2, Moodle CVE-2019-3849: 3.6.3) – the record alone does not tell
+        return _like(b, "possible", "line_fixed_nvd"), a, b
     if (own_line or "own_major" in a.note) and b.status == "affected" and "worded" in b.note:
         # words against the NVD's analysis of the installed line: where they name no release of it ("8.0.19 and prior",
         # "v9.6 to v14", "4.1 and newer") the analysis counts, else nobody says which of the two is right (Apache

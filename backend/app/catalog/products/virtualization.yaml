@@ -9,7 +9,7 @@
   vendor: Broadcom (VMware)
   cpes: []
   scheme: vmware
-  cna: [[VMware, VMware ESXi], [VMware, ESXi], [VMware, ESX]]
+  cna: [[VMware, VMware ESXi], [VMware, ESXi], [VMware, ESX], [n/a, ESXi]]
   kw: [ESXi]
   aliases: [vSphere, vSphere Hypervisor, vSphere ESXi]
   example: 8.0 U3c

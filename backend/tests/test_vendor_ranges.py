@@ -369,3 +369,30 @@ def test_a_patch_nobody_can_read_of_another_release():
     assert [evaluate(catalog.product("magento"), "nvd", shop, v).status for v in ("2.4.3-p1", "2.4.7", "2.4.2-p2")] == ["affected", "not_affected", "possible"]
     esxi = {"configs": [{"nodes": [{"cpeMatch": [crit("o:vmware:esxi", v) for v in ("8.0:esxi80-patch", "8.0:update_2")]}]}], "cna": [], "desc": ""}
     assert evaluate(catalog.product("esxi"), "nvd", esxi, "8.0 U3k").status == "possible"
+
+
+def test_the_one_release_listed_is_the_fix_of_the_nvd():
+    """Nextcloud CVE-2020-8236: HackerOne lists 19.0.2 as "affected", the NVD's range ends before it. Red Hat did the same for Moodle."""
+    match = {"vulnerable": True, "criteria": "cpe:2.3:a:nextcloud:nextcloud_server:*:*:*:*:*:*:*:*", "versionEndExcluding": "19.0.2"}
+    data = _data("Nextcloud", "Nextcloud Server", [{"version": "19.0.2", "status": "affected"}], None) | {"configs": [{"nodes": [{"cpeMatch": [match]}]}]}
+    got = {v: evaluate(catalog.product("nextcloud"), "nvd", data, v) for v in ("19.0.1", "19.0.2", "19.0.3")}
+    assert {v: g.status for v, g in got.items()} == {"19.0.1": "affected", "19.0.2": "possible", "19.0.3": "not_affected"}
+    assert got["19.0.2"].reason == "line_fixed_nvd"
+
+
+def test_esxi_without_a_vendor_and_the_beta_next_to_it():
+    """CVE-2025-22226 (exploited): VMware wrote "n/a / ESXi", and the NVD lists "8.0:beta" next to the updates – a patched host is patched."""
+    crit = [{"vulnerable": True, "criteria": f"cpe:2.3:o:vmware:esxi:8.0:{u}:*:*:*:*:*:*"} for u in ("-", "beta", "update_2d", "update_3", "update_3c")]
+    rows = [{"version": "8.0", "lessThan": "ESXi80U3d-24585383", "status": "affected"}, {"version": "8.0", "lessThan": "ESXi80U2d-24585300", "status": "affected"}]
+    alone = {"configs": [{"nodes": [{"cpeMatch": crit}]}], "cna": [], "desc": ""}
+    assert [evaluate(catalog.product("esxi"), "nvd", alone, v).status for v in ("8.0 U3c", "8.0 U3d")] == ["affected", "not_affected"]
+    cna = _data("n/a", "ESXi", rows, "unaffected")
+    assert _status("esxi", cna, "8.0 U3c", "8.0 U3d", "8.0 U2c", "8.0 U2d") == ["affected", "not_affected", "affected", "not_affected"]
+
+
+def test_a_security_update_of_another_macos():
+    """CVE-2021-4187: "10.15.7:security_update_2022-004" says nothing about macOS 12.3."""
+    crit = {"vulnerable": True, "criteria": "cpe:2.3:o:apple:macos:10.15.7:security_update_2022-004:*:*:*:*:*:*"}
+    end = {"vulnerable": True, "criteria": "cpe:2.3:o:apple:macos:*:*:*:*:*:*:*:*", "versionStartIncluding": "12.0", "versionEndExcluding": "12.3"}
+    data = {"configs": [{"nodes": [{"cpeMatch": [crit, end]}]}], "cna": [], "desc": ""}
+    assert [evaluate(catalog.product("macos"), "nvd", data, v).status for v in ("12.2", "12.3", "10.15.7")] == ["affected", "not_affected", "possible"]
