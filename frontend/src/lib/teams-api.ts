@@ -299,6 +299,10 @@ export interface ThreemaWay {
   state: WayState
 }
 
+/** The saved settings the form edits: only a change of them makes the form anew – not a delivery or an error noted
+ * meanwhile (what is typed and not saved yet would be lost). */
+export const personalFormKey = (d: PersonalNotify): string => JSON.stringify([d.email.on, d.desktop.on, d.teams.on, !!d.threema?.on, d.kinds, d.min_severity, d.systems ?? []])
+
 export const PERSONAL_KEY = ["me", "vendor-notify"] as const
 
 export const usePersonalNotify = (enabled = true) =>

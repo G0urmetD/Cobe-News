@@ -27,8 +27,9 @@ import { SubTabs } from "@/components/cobe/sub-tabs"
 import { Ts } from "@/components/cobe/time"
 import { api } from "@/lib/api"
 import { errorCategoryText } from "@/lib/channels"
+import { deputyOut } from "@/lib/delivery-api"
 import { errorText } from "@/lib/errors"
-import { PERSONAL_KINDS, type PersonalKind, type PersonalNotify, type WayState, upcoming, usePersonalNotify, wayState } from "@/lib/teams-api"
+import { PERSONAL_KINDS, type PersonalKind, type PersonalNotify, type WayState, personalFormKey, upcoming, usePersonalNotify, wayState } from "@/lib/teams-api"
 import { SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 import { AbsencePart, QuietPart, WeeklyPart } from "@/pages/settings-delivery"
 import { isoList } from "@/lib/bidi"
@@ -53,7 +54,7 @@ export function PersonalVendorCard() {
     { key: "quiet" as const, icon: DarkTheme20Regular, label: t("delivery.part.quiet") },
     ...(d?.in_team
       ? [
-          { key: "absence" as const, icon: CalendarClock20Regular, label: t("delivery.part.absence"), alert: !!d.absence?.deputy_absent || d.covering.length > 0 },
+          { key: "absence" as const, icon: CalendarClock20Regular, label: t("delivery.part.absence"), alert: (!!d.absence && deputyOut(d.absence)) || d.covering.length > 0 },
           { key: "weekly" as const, icon: News20Regular, label: t("delivery.part.weekly") },
         ]
       : []),
@@ -88,7 +89,7 @@ export function PersonalVendorCard() {
           ) : part === "weekly" ? (
             <WeeklyPart key={JSON.stringify(d.weekly)} initial={d} />
           ) : (
-            <PersonalForm key={JSON.stringify(d)} initial={d} />
+            <PersonalForm key={personalFormKey(d)} initial={d} />
           )}
         </>
       )}

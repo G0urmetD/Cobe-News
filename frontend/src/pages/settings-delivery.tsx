@@ -25,7 +25,9 @@ import {
   URGENT_KINDS,
   type UrgentKind,
   WEEKDAYS,
+  absenceKey,
   absenceValid,
+  deputyOut,
   scheduleValid,
   showDate,
   today,
@@ -259,7 +261,10 @@ export function AbsenceLine({ a, name }: { a: AbsenceView; name?: string }) {
         <CalendarClock16Regular className="size-3.5 shrink-0" /> {text}
         {a.also_me && ` · ${t("delivery.absence.alsoMeShort")}`}
       </span>
-      {(a.deputy_absent || !a.deputy.active) && (
+      <span className="block" data-absence-filter>
+        {t(a.ignore_deputy_filter ? "delivery.absence.ignoreFilterOn" : "delivery.absence.ignoreFilterOff")}
+      </span>
+      {deputyOut(a) && (
         <span className="mt-0.5 flex items-center gap-1 text-warning" role="status">
           <Warning16Regular className="size-3.5 shrink-0" /> {t("delivery.absence.deputyAway", { name: name ?? t("delivery.absence.you") })}
         </span>
@@ -268,7 +273,7 @@ export function AbsenceLine({ a, name }: { a: AbsenceView; name?: string }) {
   )
 }
 
-type AbsenceForm = { start: string; end: string; deputy: PersonRefLite | null; also_me: boolean }
+type AbsenceForm = { start: string; end: string; deputy: PersonRefLite | null; also_me: boolean; ignore_deputy_filter: boolean }
 
 /** The form of an absence – the person's own or a member's (an admin in the team drawer): its save and end URLs. */
 export function AbsenceEditor({
@@ -291,8 +296,8 @@ export function AbsenceEditor({
 }) {
   const { t } = useTranslation()
   const first: AbsenceForm = current
-    ? { start: current.start, end: current.end, deputy: current.deputy, also_me: current.also_me }
-    : { start: today(), end: today(), deputy: null, also_me: false }
+    ? { start: current.start, end: current.end, deputy: current.deputy, also_me: current.also_me, ignore_deputy_filter: current.ignore_deputy_filter }
+    : { start: today(), end: today(), deputy: null, also_me: false, ignore_deputy_filter: true }
   const [v, setV] = useState<AbsenceForm>(first)
   const [busy, setBusy] = useState(false)
   const dirty = JSON.stringify(v) !== JSON.stringify(first)
@@ -301,7 +306,7 @@ export function AbsenceEditor({
     if (!v.deputy) return
     setBusy(true)
     try {
-      await api.put(absenceUrl, { start: v.start, end: v.end, deputy_id: v.deputy.id, also_me: v.also_me })
+      await api.put(absenceUrl, { start: v.start, end: v.end, deputy_id: v.deputy.id, also_me: v.also_me, ignore_deputy_filter: v.ignore_deputy_filter })
       toast.success(t("common.saved"))
       onSaved()
     } catch (e) {
@@ -343,7 +348,13 @@ export function AbsenceEditor({
         <Field label={<Explained label={t("delivery.absence.deputy")} text={t("delivery.absence.deputyExplain")} />}>
           <DeputyPicker url={deputiesUrl} value={v.deputy} onChange={(d) => setV({ ...v, deputy: d })} />
         </Field>
-        <div className="border-y">
+        <div className="divide-y border-y">
+          <ToggleRow
+            label={t("delivery.absence.ignoreFilter")}
+            description={t("delivery.absence.ignoreFilterHint")}
+            checked={v.ignore_deputy_filter}
+            onCheckedChange={(x) => setV({ ...v, ignore_deputy_filter: x })}
+          />
           <ToggleRow
             label={alsoMeLabel ?? t("delivery.absence.alsoMe")}
             description={t("delivery.absence.alsoMeHint")}
@@ -387,6 +398,7 @@ export function AbsencePart({ initial }: { initial: PersonalNotify }) {
                 {c.running
                   ? t("delivery.absence.coveringNow", { name: c.name, end: showDate(c.end, i18n.language) })
                   : t("delivery.absence.coveringLater", { name: c.name, start: showDate(c.start, i18n.language), end: showDate(c.end, i18n.language) })}
+                {` · ${t(c.ignore_deputy_filter ? "delivery.absence.coveringFilterOn" : "delivery.absence.coveringFilterOff")}`}
               </li>
             ))}
           </ul>
@@ -396,7 +408,7 @@ export function AbsencePart({ initial }: { initial: PersonalNotify }) {
   )
   return (
     <AbsenceEditor
-      key={JSON.stringify(initial.absence)}
+      key={absenceKey(initial.absence)}
       current={initial.absence}
       deputiesUrl="/api/me/vendor-notify/deputies"
       absenceUrl="/api/me/vendor-notify/absence"

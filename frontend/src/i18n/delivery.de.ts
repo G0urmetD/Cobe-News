@@ -54,11 +54,19 @@ const deliveryDe: Record<string, string> = {
   "delivery.absence.alsoTo": "Trotzdem auch an {{name}}",
   "delivery.absence.alsoMeHint": "Du bekommst die Meldungen zusätzlich selbst – jede pro Empfänger und Weg genau einmal.",
   "delivery.absence.alsoMeShort": "auch an die Person selbst",
+  "delivery.absence.ignoreFilter": "Filter der Vertretung nicht anwenden",
+  "delivery.absence.ignoreFilterHint":
+    "An: Es zählt der Filter der abwesenden Person (Systeme, Schweregrad, Arten). Aus: Es zählt der Filter der Vertretung – was er nicht durchlässt, geht an die abwesende Person.",
+  "delivery.absence.ignoreFilterOn": "Filter der Vertretung wird nicht angewendet",
+  "delivery.absence.ignoreFilterOff": "Filter der Vertretung wird angewendet",
+  "delivery.absence.coveringFilterOn": "dein Filter wird dafür nicht angewendet",
+  "delivery.absence.coveringFilterOff": "dein Filter wird auch dafür angewendet",
   "delivery.absence.rules":
-    "Beobachtete CVEs bleiben privat und gehen nicht an die Vertretung. Ist die Vertretung selbst abwesend, wird nichts weitergeleitet – die Meldungen kommen dann an dich.",
+    "Beobachtete CVEs bleiben privat und gehen nicht an die Vertretung. Ist die Vertretung selbst abwesend oder nicht erreichbar, wird nichts weitergeleitet – die Meldungen kommen dann an dich. Was die Vertretung stummgeschaltet hat, bekommt ihr beide nicht.",
   "delivery.absence.lineRunning": "Abwesend bis {{end}} – vertreten durch {{deputy}}",
   "delivery.absence.linePlanned": "Abwesend vom {{start}} bis {{end}} – vertreten durch {{deputy}}",
-  "delivery.absence.deputyAway": "Die Vertretung ist dann selbst abwesend oder ausgeschaltet – nichts wird weitergeleitet, die Meldungen gehen an {{name}}.",
+  "delivery.absence.deputyAway":
+    "Die Vertretung ist dann selbst abwesend, ausgeschaltet oder ohne eingeschalteten Weg – nichts wird weitergeleitet, die Meldungen gehen an {{name}}.",
   "delivery.absence.you": "dich",
   "delivery.absence.end_now": "Jetzt beenden",
   "delivery.absence.remove": "Abwesenheit löschen",
@@ -71,7 +79,7 @@ const deliveryDe: Record<string, string> = {
   "delivery.absence.editFor": "Abwesenheit von {{name}} eintragen",
 
   "delivery.weekly.hint":
-    "Einmal pro Woche eine kurze E-Mail zu den Produkten deines Teams: neue Schwachstellen nach Schwere, betroffene eigene Versionen, Advisory-Änderungen mit Wirkung, Support-Ende in den nächsten 90 Tagen und neue Versionen.",
+    "Einmal pro Woche eine kurze E-Mail zu den Produkten deines Teams, seit dem letzten Rückblick: neue Schwachstellen nach Schwere, betroffene eigene Versionen, Advisory-Änderungen mit Wirkung, Support-Ende in den nächsten 90 Tagen und neue Versionen.",
   "delivery.weekly.noTeam": "Keines deiner Teams verschickt einen Wochenrückblick – ein Admin schaltet ihn pro Team ein.",
   "delivery.weekly.when": "– {{day}} um {{at}} ({{tz}})",
   "delivery.weekly.noSmtp": "Es ist noch kein E-Mail-Server eingerichtet – bis dahin wird kein Wochenrückblick versucht.",
@@ -103,13 +111,14 @@ const deliveryDe: Record<string, string> = {
   "delivery.teamWeekly.recipients_other": "{{count}} Mitglieder haben den Wochenrückblick eingeschaltet.",
   "delivery.teamWeekly.last": "Zuletzt: Woche {{week}}.",
   "delivery.teamWeekly.content":
-    "Inhalt der letzten 7 Tage: neue Schwachstellen nach Schwere, eigene Versionen, die gerade betroffen sind, Advisory-Änderungen mit Wirkung, Support-Ende in den nächsten 90 Tagen, neue Versionen – mit Links nach Cobe News.",
+    "Inhalt seit dem letzten Rückblick (höchstens 14 Tage, beim ersten 7): neue Schwachstellen nach Schwere, eigene Versionen, die gerade betroffen sind, Advisory-Änderungen mit Wirkung, Support-Ende in den nächsten 90 Tagen, neue Versionen – mit Links nach Cobe News.",
   "delivery.teamWeekly.once": "Pro Person und Woche genau einmal – nach einem Ausfall höchstens die letzte Woche.",
 
   "errors.quiet_empty": "Von und Bis sind gleich – wähle ein Zeitfenster oder das Wochenende.",
   "errors.invalid_tz": "Diese Zeitzone kennt der Server nicht.",
   "errors.absence_range": "Das Ende liegt vor dem Beginn (oder mehr als ein Jahr danach).",
   "errors.absence_past": "Diese Abwesenheit liegt ganz in der Vergangenheit.",
+  "errors.absence_running": "Gerade läuft schon eine Abwesenheit – beende sie zuerst, dann kannst du eine spätere eintragen.",
   "errors.deputy_not_in_team": "Als Vertretung geht nur, wer aktiv in einem Team ist, das die Produkte hat – nicht du selbst.",
 }
 

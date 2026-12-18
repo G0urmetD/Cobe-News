@@ -1474,7 +1474,7 @@ const en: Record<string, string> = {
     "As in the rules: from the whole catalogue. A story matches when its title or teaser names the product or the vendor, or its details from the source concern it. When the details come later, it comes then – once.",
   "personalNews.excludeHint": "If one of these words is in the title or teaser, the story does not come.",
   "personalNews.about":
-    "Only what is new: what arrives after switching on – or matches only later (rated higher, details, a new topic), each story at most once per way. When you widen your choice, older stories come only through a change of their own after that. At most one message every 15 minutes – up to three stories on their own, more as one summary (the most urgent first). The quiet hours and collecting times of vendor news of my products apply here too; during an absence nothing comes.",
+    "Only what is new: what arrives after switching on – or matches only later (rated higher, details, a new topic), each story at most once per way. When you widen your choice, what matched before and still waits keeps coming – other older stories only through a change of their own after that. At most one message every 15 minutes – up to three stories on their own, more as one summary (the most urgent first). The quiet hours and collecting times of vendor news of my products apply here too; during an absence nothing comes.",
   "personal.systems": "Only these systems",
   "personal.systemsHint": "Empty = all my products. A vendor covers all of its products, also ones assigned later.",
   "personal.systemsExplain": "From your products: only the vendor news of these vendors or products – like a rule's systems. Watched CVEs always come.",
