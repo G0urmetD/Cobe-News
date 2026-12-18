@@ -59,8 +59,19 @@ export interface NotifyChannel {
   last_error_at: string | null
   failures: number
   next_try_at: string | null
+  /** the error and the next try are those of single messages or recipients – everything else goes out */
+  partly?: boolean
+  /** email: recipients the mail server refused at the last message (the others got it) */
+  refused?: RefusedRecipient[]
   /** what an edit is made on – an edit of an older state is refused (409 "stale") */
   version?: number
+}
+
+/** An address the mail server did not take, with its reply code and answer. */
+export interface RefusedRecipient {
+  address: string
+  code: number | null
+  answer: string
 }
 
 /** Body of POST/PUT /channels – secrets left "" keep the stored one. */
@@ -113,6 +124,8 @@ export interface NotifyRule {
   keywords?: string[]
   /** news: a story whose title or teaser has one of these words never comes by this rule */
   exclude?: string[]
+  /** news: an older story is sent once a catalogue (CISA KEV, ENISA EUVD) newly lists it as exploited */
+  older_exploited?: boolean
   created_at: string
   active_since: string
   /** what an edit is made on – an edit of an older state is refused (409 "stale") */
@@ -136,6 +149,7 @@ export interface RuleIn {
   systems: RuleSystem[]
   keywords: string[]
   exclude: string[]
+  older_exploited: boolean
 }
 
 export interface SmtpSettings {
@@ -151,7 +165,8 @@ export interface SmtpSettings {
   rev?: number
 }
 
-export type SendResult = { ok: true } | { ok: false; error: string; detail?: string }
+/** `refused`: e-mail recipients the mail server did not take (with ok: true the others got it) */
+export type SendResult = { ok: true; refused?: RefusedRecipient[] } | { ok: false; error: string; detail?: string; refused?: RefusedRecipient[] }
 
 export const useChannels = () => useQuery({ queryKey: ["admin", "channels"], queryFn: () => api.get<NotifyChannel[]>("/api/admin/notify/channels") })
 export const useRules = () => useQuery({ queryKey: ["admin", "rules"], queryFn: () => api.get<NotifyRule[]>("/api/admin/notify/rules") })

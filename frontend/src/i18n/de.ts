@@ -85,6 +85,9 @@ const de: Record<string, string> = {
   "channels.chatId": "Chat-ID",
   "channels.chatIdFormat": "z. B. -1001234567890 oder @soc_alerts",
   "channels.chatIdHint": "Die Nummer des Chats, in den der Bot schreibt: Gruppen beginnen mit -, Kanäle mit -100; öffentliche Kanäle auch als @name.",
+  "channels.partly": "Einzelne Nachrichten kamen nicht an, der Kanal läuft weiter: {{error}}",
+  "channels.refused": "Vom Mailserver nicht angenommen: {{names}}",
+  "channels.testPartial": "Testnachricht verschickt, aber nicht an alle. Vom Mailserver nicht angenommen: {{names}}",
   "channels.check.headerValueMissing": "Der Wert des Headers fehlt.",
   "channels.check.hmacMissing": "Geheimnis eingeben oder erzeugen.",
   "channels.check.name": "Mindestens 2 Zeichen.",
@@ -301,6 +304,7 @@ const de: Record<string, string> = {
   "errors.forbidden": "Dafür fehlt dir die Berechtigung.",
   "errors.generic": "Das hat nicht geklappt. Bitte versuche es erneut.",
   "errors.generic_code": "Fehler: {{code}}",
+  "errors.header_value_invalid": "Der Wert des Headers darf nur Buchstaben ohne Umlaute, Ziffern, Leerzeichen und übliche Sonderzeichen (ASCII) enthalten.",
   "errors.header_name_invalid":
     "Kein gültiger Header-Name: nur Buchstaben, Ziffern und Bindestrich (nicht am Anfang), höchstens 64 Zeichen; Host, Content-Type, Cookie und andere reservierte Header sowie X-Cobe-… sind nicht erlaubt.",
   "errors.header_value_missing": "Zum Header-Namen fehlt der Wert.",
@@ -570,6 +574,7 @@ const de: Record<string, string> = {
   "notify.err.rate_limited": "Vom Dienst gebremst (zu viele Nachrichten) – neuer Versuch später",
   "notify.err.refused": "Verbindung abgelehnt (Port oder Firewall prüfen)",
   "notify.err.rejected": "Vom Empfänger abgelehnt",
+  "notify.err.rules_unreadable": "Die Regeln des Kanals ließen sich nicht auswerten (Datenbank) – neuer Versuch folgt",
   "notify.err.secret_unreadable": "Gespeichertes Geheimnis nicht lesbar (Schlüssel geändert) – neu eingeben",
   "notify.err.timeout": "Keine Antwort (Zeitüberschreitung)",
   "notify.err.tls": "TLS-Fehler (Zertifikat oder Verschlüsselung prüfen)",
@@ -582,6 +587,12 @@ const de: Record<string, string> = {
   "notify.newRule": "Neue Regel",
   "notify.nextTry": "nächster Versuch",
   "notify.noChannel": "Kein Kanal – verschickt nichts",
+  "notify.olderExploited": "Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden",
+  "notify.olderExploitedHint":
+    "Nimmt CISA oder ENISA eine Schwachstelle neu als ausgenutzt auf, kommt auch die ältere Meldung dazu – höchstens einmal pro Kanal. Die Filter der Regel gelten weiter.",
+  "notify.olderExploitedOff": "ältere Meldungen nie",
+  "notify.onlyNewExploited":
+    "Eine Regel gilt nur für Meldungen, die eintreffen, nachdem sie gespeichert bzw. eingeschaltet wurde. Ältere Meldungen kommen nur, wenn sie ab dann neu als aktiv ausgenutzt gelten.",
   "notify.onlyNew": "Eine Regel gilt nur für Meldungen, die eintreffen, nachdem sie gespeichert bzw. eingeschaltet wurde – ältere Meldungen werden nicht nachgeschickt.",
   "notify.recipients": "Empfänger",
   "notify.recipientsHint": "Eine Adresse pro Zeile (höchstens 20).",

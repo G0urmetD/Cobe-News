@@ -46,8 +46,8 @@ import {
   type ChannelForm,
   MAX_RECIPIENTS,
   badRecipients,
+  channelProblem,
   channelProblems,
-  errorCategoryText,
   NTFY_TAGS_MAX,
   hasServer,
   hasUrl,
@@ -56,6 +56,7 @@ import {
   needsSecretsAgain,
   parseRecipients,
   randomSecret,
+  refusedText,
   sendError,
   smtpReady,
   smtpTarget,
@@ -167,7 +168,7 @@ function SendStatus({ c }: { c: NotifyChannel }) {
     return (
       <p className="text-xs text-warning">
         {icon}
-        {errorCategoryText(t, c.last_error)}
+        {channelProblem(t, c)}
         {c.last_error_at && (
           <>
             {" "}
@@ -180,6 +181,13 @@ function SendStatus({ c }: { c: NotifyChannel }) {
             · {t("notify.nextTry")} <Ts at={next} rel />
           </span>
         )}
+      </p>
+    )
+  if (c.refused?.length)
+    return (
+      <p className="text-xs [overflow-wrap:anywhere] text-warning">
+        {icon}
+        {channelProblem(t, c)}
       </p>
     )
   return (
@@ -221,7 +229,8 @@ function TestChannelButton({ channel, iconOnly = false, disabled = false }: { ch
     setBusy(true)
     try {
       const r = await api.post<SendResult>(`/api/admin/notify/channels/${channel.id}/test`, { lang: uiLang(i18n.language) })
-      if (r.ok) toast.success(t("notify.testSent", { name: channel.name }))
+      if (r.ok && r.refused?.length) toast.warning(t("channels.testPartial", { names: r.refused.map(refusedText).join(", ") }))
+      else if (r.ok) toast.success(t("notify.testSent", { name: channel.name }))
       else toast.error(sendError(t, r))
     } catch (e) {
       toast.error(errorText(t, e))

@@ -85,6 +85,9 @@ const en: Record<string, string> = {
   "channels.chatId": "Chat ID",
   "channels.chatIdFormat": "e.g. -1001234567890 or @soc_alerts",
   "channels.chatIdHint": "The number of the chat the bot writes to: groups start with -, channels with -100; public channels also as @name.",
+  "channels.partly": "Single messages did not arrive, the channel goes on: {{error}}",
+  "channels.refused": "Not accepted by the mail server: {{names}}",
+  "channels.testPartial": "Test message sent, but not to everyone. Not accepted by the mail server: {{names}}",
   "channels.check.headerValueMissing": "The header value is missing.",
   "channels.check.hmacMissing": "Enter or generate a secret.",
   "channels.check.name": "At least 2 characters.",
@@ -296,6 +299,7 @@ const en: Record<string, string> = {
   "errors.forbidden": "You lack the permission for this.",
   "errors.generic": "That didn't work. Please try again.",
   "errors.generic_code": "Error: {{code}}",
+  "errors.header_value_invalid": "The header value may only contain letters without accents, digits, blanks and common signs (ASCII).",
   "errors.header_name_invalid":
     "Not a valid header name: letters, digits and hyphens only (not first), at most 64 characters; Host, Content-Type, Cookie and other reserved headers as well as X-Cobe-… are not allowed.",
   "errors.header_value_missing": "The header name has no value.",
@@ -562,6 +566,7 @@ const en: Record<string, string> = {
   "notify.err.rate_limited": "Throttled by the service (too many messages) – trying again later",
   "notify.err.refused": "Connection refused (check port or firewall)",
   "notify.err.rejected": "Refused by the recipient",
+  "notify.err.rules_unreadable": "The channel's rules could not be evaluated (database) – it will be tried again",
   "notify.err.secret_unreadable": "Stored secret unreadable (key changed) – enter it again",
   "notify.err.timeout": "No answer (timeout)",
   "notify.err.tls": "TLS error (check certificate or encryption)",
@@ -574,6 +579,12 @@ const en: Record<string, string> = {
   "notify.newRule": "New rule",
   "notify.nextTry": "next try",
   "notify.noChannel": "No channel – sends nothing",
+  "notify.olderExploited": "Report older stories once they are actively exploited",
+  "notify.olderExploitedHint":
+    "When CISA or ENISA newly lists a vulnerability as exploited, the older story about it is sent as well – at most once per channel. The rule's filters still apply.",
+  "notify.olderExploitedOff": "never older stories",
+  "notify.onlyNewExploited":
+    "A rule only covers stories that arrive after it was saved or switched on. Older stories come only when they are newly listed as actively exploited from then on.",
   "notify.onlyNew": "A rule only covers stories that arrive after it was saved or switched on – older stories are not sent afterwards.",
   "notify.recipients": "Recipients",
   "notify.recipientsHint": "One address per line (at most 20).",
