@@ -37,7 +37,6 @@ async def test_a_short_gateway_switch_off_does_not_lose_what_waits(admin_client,
     await _threema_person(admin_client, reader_client, gw)
     before = len(gw.texts(ANNA))
     await _schedule(reader_client.user, **NIGHT)
-    real = quiet.hold
     monkeypatch.setattr(quiet, "hold", lambda schedule, way, at: (True, None))
     ev = await _event("panos", title="In der Nacht")
     await _dispatch()
@@ -45,7 +44,7 @@ async def test_a_short_gateway_switch_off_does_not_lose_what_waits(admin_client,
     await _gateway(admin_client, False)
     await _dispatch()
     await _gateway(admin_client, True)
-    monkeypatch.setattr(quiet, "hold", real)
+    monkeypatch.setattr(quiet, "hold", lambda schedule, way, at: (False, None))  # morning, whatever the clock says
     personal.reset()
     await _dispatch()
     assert len(gw.texts(ANNA)) == before + 1, [(r.status, r.error) for r in await _rows(event_id=ev)]
@@ -153,7 +152,6 @@ async def test_leaving_one_of_two_teams_keeps_what_waits(admin_client, mails, mo
     t2, _ = await _team([], name="Firewall")
     await _ways(a, email=True)
     await _schedule(a, **NIGHT)
-    real = quiet.hold
     monkeypatch.setattr(quiet, "hold", lambda schedule, way, at: (True, None))
     ev = await _event("panos", title="Nachts")
     await _dispatch()
@@ -161,7 +159,7 @@ async def test_leaving_one_of_two_teams_keeps_what_waits(admin_client, mails, mo
     # the morning before the quiet hours end: the admin moves anja to the other team that has the same product
     assert (await admin_client.put(f"/api/admin/teams/{t2}/members/{a.id}")).status_code == 200
     assert (await admin_client.delete(f"/api/admin/teams/{t1}/members/{a.id}")).status_code == 200
-    monkeypatch.setattr(quiet, "hold", real)
+    monkeypatch.setattr(quiet, "hold", lambda schedule, way, at: (False, None))  # morning, whatever the clock says
     personal.reset()
     await _dispatch()
     assert len(mails.sent) == 1, [(r.status, r.error) for r in await _rows(event_id=ev)]
@@ -215,7 +213,6 @@ async def test_a_key_that_does_not_fit_is_a_pause_too(admin_client, reader_clien
     await _threema_person(admin_client, reader_client, gw)
     before = len(gw.texts(ANNA))
     await _schedule(reader_client.user, **NIGHT)
-    real = quiet.hold
     monkeypatch.setattr(quiet, "hold", lambda schedule, way, at: (True, None))
     waits = await _event("panos", title="Wartet schon")
     await _dispatch()
@@ -228,7 +225,7 @@ async def test_a_key_that_does_not_fit_is_a_pause_too(admin_client, reader_clien
             assert threema.ready(await threema.config(s)) is not on
 
     await mismatch(True)
-    monkeypatch.setattr(quiet, "hold", real)
+    monkeypatch.setattr(quiet, "hold", lambda schedule, way, at: (False, None))  # morning, whatever the clock says
     await _dispatch()
     meanwhile = await _event("panos", title="Waehrenddessen")
     personal.reset()
