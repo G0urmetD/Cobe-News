@@ -639,7 +639,8 @@ async def enqueue(db: AsyncSession, ways: dict[str, bool]) -> int:
         for way, rows in handed.items():
             for r in rows:
                 key = (r.id, r.deputy_id)
-                why = "filtered" if not _deputy_wants(r, filters, chosen) else "muted" if key in hushed else None if r.usable else NO_TARGET[way]
+                # a way that leads nowhere first: a mute decides only where the message would have arrived
+                why = "filtered" if not _deputy_wants(r, filters, chosen) else NO_TARGET[way] if not r.usable else "muted" if key in hushed else None
                 if why in (None, "muted"):
                     taken.add(key)
                 if why is None:

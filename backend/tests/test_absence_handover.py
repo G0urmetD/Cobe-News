@@ -298,6 +298,18 @@ async def test_a_mute_of_the_deputy_is_her_decision(mails):
     assert _to(mails) == [] and await _states(ev) == {("dora", "email"): ("skipped", "muted"), ("anja", "email"): ("skipped", "deputy")}
 
 
+async def test_a_mute_of_a_deputy_nothing_reaches_leaves_it_with_the_absent_person(mails):
+    """She muted it and has no way that leads anywhere (desktop without a browser): nobody would hear of it."""
+    a, d, _ = await _pair(desktop=True)
+    async with db.session() as s:
+        _mute(s, d)
+        await s.commit()
+    await _away(a, d)
+    await _event()
+    await _dispatch()
+    assert _to(mails) == ["anja"]
+
+
 async def test_a_mute_of_the_absent_person_does_not_count_for_the_deputy(mails):
     a, d, _ = await _pair()
     async with db.session() as s:

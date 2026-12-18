@@ -10,7 +10,7 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Kontomenü** oben rechts: Profil, Sprache, Darstellung, Handbuch, Version und Abmelden; die Einstellungen über das Zahnrad (Admins). Auf dem Telefon stehen Sprache, Darstellung, die Einstellungen und der Hinweis auf eine neue Version direkt im Menü.
 - **Vorabversionen auf GitHub**: Ein Tag `v0.1.62-rc.1` baut, prüft und signiert wie ein Release, die Images heißen aber nur `…:0.1.62-rc.1` (nie `:0.1.62`, nie `:latest`) und der GitHub-Release ist als Pre-release markiert – zum Testen von Dingen, die sich vorab nicht selbst prüfen lassen (BETRIEB.md, Release).
 - **Abwesenheit: Schalter „Filter der Vertretung nicht anwenden“** (ab Werk an, auch für bestehende Abwesenheiten): Was die Vertretung für die abwesende Person bekommt, entscheidet deren Filter. Ausgeschaltet zählt der Filter der Vertretung, und was er nicht durchlässt, geht an die abwesende Person. Dazu ein Hinweis, wenn die Vertretung keinen nutzbaren Weg hat.
-- **Regeln: Schalter „Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden“** (ab Werk an, auch bei bestehenden Regeln): Nimmt CISA oder ENISA eine Schwachstelle neu auf, kommt auch die ältere Meldung dazu, höchstens einmal je Kanal. Persönliche Security-Meldungen verhalten sich ebenso. Das Update löst nichts nachträglich aus.
+- **Regeln: Schalter „Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden“** (ab Werk an, auch bei bestehenden Regeln): Nimmt CISA oder ENISA eine Schwachstelle neu auf, kommt auch die ältere Meldung dazu, höchstens einmal je Kanal. Bei persönlichen Security-Meldungen gilt das immer, aber nur für Meldungen, die die Person noch nicht bekommen hat. Das Update löst dabei nichts nachträglich aus.
 
 ### Verbessert
 - **Anmeldung und Einrichtung ohne Sprach- und Darstellungsumschalter**: Vor der Anmeldung gilt eine im Browser getroffene Wahl, sonst die Browsersprache (Englisch für „en…“, sonst Deutsch); die Darstellung folgt dem System. Geändert wird beides angemeldet im Kontomenü oder im Profil – erst dann wird es gespeichert.
@@ -27,7 +27,7 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Wochenrückblick**: beginnt beim vorigen Rückblick (höchstens 14 Tage zurück) und nennt den tatsächlichen Zeitraum.
 
 ### Fixes
-- **Abwesenheit**: Eine Meldung, die der Filter der Vertretung nicht durchließ, kam bei niemandem an. Was die Vertretung schon hat, kommt nicht noch einmal an die abwesende Person; was bei ihr sicher nicht ankommt, geht an die abwesende Person. Eine spätere Abwesenheit ersetzt keine laufende mehr.
+- **Abwesenheit**: Eine Meldung, die der Filter der Vertretung nicht durchließ, kam bei niemandem an. Was die Vertretung schon hat, kommt nicht noch einmal an die abwesende Person; was bei ihr sicher nicht ankommt, geht an die abwesende Person. Nach dem Update kommen solche Meldungen der letzten 7 Tage einmal gesammelt. Eine spätere Abwesenheit ersetzt keine laufende mehr.
 - **Nachrichten, die nicht ankamen und doch als gesendet galten**: Lehnt der Proxy die Verbindung ab oder kommt keine zustande (auch DNS), versucht Cobe News es erneut – bei Threema, Teams, Desktop-Push und E-Mail.
 - **Doppelte Nachrichten** nach einem Teilfehler (Threema, Desktop-Push), wenn eine Gegenstelle mit 200 antwortet und dann abbricht und wenn „Erneut senden“ auf den automatischen Versuch trifft.
 - **„Treffer bestätigen“** hielt nicht, wenn dieselbe Version zweimal eingetragen war (zwei Standorte, HA-Paar).
