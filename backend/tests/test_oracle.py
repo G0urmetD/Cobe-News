@@ -688,6 +688,9 @@ def test_the_oracle_asks_the_other_way_round(monkeypatch):
     grafana = _cna("Grafana", "Grafana", [_row("12.4.0", lessThanOrEqual="12.4.3"), _row("12.4.3", lessThan="12.4.3+security-02")], "unaffected")
     _, misses = catalog_oracle.check(catalog.product("grafana"), "CVE-1", {"cna": grafana, "configs": []})
     assert "12.4.3+security-02" in {m.version for m in misses if m.kind == "fix-end"}
+    sql = _cna("Grafana", "Grafana", [_row("11.0.0", lessThan="11.0.6", changes=[{"at": "+security-01", "status": "unaffected"}])], "unaffected")
+    said = {(c.kind, c.version) for c in catalog_oracle.claims(catalog.product("grafana"), {"cna": sql})}
+    assert {("last", "11.0.6"), ("fix-change", "11.0.6+security-01")} <= said and ("fix-end", "11.0.6") not in said  # CVE-2024-9264
     mautic = _cna("mautic", "mautic", [_row("<4.4.18, <5.2.9, <6.0.7")])
     _, misses = catalog_oracle.check(catalog.product("mautic"), "CVE-1", {"cna": mautic, "configs": []})
     assert {"4.4.18", "5.2.9", "6.0.7"} <= {m.version for m in misses if m.kind == "fix-end"}

@@ -305,8 +305,8 @@ def _cna_claims(product: dict, blocks: object, left: Counter) -> Iterator[Claim]
                     yield Claim("cna", "start" if end or x.get("changes") else "single", start)  # (not of "75.0.1 < 75.0.1")
                 if slip or not end or end == "*" or end.endswith(".*"):
                     continue
-                if kind == "le":
-                    yield Claim("cna", "last", end)
+                if kind == "le" or any(isinstance(c, dict) and _SUFFIX.match(str(c.get("at") or "")) for c in x.get("changes") or []):
+                    yield Claim("cna", "last", end)  # (Grafana "< 11.0.6", unaffected from "+security-01" on: 11.0.6 itself is affected)
                 if (low := below(scheme, end, start)) is not None or (alone and start.lower() in OPEN and (low := line_below(scheme, end)) is not None):
                     yield Claim("cna", "below", low)
                 elif (low := short_below(scheme, end, start, alone)) is not None:

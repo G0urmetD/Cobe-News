@@ -2422,8 +2422,6 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
     if a.status != "affected" and _prerelease_only(product, data, cna, b, v):
         # a third party's "0 < 5.0.0-beta3" for a record about a beta only (CVE-2026-67307): possibly, never surely
         return _like(b, "possible", "prerelease_only", b.fixed), a, b
-    if a.status == "affected" and "by_prefix" in a.note and "fix_had" in b.note:
-        return b, a, b  # NGINX Plus "≤ r36", RSA "≤ 8.3": the CNA names the patch of it that is the fix (R36 P4, 8.3 P3)
     if a.status == "affected" and b.status == "not_affected" and b.reason in ("out_of_range", "fixed") and b.detail.get("by") == BY_VENDOR and _vendor_ranges(product, cna):
         # (only the vendor's own word – a CNA that is not the vendor, by "cna", leaves NVD's "affected" as it is)
         # the vendor names its affected ranges and says this version is not affected – outside of them with every
@@ -2431,6 +2429,8 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
         # for 19.3.7) –, NVD's range takes in more (PAN-OS CVE-2026-0262: NVD "< 10.2.7", the vendor 10.2 on only;
         # GitLab: NVD "< 19.4.2"): one says no, the other yes – "possibly", with both named
         return Verdict("possible", "vendor_unaffected", a.fixed, {"by": "nvd"}), a, b
+    if a.status == "affected" and "by_prefix" in a.note and "fix_had" in b.note:
+        return b, a, b  # NGINX Plus "≤ r36", RSA "≤ 8.3": the CNA names the patch of it that is the fix (R36 P4, 8.3 P3)
     if a.status == "affected" and b.status == "affected" and product.get("scheme") == "windows" and a.fixed and _hotpatched(b, parse("windows", a.fixed)):
         return Verdict(a.status, a.reason, b.fixed, a.detail), a, b  # the cumulative update, which every machine gets
     if a.status == "affected" and b.status == "affected" and not a.fixed and b.fixed:
