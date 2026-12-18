@@ -160,6 +160,7 @@ async def test_what_waits_for_the_deputy_and_never_arrives_comes_to_the_person(m
         await _dispatch()
         assert await _states(ev) == {("dora", "email"): ("pending", None), ("anja", "email"): ("deputy", None)}
     await _change(what, d, tid)
+    monkeypatch.setattr(personal.quiet, "hold", lambda schedule, way, at: (False, None))  # morning, whatever the clock says
     personal.reset()
     await _dispatch()
     await _dispatch()
