@@ -135,6 +135,7 @@ def _generic_key(text: str) -> tuple[int, ...] | None:
     if not s or len(s) > MAX_LEN or not re.search(r"\d", s) or ":" in s:
         return None  # "1:2.3" is a Debian epoch, not the version 1.2.3
     s = re.sub(r"^(?:v(?=\d)|version\s+)", "", s)
+    s = re.sub(r"^(\d+\.\d+)-release(?=-p\d+$)", r"\1", s)  # FreeBSD "13.0-RELEASE-p4": NVD's "13.0:p4"
     # "3.3 Patch 5" is 3.3.0 Patch 5 (Cisco ISE: its records write both, NVD "3.3.0:patch5") – not a release 3.3.5
     s = re.sub(r"^(\d+\.\d+)(?=[\s_-]+(?:patch[\s_-]*|p)\d+$)", r"\1.0", s)
     # "7.2-64570 Update 4" (Synology) is 7.2.0 build 64570 – not a release 7.2.64570 above 7.2.1-69057

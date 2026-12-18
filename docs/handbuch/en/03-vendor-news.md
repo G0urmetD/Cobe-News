@@ -427,7 +427,12 @@ Typical reasons for **"possibly"**:
 - only single hotfix levels are affected and yours is not named,
 - a PAN-OS advisory that says nothing about Panorama,
 - the sources disagree: not affected according to the vendor, in the affected range according to the NVD – or "every
-  version" without a version according to the BSI, not affected according to the CVE data.
+  version" without a version according to the BSI, not affected according to the CVE data,
+- the source's data has gaps, cannot be read or contradicts itself (a range with start and end swapped, text instead of
+  a version, a shortened list of versions),
+- Windows: your build lies between the hotpatch and the cumulative update of the same month.
+
+When in doubt it always says "possibly", never "not affected".
 
 Every reason names its source: "according to the vendor" appears only where the verdict comes from the vendor itself
 (its advisory or its data in the CVE record); otherwise "according to the NVD", "CISA (ADP)", "the BSI", "OSV" or
@@ -459,6 +464,21 @@ provider (Siemens, Cisco, Schneider Electric, Open-Xchange) once you follow a pr
 - Newer advisories from the same provider are notified as usual.
 
 How the fetch works: [CSAF providers](/docs/integrationen#erstabruf) (admins).
+
+### After an update of Cobe News {#nach-update}
+
+When an update makes the matching better – more names of a product, more complete CVE records, corrected verdicts –,
+vulnerabilities that have existed for a while can appear for products you already follow.
+
+- They **are shown at once** and count like any other finding. After the update, go through the products with "Action
+  needed" once.
+- They are **not sent one by one** – neither to channels nor personally.
+- **Exception:** a CVE that affects your version and whose active exploitation became known only in the last 30 days is
+  notified when your installation did not know of it yet.
+- **What is really new** – published or changed by the vendor after the update – arrives as usual, exactly once.
+
+Catching up takes a few hours depending on how many products you follow (the NVD allows few requests), seven days at
+most; after that the normal rule applies to everything again.
 
 ## Actively exploited {#aktiv-ausgenutzt}
 

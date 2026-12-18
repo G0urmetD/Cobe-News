@@ -59,6 +59,9 @@
   cna: [[Microsoft, Microsoft Dynamics 365 (on-premises)]]
   kw: [Dynamics 365]
   example: "9.1"
+  editions:  # Microsoft's row for 9.1 begins at 9.0 ("version 9.1": "9.0 < 9.1.16.20") – it is about 9.1 only
+    - {name: version 9.0, from: "9.0", below: "9.1"}
+    - {name: version 9.1, from: "9.1", below: "9.2"}
 - key: dynamics-bc
   label: Microsoft Dynamics 365 Business Central
   vendor: Microsoft

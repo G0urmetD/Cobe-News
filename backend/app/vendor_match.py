@@ -333,8 +333,9 @@ def other_scale(text: str, v: V | None, scheme: str = "generic") -> bool:
         return v.key[0] >= 1000 and bool(_DOTTED.match(t)) and int(t.split(".", 1)[0]) * BARE_FACTOR <= v.key[0]
     if (m := _LEAD.match(t)) and not _YEAR.match(m.group(1)) and int(m.group(1)) >= BARE_FACTOR * max(v.key[0], 1):
         return True  # Office's "2401.17231.20236" (Version 2401, Build 17231.20236) for 16.0.18227.20162
-    # a firmware code where a version should be (Lenovo XCC "tei392m" for 9.40): the generic rule skipped the letters
-    return bool(_CODE.match(t)) and v.text[:1].isdigit()
+    # a firmware code where a version should be (Lenovo XCC "tei392m" for 9.40): the generic rule skipped the letters;
+    # or the number of something else (Junos "< SigPack 3598", Acronis "< build_37758", "SP1", "Q3"): no release
+    return bool(_CODE.match(t) or _PART.match(t)) and v.text[:1].isdigit()
 
 
 BARE_FACTOR = 100
@@ -342,6 +343,7 @@ _DOTTED = re.compile(r"^\d{1,9}(?:\.\d{1,9}){2,}$")
 _YEAR = re.compile(r"^(?:19|20)\d{2}$")
 _LEAD = re.compile(r"^(\d{4,})(?:[.-]\d+)*$")  # a bare number, or the first part of a version (Terraform's "202107-1")
 _CODE = re.compile(r"^[a-z]{3,}\d{2,}[a-z]?$", re.I)
+_PART = re.compile(r"(?i)^(?:builds?|patch|p|update|sp|service pack|hf|hotfix|cu|sigpack|plugin feed id|q)[\s_#-]*\d+(?![.\d])")
 
 
 def upto(v: V, end: V, incl: bool, line: bool = False) -> bool:
@@ -866,6 +868,7 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
     relevant = False
     cut = False  # the record's list was cut when it was stored: what it does not name may have been in the rest
     fixes: list[V] = []
+    patch_list = False  # the patches of the installed release are listed one by one
     own_end = False  # the end of the installed release line is named, and the version is past it
     dashed = False  # "pan-os:-": the product without a version (NVD's "not applicable") – says nothing about versions
     for cfg in configs or []:
@@ -906,6 +909,8 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                         continue
                     listed.append(exact)
                     n = exact.depth if scheme == "build" else _count_numbers(cv.replace("\\", ""))
+                    if cu not in ("*", "-", "") and v.depth > n and v.key[:n] == exact.key[:n] and exact.key[n:] > (0,):
+                        patch_list = True  # (a pre-release – Go "1.27.0:rc3" – is no patch)
                     if v == exact:
                         results.append(Verdict("affected", "in_list"))
                     elif any_upd and v.key[:n] == exact.key[:n] and any(x for x in v.key[n:]):
@@ -967,7 +972,7 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
     if listed:
         same_line = [x for x in listed if x.key[:2] == v.key[:2]]
         if v > max(same_line or listed):
-            return Verdict("not_affected", "newer_than_listed")
+            return Verdict("not_affected", "newer_than_listed", None, {}, frozenset({"patch_list"} if patch_list else ()))
         if not decided_not:
             return Verdict("possible", "not_listed")
     if decided_not:
@@ -1021,6 +1026,31 @@ def _split_list(rows: list[dict]) -> list[dict]:
             out.append(x)
     return out
 _OP = re.compile(r"^\s*(>=|<=|>|<|=)\s*([^\s,<>=]+)\s*$")
+
+
+# the end of a range that only names the patch of its beginning: FreeBSD "13.0-RELEASE" … "p11", Zimbra "9.0.0" … "patch41",
+# Citrix "1912 LTSR" … "CU9", ColdFusion "2023" … "update_8"
+# … and the beginning that names a whole line: VMware "9.0.x.x" … "9.0.2.0100"; Check Point writes a range as a sentence
+_WHOLE_LINE = re.compile(r"(?i)^(\d+(?:\.\d+)+)(?:\.x)+$")
+_JUMBO = re.compile(r"(?i)^(R\d+(?:\.\d+)?)(?: \(EOS\))? with Jumbo Hotfix Take (\d{1,4}) or (?:below|lower)$")
+_PATCH_END = re.compile(r"(?i)^(p|patch|update|cu|sp|hf|hotfix)[\s_-]*(\d+)$")
+
+
+def _with_patch(x: dict) -> dict:
+    start = str(x.get("version") or "").strip()
+    if m := _JUMBO.match(start):  # "below Take 166" – a take is a number, and the next one is the fix Check Point names
+        return {**x, "version": m[1], "lessThan": f"{m[1]} Take {int(m[2]) + 1}"} if not _row_end(x) else x
+    if start in _OPEN or not start[:1].isdigit():
+        return x
+    if _row_end(x) and (m := _WHOLE_LINE.match(start)):
+        return {**x, "version": m[1]}
+    for k in ("lessThan", "lessThanOrEqual"):
+        if m := _PATCH_END.match(str(x.get(k) or "").strip()):
+            if m[1].lower() in ("p", "patch"):
+                return {**x, k: f"{start}-p{m[2]}"}
+            # "1912 CU 9" is 1912.0.9000, "2023 Update 8" 2023.0.8.x: against such a build of that line "possibly"
+            return {**x, k: f"{start} {m[1]} {m[2]}", "named_patch": True}
+    return x
 
 
 def _range_row(x: dict) -> dict:
@@ -1183,7 +1213,9 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
     cut = False  # a list that was cut when it was stored: what it does not name may have been in the rest
     tops: list[V] = []
     fixes: list[V] = []
-    depth = int(product.get("line_depth") or 0)
+    # Windows: a row is about the build its end names – older records begin each at 10.0.0 ("Windows 11 version 21H2":
+    # "10.0.0 < 10.0.22000.1455" says nothing about 10.0.17763)
+    depth = int(product.get("line_depth") or (3 if scheme == "windows" else 0))
     lines_named: set[tuple[int, ...]] = set()  # line_depth: the lines the record has rows for (Exchange's CUs)
     edition_skipped = False
     spoke = False  # a row that speaks for the installed version's edition / line
@@ -1196,7 +1228,7 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
             # commit ranges (the Linux kernel's versionType "git": "6fa01ccd… < 8dbed691…") say nothing about a release –
             # read as versions they were an "affected, fix 8dbed691…" for every kernel; the semver rows decide
             # (but many CNAs write "git" next to plain versions: Zabbix "7.0.0 – 7.0.13", Symfony, wolfSSL – those count)
-            versions = _split_list([_range_row(x) for x in raw if not _is_commit(x)])
+            versions = _split_list([_with_patch(_range_row(x)) for x in raw if not _is_commit(x)])
             if raw and not versions:
                 continue
             if not any(x.get("status") == "affected" for x in versions) and a.get("defaultStatus") != "affected":
@@ -1216,6 +1248,7 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
         return Verdict("unversioned", "unversioned")
     # what the rows say together: a row alone may be open where another one of the same product is not
     starts: list[V] = []  # where the affected ranges with an end begin
+    own_lines: set[tuple[int, ...]] = set()  # the release lines a (sound) range begins or ends in
     ends: list[tuple[V, int]] = []  # the ends of those without a beginning
     vmw: set[V] = set()  # ESXi: the fix of the installed update ("8.0 U2d" next to "8.0 U3d")
     special: set[tuple[int, ...]] = set()  # the lines with rows for the installed FIPS/NDcPP build
@@ -1231,7 +1264,10 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
             end = _cna_version(scheme, _row_end(x))
             if end is None:
                 continue
-            if (start := _cna_version(scheme, x.get("version"))) is not None:
+            start = _cna_version(scheme, x.get("version"))
+            if start is None or end > start:
+                own_lines |= {at.key[:2] for at in (start, end) if at is not None}
+            if start is not None:
                 starts.append(start)
             elif str(x.get("version") or "").strip() in _OPEN and not depth and not other_scale(_row_end(x), v, scheme):
                 ends.append((end, i))
@@ -1280,6 +1316,9 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
                 if (start is None and str(start_text or "").strip() not in _OPEN) or (end is None and end_text != "*"):
                     results.append(Verdict("possible", "unparsed_data"))
                     continue
+                if any(_PART.match(str(t or "").strip()) for t in (start_text, end_text)) and v.text[:1].isdigit():
+                    results.append(Verdict("possible", "unparsed_data"))  # "< SigPack 3598", "< build_37758": no release
+                    continue
                 if other_scale(end_text, v, scheme) or other_scale(str(start_text or ""), v, scheme):
                     # Azure DevOps Server "< 20230601.3" (a build named by its date) for 2022.2 Patch 12: not
                     # comparable – and no "not affected" of NVD's listed patches outweighs it (not unparsed_data)
@@ -1295,9 +1334,14 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
                     matched = True
                     results.append(Verdict("possible", "unparsed_data"))
                     continue
+                if x.get("named_patch") and start is not None and v.key[:1] == start.key[:1] and v.depth > start.depth + 1:
+                    matched = True
+                    results.append(Verdict("possible", "unparsed_data"))
+                    continue
                 if status == "affected" and start is not None and end is not None and not line and (end < start or (end == start and not incl)):
-                    # an empty range ("4.22.0 < 4.21.5", Samba): a slip – for that release line the record decides nothing
-                    if v.key[:2] == start.key[:2]:
+                    # an empty range ("4.22.0 < 4.21.5", Samba): a slip – for that release line, and for what lies between
+                    # its two ends and has no row of its own, the record decides nothing
+                    if v.key[:2] == start.key[:2] or (end <= v <= start and v.key[:2] not in own_lines):
                         matched = True
                         results.append(Verdict("possible", "unparsed_data"))
                     continue
@@ -1362,6 +1406,8 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
                     results.append(Verdict("possible", "unparsed_data"))
             else:
                 ev = _cna_version(scheme, start_text)
+                if ev is not None and _PART.match(str(start_text).strip()) and v.text[:1].isdigit():
+                    ev = None  # "Update 3", "SP1" alone: of which release, the row does not say
                 if ev is None:
                     if str(start_text or "").strip() not in _OPEN:
                         results.append(Verdict("possible", "unparsed_data"))
@@ -1399,7 +1445,7 @@ def _eval_cna(product: dict, affected: list, v: V | None) -> Verdict | None:
                 older = product.get("older_unsaid") and tops and v.key[:2] < min(k.key[:2] for k in tops)
                 results.append(Verdict("possible", "older_than_listed") if older else Verdict("not_affected", "out_of_range"))
     best: Verdict | None = None
-    for r in results:
+    for r in sorted(results, key=lambda r: r.reason != "other_scale"):  # of several doubts the one NVD's data does not settle
         best = worst(best, r)
     if best is None:
         best = _cna_undecided(v, depth, lines_named, tops, edition_skipped, spoke)
@@ -1681,6 +1727,8 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
         # for 19.3.7) –, NVD's range takes in more (PAN-OS CVE-2026-0262: NVD "< 10.2.7", the vendor 10.2 on only;
         # GitLab: NVD "< 19.4.2"): one says no, the other yes – "possibly", with both named
         return Verdict("possible", "vendor_unaffected", a.fixed, {"by": "nvd"}), a, b
+    if a.status == "affected" and b.status == "affected" and product.get("scheme") == "windows" and a.fixed and _hotpatched(b, parse("windows", a.fixed)):
+        return Verdict(a.status, a.reason, b.fixed, a.detail), a, b  # the cumulative update, which every machine gets
     if a.status == "affected" and b.status == "affected" and not a.fixed and b.fixed:
         return Verdict(a.status, a.reason, b.fixed, a.detail), a, b  # NVD lists the affected releases only, the CNA names the fix (Junos)
     own_line = a.status == "not_affected" and "own_line" in a.note
@@ -1691,15 +1739,29 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
     if own_line and b.status == "affected" and _other_line(product, b, v):
         # one range over every line ("< 8.2.2": Redis CVE-2025-49844), where NVD names the fix of the installed one (7.4.6)
         return _like(b, "possible", "line_fixed_nvd"), a, b
+    if own_line and b.status == "affected" and product.get("scheme") == "windows" and _hotpatched(b, v):
+        return _like(b, "possible", "line_fixed_nvd"), a, b
     if a.status == "affected" or b.status == "affected":
         return (a if a.status == "affected" else b), a, b
     if own_line and b.status == "possible" and b.reason == "not_listed":
         return a, a, b  # the CNA lists some releases one by one, NVD names the end of the installed line (MySQL 8.0.x)
     if b.status == "not_affected" and a.status in ("possible", "not_affected"):
         return b, a, b  # the CNA (mostly the vendor itself) decides where NVD's CPEs are less precise
-    if a.status == "not_affected" and b.status == "possible" and b.reason == "unparsed_data":
+    if a.status == "not_affected" and "patch_list" not in a.note and b.status == "possible" and b.reason == "unparsed_data":
+        # (a list of releases is no range: Check Point's takes stand in it only as far as the NVD knows them)
         return a, a, b  # the CNA wrote prose ("versions prior to v22.09"): NVD's analysed ranges decide (BookStack CVE-2022-40690)
     return worst(a, b), a, b
+
+
+HOTPATCH_STEP = 100  # how far the build of a month's hotpatch lies below the one of its cumulative update (59–79 seen)
+
+
+def _hotpatched(b: Verdict, v: V | None) -> bool:
+    """Windows has two fixes a month: Microsoft's record names the cumulative update (26200.9974), the NVD often the
+    hotpatch (26200.9911). A build from the hotpatch on, right below the update, may be patched: not "affected" – and
+    not cleared either (an update Microsoft fixed again later lies further apart and stays "affected")."""
+    fix = parse("windows", b.fixed) if b.fixed else None
+    return fix is not None and v is not None and fix.key[:3] == v.key[:3] and 0 < fix.key[3] - v.key[3] <= HOTPATCH_STEP
 
 
 def _other_line(product: dict, b: Verdict, v: V | None) -> bool:
@@ -2145,7 +2207,7 @@ def evaluate(product: dict, source: str, data: dict, version: str | None) -> Ver
     """The verdict of one advisory for one product and (optional) version. None: the advisory does not concern it. The
     fix it names is one the same record does not call affected (_checked_fix)."""
     got = _checked_fix(product, source, data, _judge(product, source, data, version))
-    if got is not None and got.status == "not_affected" and got.reason in NOT_NAMED and data.get("old_limit"):
+    if got is not None and got.status == "not_affected" and data.get("old_limit") and (got.reason in NOT_NAMED or (got.detail.get("by") == "nvd" and "own_line" not in got.note)):
         # stored by a parser before 0.1.62, which cut the lists at 200 versions (migration 0054): until it is read again
         return Verdict("possible", "list_cut")
     return got

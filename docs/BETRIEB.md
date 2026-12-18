@@ -863,7 +863,8 @@ Hinweis steht im Formular „Neue Version eintragen“). Eine kurze Angabe wie `
 entschieden wird nur, was für alle gilt (`12.3.1` ist von „12.3.2.4854 and all earlier version 12 builds“ betroffen,
 `12.3.2` nur „möglicherweise“). `12.3.2 P4` lässt sich nicht vergleichen – welcher Build ein Patch ist, sagt der
 KB-Artikel. Der Veeam Agent hat je Betriebssystem einen Katalog-Eintrag (Windows und Linux haben eigene Builds). „Nicht betroffen“ nur, wenn die Daten es
-entscheiden (Version ab dem Fix, Linie ausdrücklich nicht betroffen, neuer als alles Genannte). Sonst
+entscheiden (Version ab dem Fix, Linie ausdrücklich nicht betroffen, neuer als alles Genannte) – die erlaubten Gründe
+stehen in **einer** Liste (`NOT_AFFECTED` in `vendor_match.py`), jeder andere wird zu „möglicherweise“. Sonst
 **„möglicherweise betroffen“**: unbekanntes Format, eine Quelle ohne Hotfix-/Update-Stand, eine Linie, die der Hinweis
 nicht nennt, „alle Versionen“ ohne Grenze, ein PAN-OS-Hinweis ohne Angabe zu Panorama. **Reihenfolge**: der Hersteller
 (eigene Hinweise, CSAF) entscheidet vor allem anderen; danach je CVE die NVD, wo sie die CVE analysiert hat (CPE-
@@ -871,7 +872,10 @@ Konfigurationen); wo sie das nicht hat (noch kein Eintrag, „Awaiting Analysis�
 – zuerst die Angaben des Herstellers (CNA), nur wenn die das Produkt nicht nennen die der CISA (ADP, CPE-Namen) –,
 zuletzt die Kopie dieser Angaben in der NVD. OSV kommt danach: es entscheidet ein „möglicherweise betroffen“ und nennt
 eine fehlende Fix-Version, ändert aber kein eindeutiges Urteil. Kurze Versionen (`7.4`) werden bei allen Quellen gleich
-behandelt („möglicherweise – Version zu ungenau“). Linux-Distributionen: nur Release-Linie und Support-Ende – ob eine Lücke geschlossen ist, sagt nur das
+behandelt („möglicherweise – Version zu ungenau“). Eine genannte Fix-Version ist nie eine, die derselbe Eintrag selbst
+betroffen nennt, und kommt möglichst aus der installierten Linie. Windows hat im Monat zwei Fixes: Microsofts Eintrag
+nennt das kumulative Update, die NVD oft den kleineren Build des Hotpatches – ein Build dazwischen ist „möglicherweise“,
+als Fix steht das kumulative Update da. Linux-Distributionen: nur Release-Linie und Support-Ende – ob eine Lücke geschlossen ist, sagt nur das
 Advisory der Distribution.
 
 **Benachrichtigungen:** Regeln haben drei Arten – Security-Meldungen, „Schwachstelle betrifft eines unserer Systeme“,
@@ -891,8 +895,35 @@ nach Fehlern wachsende Pausen, `Retry-After` (mindestens 1 h nach 429/503). Lehn
 alle Abfragen – die übrigen CPEs der Runde, die Details der News und die CPE-Suche fragen erst danach wieder. Je CPE
 kommen erst die neuesten 2000 CVEs, danach alles, was die NVD seit dem letzten Abruf geändert hat (alle Seiten), und
 einmal pro Woche wieder die neuesten 2000: was die NVD für die CPE nicht mehr listet (zurückgezogen, CPE entfernt),
-verliert dann die Zuordnung. Eine geänderte Version wird sofort neu bewertet – ohne neuen Abruf. Ereignisse entfernter
+verliert dann die Zuordnung. Bringt eine Antwort der NVD weniger Einträge, als sie ankündigt, wird das Erhaltene
+gespeichert, der Abruf gilt aber als unvollständig (Quellen-Gesundheit: Fehler) und beginnt beim nächsten Mal an
+derselben Stelle. Eine geänderte Version wird sofort neu bewertet – ohne neuen Abruf. Ereignisse entfernter
 Versionen und nicht mehr gefolgter Produkte werden gelöscht.
+
+**Grenzen eines CVE-Eintrags** (`backend/app/vendor_sources.py`): gespeichert werden bis 10 000 Versionszeilen
+(`MAX_VERSION_ROWS`), 3 000 Produkte (`MAX_AFFECTED`), 10 000 CPE-Treffer (`MAX_CPE_MATCHES`) und 1 000 Konfigurationen
+(`MAX_CONFIGS`) – genug für die größten echten (Cisco zählt jede betroffene Version auf, CVE-2024-20481: 8 200 Zeilen),
+eine Schranke gegen aufgeblähte. Ein Eintrag darüber wird gekürzt **und als gekürzt markiert**: aus einer gekürzten
+Liste folgt nie „nicht betroffen“, sondern „möglicherweise – Liste unvollständig“. Bis 0.1.61 lag die Grenze bei 200
+Zeilen, ohne Markierung. Migration 0054 markiert die Einträge, die an einer alten Grenze enden (`data.old_limit`, bis
+dahin „möglicherweise“), und lässt die NVD-Abfragen der gefolgten Produkte einmal vollständig laufen; cvelistV5-Einträge
+holt die Runde nach. Von Hand ist nichts zu tun.
+
+**Nachholen nach einem Update** (`backend/app/catch_up.py`, Einstellung `vendor_catch_up`, Migration 0054): Wird der
+Abgleich besser – neue Namen oder CPEs im Katalog, ganze statt gekürzter Einträge, korrigierte Bewertungen –, tauchen
+Befunde auf, die es schon länger gibt. Sie stehen sofort auf der Seite, werden aber nicht einzeln verschickt. Das gilt je
+Produkt, dem beim Update schon gefolgt wurde, bis alles nachgeholt ist: die Hinweise neu verknüpft, jede NVD-Abfrage
+seit dem Update einmal gelungen, kein Eintrag mehr `old_limit` – spätestens nach sieben Tagen (`MAX`; eine Abfrage, die
+nie gelingt, hält das Produkt nicht länger still). Der Stand steht in der Datenbank, ein Neustart ändert nichts. Trotzdem
+gemeldet wird währenddessen:
+
+- was wirklich neu ist: ein Hinweis, der seit dem Update gespeichert **und** seit dem letzten Abruf vor dem Update
+  veröffentlicht wurde (`vendor_advisories.stored_at`), und ein bekannter, den der Hersteller seit dem Update inhaltlich
+  geändert hat,
+- ein Befund „betroffen“, der aktiv ausgenutzt wird und dessen Ausnutzung erst in den letzten 30 Tagen bekannt wurde –
+  wenn die Installation diese CVE für das Produkt vorher nicht als ausgenutzt kannte.
+
+Dasselbe beginnt, wenn ein späteres Update eine neue `catalog_version` mitbringt.
 
 **Bestätigte Treffer** (`backend/app/finding_confirm.py`, Tabellen `vendor_confirms` und `vendor_confirm_records`,
 Migrationen 0043 und 0046): je Produkt und Befund die Bewertung für alle (nicht betroffen, Maßnahme umgesetzt, Risiko
@@ -1124,7 +1155,8 @@ Ein Produkt hinzufügen – in der Datei seiner Kategorie, z. B. `products/firew
 
 Weitere Felder: `eol` (endoflife.date-Schlüssel, wenn er anders heißt), `adv` (`paloalto`, `fortinet`, `veeam` – die
 Hinweise des Herstellers), `names` (Produktnamen in diesen Hinweisen), `cna` (`[Hersteller, Produkt]` in den CNA-Daten
-der CVE-Einträge), `osv` (`[Ökosystem, Paket]` in OSV, z. B. `[[Maven, org.apache.tomcat:tomcat-catalina]]` – nur
+der CVE-Einträge; ganze Wörter, „Version“ dahinter stört nicht; `"*"` als Produkt: jedes Produkt genau dieses
+Herstellers – nur für Hersteller mit einem einzigen), `osv` (`[Ökosystem, Paket]` in OSV, z. B. `[[Maven, org.apache.tomcat:tomcat-catalina]]` – nur
 Open-Source-Produkte; Ökosysteme: Go, Maven, npm, NuGet, Packagist, PyPI, RubyGems, crates.io, Hex, Pub, Bitnami), `aliases`, `version_cmd`, `where` (Text aus texts.yaml), `cloud: true` (Dienst ohne eigene Version,
 dann `scheme: cloud`), `filter` (ein Wort, das eine CVE nennen muss; mehrere Alternativen mit `|`, z. B. beim Domain
 Controller `Active Directory Domain Services|Kerberos|Netlogon|…`), `replaces` (Schlüssel, die in diesem Produkt
@@ -1145,7 +1177,10 @@ und ohne `depth` ist keine Version ungenau). Regeln für eingetragene Versionen 
 die Linien, die endoflife.date als LTS führt, sind die des Produkts – Firefox ESR, Jenkins LTS; `all`: jede gelistete
 Linie; eine Version dazwischen auf keiner davon wird abgelehnt, ältere und neuere als die bekannten nicht), `belongs` (`[{pattern, to}]` – Formen eines abgetrennten Produkts, z. B. pfSense Plus bei pfSense CE),
 `editions` (Editionen mit gleichen Versionsnummern und ihren Build-Bereichen, z. B. SharePoint 2016/2019/SE),
-`line_depth` (Teile, die eine Linie mit eigenen Zeilen in CVE-Einträgen bilden, Exchange: 3) und `cpe_editions`
+`line_depth` (Teile, die eine Linie mit eigenen Zeilen in CVE-Einträgen bilden, Exchange: 3), `cpe_lines` (`[{cpe, from,
+below}]` – eine CPE, die nur für einen Versionsbereich steht: `sql_server_2019` für 15.x), `older_unsaid: true` (die
+Zeilen des Herstellers nennen nur die unterstützten Linien; ältere sind „möglicherweise“, nicht „nicht betroffen“ –
+Citrix) und `cpe_editions`
 (`[cpe, sw_edition]` – nur diese Editionen einer CPE zählen, Firefox `esr`, Jenkins `lts`), `excluded_names`
 (Produktnamen in CSAF-Dokumenten und CNA-Zeilen, die trotz passender CPE ein anderes Produkt sind – Dovecot:
 `OX Dovecot Pro`). Gegen die Release-Linien
@@ -1167,6 +1202,8 @@ keine Klammer (Dockge ist „Louis Lam“, Velociraptor „Rapid7“, PingCastle
 gewöhnliches Wort ist, nennt in Meldungen niemanden („Linux“ – der Kernel ist „Linux Kernel Organization“). Wird eine
 Schreibweise geändert, zieht eine Migration die Regeln mit (0041 für Katalog 2026.11.06-3, ein Test vergleicht sie mit
 dem Katalog).
+
+Höchstens 12 CPEs je Produkt (`MAX_CPES` in `app/catalog_data.py`), denn jede ist eine eigene NVD-Abfrage.
 
 **CPE prüfen** – gibt es sie im CPE-Verzeichnis der NVD? Im Katalog „Nicht im Katalog?“ suchen (dieselbe Abfrage) oder
 `https://services.nvd.nist.gov/rest/json/cpes/2.0?cpeMatchString=cpe:2.3:o:example:firewall_os` (ohne Schlüssel
@@ -1226,7 +1263,54 @@ erledigte Produkte) – ein Neustart macht weiter, nichts doppelt. So gefundene 
 (`vendor_advisory_products.quiet`, Migration 0028): ein Befund, den es nur durch sie gibt, erscheint in der Ansicht,
 wird aber nicht gemeldet (wie die Grundlinie eines neu gefolgten Produkts) – eine Katalogänderung ist keine Neuigkeit,
 und die Hinweise sind alt. Wird ein Hinweis später neu gespeichert (die Quelle ändert ihn), gilt seine Verknüpfung
-wieder normal. Dasselbe gilt für neue CPEs aus der täglichen endoflife.date-Aktualisierung.
+wieder normal. Dasselbe gilt für neue CPEs aus der täglichen endoflife.date-Aktualisierung. Was erst der Abruf der
+neuen CPE bringt, deckt das Nachholen ab (oben, „Nachholen nach einem Update“).
+
+#### Katalog gegen die NVD prüfen
+
+Ein Name, der im Katalog fehlt, fällt nicht auf – die CVEs fehlen einfach (Cisco ASA bis 0.1.61: über 300). Die
+Katalog-Pflege in der App sieht nur, ob die eingetragenen CPEs etwas liefern. Vor jedem Release läuft deshalb von Hand:
+
+```bash
+cd backend
+uv run python -m app.catalog_nvd                       # alle Produkte; Ausgabe leer und Exit-Code 0: alles in Ordnung
+uv run python -m app.catalog_nvd --product cisco-asa   # nur eines
+uv run python -m app.catalog_nvd --cache ~/nvd-feeds   # Ablage der Dateien (Standard: cobe-news-nvd im Temp-Ordner)
+```
+
+Es liest die täglichen Dateien der NVD (CVEs ab 2018 und das CPE-Verzeichnis, beim ersten Mal rund 330 MB, danach nur
+Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und rechnet knapp eine Minute. Gemeldet wird:
+
+| Prüfung | Was |
+|---|---|
+| `unknown`, `deprecated` | eine CPE, die es nicht (mehr) gibt – mit dem Nachfolger |
+| `sibling` | ein ähnlicher Name mit deutlich mehr CVEs, der nicht eingetragen ist |
+| `none` | ein Produkt, zu dem keine CVE gefunden wird |
+| `name`, `uncovered` | Namen, die der Hersteller in seinen CVE-Einträgen benutzt und die kein `cna` trifft – solche CVEs fehlen, bis die NVD sie analysiert hat |
+
+Exit-Code 1: etwas ist anzusehen, 2: keine Daten. Entweder den Eintrag korrigieren (vorher in den CVE-Eintrag schauen –
+ein falscher Name bringt die CVEs eines anderen Produkts) oder als Ausnahme **mit Grund** in
+`app/catalog/nvd_reviewed.yaml` eintragen; überflüssige Ausnahmen nennt das Skript. Es läuft nicht in der
+Release-Pipeline: ein Ausfall der NVD soll keinen Build aufhalten. Die Tests prüfen das Skript mit nachgestellten Daten.
+
+#### Referenzsatz
+
+`backend/tests/reference/` enthält echte, gekürzte CVE-Einträge wichtiger Produkte mit der Erwartung **aus dem Hinweis
+des Herstellers** – nicht aus unserem Ergebnis: installierte Version → betroffen / nicht betroffen / möglicherweise und
+die Fix-Version, je Fall mit Adresse und Grund. `tests/test_reference.py` geht damit den ganzen Weg vom Eintrag über die
+Zuordnung zum Produkt bis zum Urteil, auch im Zustand vor der NVD-Analyse, und läuft bei jedem Test und damit im
+Release. Ein neuer Fall braucht keinen Code:
+
+```bash
+cd backend
+uv run python tests/reference/add.py CVE-2025-20333 cisco-asa cisco-ftd   # holt und kürzt die Einträge
+```
+
+danach die Zeilen in `cases/*.yaml` (`basis: vendor` – die Seite des Herstellers wurde gelesen; `record` – sie war nicht
+lesbar, die Erwartung steht nur im CVE-Eintrag). Weicht das Ergebnis begründet ab, steht es mit `shown` und `why` dabei;
+„betroffen, als nicht betroffen gezeigt“ nimmt der Test nie an. **Jede gemeldete fehlende oder falsch bewertete CVE
+wird ein Fall.** Dazu kommen Zufallstests (`tests/test_vendor_doubt.py`, immer dieselben): gekürzte, unlesbare und
+widersprüchliche Einträge ergeben nie „nicht betroffen“.
 
 **Signierte Katalog-Updates (geplant, nicht gebaut)** – heute kommen Katalog-Änderungen mit dem Image. Später soll ein
 Katalog auch ohne neues Image kommen können:
@@ -2344,6 +2428,10 @@ Pipeline. Ein Release startet nur mit einem Tag:
 ```bash
 git tag v0.1.51 && git push origin v0.1.51   # die Version aus backend/app/__init__.py
 ```
+
+**Vor dem Tag**, von Hand: den Katalog gegen die NVD prüfen – `cd backend && uv run python -m app.catalog_nvd` muss ohne
+Befund enden ([Katalog gegen die NVD prüfen](#katalog-gegen-die-nvd-prüfen)). Den [Referenzsatz](#referenzsatz) prüft
+die Pipeline mit den Backend-Tests.
 
 Die einzige Pipeline, [`.github/workflows/release.yml`](../.github/workflows/release.yml), prüft dann, dass der Tag zu
 allen Versionsangaben passt (`backend/app/__init__.py`, `backend/pyproject.toml`, `backend/uv.lock`,

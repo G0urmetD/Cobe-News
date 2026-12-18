@@ -268,3 +268,16 @@
     20.18.2: not affected
     22.13.0: {is: affected, fix: 22.13.1}
     22.13.1: not affected
+
+- cve: CVE-2026-6386
+  products: [freebsd]
+  source: https://www.freebsd.org/security/advisories/FreeBSD-SA-26:11.amd64.asc
+  basis: vendor
+  why: the end of each range is only the patch level ("15.0-RELEASE" … "p6")
+  versions:
+    15.0-RELEASE: {is: affected, fix: 15.0-RELEASE-p6}
+    15.0-RELEASE-p5: {is: affected, fix: 15.0-RELEASE-p6}
+    15.0-RELEASE-p6: not affected
+    14.3-RELEASE-p10: {is: affected, fix: 14.3-RELEASE-p11}
+    14.3-RELEASE-p11: not affected
+    13.5-RELEASE-p12: not affected

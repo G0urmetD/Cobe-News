@@ -40,7 +40,7 @@ def test_bundled_catalogue_loads():
     # an entry without label only patches an endoflife.date product
     assert by["rhel"] == {"key": "rhel", "label": None, "vendor": "Red Hat", "category": "os", "cpes": [], "scheme": "distro", "hint": "distro"}
     # … and may name its vendor (endoflife.date names none: the catalogue would take the label's first word or the CPE's)
-    assert by["redhat-satellite"] == {"key": "redhat-satellite", "label": None, "vendor": "Red Hat", "category": by["redhat-satellite"]["category"], "cpes": []}
+    assert by["redhat-satellite"] == {"key": "redhat-satellite", "label": None, "vendor": "Red Hat", "category": by["redhat-satellite"]["category"], "cpes": ["a:redhat:satellite"]}
     # NVD's escaped characters survive YAML
     assert "a:veeam:veeam_backup_\\&_replication" in by["veeam-backup-and-replication"]["cpes"]
     for c in cat.categories:
@@ -114,6 +114,8 @@ def test_schema_files_are_current():
 
 def test_every_file_points_to_its_schema():
     for f in [*catalog_data.DIR.glob("*.yaml"), *catalog_data.DIR.glob("products/*.yaml")]:
+        if f.name == "nvd_reviewed.yaml":
+            continue  # read by the check only (app/catalog_nvd.py), never by the app
         first = f.read_text().splitlines()[0]
         m = re.fullmatch(r"# yaml-language-server: \$schema=(\S+)", first)
         assert m and (f.parent / m.group(1)).resolve().is_file(), f

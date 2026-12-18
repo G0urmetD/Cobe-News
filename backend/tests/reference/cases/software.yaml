@@ -294,3 +294,66 @@
   versions:
     10.12.0: affected
     11.0.0: not affected
+
+- cve: CVE-2026-97013
+  products: [windows]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-97013
+  basis: vendor
+  why: two fixes a month – the cumulative update (26200.9974) and the hotpatch (26200.9911); Microsoft's record names the first, the NVD the second
+  versions:
+    10.0.26200.9910: {is: affected, fix: 10.0.26200.9974}
+    10.0.26200.9911: {is: not affected, shown: possibly, early: the record names the cumulative update only, why: 'a hotpatched machine – from the two ends alone nobody can tell'}
+    10.0.26200.9974: not affected
+    10.0.22631.7710: affected
+    10.0.22631.7711: not affected
+
+- cve: CVE-2023-21570
+  products: [dynamics-365]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-21570
+  basis: vendor
+  why: Microsoft's row for 9.1 begins at 9.0
+  versions:
+    9.0.45.10: {is: affected, fix: 9.0.45.11}
+    9.0.45.11: not affected
+    9.1.16.19: {is: affected, fix: 9.1.16.20}
+    9.1.16.20: not affected
+
+- cve: CVE-2026-59309
+  products: [vcenter]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/38017
+  basis: vendor
+  why: the release line is written "9.0.x.x"
+  versions:
+    8.0 U3j: {is: affected, fix: 8.0 U3k}
+    8.0 U3k: not affected
+    8.0 U2f: {is: not affected, shown: affected, why: 'the fix of the older update stands only on the page, the record says "8.0 < 8.0 U3k"'}
+    9.0.2.0: affected
+    9.0.2.0100: not affected
+
+- cve: CVE-2026-41709
+  products: [esxi]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/38017
+  basis: vendor
+  why: Broadcom names the product "VMware ESX" and the fix by its build
+  versions:
+    8.0 U3i: affected
+    8.0 U3j: not affected
+
+- cve: CVE-2026-85102
+  products: [checkpoint-gaia]
+  source: https://support.checkpoint.com/results/sk/sk1000117
+  basis: vendor
+  why: the record is prose ("R81.20 with Jumbo Hotfix Take 165 or below") – until the NVD's analysis nothing is claimed
+  versions:
+    R81.20 Take 165: {is: affected, early: the record is prose}
+    R81.20 Take 166: {is: not affected, early: the record is prose}
+
+- cve: CVE-2025-1992
+  products: [ibm-db2]
+  source: https://www.ibm.com/support/pages/node/7232515
+  basis: vendor
+  why: both lines are affected up to their latest release, the fix is a special build
+  versions:
+    11.5.9: affected
+    12.1.1: affected
+    12.1.2: not affected
