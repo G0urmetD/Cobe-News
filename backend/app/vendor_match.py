@@ -239,10 +239,7 @@ def name_words(s: str) -> list[str]:
 def name_matches(name: str, wanted: str, vendor: str = "") -> bool:
     """A product name in an advisory or CNA record is the wanted one: the same words, maybe after the vendor's name and
     followed by a version or edition number ("Microsoft Exchange Server 2019 Cumulative Update 14" is "Exchange Server";
-    "phpMyAdmin" is not "PHP"). "*" in the catalogue: every product of that vendor – Go names each package of its standard
-    library as one ("Go standard library / net/http")."""
-    if wanted == "*":
-        return True
+    "phpMyAdmin" is not "PHP"). "*" is no name: only cna_named knows it, together with the vendor."""
     got, want = _norm(name), _norm(wanted)
     if not want:
         return False
@@ -255,6 +252,14 @@ def name_matches(name: str, wanted: str, vendor: str = "") -> bool:
     if rest[:1] == ("version",):  # "Windows 11 Version 24H2"
         rest = rest[1:]
     return not rest or bool(re.match(r"^(?:lts)?\d", rest[0])) or rest[0] in ("cumulative", "update", "for", "sp", "cu", "lts", "x64", "server", "(chromium-based)", "chromium")
+
+
+def cna_named(vendor: str, prod: str, wv: str, want: str) -> bool:
+    """The product name of a CNA row is the one of the catalogue's pair. "*" there: every product of exactly that vendor –
+    Go names each package of its standard library as a product ("Go standard library / net/http")."""
+    if want == "*":
+        return bool(_norm(wv)) and _norm(vendor) == _norm(wv)
+    return name_matches(prod, want, vendor)
 
 
 def _line_of(v: V, n: int = 2) -> tuple[int, ...]:
@@ -1152,7 +1157,7 @@ _COMMON_WORDS = frozenset(
 def _names_product(product: dict, names: list[tuple[str, str]], a: dict) -> bool:
     """A CNA row is about this product (its name and vendor), and not about another one the names would take."""
     vendor, prod = str(a.get("vendor") or ""), str(a.get("product") or "")
-    if not any(name_matches(prod, want, vendor) and _vendor_fits(vendor, prod, wv, want) for wv, want in names):
+    if not any(cna_named(vendor, prod, wv, want) and _vendor_fits(vendor, prod, wv, want) for wv, want in names):
         return False
     return not any(name_matches(prod, n, vendor) for n in product.get("excluded_names") or [])  # Dovecot: OX Dovecot Pro
 
@@ -1509,13 +1514,13 @@ def _vendor_ranges(product: dict, affected: list) -> bool:
     names = [str(wv) for wv, _ in product.get("cna") or []] + [n for n in _vendor_names(str(product.get("vendor") or "")) if n]
     if not names:
         return False
-    wanted = [w for _, w in _cna_names(product)]
+    wanted = _cna_names(product)
     for src in affected or []:
         for a in (src.get("affectedData") or []) if isinstance(src, dict) else []:
             if not isinstance(a, dict):
                 continue
             vendor, prod = str(a.get("vendor") or ""), str(a.get("product") or "")
-            if not any(name_matches(prod, w, vendor) for w in wanted) or not any(_same_vendor(vendor, n) for n in names):
+            if not any(cna_named(vendor, prod, wv, w) for wv, w in wanted) or not any(_same_vendor(vendor, n) for n in names):
                 continue
             if any(isinstance(x, dict) and (x.get("lessThan") or x.get("lessThanOrEqual")) for x in (_range_row(r) for r in a.get("versions") or [] if isinstance(r, dict))):
                 return True
@@ -1825,7 +1830,7 @@ def _prerelease_only(product: dict, data: dict, cna: list, b: Verdict | None, v:
             if not isinstance(a, dict):
                 continue
             vendor, prod = str(a.get("vendor") or ""), str(a.get("product") or "")
-            if any(name_matches(prod, want, vendor) and (_norm(vendor)[:1] == _norm(wv)[:1] or name_matches(vendor, wv)) for wv, want in names):
+            if any(cna_named(vendor, prod, wv, want) and (_norm(vendor)[:1] == _norm(wv)[:1] or name_matches(vendor, wv)) for wv, want in names):
                 rows += [_range_row(x) for x in a.get("versions") or [] if isinstance(x, dict) and x.get("status") == "affected"]
     if not rows or not all(str(x.get("version") or "").strip() in _OPEN and (x.get("lessThan") or x.get("lessThanOrEqual")) for x in rows):
         return False
@@ -2246,7 +2251,7 @@ def _judge(product: dict, source: str, data: dict, version: str | None) -> Verdi
         if version is None:
             base = evaluate(product, source, data, None)
             return _like(base, "possible", "unparsed_version") if base is not None and base.status != "not_affected" else base
-    v = parse(scheme, version) if version else None
+    v = parse(scheme, version) if version and not _COMMIT.match(version.strip()) else None  # (a commit hash has no order)
     if scheme == "cisco" and v is not None and ios_classic(v.text):
         # classic IOS (15.9(3)M9): compared within its train only – a listed release says "affected", nothing says
         # "not affected" (the next train may be unassessed)

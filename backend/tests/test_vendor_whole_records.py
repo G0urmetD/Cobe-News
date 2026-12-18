@@ -69,6 +69,9 @@ def test_the_names_of_a_cna():
     assert evaluate(go, "cvelist", {"cna": [{"affectedData": [entry]}]}, "1.25.3").status == "affected"
     other = entry | {"vendor": "Gogs", "product": "gogs"}
     assert evaluate(go, "cvelist", {"cna": [{"affectedData": [other]}]}, "1.25.3") is None
+    assert not name_matches("RUGGEDCOM APE1808", "*", "Siemens")  # no name: a CSAF document of any vendor is not about Go
+    csaf = {"products": [{"vendor": "Siemens", "name": "RUGGEDCOM APE1808", "cpe": "", "affected": [{"all": True}]}]}
+    assert evaluate(go, "csaf", csaf, "1.25.3") is None
 
 
 @pytest.mark.parametrize(
@@ -87,6 +90,17 @@ def test_an_end_that_only_names_the_patch(version, end, installed, status):
     row = {"version": version, "lessThan": end, "status": "affected", "versionType": "custom"}
     got = evaluate(p, "cvelist", {"cna": [{"affectedData": [{"vendor": "Acme", "product": "Widget", "defaultStatus": "unaffected", "versions": [row]}]}]}, installed)
     assert got.status == status, got
+
+
+def test_a_commit_as_the_installed_version_is_never_cleared():
+    """Erlang names its fixes as releases and as commits; a hash has no order, so it decides nothing."""
+    commit = "f04c6bba38de1cf1b1836a7d9a9fbe239bd939e8"
+    rows = [{"version": "9d1dda7bad5a64b58c10a1554751689e94131a73", "lessThan": "*", "status": "affected", "versionType": "git", "changes": [{"at": commit, "status": "unaffected"}]},
+            {"version": "26.2", "lessThan": "27.3.4.15", "status": "affected", "versionType": "otp"}]  # fmt: skip
+    data = {"cna": [{"affectedData": [{"vendor": "Erlang", "product": "OTP", "defaultStatus": "unaffected", "versions": rows}]}]}
+    got = evaluate(catalog.product("erlang"), "cvelist", data, commit)
+    assert (got.status, got.reason) == ("possible", "unparsed_version")
+    assert evaluate(catalog.product("erlang"), "cvelist", data, "27.3.4.15").status == "not_affected"
 
 
 # ---------------------------------------------------------------- records stored cut: read again after the update

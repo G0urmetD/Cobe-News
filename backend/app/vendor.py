@@ -55,7 +55,7 @@ from app.config import get_config, tls_verify
 from app.crypto import decrypt_str
 from app.models import Counter, NewsItem, NewsItemSource, NewsSource, VendorAdvisory, VendorAdvisoryProduct, VendorAdvisoryState, VendorEvent, VendorFetch, VendorFollow, VendorKev, VendorVersion
 from app.news import NewsError
-from app.vendor_match import BY_VENDOR, ORDER, THIRD_PARTY, Verdict, csaf_by, evaluate, holding_fix, name_matches, name_words, with_third_party
+from app.vendor_match import BY_VENDOR, ORDER, THIRD_PARTY, Verdict, cna_named, csaf_by, evaluate, holding_fix, name_words, with_third_party
 from app.vendor_match import _cna_names as cna_names
 from app.vendor_versions import BUILD_DEPTH, VEEAM_BUILD_DEPTH, V, parse
 
@@ -322,7 +322,7 @@ def link(adv: dict, ix: Index) -> set[str]:
                 # NVD: the names the catalogue gives (its CPE configurations find the rest); cvelistV5 has no
                 # configurations – there the CPE's names count too, as the matching itself judges them (eval_cna)
                 for wv, want in (p.get("cna") or []) if s == "nvd" else cna_names(p):
-                    if any(name_matches(prod, want, vendor) for vendor, prod in rows):
+                    if any(cna_named(vendor, prod, wv, want) for vendor, prod in rows):
                         cands[p["key"]] = p
                         break
     return {k for k, p in cands.items() if evaluate(p, s, adv["data"], None) is not None}
