@@ -1170,7 +1170,7 @@ async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None, gw: threema.Ga
                 if key is None:
                     return notify.NotifyError("not_configured"), []
                 payloads = push_payloads(job.events, job.lang)
-                # each browser its own list (send_all may take off what went out)
+                # each browser its own list
                 outs = [(s, unsent(o) if isinstance(o := await webpush.send_all(s, list(payloads), key), notify.NotifyError) else o) for s in job.subs]
                 if any(o is None for _, o in outs):
                     return None, outs

@@ -723,6 +723,9 @@ auch eine andere Quelle bringt, bleiben.
   Desktop-Benachrichtigungen noch Web Push schicken davon etwas – nur Meldungen, die beim Abruf höchstens einen Tag alt
   waren; ein Datum ohne Uhrzeit (KEV, EUVD) zählt bis zum Ende dieses Tages. Meldungen ohne eigenes Datum sind im
   ersten Abruf einer Quelle Rückstand, danach neu. Das wird einmal beim Speichern entschieden und gilt überall gleich.
+  Nimmt KEV oder EUVD eine bereits gespeicherte Meldung später **frisch** auf, ist das selbst eine Neuigkeit
+  (`news_items.exploited_seq`/`exploited_at`, nur der erste Katalog zählt, nie beim ersten Abruf der Quelle): Regeln mit
+  „Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden“ schicken sie einmal je Kanal.
 - **Mehrere Quellen, eine Meldung:** eine Meldung, die auch andere Quellen bringen („auch bei …“), zählt für jede davon –
   im Quellenfilter, in Regeln, Desktop-Benachrichtigungen und in der Anzahl je Quelle; sie bleibt sichtbar, solange
   eine dieser Quellen eingeschaltet ist. Innerhalb einer Quelle ist ein gleicher Titel unter anderer Adresse eine eigene
@@ -760,7 +763,8 @@ Aufbewahrung werden nicht (wieder) übernommen – auch nicht nach einem später
 ohne eigenes Datum bleiben, solange ihr Feed sie noch listet (siehe [Aufbewahrung](#aufbewahrung)).
 Benachrichtigungsregeln schicken keinen Rückstand (Meldungen, die beim Abruf schon älter als ein Tag waren, etwa beim
 ersten Abruf einer neu eingeschalteten Quelle – oder ohne eigenes Datum beim ersten Abruf nach dem Wiedereinschalten
-von News). Verbindungsfehler und Timeouts pausieren eine Quelle höchstens eine Stunde (oder ein Abrufintervall, wenn es länger
+von News); Ausnahme: sie gelten ab jetzt neu als ausgenutzt (siehe [Benachrichtigungen](#benachrichtigungen)).
+Verbindungsfehler und Timeouts pausieren eine Quelle höchstens eine Stunde (oder ein Abrufintervall, wenn es länger
 ist). Den Platz gelöschter Meldungen nutzt PostgreSQL wieder (autovacuum).
 
 ### Quellen-Gesundheit
@@ -1389,7 +1393,13 @@ Regel-Version (`news_topics_v` 2) berechnet der Themen-Job alle gespeicherten Me
 
 - Nach jeder Abrufrunde: jede Meldung **höchstens einmal pro Kanal** – auch wenn zwei Regeln sie an denselben Kanal
   schicken. Eine neue (oder wieder eingeschaltete) Regel und ein Kanal, der einer Regel später hinzugefügt wird, gelten
-  nur für Meldungen, die **danach** eintreffen – kein Schwall alter Meldungen. Ebenso eine Regel, deren Filter erweitert
+  nur für Meldungen, die **danach** eintreffen – kein Schwall alter Meldungen. Ausnahme je Regel
+  (`notify_rules.older_exploited`, ab Werk an, Migration `0052_notify_exploited_partial`): eine ältere Meldung, die KEV
+  oder EUVD danach neu als ausgenutzt führt, kommt – alle anderen Filter der Regel gelten, höchstens einmal je Meldung
+  und
+  Kanal (`notify_deliveries.exploited`: als ausgenutzt verschickt). Persönliche Security-Meldungen verhalten sich
+  ebenso,
+  ohne Schalter. Ebenso eine Regel, deren Filter erweitert
   wird (mehr Schweregrade, Quellen, Themen oder Arten): was erst dadurch passt, kommt ab der Änderung (Eingangsnummer der
   Meldung, bei Vendor News der Zeitpunkt); was schon vorher passte und noch offen ist, kommt weiterhin. Ändert sich eine
   ältere Meldung danach laut, wird je Merkmal geprüft (`news_items.changes`: Anstieg der Schwere mit der Schwere davor,
@@ -1421,15 +1431,33 @@ bekommt so eine zweite Nachricht zum selben Befund.
 - Bis zu 3 Treffer einer Runde kommen einzeln, mehr als **eine Sammelnachricht** (die 10 wichtigsten, Rest gezählt).
 - Die Kanäle werden nebeneinander beliefert, jeder mit eigener Frist (Timeouts überall, nichts blockiert die App): ein
   langsamer oder kaputter Kanal hält die anderen nie auf. Fehlschlag: die Meldungen bleiben für diesen Kanal offen,
-  neuer Versuch nach wachsender Pause (2 Min. … 6 Std.); verlangt der Dienst mit HTTP 429 eine Wartezeit (Discord
-  `retry_after`, Telegram `parameters.retry_after`, sonst `Retry-After`), wartet Cobe News mindestens so lange – bis
+  neuer Versuch nach wachsender Pause (2 Min. … 6 Std.); verlangt der Dienst mit HTTP 429 oder 503 eine Wartezeit
+  (Discord
+  `retry_after`, Telegram `parameters.retry_after`, sonst `Retry-After` als Sekunden oder Datum), wartet Cobe News
+  mindestens so lange – bis
   5 Sekunden direkt, sonst bis zur nächsten Runde. „Testen“ schickt sofort eine Testnachricht und markiert nichts als
   verschickt; kommt sie an, verschwinden der alte Fehler und die Pause (was auf den neuen Versuch wartet, geht in der
   nächsten Runde raus). Ein „nächster Versuch“ wird nur angezeigt, solange er in der Zukunft liegt. Speichern des
   E-Mail-Servers startet die E-Mail-Kanäle ohne Pause und ohne alten Fehler neu.
+- **Eine abgelehnte Nachricht hält den Kanal nicht auf** (`delivery_log.scope`, `notify_channels.partly`): Bei HTTP
+  400/413/422, einem endgültigen Nein des Mail-Servers zum Inhalt oder zur Größe und bei einzelnen Threema-Empfängern
+  geht die nächste Nachricht trotzdem raus, sobald feststeht, dass der Kanal selbst funktioniert (etwas anderes kam an).
+  Die abgelehnte wird für sich versucht (Pause höchstens 30 Min.), eine Sammelnachricht dabei halbiert; nach 5 Versuchen
+  (einzelne Empfänger: 8) gibt die Runde auf (`gave_up` in `delivery_log` und `notify_deliveries`, „Erneut senden“ geht
+  weiterhin). Kommt gar nichts an, gilt es als Fehler des Kanals – dann wird nichts aufgegeben.
+- **Abgelehnte E-Mail-Empfänger**: Nimmt der Mail-Server einen Teil nicht an, gilt die Mail als verschickt (Ergebnis
+  `partial`); Adresse, Code und Antwort stehen in `notify_channels.refused` und `delivery_log.refused`.
+- **Regeln nicht auswertbar** (z. B. `statement_timeout`): nur dieser Kanal pausiert, zeigt „Die Regeln des Kanals
+ließen
+  sich nicht auswerten“ und hat einen Eintrag im Protokoll; die anderen werden beliefert.
+- **Ein Sender je Kanal**: Runde und „Erneut senden“ warten aufeinander (im Prozess – die App läuft mit einem Worker)
+und
+  lesen danach neu, was der Kanal schon hat.
 - **Mindestens einmal**: Jede Nachricht wird direkt nach dem Versand in einer eigenen kurzen Transaktion als verschickt
   vermerkt, jeder Kanal für sich. Eine Meldung, eine Regel oder ein Kanal, die währenddessen gelöscht werden, oder ein
-  Schreibfehler bei einem Kanal machen nichts bei den anderen rückgängig. Stirbt der Prozess oder scheitert die
+  Schreibfehler bei einem Kanal machen nichts bei den anderen rückgängig. Ein 2xx zählt als zugestellt, auch wenn der
+  Rest
+  der Antwort abbricht. Stirbt der Prozess oder scheitert die
   Datenbank genau zwischen Versand und Vermerk, kommt die Nachricht beim nächsten Mal noch einmal – der Webhook behält
   dafür dieselbe `id` (unten).
 - **Geheimnisse** – Webhook-URLs, das Telegram-Bot-Token, HMAC-Geheimnis und Wert des Auth-Headers, das SMTP-Passwort,

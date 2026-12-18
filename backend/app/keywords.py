@@ -1,16 +1,21 @@
 """Schlagwörter and "Nicht senden, wenn enthalten" of the notification rules: own words, matched in a story's title and
 teaser (news_items.search – title, teaser and CVEs, folded once when stored: db.fold) as whole words, case and accents
-ignored. A blank or a hyphen in a word stands for either ("Palo Alto" finds "Palo-Alto-Firewalls"); everything else is
+ignored. A blank or a hyphen in a word stands for either ("Palo Alto" finds "Palo-Alto-Firewalls"), typographic hyphens
+and apostrophes are the plain ones (db.plain_signs); everything else is
 plain text – never a pattern of the admin's: each character is escaped into the regular expression the database runs
 (a bound parameter, no SQL of its own), which has no nested repetition (no catastrophic backtracking). A word is
 "whole" when no letter or digit touches it on either side ("Fortinet" is not in "Fortinets", "PAN-OS" is in
-"PAN-OS-Lücke")."""
+"PAN-OS-Lücke").
+
+`older`: texts folded before the typographic signs became plain ones (stored up to 0.1.61) as well. A list, the dry run
+and every exclusion read them so; the notifications do not – an older story that matches only because the matching
+learned something is no news (as concerns' `quiet_too`)."""
 
 import re
 
 from sqlalchemy import ColumnElement
 
-from app.db import fold
+from app.db import APOSTROPHES, HYPHENS, fold, plain_signs
 from app.models import NewsItem
 
 WORDS_MAX = 30  # words per list
@@ -27,7 +32,7 @@ def clean(values) -> list[str]:  # noqa: ANN001
     out: list[str] = []
     seen: set[str] = set()
     for v in values or []:
-        w = " ".join(str(v).split())
+        w = plain_signs(" ".join(str(v).split()))
         if not w:
             continue
         if not WORD_MIN <= len(w) <= WORD_MAX:
@@ -47,32 +52,32 @@ def folded(values) -> list[str]:  # noqa: ANN001
     return sorted({" ".join(fold(str(v)).split()) for v in values or [] if str(v).strip()})
 
 
-def _pg(word: str) -> str:
+def _pg(word: str, older: bool) -> str:
     """One folded word for PostgreSQL's regular expressions: letters and digits as they are, a run of blanks and
     hyphens as either, every other character escaped (a backslash before a sign is that sign)."""
     out = []
     for part in _SEP.split(word):
-        out.append("".join(c if c.isalnum() else "\\" + c for c in part))
-    return "[-[:space:]]+".join(x for x in out if x)
+        out.append("".join(c if c.isalnum() else f"['{APOSTROPHES}]" if c == "'" and older else "\\" + c for c in part))
+    return f"[-{HYPHENS if older else ''}[:space:]]+".join(x for x in out if x)
 
 
-def pattern(values) -> str | None:  # noqa: ANN001
+def pattern(values, *, older: bool = False) -> str | None:  # noqa: ANN001
     """The regular expression (PostgreSQL) for "one of these words, whole" – None: no word."""
-    words = [w for w in (_pg(x) for x in folded(values)) if w]
+    words = [w for w in (_pg(x, older) for x in folded(values)) if w]
     if not words:
         return None
     return f"(^|[^[:alnum:]])({'|'.join(words)})($|[^[:alnum:]])"
 
 
-def clause(values) -> ColumnElement | None:  # noqa: ANN001
+def clause(values, *, older: bool = False) -> ColumnElement | None:  # noqa: ANN001
     """SQL: the story's title or teaser has one of these words – None: no words (no restriction)."""
-    p = pattern(values)
+    p = pattern(values, older=older)
     return NewsItem.search.op("~")(p) if p else None
 
 
 def none_of(values) -> ColumnElement | None:  # noqa: ANN001
     """SQL: the story's title or teaser has none of these words – None: no words."""
-    p = pattern(values)
+    p = pattern(values, older=True)
     return NewsItem.search.op("!~")(p) if p else None  # search is never NULL (default "")
 
 
@@ -86,7 +91,7 @@ def hits(search: str, values) -> list[str]:  # noqa: ANN001
     out = []
     for v in values or []:
         f = " ".join(fold(str(v)).split())
-        if f and _py(f).search(search or ""):
+        if f and _py(f).search(plain_signs(search or "")):
             out.append(str(v))
     return out
 

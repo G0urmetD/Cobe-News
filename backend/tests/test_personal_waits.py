@@ -1,5 +1,5 @@
 # ruff: noqa: F811 - the fixtures of test_personal and test_threema are imported and used by name
-"""What waits for a person stays theirs (app/personal.py, app/personal_news.py; 0.1.63): the Gateway not ready is a pause
+"""What waits for a person stays theirs (app/personal.py, app/personal_news.py; 0.1.62): the Gateway not ready is a pause
 for Threema (what waited is sent afterwards, what came meanwhile is not), a person moved to another team keeps what is
 queued, the collecting time goes by the event's own time, and an account switched on again starts from then on."""
 

@@ -25,7 +25,7 @@ import { ChipInput } from "@/components/cobe/chip-input"
 import { MultiSelect } from "@/components/cobe/multi-select"
 import { api } from "@/lib/api"
 import { type NotifyChannel, type NotifyRule, RULE_KINDS, type RuleIn, type RuleKind, useChannels, useRules, useSmtp } from "@/lib/admin-api"
-import { errorCategoryText, mailServerMissing, uiLang } from "@/lib/channels"
+import { channelProblem, errorCategoryText, mailServerMissing, uiLang } from "@/lib/channels"
 import { type ShowOutcome, TRACK_MS, currentSystem, desktopSecure, desktopSupported, showStory, useLastRound, useNotificationPermission, waitForShown } from "@/lib/desktop"
 import { type PushBlock, type PushInfo, disablePush, enablePush, pushActiveHere, pushAvailability, pushHere, pushHost, testPush } from "@/lib/push"
 import { useAuth } from "@/lib/auth"
@@ -131,6 +131,7 @@ const toBody = (r: NotifyRule, patch: Partial<RuleIn> = {}): RuleIn => ({
   systems: r.systems ?? [],
   keywords: r.keywords ?? [],
   exclude: r.exclude ?? [],
+  older_exploited: r.older_exploited !== false,
   ...patch,
 })
 
@@ -144,6 +145,10 @@ const refreshNotify = (qc: QueryClient) => {
 function RulesPane({ onChannels }: { onChannels: () => void }) {
   const qc = useQueryClient()
   const rules = useRules().data
+  // the editor's form is built once, from the rule and the channels that exist: opened by a link, it waits for them –
+  // else the rule would show none of its channels, and saving would be refused or take them away
+  const channels = useChannels()
+  const sources = useAdminNews()
   const [params, setParams] = useSearchParams()
   // the rule being edited by id (its stored state from the list); `key`: a fresh form after "load the current state"
   const [editing, setEditing] = useState<{ id: string | "new"; key: number } | null>(() => {
@@ -162,6 +167,7 @@ function RulesPane({ onChannels }: { onChannels: () => void }) {
   if (editing && editing.id !== "new" && rules && !rule) done()
   if (editing) {
     if (editing.id !== "new" && !rule) return <Loading />
+    if (!channels.data || !sources.data) return <Loading error={channels.error ?? sources.error} onRetry={() => void (channels.refetch(), sources.refetch())} />
     return (
       <RuleEditor
         key={editing.key}
@@ -183,7 +189,7 @@ function RulesPane({ onChannels }: { onChannels: () => void }) {
 function ChannelChip({ c }: { c: NotifyChannel }) {
   const { t } = useTranslation()
   const noServer = mailServerMissing(c, useSmtp().data)
-  const problem = noServer ? t("channels.mailMissing") : c.last_error ? errorCategoryText(t, c.last_error) : null
+  const problem = noServer ? t("channels.mailMissing") : channelProblem(t, c)
   return (
     <Tone color={problem ? "--warning" : "--muted-foreground"} title={problem ?? t(`notify.channel.${c.type}`)}>
       <ChannelIcon type={c.type} /> <bdi>{c.name}</bdi>
@@ -342,6 +348,7 @@ function RuleEditor({
           systems: [],
           keywords: [],
           exclude: [],
+          older_exploited: true,
         },
   )
   const [v, setV] = useState<RuleIn>(initial)
@@ -470,6 +477,15 @@ function RuleEditor({
             </Field>
           )}
         </div>
+        {news && (
+          <ToggleRow
+            label={t("notify.olderExploited")}
+            description={t("notify.olderExploitedHint")}
+            checked={v.older_exploited}
+            onCheckedChange={(x) => setV({ ...v, older_exploited: x })}
+            className="border-y"
+          />
+        )}
         {(teamsOn || v.teams.length > 0) && (
           <Field label={<Explained label={t("notify.teams")} text={t("notify.teamsExplain")} />} hint={t(vendorKinds ? "notify.teamsHint" : "notify.teamsHintNoVendor")}>
             <MultiSelect
@@ -483,7 +499,7 @@ function RuleEditor({
           </Field>
         )}
         <div className="space-y-1.5">
-          <Note>{t("notify.onlyNew")}</Note>
+          <Note>{t(news && v.older_exploited ? "notify.onlyNewExploited" : "notify.onlyNew")}</Note>
           {vendorKinds && <Note>{t("notify.vendorOnce")}</Note>}
           {v.kinds.includes("vendor_change") && <Note>{t("notify.vendorChangeOnly")}</Note>}
           <Note>{t("notify.batching")}</Note>

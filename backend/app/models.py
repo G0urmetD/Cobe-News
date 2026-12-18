@@ -83,6 +83,8 @@ class NewsItem(Base):
         Index("ix_news_items_cves", "cves", postgresql_using="gin"),
         # the notification rules' "Systeme" (systems ?| the entries a rule's systems stand for) – migration 0039
         Index("ix_news_items_systems", "systems", postgresql_using="gin"),
+        # the rules' older stories that became "actively exploited" – few rows, looked at in every full round (migration 0052)
+        Index("ix_news_items_exploited", "exploited_seq", postgresql_where=text("exploited_seq IS NOT NULL")),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -139,6 +141,11 @@ class NewsItem(Base):
     # or from details that did not change: matched and shown, never a reason for a rule to send it (systems.loud) –
     # an older story is no news because the catalogue learned a product name. One lost is no longer quiet.
     quiet_systems: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
+    # a fresh entry of a catalogue of exploited vulnerabilities (KEV, EUVD) joined this story after it had arrived
+    # (news._newly_exploited): the arrival number and time of that – "now actively exploited" is news for the rules even
+    # when the story itself is backlog or older than the rule (NotifyRule.older_exploited). Empty: never
+    exploited_seq: Mapped[int | None] = mapped_column(Integer)
+    exploited_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class NewsItemSource(Base):
@@ -358,6 +365,12 @@ class NotifyChannel(Base):
     next_try_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     # counted up with every edit by an admin (not by the delivery state): an edit made on an older one is refused (409)
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # e-mail: the recipients the mail server refused in the last message that went out to the others – [{"address",
+    # "code", "answer"}]. Empty again once a message reached everyone or the channel changed
+    refused: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
+    # the channel works: its error, failures and next try are those of single messages it refused, or of single
+    # recipients – everything else goes out meanwhile (notify._planned)
+    partly: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
 
 
 class NotifyThreemaRecipient(Base):
@@ -433,6 +446,9 @@ class NotifyRule(Base):
     # "Nicht senden, wenn enthalten": a story whose title or teaser has one of these words never comes by this rule
     # (news only)
     exclude: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
+    # an older story – backlog, or from before the rule – that becomes "actively exploited" (NewsItem.exploited_seq) is
+    # sent once, when the rest of the filter matches
+    older_exploited: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
 
 
 class NotifyRuleChannel(Base):
@@ -455,6 +471,10 @@ class NotifyDelivery(Base):
     item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("news_items.id", ondelete="CASCADE"), primary_key=True, index=True)
     rule_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)  # which rule brought it (information only)
     sent_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    # it went out as "actively exploited" – a story sent before it was may come once more as that, never a third time
+    exploited: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    # not sent: the service refused this very message again and again, the round stopped trying ("Erneut senden" can)
+    gave_up: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
 
 
 class Setting(Base):
@@ -488,6 +508,8 @@ class PushSubscription(Base):
     last_error_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     failures: Mapped[int] = mapped_column(Integer, default=0)
     next_try_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # the stories (ids) this browser already got of a round that broke off: the retry (from `cursor`) leaves them out
+    told: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
 
 
 # ---------------------------------------------------------------- Vendor News
@@ -638,6 +660,7 @@ class VendorDelivery(Base):
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendor_events.id", ondelete="CASCADE"), primary_key=True, index=True)
     rule_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     sent_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    gave_up: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # as NotifyDelivery.gave_up
 
 
 class VendorAdvisoryState(Base):
@@ -794,6 +817,7 @@ class SourceHealthDelivery(Base):
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("source_health_events.id", ondelete="CASCADE"), primary_key=True, index=True)
     rule_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     sent_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    gave_up: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # as NotifyDelivery.gave_up
 
 
 # ---------------------------------------------------------------- catalogue self-test (app/catalog_check.py)
@@ -1337,11 +1361,17 @@ class DeliveryLog(Base):
     # a weekly review's recipient – only admins see the log, and only the way and the person, never the mail
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     ok: Mapped[bool] = mapped_column(Boolean)
-    outcome: Mapped[str] = mapped_column(Text)  # ok | http | timeout | blocked | smtp | error
+    outcome: Mapped[str] = mapped_column(Text)  # ok | partial (sent, some recipients refused) | http | timeout | blocked | smtp | error
     error: Mapped[str | None] = mapped_column(Text)  # the category (notify.NotifyError)
     code: Mapped[int | None] = mapped_column(Integer)  # HTTP status, or the SMTP reply code of an e-mail
     detail: Mapped[str | None] = mapped_column(Text)
     duration_ms: Mapped[int | None] = mapped_column(Integer)
+    refused: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))  # as NotifyChannel.refused
+    # what a failure was about: "message" – the service refused this very message (too big, a content filter) while the
+    # channel worked –, "maybe" – an answer that can mean that, but nothing showed yet that the channel works –,
+    # "recipients" – some of the recipients did not get it; None: the whole channel failed (or it worked)
+    scope: Mapped[str | None] = mapped_column(Text)
+    gave_up: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # the last automatic attempt
 
 
 # ---------------------------------------------------------------- Produkt vorschlagen (app/catalog_care.py)

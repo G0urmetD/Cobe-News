@@ -37,7 +37,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter
 from jinja2 import Environment, FileSystemLoader
 from pydantic import ConfigDict, Field, model_validator
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app import db as dbm
 from app import delivery_log, news, notify, story_details, teams
@@ -473,7 +473,7 @@ async def deliver(t: notify.Target, f: Forward, lang: str, smtp: dict | None, ke
     lang = lang if lang in TEXT else "de"
     if t.type == "email":
         subject, text, body = render_mail(f, lang)
-        await notify.send_mail(smtp or {}, t.recipients, subject, text, body)
+        t.refused = await notify.send_mail(smtp or {}, t.recipients, subject, text, body)
         return
     if t.type == "telegram":
         if not notify.TELEGRAM_TOKEN.match(t.token) or not notify.TELEGRAM_CHAT.match(t.chat_id):
@@ -653,6 +653,7 @@ async def forward(body: ForwardIn, user: Reader, db: Db) -> dict:
     now = clock()
     _check_rate(user.id, now)
     rkey = (team.id, key)
+    version = ch.version  # as it is sent to: edited meanwhile, the outcome is not written over the change
     _reserve(rkey, now)
     _attempts[user.id].append(now)  # counts also when the channel fails: it was asked
     # the delivery log: the team and the thing – never the sender or the comment (no log of who forwarded what)
@@ -697,11 +698,22 @@ async def forward(body: ForwardIn, user: Reader, db: Db) -> dict:
         raise
     await _recipients(db, t)
     _partly.pop(pkey, None)
-    await delivery_log.record(db, started=started, **logged)
+    if t.type == "email":  # who the mail server refused while the others got it: named at the channel, as after a round
+        await db.execute(update(NotifyChannel).where(NotifyChannel.id == logged["channel_id"], NotifyChannel.version == version).values(refused=t.refused).execution_options(synchronize_session=False))
+        await db.commit()
+    await delivery_log.record(db, started=started, refused=t.refused, **logged)
     out = {"ok": True, "team": team.name}
+    if t.refused:
+        out["missing"] = [masked_address(x["address"]) for x in t.refused]
     if t is not None and t.type == "threema":  # sent, yet maybe without somebody: a recipient paused just now (a changed key)
         out["reached"], out["missing"] = _reach(t, once)
     return out
+
+
+def masked_address(address: str) -> str:
+    """A refused recipient for the person who forwarded (no admin): "a••••@corp.example" – who is meant, not the address."""
+    name, _, domain = address.rpartition("@")
+    return f"{name[:1]}••••@{domain}" if name else "••••"
 
 
 def _reach(t: notify.Target | None, key: str) -> tuple[list[str], list[str]]:

@@ -8,6 +8,7 @@ import { ErrorCircle16Filled } from "@fluentui/react-icons/headless/svg/error-ci
 import { DocumentBulletList20Regular } from "@fluentui/react-icons/headless/svg/document-bullet-list"
 import { History16Regular } from "@fluentui/react-icons/headless/svg/history"
 import { Person16Regular } from "@fluentui/react-icons/headless/svg/person"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -19,7 +20,7 @@ import { Explained } from "@/components/cobe/explained"
 import { Ts } from "@/components/cobe/time"
 import { api } from "@/lib/api"
 import { type NotifyChannel, type SendResult, useChannels } from "@/lib/admin-api"
-import { sendError } from "@/lib/channels"
+import { refusedText, sendError } from "@/lib/channels"
 import {
   DELIVERY_KINDS,
   type Delivery,
@@ -33,6 +34,7 @@ import {
   channelHealth,
   itemsText,
   outcomeText,
+  scopeKey,
   useDeliveryLog,
   whereText,
 } from "@/lib/delivery-log"
@@ -63,17 +65,28 @@ export function HealthBadge({ c }: { c: NotifyChannel }) {
 
 // ---------------------------------------------------------------- the list
 
+/** The colour of an outcome: not reaching everybody is a warning, not a failure. */
+const outcomeTone = (a: DeliveryAttempt) => (!a.ok ? "text-destructive" : a.outcome === "partial" ? "text-warning" : "text-success")
+
+/** Who the mail server did not take, with its answer. */
+function Refused({ a }: { a: DeliveryAttempt }) {
+  const { t } = useTranslation()
+  if (!a.refused?.length) return null
+  return <p className="text-xs [overflow-wrap:anywhere] text-warning">{t("channels.refused", { names: a.refused.map(refusedText).join(", ") })}</p>
+}
+
 function Attempt({ a }: { a: DeliveryAttempt }) {
   const { t } = useTranslation()
   return (
     <li className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
       <span className="tabular text-muted-foreground">{t("dlog.attemptN", { n: a.attempt })}</span>
       <Ts at={a.at} className="tabular" />
-      <span className={a.ok ? "text-success" : "text-destructive"}>{outcomeText(t, a)}</span>
+      <span className={outcomeTone(a)}>{outcomeText(t, a)}</span>
       {a.manual && <Tone color="--primary">{t("dlog.manual")}</Tone>}
       {a.error && !a.ok && <span className="text-muted-foreground">{t(`notify.err.${a.error}`, { defaultValue: a.error })}</span>}
       {a.detail && <span className="font-mono [overflow-wrap:anywhere] text-muted-foreground">{a.detail}</span>}
       {a.duration_ms !== null && <span className="tabular text-muted-foreground">{t("dlog.ms", { n: a.duration_ms })}</span>}
+      {scopeKey(a) && <span className="basis-full text-muted-foreground">{t(scopeKey(a)!)}</span>}
     </li>
   )
 }
@@ -98,18 +111,18 @@ function DeliveryRow({ d, showChannel }: { d: Delivery; showChannel: boolean }) 
       void qc.invalidateQueries({ queryKey: ["admin", "channels"] })
     }
   }
-  const Icon = d.ok ? CheckmarkCircle16Filled : ErrorCircle16Filled
+  const Icon = !d.ok ? ErrorCircle16Filled : d.outcome === "partial" ? Warning16Regular : CheckmarkCircle16Filled
   return (
     <li className="px-5 py-3">
       <div className="flex items-start gap-3">
-        <Icon className={cn("mt-0.5 size-4 shrink-0", d.ok ? "text-success" : "text-destructive")} aria-label={d.ok ? t("dlog.outcome.ok") : t("dlog.failed")} />
+        <Icon className={cn("mt-0.5 size-4 shrink-0", outcomeTone(d))} aria-label={d.ok ? outcomeText(t, d) : t("dlog.failed")} />
         <div className="min-w-0 flex-1 space-y-1">
           <p className="text-sm [overflow-wrap:anywhere]">{itemsText(t, d)}</p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <Tone color="--muted-foreground">{t(`dlog.kind.${d.kind}`)}</Tone>
             {showChannel && <bdi className="font-medium text-foreground">{whereText(t, d)}</bdi>}
             <Ts at={d.at} rel />
-            <span className={d.ok ? "text-success" : "text-destructive"}>{outcomeText(t, d)}</span>
+            <span className={outcomeTone(d)}>{outcomeText(t, d)}</span>
             {d.attempts.length > 1 && <span>{t("dlog.attempts", { count: d.attempts.length })}</span>}
             {d.rules.length > 0 && <span>{t("dlog.byRules", { names: isoList(d.rules.map((r) => r.name)) })}</span>}
             {d.kind === "forward" && d.team_name && <span>{t("dlog.toTeam", { team: iso(d.team_name) })}</span>}
@@ -120,6 +133,8 @@ function DeliveryRow({ d, showChannel }: { d: Delivery; showChannel: boolean }) 
               </span>
             )}
           </p>
+          <Refused a={d} />
+          {d.gave_up && !d.ok && <p className="text-xs text-muted-foreground">{t("dlog.gaveUp")}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {d.can_resend && (

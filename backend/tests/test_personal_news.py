@@ -606,7 +606,7 @@ async def test_more_than_one_message_takes_come_the_next_time(mails, monkeypatch
     assert len(mails.sent) == 5
 
 
-# ---------------------------------------------------------------- a wider filter and what waits (0.1.63)
+# ---------------------------------------------------------------- a wider filter and what waits (0.1.62)
 
 
 async def test_widening_the_filter_keeps_what_already_waits(mails, monkeypatch):  # noqa: F811

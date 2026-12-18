@@ -1,5 +1,5 @@
 # ruff: noqa: F811 - the fixtures of test_personal (mails, web) are imported and used by name
-"""What an absent person's deputy gets and what stays with the person (app/personal.py, app/absence.py; 0.1.63): whose
+"""What an absent person's deputy gets and what stays with the person (app/personal.py, app/absence.py; 0.1.62): whose
 filter decides (the absence's choice), each event decided once – never again for the person when the deputy changes
 something later, always for the person when it does not reach the deputy after all –, mutes, and the hints."""
 

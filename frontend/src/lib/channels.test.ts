@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest"
 import type { NotifyChannel } from "@/lib/admin-api"
 import {
   badRecipients,
+  channelProblem,
   channelProblems,
   chatIdOk,
   headerNameOk,
+  headerValueOk,
   initialForm,
   mailServerMissing,
   needsSecretsAgain,
   parseRecipients,
   randomSecret,
+  refusedText,
+  sendError,
   smtpReady,
   smtpTarget,
   targetSummary,
@@ -53,6 +57,33 @@ describe("recipients", () => {
   })
   it("names the addresses that are none", () => {
     expect(badRecipients(["soc@corp.example", "soc", "a@b", "x@y.example"])).toEqual(["soc", "a@b"])
+  })
+})
+
+describe("what can be saved can be sent to", () => {
+  it("no address with signs the mail header reads as something else", () => {
+    expect(badRecipients(["soc@corp.example", "o'brien+x@corp.example", "isb(team)@corp.example", 'a"b@corp.example', `${"x".repeat(65)}@corp.example`])).toHaveLength(3)
+  })
+  it("a header value in ASCII", () => {
+    expect(headerValueOk("Bearer abc.DEF-1~")).toBe(true)
+    expect(headerValueOk("schlüssel")).toBe(false)
+    expect(channelProblems("webhook", { ...initialForm(channel()), header_value: "schlüssel" }, channel())).toMatchObject({ header_value: "errors.header_value_invalid" })
+  })
+})
+
+describe("recipients the mail server refused, messages a service refused", () => {
+  const tr = (key: string, opts?: Record<string, unknown>) => (opts && !("defaultValue" in opts) ? `${key}${JSON.stringify(opts)}` : key)
+  const left = { address: "left@corp.example", code: 550, answer: "no such user" }
+  it("names the address and the answer", () => {
+    expect(refusedText(left)).toBe("\u2068left@corp.example\u2069 (\u2068550: no such user\u2069)")
+    expect(refusedText({ address: "a@b.example", code: null, answer: "" })).toBe("\u2068a@b.example\u2069")
+    expect(sendError(tr, { ok: false, error: "rejected", detail: "", refused: [left] })).toContain("left@corp.example")
+  })
+  it("the channel's line: the whole channel, single messages, or only an address", () => {
+    expect(channelProblem(tr, channel())).toBeNull()
+    expect(channelProblem(tr, channel({ last_error: "http: HTTP 500" }))).toBe("notify.err.http")
+    expect(channelProblem(tr, channel({ last_error: "http: HTTP 400", partly: true }))).toBe('channels.partly{"error":"notify.err.http"}')
+    expect(channelProblem(tr, channel({ refused: [left] }))).toContain("channels.refused")
   })
 })
 

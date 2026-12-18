@@ -552,7 +552,7 @@ async def test_api_v1_product_counts_confirmed_findings_apart(admin_client, site
     assert after["confirmed"] == 1 and after["by_status"].get("affected", 0) == before["by_status"]["affected"] - 1
 
 
-# ---------------------------------------------------------------- one version at two sites (0.1.63)
+# ---------------------------------------------------------------- one version at two sites (0.1.62)
 
 
 async def test_a_version_at_two_sites_stays_confirmed(admin_client, sites):

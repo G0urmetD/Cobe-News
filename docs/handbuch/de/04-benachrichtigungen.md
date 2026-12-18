@@ -348,6 +348,8 @@ Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder 
   Quelle nennen PAN-OS, sie bekommt das Thema „Aktiv ausgenutzt“, ein neuer Titel, eine weitere Quelle bringt sie frisch –,
   kommt sie dann; höchstens eine Woche nach ihrem Eintreffen. Was eine Meldung nur durch eine Neuberechnung bekommt
   (etwa nach einem Katalog-Update), bringt sie nicht.
+- **Neu ausgenutzt**: Nimmt die CISA oder die ENISA eine Schwachstelle neu als ausgenutzt auf, kommt auch eine ältere
+  Meldung dazu, die du noch nicht bekommen hast ([wie bei einer Regel](#nur-neues)).
 - **Nur Neues, jede Meldung einmal**: Es kommt, was nach dem Einschalten eines Wegs eintrifft – pro Weg höchstens einmal,
   auch nach einem Neustart. **Erweiterst du die Auswahl** (eine weitere Schwere, Quelle, ein Thema, System oder Wort, ein
   Ausschluss-Wort weniger), kommt, was schon vorher passte und noch wartet (Ruhezeit, 15 Minuten), wie gewohnt;
@@ -801,6 +803,9 @@ Gut zu wissen:
   Cloud-Metadaten, „any“ und Multicast sind immer gesperrt, auch mit Eintrag. Ein Relay, das auf dem Server nur an
   `127.0.0.1` lauscht, erreichst du über die Adresse des Docker-Hosts, nicht über `127.0.0.1`.
 - Fehler zeigen nur die Art (abgelehnt, keine Verbindung, TLS …), nie den Text des Servers.
+- Nimmt der Server nur **einzelne Empfänger** nicht an (etwa eine Adresse, die es nicht mehr gibt), geht die Mail an die
+  übrigen raus und wird nicht wiederholt. Wer sie nicht bekommen hat, steht mit der Antwort des Servers am Kanal und im
+  [Zustellprotokoll](#zustellprotokoll) – auch beim Testen. Nimm die Adresse heraus oder lass sie berichtigen.
 
 ### Mattermost {#mattermost}
 
@@ -845,10 +850,10 @@ ntfy.sh nehmen oder einen eigenen betreiben.
 | Niedrig | 2 | `small_blue_diamond` |
 | Info | 1 | `information_source` |
 
-Ein Tippen auf die Benachrichtigung öffnet die Meldung in Cobe News (bei einer Sammelnachricht die Startseite). Cobe
-News schickt alles als JSON im Body an die Wurzel des Servers – Titel und Text stehen nie in einem Header; sie sind
-reiner Text (ntfys Markdown bleibt aus), Zeilenumbrüche und Steuerzeichen werden entfernt. Der Token geht nur im
-Header `Authorization: Bearer …` mit.
+Ein Tippen auf die Benachrichtigung öffnet die Meldung in Cobe News (bei einer Sammelnachricht genau deren Meldungen
+als gefilterte Liste). Cobe News schickt alles als JSON im Body an die Wurzel des Servers – Titel und Text stehen nie
+in einem Header; sie sind reiner Text (ntfys Markdown bleibt aus), Zeilenumbrüche und Steuerzeichen werden entfernt.
+Der Token geht nur im Header `Authorization: Bearer …` mit.
 
 ### Gotify {#gotify}
 
@@ -983,9 +988,17 @@ markiert und gilt nicht als verschickt. Getestet wird der **gespeicherte** Kanal
 Tests desselben Kanals liegen mindestens 3 Sekunden.
 
 Scheitert der Versand, bleibt die Meldung für diesen Kanal offen. Cobe News versucht es mit wachsender Pause erneut:
-2, 4, 8 … Minuten bis höchstens 6 Stunden. Verlangt der Dienst eine Wartezeit (HTTP 429), wartet Cobe News mindestens
-so lange. Ein kaputter Kanal hält die anderen nie auf. Kommt ein Test an, verschwinden Fehler und Pause; was auf den
-neuen Versuch wartet, geht in der nächsten Runde raus. Ändern des Ziels setzt Fehler und Pause ebenfalls zurück.
+2, 4, 8 … Minuten bis höchstens 6 Stunden. Verlangt der Dienst eine Wartezeit (HTTP 429 oder 503 mit `Retry-After`),
+wartet Cobe News mindestens so lange. Ein kaputter Kanal hält die anderen nie auf. Kommt ein Test an, verschwinden
+Fehler und Pause; was auf den neuen Versuch wartet, geht in der nächsten Runde raus. Ändern des Ziels setzt Fehler und
+Pause ebenfalls zurück.
+
+**Nur eine Nachricht wird abgelehnt** (HTTP 400, 413, 422 oder ein Inhaltsfilter des Mail-Servers), während der Kanal
+sonst funktioniert: Der Kanal läuft weiter, neue Meldungen kommen ohne Pause. Die abgelehnte Nachricht versucht Cobe
+News für sich noch bis zu 5-mal (nach 2, 4, 8 … Minuten, höchstens 30). Eine Sammelnachricht wird dabei halbiert, bis
+nur noch die Meldung übrig ist, an der es liegt – die anderen kommen an. Danach gibt Cobe News auf; im
+Zustellprotokoll lässt sie sich von Hand erneut senden. Am Kanal steht so lange „Einzelne Nachrichten kamen nicht an,
+der Kanal läuft weiter“. Dasselbe gilt, wenn von einem Threema-Kanal nur einzelne Empfänger nicht erreicht wurden.
 
 | Fehler | Was tun |
 |---|---|
@@ -998,6 +1011,7 @@ neuen Versuch wartet, geht in der nächsten Runde raus. Ändern des Ziels setzt 
 | TLS-Fehler | Zertifikat des Ziels prüfen; eine eigene CA kommt über `CA_FILE`. |
 | Gespeichertes Geheimnis nicht lesbar | Der Schlüssel hat sich geändert: URL, Token bzw. Geheimnis neu eingeben. |
 | Der Proxy lässt die Verbindung nicht zu | Das Ziel im Proxy freigeben (Threema: `msgapi.threema.ch`, `broadcast.threema.ch`) oder die Anmeldung am Proxy prüfen. Gesendet wurde nichts. |
+| Die Regeln des Kanals ließen sich nicht auswerten | Die Datenbank antwortete nicht rechtzeitig; Cobe News versucht es von selbst erneut. Bleibt es dabei, ins Log schauen. Andere Kanäle sind nicht betroffen. |
 | Keine Threema-Credits mehr | Im Threema Gateway Credits kaufen; Cobe News versucht es später erneut. |
 | Kein bestätigter Empfänger | Im Threema-Kanal mindestens eine ID mit Code bestätigen. |
 | Threema hat das Senden abgelehnt | HTTP 400: Ist die Gateway-ID im End-to-End-Modus eingerichtet? Die Empfänger bleiben bestätigt. |
@@ -1118,8 +1132,11 @@ Antwort des Empfängers:
 
 - **2xx** heißt zugestellt.
 - Weiterleitungen (3xx) folgt Cobe News nicht – sie zählen als Fehler.
-- 401/403 zeigt „Anmeldung abgelehnt“, 404/410 „Vom Empfänger abgelehnt“, 429 „Vom Dienst gebremst“ (ein
-  `Retry-After` wird beachtet), alles andere „Die Gegenstelle hat den Aufruf abgelehnt“.
+- 401/403 zeigt „Anmeldung abgelehnt“, 404/410 „Vom Empfänger abgelehnt“, 429 „Vom Dienst gebremst“, alles
+  andere „Die Gegenstelle hat den Aufruf abgelehnt“. Ein `Retry-After` (Sekunden oder Datum) wird bei 429 und 503
+  beachtet.
+- 400, 413 und 422 gelten als Absage an **diese eine** Nachricht: Der Kanal läuft mit den nächsten weiter (siehe
+  [Testen, Fehler und Pause](#kanal-testen)).
 - Der Empfänger hat 10 Sekunden für den Verbindungsaufbau und insgesamt höchstens 25 Sekunden pro Aufruf. Antworte
   schnell und verarbeite lange Aufgaben danach.
 
@@ -1289,7 +1306,7 @@ Header mit.
 
 Der Name besteht aus Buchstaben, Ziffern und Bindestrichen (höchstens 64 Zeichen). Nicht erlaubt sind Header, die
 Cobe News selbst setzt oder die die Anfrage verändern (z. B. `Host`, `Content-Type`, `Content-Length`, `User-Agent`,
-`Cookie`) und alles, was mit `X-Cobe-` beginnt.
+`Cookie`) und alles, was mit `X-Cobe-` beginnt. Der Wert besteht aus ASCII-Zeichen – keine Umlaute.
 
 Wechselt die URL auf einen anderen Host, Port oder von https auf http, musst du HMAC-Geheimnis und Header-Wert neu
 eingeben. Ein gespeichertes Geheimnis geht nie ungefragt an ein neues Ziel.
@@ -1588,7 +1605,8 @@ eine Regel für genau das, was euch angeht. Beispiel „nur Palo Alto, nur Kriti
   alle. Ein Eigentümer in Klammern macht keinen: „CyberArk (Palo Alto Networks)“ gehört nicht zu Palo Alto Networks.
 - **Schlagwörter:** eigene Wörter, Enter oder Komma fügt eines hinzu (höchstens 30, je 2–60 Zeichen). Eines genügt,
   als ganzes Wort in Titel oder Teaser, Groß-/Kleinschreibung und Akzente egal; Leerzeichen und Bindestrich sind
-  gleich („Citrix Bleed“ findet „Citrix-Bleed“). Reiner Text, keine Muster.
+  gleich („Citrix Bleed“ findet „Citrix-Bleed“), ebenso typografische Striche und Apostrophe („PAN‑OS“, „Let’s
+  Encrypt“). Reiner Text, keine Muster.
 - **Systeme oder Schlagwörter:** eines von beiden genügt – **und** dazu passen Schweregrade, Quellen, Themen und Teams.
   Beides leer heißt: keine Einschränkung, wie bisher.
 - **Nicht senden, wenn enthalten:** Steht eines dieser Wörter in Titel oder Teaser, kommt die Meldung über diese Regel
@@ -1616,8 +1634,17 @@ beim [Erweitern einer Regel](#nur-neues).
 
 ### Nur Neues – kein Schwall alter Meldungen {#nur-neues}
 
-Eine Regel verschickt nur, was **nach** dem Speichern bzw. Einschalten eintrifft. Ältere Meldungen werden nie
-nachgeschickt.
+Eine Regel verschickt nur, was **nach** dem Speichern bzw. Einschalten eintrifft. Ältere Meldungen werden nicht
+nachgeschickt – mit einer Ausnahme, die sich je Regel abschalten lässt:
+
+- **Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden** (Schalter der Regel, ab Werk an, auch bei
+  bestehenden Regeln): Nimmt die CISA (KEV) oder die ENISA (EUVD) eine Schwachstelle neu als ausgenutzt auf, kommt
+  auch eine Meldung, die schon vorher da war – aus dem Rückstand, von vor der Regel oder verschickt, als sie noch
+  nicht als ausgenutzt galt. Das geschieht höchstens einmal je Meldung und Kanal, und nur, wenn der Eintrag im Katalog
+  frisch ist. Eine neu eingeschaltete oder zum ersten Mal gelesene Katalog-Quelle bringt so keine alten Einträge nach.
+  Alle anderen Filter der Regel gelten: Wer nur *Kritisch* gewählt hat, bekommt eine hohe Meldung auch dann nicht.
+
+Sonst gilt:
 
 - **Neue oder wieder eingeschaltete Regel:** zählt ab diesem Moment. Was eintraf, während sie aus war, kommt nicht.
   Maßgeblich ist die Reihenfolge des Eintreffens: Eine Meldung aus einem Abruf, der gerade lief, als du gespeichert
@@ -1645,7 +1672,8 @@ nachgeschickt.
 
 - Nach jeder Abrufrunde schaut Cobe News, was neu ist. Alle 10 Minuten wird zusätzlich alles geprüft – so folgt auch
   eine Meldung, die inzwischen höher eingestuft ist.
-- Jede Meldung geht **höchstens einmal pro Kanal** raus – auch wenn mehrere Regeln sie an denselben Kanal schicken.
+- Jede Meldung geht **höchstens einmal pro Kanal** raus – auch wenn mehrere Regeln sie an denselben Kanal schicken. Nur
+  wenn sie später [neu als ausgenutzt gilt](#nur-neues), kommt sie noch einmal.
 - **Bis zu 3** Meldungen einer Runde kommen einzeln (die älteste zuerst). **Mehr** kommen als **eine
   Sammelnachricht**: die 10 wichtigsten, der Rest gezählt – zuerst aktiv ausgenutzte und kritische, dann, was eure
   Produkte betrifft, dann nach Schwere und die neueste zuerst. Regeln mit verschiedener Sprache bekommen getrennte
@@ -1680,6 +1708,7 @@ insgesamt), die Regeln, Zeit, Versuch und Ergebnis:
 | Ergebnis | Bedeutung |
 |---|---|
 | Zugestellt | angenommen (HTTP 2xx bzw. vom Mail-Server angenommen) |
+| Teilweise zugestellt | der Mail-Server hat die Mail angenommen, aber einzelne Empfänger nicht – sie stehen mit seiner Antwort dabei |
 | HTTP 4xx/5xx | die Gegenstelle hat abgelehnt – der Status steht dabei |
 | Zeitüberschreitung | keine Antwort in der Frist |
 | Vom Egress-Schutz blockiert | das Ziel ist nicht erlaubt (siehe [Erlaubte Ziele](#webhook-ziele)) – nichts wurde gesendet |
@@ -1687,11 +1716,14 @@ insgesamt), die Regeln, Zeit, Versuch und Ergebnis:
 | Fehler | DNS, TLS, Verbindung, Geheimnis nicht lesbar … |
 
 Filtern lässt sich nach Kanal, Ergebnis („Nur Fehler“ oder eine Fehlerart), Art und Zeitraum (24 Stunden, 7 oder 30
-Tage). Der Pfeil rechts klappt alle Versuche einer Zustellung auf, mit kurzem Fehlertext und Dauer.
+Tage). Der Pfeil rechts klappt alle Versuche einer Zustellung auf, mit kurzem Fehlertext und Dauer – und ob nur diese
+Nachricht oder nur einzelne Empfänger betroffen waren. „Letzter automatischer Versuch“ heißt: Cobe News versucht sie
+nicht mehr von selbst.
 
 **Nie im Protokoll:** der Inhalt einer Nachricht, Webhook-URLs (auch nicht ihr Pfad), Tokens, Thema von ntfy,
 HMAC-Geheimnis, Auth-Header, SMTP-Zugangsdaten und Antworten der Gegenstelle. Der Fehlertext wird zusätzlich bereinigt:
-Adressen nur mit Host, alles, was nach Token oder E-Mail-Adresse aussieht, ersetzt. Bei einer **Weiterleitung** stehen
+Adressen nur mit Host, alles, was nach Token oder E-Mail-Adresse aussieht, ersetzt. Einzige Ausnahme sind die Empfänger
+eines E-Mail-Kanals, die der Mail-Server nicht angenommen hat. Bei einer **Weiterleitung** stehen
 weder Absender noch Kommentar drin – nur Team und Meldung. Beim **Wochenrückblick** steht die empfangende Person dabei
 (nur Admins sehen das Protokoll), nie die Mail. **Persönliche Wege** (Hersteller-News meiner Produkte) gehören der
 jeweiligen Person und stehen nicht im Protokoll – unten im Reiter stehen nur ihre Zahlen der letzten 24 Stunden.
@@ -1707,6 +1739,8 @@ es dieselbe Nachricht ist.
 - **Kommt sie an,** gilt sie als verschickt (die nächste Runde schickt sie nicht noch einmal), und Fehler und Pause des
   Kanals enden wie nach einem erfolgreichen Test. **Scheitert sie,** bleibt alles, wie die Runde es hinterlassen hat –
   sie wird weiter automatisch versucht.
+- **Nie doppelt:** Verschickt Cobe News gerade selbst an diesen Kanal, wartet der Klick, bis das fertig ist, und
+  sendet nur, was dann noch fehlt.
 - **Nur einmal:** Ist die Zustellung inzwischen angekommen (auch durch eine automatische Wiederholung), sendet ein
   weiterer Klick nichts. Was der Kanal inzwischen bekommen hat, geht nicht noch einmal mit; sind die Meldungen
   inzwischen gelöscht, gibt es nichts zu senden.

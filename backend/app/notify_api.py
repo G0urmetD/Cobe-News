@@ -34,7 +34,7 @@ Severity = Literal["critical", "high", "medium", "low", "info"]
 Topic = Literal["zeroday", "exploited", "poc", "ransomware", "nopatch", "breach", "supply", "phishing", "ot"]  # news.TOPICS
 ChannelType = Literal["email", "teams", "slack", "discord", "telegram", "webhook", "ntfy", "gotify", "mattermost", "threema", "threema_bc"]
 PUSH_TYPES = ("ntfy", "gotify")  # a server address (no secret) and a token / topic (secrets bound to that server)
-EMAIL = r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$"
+EMAIL = rf"^{notify.MAIL_ADDRESS.pattern}$"  # what can be sent to (notify.mail_ok) – never an address saved here and refused there
 TEST_EVERY = 3.0  # seconds between two tests of the same target
 _last_test: dict[str, float] = {}
 
@@ -44,11 +44,9 @@ class _M(NoNul):
 
 
 def _recipients(v: list[str]) -> list[str]:
-    import re
-
     out = list(dict.fromkeys(x.strip().lower() for x in v if x.strip()))
     for x in out:
-        if not re.match(EMAIL, x) or len(x) > 254:
+        if not notify.mail_ok(x):
             raise ValueError(f"invalid address: {x[:60]}")
     return out
 
@@ -142,6 +140,10 @@ def _channel_out(ch: NotifyChannel, rules: list[NotifyRule], health: dict | None
         "last_sent_at": _iso(ch.last_sent_at),
         "last_error": ch.last_error,
         "last_error_at": _iso(ch.last_error_at),
+        # e-mail: who the server refused in the last message the others got – [{"address", "code", "answer"}]
+        "refused": list(ch.refused or []),
+        # the error and the next try are those of single messages or recipients – everything else goes out
+        "partly": bool(ch.partly),
         "failures": ch.failures,
         "next_try_at": _iso(ch.next_try_at),
     }
@@ -249,6 +251,8 @@ def _apply_channel(ch: NotifyChannel, body: ChannelIn, *, new: bool) -> None:
                 elif typed:
                     if key == "hmac" and len(typed) < 16:
                         raise api_error(422, "hmac_too_short")
+                    if key == "header_value" and not notify.header_value_ok(typed):
+                        raise api_error(422, "header_value_invalid")
                     secrets[key] = encrypt_str(typed)
                 elif moved and secrets.get(key):
                     raise api_error(422, "secret_required")
@@ -372,7 +376,7 @@ async def update_channel(cid: uuid.UUID, body: ChannelIn, admin: Admin, db: Db) 
             audit.record(db, admin, "channel.changed", _channel_target(ch), {"type": ch.type, "changes": changes})
         if (ch.config, ch.secrets, ch.target) != before:
             # set up anew: the next round tries it right away, the old target's error is not shown on it
-            ch.failures, ch.next_try_at, ch.last_error = 0, None, None
+            ch.failures, ch.next_try_at, ch.last_error, ch.refused, ch.partly = 0, None, None, [], False
     from app import threema_channel
 
     counted = (await threema_channel.counts(db, [ch.id])).get(ch.id) if ch.type == "threema" else None
@@ -398,10 +402,9 @@ async def test_channel(cid: uuid.UUID, admin: Admin, db: Db, body: TestIn | None
     ch = await _channel(db, cid)
     _throttle(f"channel:{ch.id}")
     try:
-        await notify.send_test(db, ch, (body or TestIn()).lang)
+        return notify.result_out(None, await notify.send_test(db, ch, (body or TestIn()).lang))
     except notify.NotifyError as exc:
-        return {"ok": False, "error": exc.category, "detail": exc.detail}
-    return {"ok": True}
+        return notify.result_out(exc, exc.refused)
 
 
 # ---------------------------------------------------------------- rules
@@ -429,6 +432,7 @@ def _rule_out(r: NotifyRule, channel_ids: list[uuid.UUID], team_ids: list[uuid.U
         "exclude": notify.rule_exclude(r),
         "lang": r.lang,
         "kinds": notify.rule_kinds(r),
+        "older_exploited": notify.older_exploited(r),
         "created_at": r.created_at.isoformat(),
         "active_since": r.active_since.isoformat(),
     }
@@ -458,6 +462,9 @@ class RuleIn(_Concerns):
     kinds: list[Literal["news", "vendor_vuln", "vendor_version", "vendor_change", "source_health"]] = Field(default_factory=lambda: ["news"], min_length=1, max_length=5)
     # Teams: the Vendor News events of these teams' products only (empty: all products); news and source health stay
     teams: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+    # news only: an older story (backlog, from before the rule) comes once when a catalogue lists it as exploited from now
+    # on (NewsItem.exploited_seq). None (not sent – an older client): an existing rule keeps what it has, a new one does
+    older_exploited: bool | None = None
     version: int | None = None  # update: the state the edit was made on (409 stale otherwise)
 
 
@@ -499,6 +506,8 @@ async def _apply_rule(db, rule: NotifyRule, body: RuleIn, *, new: bool) -> list[
         rule.keywords = list(body.keywords or [])
     if body.exclude is not None or new:
         rule.exclude = list(body.exclude or [])
+    if body.older_exploited is not None or new:
+        rule.older_exploited = body.older_exploited is not False
     rule.enabled = body.enabled
     now = datetime.now(UTC)
     # the arrival number now: "from now on" by arrival – a story of a fetch under way now (its time is earlier, it
@@ -547,6 +556,7 @@ async def _rule_state(db, r: NotifyRule) -> dict:  # noqa: ANN001
         "systems": sorted((systems_svc.label(e) for e in notify.rule_systems(r)), key=str.lower),
         "keywords": notify.rule_keywords(r),
         "exclude": notify.rule_exclude(r),
+        "older_exploited": notify.older_exploited(r),
         "lang": r.lang,
         "channels": sorted(chans.values(), key=str.lower),
         "teams": sorted(teams.values(), key=str.lower),
@@ -563,6 +573,7 @@ class DryRunIn(_Concerns):
     lang: Literal["de", "en"] = "de"
     kinds: list[Literal["news", "vendor_vuln", "vendor_version", "vendor_change", "source_health"]] = Field(min_length=1, max_length=5)
     teams: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+    older_exploited: bool = True
     days: Literal[1, 7, 30] = 7
 
 
@@ -592,6 +603,7 @@ async def dry_run(body: DryRunIn, admin: Admin, db: Db) -> dict:
         systems=body.system_entries() or [],
         keywords=list(body.keywords or []),
         exclude=list(body.exclude or []),
+        older_exploited=body.older_exploited,
     )
     async with _dry_lock:
         try:
@@ -695,10 +707,10 @@ async def put_smtp(body: SmtpIn, admin: Admin, db: Db) -> dict:
     if changes := audit.diff(current, value, value.keys()):
         audit.record(db, admin, "settings.changed", audit.target("settings", "smtp", "smtp"), {"changes": changes})
     out = await settings_store.put_rev(db, "smtp", value, body.rev)
-    # the e-mail channels start afresh with the new server: no pause, no error of the old one – tried in the next round
-    await db.execute(
-        update(NotifyChannel).where(NotifyChannel.type == "email").values(failures=0, next_try_at=None, last_error=None, last_error_at=None).execution_options(synchronize_session=False)
-    )
+    # the e-mail channels start afresh with the new server: no pause, no error of the old one – tried in the next round.
+    # The version too: a round still waiting for the old server must not write its failure over this (notify._messages)
+    fresh = {"failures": 0, "next_try_at": None, "last_error": None, "last_error_at": None, "refused": [], "partly": False, "version": NotifyChannel.version + 1}
+    await db.execute(update(NotifyChannel).where(NotifyChannel.type == "email").values(**fresh).execution_options(synchronize_session=False))
     await db.commit()
     notify.changed()
     return _smtp_out(out)
@@ -716,7 +728,6 @@ async def test_smtp(body: SmtpTestIn, admin: Admin, db: Db) -> dict:
     data = _smtp_value(SmtpIn.model_validate(body.model_dump(exclude={"to", "lang"})), await settings_store.get(db, "smtp"))
     subject, text, html = notify.render_mail("SMTP-Test", [notify.EXAMPLE], 1, body.lang, test=True)
     try:
-        await notify.send_mail(data, [body.to], subject, text, html)
+        return notify.result_out(None, await notify.send_mail(data, [body.to], subject, text, html))
     except notify.NotifyError as exc:
-        return {"ok": False, "error": exc.category, "detail": exc.detail}
-    return {"ok": True}
+        return notify.result_out(exc, exc.refused)

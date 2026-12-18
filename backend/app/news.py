@@ -48,7 +48,7 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit
 
 import httpx
 import nh3
-from sqlalchemy import Text, and_, case, exists, func, literal_column, or_, select, text, update
+from sqlalchemy import Text, and_, case, exists, func, literal, literal_column, or_, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
@@ -59,7 +59,7 @@ from sqlalchemy.orm import aliased
 
 from app import bounded
 from app import __version__, db as dbm
-from app.db import fold
+from app.db import fold, plain_signs
 from app.config import get_config, tls_verify
 from app import settings as settings_store
 from app import source_health
@@ -1781,7 +1781,7 @@ def _updated(known: NewsItem, s: dict) -> bool:
     merged = sorted({*(known.cves or []), *s["cves"]})[:30]
     if merged != sorted(known.cves or []):
         known.cves, again = merged, True
-    text_was = known.search
+    text_was = plain_signs(known.search or "")  # as it would be folded today: no change only because of that
     known.search = search_text(known.title, known.summary, known.cves)
     # what a rule matches by changed: the rating (severities), the words (keywords, exclusions) – each with its value of
     # before, so a rule widened before judges the story by what it was then (notify._earlier_news)
@@ -1791,6 +1791,26 @@ def _updated(known: NewsItem, s: dict) -> bool:
 
 
 PRUNED = "news_pruned_before"  # counters: up to when (epoch seconds) stories were deleted by the retention
+
+
+async def _newly_exploited(db: AsyncSession, known: NewsItem, src: NewsSource, s: dict, now: datetime) -> None:
+    """A fresh entry of a catalogue of exploited vulnerabilities (KEV, EUVD) joins a story that was there before – the BSI's
+    warning of last week: the first such catalogue to list it makes it "actively exploited" from now on. That is news even
+    when the story itself is not (backlog, older than a rule, sent before it was exploited): `exploited_seq` / `_at` say
+    when, the notification rules go by them (notify.pending_exploited). Listed by one of them before (whenever, also as
+    backlog): nothing new. The caller makes sure the entry is fresh by its own date and not of the source's first fetch
+    – a catalogue switched on, or read for the first time, brings nothing of its past."""
+    listed = select(NewsSource.id).where(NewsSource.key.in_(CATALOG_KEYS), NewsSource.builtin.is_(True))
+    if await db.scalar(select(or_(literal(known.source_id).in_(listed), exists().where(NewsItemSource.item_id == known.id, NewsItemSource.source_id.in_(listed))))):
+        return
+    known.exploited_seq, known.exploited_at = await next_seq(db), now
+    # its topic "exploited" comes with the catalogue's reason – also when the rating was as high already (_rated_higher)
+    known.reasons = [*s["reasons"], *(r for r in (known.reasons or []) if r not in s["reasons"])][:5]
+    await db.flush()
+    await retopic(db, NewsItem.id == known.id)
+    from app import notify
+
+    notify.changed()
 
 
 async def pruned_before(db: AsyncSession) -> datetime | None:
@@ -1894,6 +1914,8 @@ async def _store_one(
         await db.flush()
         await retopic(db, NewsItem.id == known.id)  # "CISA: exploited" – the catalogue's reasons count for its topics
     if known is not None:
+        if fresh and primed and src.builtin and src.key in CATALOG_KEYS and known.source_id != src.id:
+            await _newly_exploited(db, known, src, s, now)
         await _carried_by(db, known, src, fresh=fresh)
         return 0
     seq = await next_seq(db)  # a number lost to a clash below leaves a gap – harmless

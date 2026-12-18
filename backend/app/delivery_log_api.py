@@ -30,7 +30,7 @@ def reset() -> None:
     _running.clear()
 
 
-Outcome = Literal["ok", "failed", "http", "timeout", "blocked", "smtp", "error"]
+Outcome = Literal["ok", "partial", "failed", "http", "timeout", "blocked", "smtp", "error"]
 Kind = Literal["rule", "forward", "weekly", "test"]
 
 
@@ -140,9 +140,9 @@ async def resend(entry_id: uuid.UUID, admin: Admin, db: Db) -> dict:
     try:
         err = await notify.resend(db, ch, latest or row, actor=admin)
     except notify.Gone as exc:
+        if exc.reason == "busy":
+            raise api_error(409, "resend_running") from exc
         raise api_error(409 if exc.reason == "already_delivered" else 410, exc.reason) from exc
     finally:
         _running.discard(key)
-    if err is not None:
-        return {"ok": False, "error": err.category, "detail": delivery_log.sanitize(err.detail) or ""}
-    return {"ok": True}
+    return notify.result_out(err, err.refused if err else await db.scalar(select(NotifyChannel.refused).where(NotifyChannel.id == row.channel_id)))

@@ -15,7 +15,7 @@ export interface ForwardIn {
   lang: "de" | "en"
 }
 
-/** `reached` / `missing`: a Threema channel's recipients by label – who has it, who does not (a paused one). */
+/** `reached` / `missing`: a Threema channel's recipients by label – who has it, who does not (a paused one); `missing` also: the addresses of an e-mail channel the mail server refused (masked). */
 export const forwardTo = (body: ForwardIn & ForwardThing) => api.post<{ ok: boolean; team: string; reached?: string[]; missing?: string[] }>("/api/forward", body)
 
 /**

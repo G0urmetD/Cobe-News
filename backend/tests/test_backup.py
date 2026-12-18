@@ -392,8 +392,8 @@ async def test_csv_export_is_a_zip_without_formulas(admin_client):
 
 
 def _pg_env_admin() -> dict:
-    u = DATABASE_URL
-    return {**os.environ, "PGHOST": u.host, "PGPORT": str(u.port), "PGUSER": "postgres", "PGPASSWORD": make_url(_admin_dsn()).password or ""}
+    u, admin = DATABASE_URL, make_url(_admin_dsn())
+    return {**os.environ, "PGHOST": u.host, "PGPORT": str(u.port), "PGUSER": admin.username or "postgres", "PGPASSWORD": admin.password or ""}
 
 
 async def _crafted(backups_here, sql: str, name: str = "cobe-news-20200101-000000.tar", *, sign: bool = True) -> Path:
