@@ -14,25 +14,44 @@ and 400 CPEs – Cisco lists every affected release (CVE-2024-20481: 8 200 rows)
   "vendor_rated_primed" marks go, vendor.unprime): no "jetzt höher eingestuft", and a confirmation ("Treffer bestätigen")
   does not lapse because the same record is read better – only when the CVE is actively exploited or the finding has a new CVE.
 
-Reads vendor_advisories once (60 000 records: a few seconds). The downgrade takes the marks away; the records read again
-stay whole (0.1.61 reads them as well) and the fetch state needs none.
+- Every followed product catches up from now on (settings "vendor_catch_up", app/catch_up.py): the findings it gains only
+  because the matching got better – more names, whole records, corrected verdicts, an advisory of several CVEs no longer
+  taken for a known one – are shown, not sent. `vendor_advisories.stored_at` (new; the records there are: now) tells the
+  advisories that really are new from them.
+
+Reads vendor_advisories once (60 000 records: a few seconds). The downgrade takes the marks and the column away; the
+records read again stay whole (0.1.61 reads them as well) and the fetch state needs none.
 
 Revision ID: 0054
-Revises: 0050
+Revises: 0053
 Create Date: 2026-12-18
 """
 
 from collections.abc import Sequence
 
+import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0054"
-down_revision: str | None = "0050"
+down_revision: str | None = "0053"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    # the default fills the existing rows with this transaction's time – the same one the marks get below
+    op.add_column("vendor_advisories", sa.Column("stored_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False))
+    op.execute(
+        """
+        INSERT INTO settings (key, value)
+        SELECT 'vendor_catch_up', jsonb_object_agg(f.product, jsonb_build_object(
+            'at', now(),
+            'seen', LEAST(COALESCE((SELECT max(last_ok_at) FROM vendor_fetch WHERE key LIKE 'nvd%'), now()), now()) - interval '1 day'))
+        FROM vendor_follows f WHERE f.enabled AND f.baseline_at IS NOT NULL
+        HAVING count(*) > 0
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+        """
+    )
     op.execute(
         """
         UPDATE vendor_advisories SET data = data || '{"old_limit": true}'::jsonb
@@ -66,3 +85,5 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute("UPDATE vendor_advisories SET data = data - 'old_limit' WHERE jsonb_typeof(data) = 'object' AND data ? 'old_limit'")
+    op.execute("DELETE FROM settings WHERE key = 'vendor_catch_up'")
+    op.drop_column("vendor_advisories", "stored_at")

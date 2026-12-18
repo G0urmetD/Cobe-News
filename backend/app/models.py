@@ -580,6 +580,9 @@ class VendorAdvisory(Base):
     published_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     fetched_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    # when the record first came here (fetched_at: last written); the ones from before 0.1.62: the time of that update
+    # (migration 0054) – what tells a new record from one known before (app/catch_up.py)
+    stored_at: Mapped[datetime] = mapped_column(UTCDateTime, server_default=text("now()"))
     data: Mapped[dict] = mapped_column(Json, default=dict)
 
 
