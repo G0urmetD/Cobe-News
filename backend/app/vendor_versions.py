@@ -472,8 +472,8 @@ def from_cpe(scheme: str, version: str, update: str = "*", b_is_build: bool = Fa
     if version in ("*", "-", ""):
         return None, True
     any_update = update in ("*", "")
-    if scheme == "generic" and not b_is_build and (m := re.fullmatch(r"b(\d+)(?:-p\d+)?", update)):
-        update = f"beta{m[1]}"
+    if scheme == "generic" and not b_is_build and (m := re.fullmatch(r"b(\d+)(-p\d+)?", update)):
+        update = f"beta{m[1]}{m[2] or ''}"  # … FreeBSD "13.1:b1-p1"
     if scheme == "generic" and (m := re.fullmatch(r"m(?:ilestone)?_?(\d+)", update)):
         update = f"milestone{m[1]}"  # tomcat "9.0.0:milestone23" is 9.0.0-M23
     if update in ("*", "-", "", "na"):

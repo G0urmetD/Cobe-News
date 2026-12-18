@@ -944,7 +944,8 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                     cv = f"{i[1]}.0"  # "2.4.0.357:patch1", "2.4\\(0.357\\)": the build is no part of the version (version_input)
                 if ed is not None and _edition_by_cpe(product, cv) is ed:
                     cv = "*"  # "sharepoint_server:2019": the edition, not a version – its ranges (if any) decide
-                bounds = {k: m.get(k) for k in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding") if m.get(k)}
+                # (the NVD escapes brackets here as well: NX-OS "9.2\\(2\\)")
+                bounds = {k: str(m[k]).replace("\\", "") for k in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding") if m.get(k)}
                 if cv not in ("*", "-", ""):
                     exact, any_upd = from_cpe(scheme, cv, cu, product.get("adv") == "paloalto")
                     if exact is None:
@@ -1143,8 +1144,9 @@ _WORD_RANGE = re.compile(
     r"(?i)(?<![\w.])(?:to|through|thru|though|until|till|and|or|prior|before|after|later|earlier|below|above|lower|higher|older|newer|previous|since|from|up|all)(?![\w.])"
     r"|[–—&]|\s-\s"
 )
+_ARROW = re.compile(r"\s*-+>\s*")
 _W_FIXED = re.compile(r"(?i)^(?:fixed|patched|resolved)(?:\s+(?:in|with|versions?|releases?))*\s*:?\s+(?=v?r?\d)")
-_W_LEAD = re.compile(r"(?i)^(?:(?!(?:from|before|prior|up|until|through|below|older|earlier|lower|less|all|versions?|releases?|not|no|except|excluding|without|fixed|patched|resolved|after|since|above|later|newer|higher)\s)[a-z][\w®™()-]*\s+){0,6}(?=\S)")  # "SolarWinds Serv-U 15.5.2 …"
+_W_LEAD = re.compile(r"(?i)^(?:(?!(?:from|before|prior|up|until|through|below|older|earlier|lower|less|all|versions?|releases?|not|no|except|excluding|without|fixed|patched|resolved|after|since|above|later|newer|higher)\s)[a-z][\w®™()-]*\s+){0,6}(?:\d{1,2}\s+(?=\d+\.\d))?(?=\S)")  # "BIND 9 9.10.5 …", "SolarWinds Serv-U 15.5.2 …"
 _W_KIND = re.compile(r"(?i)^(?:all\s+)?(?:server\s+)?(?:versions?|releases?)\s+(?=\S)")
 _W_NOTE = re.compile(r"(?i)\s*\((?:platform-hotfix|EOS|inclusive)\)")
 _W_SPLIT = re.compile(r"(?i)\s*,\s*(?:and\s+|or\s+)?|\s+and\s+(?=(?:(?:before|from|prior\s+to)\s+)?v?r?\d)")
@@ -1181,7 +1183,10 @@ def _worded(x: dict) -> list[dict]:
     text = x.get("version")
     if not isinstance(text, str) or len(text) > VTEXT_MAX or text.strip()[:1] in ("<", ">", "="):
         return [x]
-    t = text.strip()
+    t = _ARROW.sub(" to ", text.strip())  # ISC: "9.10.0->9.10.8"
+    if "," in t and not _row_end(x) and any(isinstance(_span(p.strip()), dict) for p in t.split(",")) and all(_SPAN_DASH.fullmatch(p.strip()) or _PLAIN.match(p.strip()) for p in t.split(",")):
+        # F5: "15.1.0-15.1.0.4, 15.0.0-15.0.1.3"
+        return [y for p in t.split(",") for y in _worded({**x, "version": p.strip()})]
     dash = _SPAN_DASH.fullmatch(t)
     fixed = _W_FIXED.match(t) if x.get("status") == "affected" and not _row_end(x) else None
     if not dash and not fixed and (not _WORD_RANGE.search(t) or _FLAVOUR.search(t) or _JUMBO.match(t)):
@@ -1289,7 +1294,12 @@ def _suffix_fixes(rows: list[dict]) -> list[dict]:
     fixes = [f"{_row_end(x)}{c['at'].strip()}" for x in rows for c in x.get("changes") or [] if isinstance(c, dict) and _row_end(x) and _SUFFIX.match(str(c.get("at") or "").strip())]
     if not fixes:
         return rows
-    return [{**x, "changes": [c for c in x.get("changes") or [] if not _SUFFIX.match(str(c.get("at") or "").strip())] + [{"at": f, "status": "unaffected"} for f in fixes]} if _row_end(x) else x for x in rows]
+    out = []
+    for x in rows:
+        mine = [c for c in x.get("changes") or [] if not _SUFFIX.match(str(c.get("at") or "").strip())]
+        line = ".".join(_row_end(x).split(".")[:2]) + "."
+        out.append({**x, "changes": mine + [{"at": f, "status": "unaffected"} for f in fixes if f.startswith(line)]} if _row_end(x) else x)
+    return out
 
 
 def _rows(raw) -> list[dict]:
@@ -1677,9 +1687,11 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                 start = _cna_version(scheme, base if flavour else start_text)
                 end = None if end_text == "*" else _cna_version(scheme, end_text)
                 if (start is None and str(start_text or "").strip() not in _OPEN) or (end is None and end_text != "*"):
-                    # "15.9.0 < publication" (Microsoft): no end to be read – but it begins in the installed line
-                    begun = status == "affected" and start is not None and v >= start and v.key[:2] == start.key[:2]
-                    results.append(Verdict("possible", "unparsed_data", note=frozenset({"named"} if begun else ())))
+                    # "15.9.0 < publication" (Microsoft): no end to be read – but it begins in the installed line; "? < h6.0.0.3397
+                    # build 20260206" (QNAP): no beginning – but it ends above the version in its line
+                    begun = start is not None and v >= start and v.key[:2] == start.key[:2]
+                    ends_above = start is None and end is not None and v < end and v.key[:2] == end.key[:2]
+                    results.append(Verdict("possible", "unparsed_data", note=frozenset({"named"} if status == "affected" and (begun or ends_above) else ())))
                     continue
                 if any(_PART.match(str(t or "").strip()) for t in (start_text, end_text)) and v.text[:1].isdigit():
                     results.append(Verdict("possible", "unparsed_data"))  # "< SigPack 3598", "< build_37758": no release
@@ -1738,6 +1750,10 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                         matched = True
                         results.append(Verdict("possible", "line_not_listed", end.text if end > v and not incl else None))
                         continue
+                if status == "affected" and start is not None and v <= start and x.get("changes") and _before_start(scheme, x["changes"], start):
+                    matched = True
+                    results.append(Verdict("possible", "unparsed_data"))
+                    continue
                 inside = (start is None or v >= start) and (end is None or upto(v, end, incl, line))
                 if not inside:
                     if status == "affected" and end is not None and not incl and not line and v >= end and end.depth > 2 and end.key[:2] == v.key[:2] and (start is None or v >= start):
@@ -1856,7 +1872,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
     best: Verdict | None = None
     for r in sorted(results, key=lambda r: r.reason != "other_scale"):  # of several doubts the one NVD's data does not settle
         best = worst(best, r)
-    if best is not None and best.status == "possible" and words and _words_name(words, v):
+    if best is not None and best.status == "possible" and (any("named" in r.note for r in results) or (words and _words_name(words, v))):
         best.note |= {"named"}
     if best is None:
         best = _cna_undecided(v, depth, lines_named, tops, edition_skipped, spoke)
@@ -1980,6 +1996,12 @@ def _vendor_ranges(product: dict, affected: list) -> bool:
             if any(isinstance(x, dict) and (x.get("lessThan") or x.get("lessThanOrEqual")) for x in _rows(a.get("versions"))):
                 return True
     return False
+
+
+def _before_start(scheme: str, changes: object, start: V) -> bool:
+    """A fix below the beginning of the range: the beginning is wrong (Vault CVE-2024-2048 "1.15.5 < 1.16.0", 1.14.10 fixed:
+    1.15.5 is the fix of its line)."""
+    return any(isinstance(c, dict) and (at := _cna_version(scheme, c.get("at"))) is not None and at < start for c in changes if c.get("status") == "unaffected") if isinstance(changes, list) else False
 
 
 def _apply_changes(scheme: str, status, changes, v: V, end: V | None = None) -> str:

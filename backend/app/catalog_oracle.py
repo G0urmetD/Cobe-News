@@ -30,7 +30,7 @@ OPEN = frozenset({"", "0", "*", "-", "n/a", "na", "none", "unspecified", "unknow
 _TAIL = re.compile(r"(?i)^(v?\d+(?:\.\d+)*)[\s_-]*(patch|update|hotfix|p|u|sp|cu|hf|h|mr)[\s_-]*(\d+[a-z]?)$")
 _TOKEN = r"[Vv]?\d[\w.()]*(?:-[\w.]+)*"
 _SPAN = re.compile(rf"(?i)^(?:from\s+)?({_TOKEN})\s*(?:\s-\s|[–—]|\s(?:to|through|thru)\s)\s*({_TOKEN})$")
-_UPTO = re.compile(rf"(?i)^({_TOKEN})\s+(?:and|or)\s+(?:below|earlier|prior|older|lower)(?:\s+versions?)?$")
+_UPTO = re.compile(rf"(?i)^({_TOKEN})\s+(?:and|or)\s+(?:all\s+)?(?:below|earlier|prior|previous|older|lower)(?:\s+versions?)?$")
 _LIST = re.compile(rf"^{_TOKEN}(?:\s*,\s*{_TOKEN})+$")
 _LINES = re.compile(r"(?i)^(?:[a-z][\w-]*\s+)?(\d+(?:\.\d+){2,})\s?-\s?(\d+(?:\.\d+){2,})$")  # "BIG-IP 14.1.0-14.1.0.5"
 _OPS = re.compile(r"^\s*(>=|<=|<|=)\s*([^\s<>=]+)\s*$")
@@ -58,8 +58,12 @@ def spelled(version: str, update: str = "") -> list[str]:
     version, update = version.replace("\\", "").strip(), update.replace("\\", "").strip()
     if update in ("", "*", "-"):
         texts = [version]
-    elif m := re.fullmatch(r"(?:b|beta)_?(\d+)", update.lower()):
-        texts = [f"{version} beta{m[1]}", f"{version}b{m[1]}", f"{version}-beta{m[1]}"]
+    elif m := re.fullmatch(r"(?:b|beta)_?(\d+)(-p\d+)?", update.lower()):
+        texts = [f"{version} beta{m[1]}{m[2] or ''}", f"{version}-beta{m[1]}{m[2] or ''}", *([] if m[2] else [f"{version}b{m[1]}"])]
+    elif update.lower() == "r":
+        return []  # Junos "16.1:r" – of which R release, the NVD does not say
+    elif version[-1:].isalpha():
+        texts = [f"{version} {update.replace('_', ' ')}"]  # "7.8a:build002" – nobody glues that
     elif update[:1].isdigit():
         texts = [f"{version} {update}"]  # "12.5:10130" – glued it is another number
     else:
@@ -100,15 +104,20 @@ def _plain(x: dict) -> list[tuple[str, str, str]]:
     text = str(x.get("version") or "").strip()
     if x.get("lessThan") or x.get("lessThanOrEqual"):
         k, end = ("lt", x["lessThan"]) if x.get("lessThan") else ("le", x["lessThanOrEqual"])
-        return [(text, e.strip().lstrip("<=> "), k) for e in str(end).split(",")]
+        if m := _UPTO.match(text):
+            return [("", m[1], "le")]  # "2023.1 and prior versions ≤ 2023.2": the words say which end is meant
+        return [(text.lstrip("<=> "), e.strip().lstrip("<=> "), "lt" if re.match(r"\s*<(?!=)", e) else k) for e in str(end).split(",")]
     if m := _SPAN.match(text) or _LINES.match(text):
         return [(m[1], m[2], "le")]
     if m := _UPTO.match(text):
         return [("", m[1], "le")]
+    if _LIST.match(text) and (several := [(m[1], m[2], "le") if (m := _LINES.match(p.strip())) else (p.strip(), "", "") for p in text.split(",")]):
+        return several
     lo = hi = kind = ""
-    for part in text.split(","):
+    text = re.sub(r"^(?:[A-Za-z][\w/.-]*\s+)+(?=[<>=])", "", text)  # "flux2 < v0.29.0 >= v0.1.0"
+    for part in re.split(r",|\s(?=[<>])", text):
         if not (m := _OPS.match(part)):
-            return [(p.strip(), "", "") for p in text.split(",")] if _LIST.match(text) else [(text, "", "")]
+            return [(text, "", "")]
         if m[1] in (">=", "="):
             lo = m[2]
         else:
@@ -137,6 +146,8 @@ def _cna_claims(product: dict, blocks: object) -> Iterator[Claim]:
             if kinds := {k for _, _, k in spans} - {""}:
                 spans = _first_fixes(scheme, spans, kinds.pop())
             for start, end, kind in spans:
+                if "netscaler" in (product.get("normalize") or ()) and re.fullmatch(r"\d+\.\d+", start) and re.fullmatch(r"\d+\.\d+", end):
+                    end = f"{start}-{end}"  # "14.1 ≤ 73.32": the build of the line
                 v, e = parse(scheme, start), parse(scheme, end) if end else None
                 slip = v is not None and e is not None and v > e  # "4.27.1 ≤ 4.27.0": nobody knows what was meant
                 if start.lower() not in OPEN and "+security" not in start and not slip and not (kind == "lt" and v is not None and e is not None and v == e):
@@ -175,6 +186,10 @@ def _cpes(product: dict, configs: object) -> Iterator[tuple[list[str], dict]]:
                         yield f, m
 
 
+def _bound(m: dict, key: str) -> str:
+    return str(m.get(key) or "").replace("\\", "")
+
+
 def _nvd_claims(product: dict, configs: object) -> Iterator[Claim]:
     scheme = product.get("scheme") or "generic"
     for f, m in _cpes(product, configs):
@@ -183,16 +198,16 @@ def _nvd_claims(product: dict, configs: object) -> Iterator[Claim]:
             for t in spelled(f[3], f[4]):
                 yield Claim("nvd", "cpe", t + flavour)
             continue
-        start = str(m.get("versionStartIncluding") or "")
-        lo, hi = parse(scheme, start) if start else None, parse(scheme, str(m.get("versionEndExcluding") or "")) if m.get("versionEndExcluding") else None
+        start = _bound(m, "versionStartIncluding")
+        lo, hi = parse(scheme, start) if start else None, parse(scheme, _bound(m, "versionEndExcluding")) if m.get("versionEndExcluding") else None
         if lo is not None and hi is not None and lo >= hi:
             continue  # "2.45.3 ≤ v < 2.45.3" (Git), "5.18 ≤ v < 5.17" (Linux)
         if start:
             yield Claim("nvd", "cpe-start", start + flavour)
-        if last := str(m.get("versionEndIncluding") or ""):
+        if last := _bound(m, "versionEndIncluding"):
             yield Claim("nvd", "cpe-last", last + flavour)
-        if (end := str(m.get("versionEndExcluding") or last)) and (low := below(scheme, end, start)) and not (
-            (after := str(m.get("versionStartExcluding") or "")) and (a := parse(scheme, after)) is not None and parse(scheme, low) <= a
+        if (end := (_bound(m, "versionEndExcluding") or last)) and (low := below(scheme, end, start)) and not (
+            (after := _bound(m, "versionStartExcluding")) and (a := parse(scheme, after)) is not None and parse(scheme, low) <= a
         ):
             yield Claim("nvd", "cpe-below", low + flavour)
 

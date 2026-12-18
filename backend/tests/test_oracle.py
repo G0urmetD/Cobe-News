@@ -187,6 +187,7 @@ def test_the_nvds_range_that_ends_where_it_begins():
 def test_a_range_whose_end_nobody_can_read():
     """Microsoft's "15.9.0 < publication" (Visual Studio CVE-2021-1680): the installed line begins in it – the NVD's "≤ 15.8" does not settle it."""
     cna = _cna("Microsoft", "Microsoft Visual Studio 2017 version 15.9 (includes 15.0 - 15.8)", [_row("15.9.0", lessThan="publication")])
+    cna[0]["affectedData"].insert(0, {"vendor": "Microsoft", "product": "Microsoft Visual Studio 2019 version 16.0", "versions": [_row("16.0", lessThan="publication")]})
     assert _status("visual-studio", cna, _cpe("a:microsoft:visual_studio_2017", {"StartIncluding": "15.0", "EndIncluding": "15.8"}), "15.9.0") == ["possible"]
 
 
@@ -200,3 +201,48 @@ def test_an_open_start_in_capitals():
     """Dell CVE-2025-43938 "N/A < 19.21 build 11"."""
     cna = _cna("Dell", "PowerProtect Data Manager", [_row("N/A", lessThan="19.21 build 11")], "unaffected")
     assert _status("dell-powerprotect-dm", cna, [], "19.20", "19.21 build 10", "19.21 build 11") == ["affected", "affected", "not_affected"]
+
+
+def test_an_escaped_bracket_in_the_nvds_range():
+    """The NVD escapes the brackets of NX-OS in its ranges as well ("< 9.2\\(2\\)") – unread, Cisco's "< 8.3(1)" of the same
+    record cleared every 9.2 (CVE-2019-1811)."""
+    cna = _cna("Cisco", "Cisco NX-OS Software", [_row("unspecified", lessThan="8.3(1)")])
+    configs = _cpe("o:cisco:nx-os", {"StartIncluding": "9.2", "EndExcluding": "9.2\\(2\\)"}, {"StartIncluding": "7.0\\(3\\)", "EndExcluding": "7.0\\(3\\)i7\\(5\\)"})
+    assert _status("cisco-nx-os", cna, configs, "9.2(1)", "9.2(2)") == ["affected", "not_affected"]
+    assert evaluate(catalog.product("cisco-nx-os"), "nvd", {"cna": [], "configs": configs}, "9.2(1)").fixed == "9.2(2)"
+
+
+def test_an_unknown_start_next_to_a_readable_end():
+    """QNAP CVE-2025-66273: "?" to "< h6.0.0.3397 build 20260206"; the NVD's end leaves out the build."""
+    cna = _cna("QNAP Systems Inc.", "QuTS hero", [_row("?", lessThan="h6.0.0.3397 build 20260206")], "unaffected")
+    configs = _cpe("o:qnap:quts_hero", {"StartIncluding": "h6.0.0.3324", "EndExcluding": "h6.0.0.3397"})
+    assert _status("qnap-quts-hero", cna, configs, "h6.0.0.3397 build 20260205", "h6.0.0.3397 build 20260206") == ["possible", "not_affected"]
+
+
+def test_ranges_with_an_arrow_and_in_a_list():
+    """ISC "BIND 9 9.10.5-S1 -> 9.11.5-S5", "9.10.0->9.10.8"; F5 "15.1.0-15.1.0.4, 15.0.0-15.0.1.3"."""
+    cna = _cna("ISC", "BIND 9", [_row("BIND 9 9.10.5-S1 -> 9.11.5-S5"), _row("9.12.0->9.12.3")])
+    assert _status("bind-9", cna, [], "9.10.8", "9.11.5-S5", "9.12.2", "9.12.4") == ["affected", "affected", "affected", "not_affected"]
+    cna = _cna("n/a", "BIG-IP", [_row("15.1.0-15.1.0.4, 15.0.0-15.0.1.3, 14.1.2.5-14.1.2.7, 13.1.3")])
+    assert _status("big-ip", cna, [], "15.1.0.2", "15.0.1.3", "14.1.2.6", "13.1.3", "15.1.0.5") == ["affected"] * 4 + ["not_affected"]
+
+
+def test_a_fix_that_lies_before_the_range():
+    """HashiCorp CVE-2024-2048: "1.15.5 < 1.16.0, fixed from 1.14.10 on" – 1.15.5 is the fix (the NVD's "1.15.0 < 1.15.5"),
+    the record's beginning is wrong, and 1.15.4 is not cleared by it."""
+    cna = _cna("HashiCorp", "Vault", [_row("1.15.5", lessThan="1.16.0", changes=[{"at": "1.14.10", "status": "unaffected"}])], "unaffected")
+    configs = _cpe("a:hashicorp:vault", {"EndExcluding": "1.14.10"}, {"StartIncluding": "1.15.0", "EndExcluding": "1.15.5"})
+    assert _status("hashicorp-vault", cna, [], "1.15.4", "1.14.9", "1.14.10") == ["possible", "possible", "possible"]
+    assert _status("hashicorp-vault", cna, configs, "1.15.4", "1.15.5", "1.14.9", "1.14.10") == ["affected", "not_affected", "affected", "not_affected"]
+
+
+@pytest.mark.parametrize("typed", ["2.4.0.357 Patch 1", "v2.4.0.357 patch1", "2.4.0.357-patch1", "2.4 p1"])
+def test_ises_patch_however_it_is_typed(typed):
+    from app import version_input
+
+    assert version_input.check(catalog.product("cisco-ise"), typed).value == "2.4 Patch 1"
+
+
+def test_a_beta_with_its_own_patch():
+    """FreeBSD's "13.1:b1-p1" is 13.1-BETA1-p1."""
+    assert from_cpe("generic", "13.1", "b1-p1")[0] == parse("generic", "13.1-BETA1-p1")
