@@ -287,7 +287,9 @@ off ([Integrations → News](/docs/integrationen#news)). The language is shown a
 
 When an admin switches a source on, its first fetch often brings many older stories at once – the first KEV fetch
 about 100 entries of the last 90 days. This **backlog** is shown on the page but triggers **no** notification:
-notifications only go out for stories that were at most one day old when fetched.
+notifications only go out for stories that were at most one day old when fetched. When a catalogue (CISA KEV, ENISA
+EUVD) **newly** lists such a vulnerability as exploited later, the rules report it all the same – [can be switched off
+per rule](/docs/benachrichtigungen#nur-neues).
 
 Stories older than the retention time are not taken at all. Per fetch, Cobe News reads at most the newest 200 entries
 of a source.

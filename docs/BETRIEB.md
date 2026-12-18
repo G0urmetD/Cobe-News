@@ -723,6 +723,9 @@ auch eine andere Quelle bringt, bleiben.
   Desktop-Benachrichtigungen noch Web Push schicken davon etwas – nur Meldungen, die beim Abruf höchstens einen Tag alt
   waren; ein Datum ohne Uhrzeit (KEV, EUVD) zählt bis zum Ende dieses Tages. Meldungen ohne eigenes Datum sind im
   ersten Abruf einer Quelle Rückstand, danach neu. Das wird einmal beim Speichern entschieden und gilt überall gleich.
+  Nimmt KEV oder EUVD eine bereits gespeicherte Meldung später **frisch** auf, ist das selbst eine Neuigkeit
+  (`news_items.exploited_seq`/`exploited_at`, nur der erste Katalog zählt, nie beim ersten Abruf der Quelle): Regeln mit
+  „Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden“ schicken sie einmal je Kanal.
 - **Mehrere Quellen, eine Meldung:** eine Meldung, die auch andere Quellen bringen („auch bei …“), zählt für jede davon –
   im Quellenfilter, in Regeln, Desktop-Benachrichtigungen und in der Anzahl je Quelle; sie bleibt sichtbar, solange
   eine dieser Quellen eingeschaltet ist. Innerhalb einer Quelle ist ein gleicher Titel unter anderer Adresse eine eigene
@@ -760,7 +763,8 @@ Aufbewahrung werden nicht (wieder) übernommen – auch nicht nach einem später
 ohne eigenes Datum bleiben, solange ihr Feed sie noch listet (siehe [Aufbewahrung](#aufbewahrung)).
 Benachrichtigungsregeln schicken keinen Rückstand (Meldungen, die beim Abruf schon älter als ein Tag waren, etwa beim
 ersten Abruf einer neu eingeschalteten Quelle – oder ohne eigenes Datum beim ersten Abruf nach dem Wiedereinschalten
-von News). Verbindungsfehler und Timeouts pausieren eine Quelle höchstens eine Stunde (oder ein Abrufintervall, wenn es länger
+von News); Ausnahme: sie gelten ab jetzt neu als ausgenutzt (siehe [Benachrichtigungen](#benachrichtigungen)).
+Verbindungsfehler und Timeouts pausieren eine Quelle höchstens eine Stunde (oder ein Abrufintervall, wenn es länger
 ist). Den Platz gelöschter Meldungen nutzt PostgreSQL wieder (autovacuum).
 
 ### Quellen-Gesundheit
@@ -1316,23 +1320,44 @@ Abgleich `notify.news_filter`), je Weg (E-Mail, eigener Teams-Webhook aus `perso
 (`<weg>_on_seq`, beim Einschalten die neueste). Fällig ist eine Meldung, die danach eintraf, höchstens eine Woche alt
 ist, auf diesem Weg noch nicht gesendet wurde (`person_news_sent`) und jetzt passt – wie bei einer Regel auch, wenn sie
 erst später passt (laute Änderung: Schwere, Titel/Teaser, Thema, System in `news_items.changes`, frische weitere Quelle
-`news_item_sources.carried_at`). Nach dem Erweitern der Auswahl (`filter_seq`/`filter_at`) zählt eine ältere Meldung
-nur durch eine Änderung danach. Eine Runde (Schritt „personal news“ nach den persönlichen Benachrichtigungen) schreibt
-die Meldungen einer Nachricht als gesendet und markiert die Inanspruchnahme (`<weg>_claim_at`) in einem Commit vor dem
-Senden: nie doppelt; ein Fehler, bei dem sicher nichts ankam, nimmt sie zurück (wachsende Pause `<weg>_next_at`,
-höchstens 12 Versuche), eine nach einer Stunde verwaiste Inanspruchnahme wird aufgegeben, ihre Meldungen bleiben
-gesendet. Höchstens eine Nachricht je 15 Minuten und Weg (`<weg>_sent_at`), bis zu drei Meldungen einzeln, mehr als eine
-Sammelnachricht (zehn gelistet, höchstens 200 je Nachricht). Fällig (an, erlaubt, keine Pause, außerhalb der 15 Minuten)
-entscheidet SQL; je Runde höchstens 500 Person-Wege und 30 Sekunden, die am längsten nicht angesehenen zuerst
-(`<weg>_seen_at` – auch wer gerade Ruhezeit hat, wird markiert und hält niemanden auf). Gleich weiter (ohne Pause der
-Hintergrundrunde) nur, solange ein fälliger Person-Weg in diesem Durchgang noch nicht angesehen wurde. Neu beurteilt wird
-je Runde nur, was seit der letzten Beurteilung dieses Wegs eintraf oder sich änderte (`<weg>_checked_seq` / `_at`, mit
-zehn Minuten Rückblick für spät festgeschriebene Änderungen) – gemessen bei 30 000 Meldungen in der Woche rund 10 ms je
-Person-Weg (die erste Beurteilung nach dem Einschalten liest, was seitdem eintraf). `person_news_sent`
-wird nach acht Tagen aufgeräumt (stündlich, „personal news“). Admin-Schalter: Einstellung `teams.personal_news` (ab
-Werk aus) plus die Wege `personal_email` / `personal_teams`; solange ein Weg nicht erlaubt, die Person abwesend oder
-ein Konto aus ist, rückt `<weg>_on_seq` mit (kein Nachschub beim Einschalten). API: `GET`/`PUT /api/me/news-notify`
-(nur die eigenen Einstellungen; ausschalten und die Auswahl ändern auch, solange der Admin es aus hat).
+`news_item_sources.carried_at`). Nach dem Erweitern der Auswahl zählt eine ältere Meldung, wenn auch die Auswahl davor
+sie durchließ (`person_news.earlier`, Migration `0051`, wie `notify_rules.earlier`: sie wartete schon) oder sie sich
+danach änderte; `filter_seq`/`filter_at` halten das erste Speichern. Eine Runde (Schritt „personal news“ nach den
+persönlichen Benachrichtigungen) schreibt die Meldungen einer Nachricht als gesendet und markiert die Inanspruchnahme
+(`<weg>_claim_at`) in einem Commit vor dem Senden: nie doppelt; ein Fehler, bei dem sicher nichts ankam, nimmt sie
+zurück (wachsende Pause `<weg>_next_at`, höchstens 12 Versuche), eine nach einer Stunde verwaiste Inanspruchnahme wird
+aufgegeben, ihre Meldungen bleiben gesendet. Höchstens eine Nachricht je 15 Minuten und Weg (`<weg>_sent_at`), bis zu
+drei Meldungen einzeln, mehr als eine Sammelnachricht (zehn gelistet, höchstens 200 je Nachricht). Fällig (an,
+erlaubt, keine Pause, außerhalb der 15 Minuten) entscheidet SQL; je Runde höchstens 500 Person-Wege und 30 Sekunden,
+die am längsten nicht angesehenen zuerst (`<weg>_seen_at` – auch wer gerade Ruhezeit hat, wird markiert und hält
+niemanden auf). Gleich weiter (ohne Pause der Hintergrundrunde) nur, solange ein fälliger Person-Weg in diesem
+Durchgang noch nicht angesehen wurde. Neu beurteilt wird je Runde nur, was seit der letzten Beurteilung dieses Wegs
+eintraf oder sich änderte (`<weg>_checked_seq` / `_at`, mit zehn Minuten Rückblick für spät festgeschriebene
+Änderungen) – gemessen bei 30 000 Meldungen in der Woche rund 10 ms je Person-Weg (die erste Beurteilung nach dem
+Einschalten liest, was seitdem eintraf). `person_news_sent` wird nach acht Tagen aufgeräumt (stündlich, „personal
+news“). Admin-Schalter: Einstellung `teams.personal_news` (ab Werk aus) plus die Wege `personal_email` /
+`personal_teams`; solange ein Weg nicht erlaubt, die Person abwesend oder ein Konto aus ist, rückt `<weg>_on_seq` mit
+(kein Nachschub beim Einschalten). Ist nur das Threema Gateway nicht bereit (aus, Schlüssel angehalten), ist das eine
+Pause: siehe „Persönliche Benachrichtigungen“ unten. API: `GET`/`PUT /api/me/news-notify` (nur die eigenen
+Einstellungen; ausschalten und die Auswahl ändern auch, solange der Admin es aus hat).
+
+**Persönliche Benachrichtigungen: Vertretung, Pausen** (`app/personal.py`, `app/absence.py`, Migration `0051`):
+`person_absences.ignore_deputy_filter` (Standard an, auch für alle bestehenden Abwesenheiten) – der Filter der
+abwesenden Person entscheidet, aus: der der Vertretung. Übernimmt die Vertretung ein Ereignis, bekommt die abwesende
+Person dafür eine Zeile in `person_deliveries` mit dem Status `deputy`; jede Runde schließt sie anhand der Zeilen der
+Vertretung ab: gesendet, vielleicht angekommen oder von ihr stummgeschaltet → `skipped`/`deputy` (endgültig, auch wenn
+ihr Weg, Team oder Konto später wegfällt), kommt es bei ihr nicht mehr an → `pending` für die Person. Die Migration
+schreibt für die letzten acht Tage solche abgeschlossenen Zeilen, damit das Update nichts noch einmal schickt; der
+Downgrade entfernt die Spalten und schließt offene `deputy`-Zeilen ab. Pausen eines erlaubten Wegs (das Threema Gateway
+nicht bereit) stehen im Abschnitt `personal_pauses` von `settings` (von/bis als Ankunftsnummer und Zeit, acht Tage):
+Wartendes bleibt liegen und geht danach hinaus, in der Pause Entstandenes nicht. Ein ausgeschaltetes Konto beginnt beim
+Wiedereinschalten neu (`<weg>_since` rückt mit). Der Wochenrückblick beginnt beim vorigen gesendeten des Teams
+(`team_weekly_sends.created_at`), höchstens 14 Tage zurück, der erste mit 7 Tagen.
+
+Ob eine persönliche Nachricht noch einmal versucht wird, hängt daran, ob sie ihr Ziel erreicht haben kann
+(`personal.unsent`): Wurde sie sicher nicht geschrieben – der Proxy (`HTTPS_PROXY`) lehnt ab (`proxy`), die Verbindung
+kam nicht zustande oder brach vorher ab (`refused`) –, geht sie mit wachsender Pause erneut hinaus, höchstens
+`MAX_TRIES`-mal. Wurde sie geschrieben und blieb die Antwort aus (`timeout`, `connection`), nie ein zweites Mal.
 
 **Themen** (`news_items.topics`): Das Thema „Exploit veröffentlicht“ (`poc`) kommt aus der SSVC-Einstufung der CISA in
 den gespeicherten cvelistV5-Einträgen (und dem Wortlaut); ändert sich die Einstufung beim Speichern eines Eintrags,
@@ -1368,7 +1393,13 @@ Regel-Version (`news_topics_v` 2) berechnet der Themen-Job alle gespeicherten Me
 
 - Nach jeder Abrufrunde: jede Meldung **höchstens einmal pro Kanal** – auch wenn zwei Regeln sie an denselben Kanal
   schicken. Eine neue (oder wieder eingeschaltete) Regel und ein Kanal, der einer Regel später hinzugefügt wird, gelten
-  nur für Meldungen, die **danach** eintreffen – kein Schwall alter Meldungen. Ebenso eine Regel, deren Filter erweitert
+  nur für Meldungen, die **danach** eintreffen – kein Schwall alter Meldungen. Ausnahme je Regel
+  (`notify_rules.older_exploited`, ab Werk an, Migration `0052_notify_exploited_partial`): eine ältere Meldung, die KEV
+  oder EUVD danach neu als ausgenutzt führt, kommt – alle anderen Filter der Regel gelten, höchstens einmal je Meldung
+  und
+  Kanal (`notify_deliveries.exploited`: als ausgenutzt verschickt). Persönliche Security-Meldungen verhalten sich
+  ebenso,
+  ohne Schalter. Ebenso eine Regel, deren Filter erweitert
   wird (mehr Schweregrade, Quellen, Themen oder Arten): was erst dadurch passt, kommt ab der Änderung (Eingangsnummer der
   Meldung, bei Vendor News der Zeitpunkt); was schon vorher passte und noch offen ist, kommt weiterhin. Ändert sich eine
   ältere Meldung danach laut, wird je Merkmal geprüft (`news_items.changes`: Anstieg der Schwere mit der Schwere davor,
@@ -1400,15 +1431,33 @@ bekommt so eine zweite Nachricht zum selben Befund.
 - Bis zu 3 Treffer einer Runde kommen einzeln, mehr als **eine Sammelnachricht** (die 10 wichtigsten, Rest gezählt).
 - Die Kanäle werden nebeneinander beliefert, jeder mit eigener Frist (Timeouts überall, nichts blockiert die App): ein
   langsamer oder kaputter Kanal hält die anderen nie auf. Fehlschlag: die Meldungen bleiben für diesen Kanal offen,
-  neuer Versuch nach wachsender Pause (2 Min. … 6 Std.); verlangt der Dienst mit HTTP 429 eine Wartezeit (Discord
-  `retry_after`, Telegram `parameters.retry_after`, sonst `Retry-After`), wartet Cobe News mindestens so lange – bis
+  neuer Versuch nach wachsender Pause (2 Min. … 6 Std.); verlangt der Dienst mit HTTP 429 oder 503 eine Wartezeit
+  (Discord
+  `retry_after`, Telegram `parameters.retry_after`, sonst `Retry-After` als Sekunden oder Datum), wartet Cobe News
+  mindestens so lange – bis
   5 Sekunden direkt, sonst bis zur nächsten Runde. „Testen“ schickt sofort eine Testnachricht und markiert nichts als
   verschickt; kommt sie an, verschwinden der alte Fehler und die Pause (was auf den neuen Versuch wartet, geht in der
   nächsten Runde raus). Ein „nächster Versuch“ wird nur angezeigt, solange er in der Zukunft liegt. Speichern des
   E-Mail-Servers startet die E-Mail-Kanäle ohne Pause und ohne alten Fehler neu.
+- **Eine abgelehnte Nachricht hält den Kanal nicht auf** (`delivery_log.scope`, `notify_channels.partly`): Bei HTTP
+  400/413/422, einem endgültigen Nein des Mail-Servers zum Inhalt oder zur Größe und bei einzelnen Threema-Empfängern
+  geht die nächste Nachricht trotzdem raus, sobald feststeht, dass der Kanal selbst funktioniert (etwas anderes kam an).
+  Die abgelehnte wird für sich versucht (Pause höchstens 30 Min.), eine Sammelnachricht dabei halbiert; nach 5 Versuchen
+  (einzelne Empfänger: 8) gibt die Runde auf (`gave_up` in `delivery_log` und `notify_deliveries`, „Erneut senden“ geht
+  weiterhin). Kommt gar nichts an, gilt es als Fehler des Kanals – dann wird nichts aufgegeben.
+- **Abgelehnte E-Mail-Empfänger**: Nimmt der Mail-Server einen Teil nicht an, gilt die Mail als verschickt (Ergebnis
+  `partial`); Adresse, Code und Antwort stehen in `notify_channels.refused` und `delivery_log.refused`.
+- **Regeln nicht auswertbar** (z. B. `statement_timeout`): nur dieser Kanal pausiert, zeigt „Die Regeln des Kanals
+ließen
+  sich nicht auswerten“ und hat einen Eintrag im Protokoll; die anderen werden beliefert.
+- **Ein Sender je Kanal**: Runde und „Erneut senden“ warten aufeinander (im Prozess – die App läuft mit einem Worker)
+und
+  lesen danach neu, was der Kanal schon hat.
 - **Mindestens einmal**: Jede Nachricht wird direkt nach dem Versand in einer eigenen kurzen Transaktion als verschickt
   vermerkt, jeder Kanal für sich. Eine Meldung, eine Regel oder ein Kanal, die währenddessen gelöscht werden, oder ein
-  Schreibfehler bei einem Kanal machen nichts bei den anderen rückgängig. Stirbt der Prozess oder scheitert die
+  Schreibfehler bei einem Kanal machen nichts bei den anderen rückgängig. Ein 2xx zählt als zugestellt, auch wenn der
+  Rest
+  der Antwort abbricht. Stirbt der Prozess oder scheitert die
   Datenbank genau zwischen Versand und Vermerk, kommt die Nachricht beim nächsten Mal noch einmal – der Webhook behält
   dafür dieselbe `id` (unten).
 - **Geheimnisse** – Webhook-URLs, das Telegram-Bot-Token, HMAC-Geheimnis und Wert des Auth-Headers, das SMTP-Passwort,
@@ -1454,44 +1503,53 @@ bekommt so eine zweite Nachricht zum selben Befund.
   der dorthin auflöst), meldet er danach „Ziel nicht erlaubt“ – dessen Adresse oder Netz in `WEBHOOK_PRIVATE_NETS` in
   der `.env` eintragen und `docker compose up -d` (die Schublade des Kanals zeigt den Fehler, „Testen“ prüft es).
 - **Threema** (0.1.61, `app/threema.py`, `app/threema_broadcast.py`, `app/threema_channel.py`, `app/threema_link.py`,
-  `app/threema_api.py`, Migration `0050`): Kanalarten `threema` (Threema Gateway im End-to-End-Modus, PyNaCl
-  `crypto_box`, Container-Typ 0x01 mit PKCS#7-Auffüllung, höchstens 3500 Bytes Text) und `threema_bc` (Threema
-  Broadcast API v1, `X-API-Key`, Verteilerliste oder Gruppe), dazu der persönliche Weg `threema` (Hersteller-News
-  meiner Produkte, beobachtete CVEs, Security-Meldungen). Das Gateway ist ein Abschnitt `threema` in `settings`
-  (Gateway-ID, an/aus, Proxy, Warngrenze der Credits; die zuletzt gelesenen Credits in `threema_state`); API-Secret und privater Schlüssel
+  `app/threema_api.py`, Migrationen `0050`, `0053`): Kanalarten `threema` (Threema Gateway im End-to-End-Modus, PyNaCl
+  `crypto_box`, Container-Typ 0x01 mit PKCS#7-Auffüllung, höchstens 3500 Bytes Text) und `threema_bc` (Threema Broadcast
+  API v1, `X-API-Key`, Verteilerliste oder Gruppe), dazu der persönliche Weg `threema` (Hersteller-News meiner Produkte,
+  beobachtete CVEs, Security-Meldungen). Das Gateway ist ein Abschnitt `threema` in `settings` (Gateway-ID, an/aus,
+  Proxy, Warngrenze der Credits; die zuletzt gelesenen Credits in `threema_state`); API-Secret und privater Schlüssel
   liegen verschlüsselt wie alle Geheimnisse, der Browser bekommt nur „gesetzt“ und den öffentlichen Schlüssel – den
   privaten nur ein einziges Mal, in der Antwort auf „Schlüsselpaar erzeugen“ (zum Sichern: Threema behält den Schlüssel
   einer End-to-End-ID für immer, ein verlorener privater Schlüssel kostet die Gateway-ID). Ersetzen: abgelehnt
   (`threema_key_in_use`), solange das Gateway an ist und „Prüfen“ den Schlüssel bei Threema bestätigt hat
   (`key_confirmed` = Gateway-ID und öffentlicher Schlüssel); nach dem Ersetzen `key_replaced` – nichts wird gesendet,
-  bis „Prüfen“ die Übereinstimmung sieht.
-  Empfänger eines Kanals (`notify_threema_recipients`, höchstens 50) gelten erst nach einem Code (nur sein Hash
-  gespeichert, 10 Minuten, fünf Versuche); ihr öffentlicher Schlüssel wird dabei festgehalten – liefert `/pubkeys`
-  später einen anderen, wird der Empfänger pausiert (`key_changed`). Eine persönliche Verknüpfung (`person_threema`,
-  eine aktive je ID) endet dann ebenso. Wechselt die Gateway-ID, werden alle Empfänger pausiert und alle Verknüpfungen
-  beendet (im Protokoll gezählt); wartende Codes verfallen. Versand je Empfänger mit eigenem Vermerk: ein sicherer
-  Teilfehler (429, keine Verbindung, Fehler je Empfänger) wiederholt nur die offenen Empfänger. Fehlt die Antwort nach
-  dem Schreiben der Anfrage oder ist sie unlesbar (Lese-Timeout, abgebrochene Verbindung, 200 ohne Nachrichten-ID, die
-  Frist der Runde mitten im Versand), gilt die Nachricht als gesendet (Warnung im Log) – nie doppelt; ebenso beim
-  persönlichen Weg und bei Threema Broadcast. Kam keine Verbindung zustande (Verbindungsaufbau, Zeitlimit davor), ging
-  sicher nichts hinaus: Kanäle und der persönliche Weg versuchen es erneut; ebenso, wenn schon die Abfrage des
-  Schlüssels scheitert (auch deren Zeitlimit – gesendet wurde da noch nichts, ein Code zählt dann nicht gegen die
-  Grenzen). Eine Anfrage beginnt nur, wenn von der Frist des Versuchs noch mindestens Verbindungs-Zeitlimit + 2 s übrig
-  sind (sonst nächste Runde). Blockiert die Threema-App eines Empfängers Unbekannte (*Einstellungen → Datenschutz →
-  Unbekannte blockieren*, bei Threema Work evtl. per Richtlinie), verwirft sie die Nachrichten still, Threema meldet sie
-  trotzdem als gesendet: Die Person fügt die Gateway-ID in Threema als Kontakt hinzu (der persönliche Weg zeigt sie an). HTTP 400/404 beim Senden
-  (`refused`, Absender nicht im End-to-End-Modus o. Ä.) pausiert keinen Empfänger und beendet keine Verknüpfung – nur
-  ein 404 von `/pubkeys` heißt „ID unbekannt“. Schlüssel aus dem Zwischenspeicher beim Senden höchstens 1 Stunde alt.
-  HTTP 402 → „Keine Threema-Credits mehr“, Credits gelten als 0 und werden dann alle 15 Minuten neu abgefragt. Grenzen für
-  Codes im Speicher des Prozesses (ein Worker): Kanal 1/Minute je Empfänger und 20/Stunde je Kanal, persönlich
-  5/Stunde je Person und 3/Stunde je ID. Broadcast: Threema nennt 10 000 Anfragen je Tag; Cobe News stellt höchstens
-  9000 für alle Broadcast-Kanäle zusammen, `Retry-After` wird eingehalten; die Listen (Identitäten, Verteilerlisten,
-  Gruppen) haben laut Dokumentation kein Paging. Ziele fest: nur `https://msgapi.threema.ch` und `https://broadcast.threema.ch`, TLS geprüft (`CA_FILE`),
-  nur öffentliche Adressen (`WEBHOOK_PRIVATE_NETS` gilt nicht), keine Weiterleitungen, Zeitlimits; mit `HTTPS_PROXY`
-  über den Proxy, wenn der Schalter „Über den Proxy“ an ist (ab Werk). Fehlertexte nennen nur die Art (Status,
-  Ausnahmeklasse), nie URL, Secret oder Schlüssel. Credits: stündlicher Schritt `threema credits`, fragt höchstens alle
-  sechs Stunden und nur bei eingeschaltetem Gateway; unter der Warngrenze ein Hinweis in der Oberfläche und eine
-  Warnung im Log. Kein Rückkanal (keine Callback-URL, keine Lesebestätigungen).
+  bis „Prüfen“ gelaufen ist. Sieht „Prüfen“ bei Threema einen anderen Schlüssel (`key_mismatch`), ist das Gateway nicht
+  bereit: Kanäle `not_configured`, der persönliche Weg pausiert, keine Testnachricht. Nennt Threema für die eigene ID
+  keinen Schlüssel (4xx außer 429), hält das nichts an (`key_match: null`). Nicht entschlüsselbare Geheimnisse
+  (`unreadable`, anderer `SECRET_KEY`): denselben Schlüssel noch einmal eintragen, er wird neu verschlüsselt. Empfänger
+  eines Kanals (`notify_threema_recipients`, höchstens 50) gelten erst nach einem Code (nur sein Hash gespeichert, 10
+  Minuten, fünf Versuche); ihr öffentlicher Schlüssel wird dabei festgehalten – liefert `/pubkeys` später einen anderen,
+  wird der Empfänger pausiert (`key_changed`). Eine persönliche Verknüpfung (`person_threema`, eine aktive je ID) endet
+  dann ebenso. Wechselt die Gateway-ID, werden alle Empfänger pausiert und alle Verknüpfungen beendet (im Protokoll
+  gezählt); wartende Codes verfallen. Versand je Empfänger mit eigenem Vermerk je Meldung (`sent`: Hashes von `art:id`,
+  die letzten 500; die Vermerke ganzer Nachrichten aus 0.1.61 gelten weiter): ein sicherer Teilfehler (429, keine
+  Verbindung, Fehler je Empfänger) wiederholt nur die offenen Empfänger. Lehnt Threema einen Empfänger allein fünfmal
+  über mindestens eine Stunde ab (`failures`, `failing_since`), wird er pausiert (`failing`) und per „Fortsetzen“ ohne
+  Code wieder aufgenommen (Audit `recipient_resumed`). Fehlt die Antwort nach dem Schreiben der Anfrage oder ist sie
+  unlesbar (Lese-Timeout, abgebrochene Verbindung, 200 ohne Nachrichten-ID, die Frist der Runde mitten im Versand), gilt
+  die Nachricht als gesendet (Warnung im Log) – nie doppelt; ebenso beim persönlichen Weg und bei Threema Broadcast. Kam
+  keine Verbindung zustande (Verbindungsaufbau, Namensauflösung, Zeitlimit davor) oder ließ der Proxy sie nicht zu
+  (`proxy`, z. B. HTTP 403/407 auf das CONNECT; beide Threema-Adressen dort erlauben), ging sicher nichts hinaus –
+  maßgeblich ist, ob die Anfrage selbst geschrieben wurde (`netaddr.Wire`): Kanäle und der persönliche Weg versuchen es
+  erneut; ebenso, wenn schon die Abfrage des Schlüssels scheitert (auch deren Zeitlimit – gesendet wurde da noch nichts,
+  ein Code zählt dann nicht gegen die Grenzen). Eine Anfrage beginnt nur, wenn von der Frist des Versuchs noch
+  mindestens Verbindungs-Zeitlimit + 2 s übrig sind (sonst nächste Runde). Blockiert die Threema-App eines Empfängers
+  Unbekannte (*Einstellungen → Datenschutz → Unbekannte blockieren*, bei Threema Work evtl. per Richtlinie), verwirft
+  sie die Nachrichten still, Threema meldet sie trotzdem als gesendet: Die Person fügt die Gateway-ID in Threema als
+  Kontakt hinzu (der persönliche Weg zeigt sie an). HTTP 400/404 beim Senden (`refused`, Absender nicht im
+  End-to-End-Modus o. Ä.) pausiert keinen Empfänger und beendet keine Verknüpfung – nur ein 404 von `/pubkeys` heißt „ID
+  unbekannt“. Schlüssel aus dem Zwischenspeicher beim Senden höchstens 1 Stunde alt. HTTP 402 → „Keine Threema-Credits
+  mehr“, Credits gelten als 0 und werden dann alle 15 Minuten neu abgefragt. Grenzen für Codes im Speicher des Prozesses
+  (ein Worker): Kanal 1/Minute je Empfänger und 20/Stunde je Kanal, persönlich 5/Stunde je Person und 3/Stunde je ID.
+  Broadcast: Threema nennt 10 000 Anfragen je Tag; Cobe News stellt höchstens 9000 für alle Broadcast-Kanäle zusammen,
+  `Retry-After` wird eingehalten; die Listen (Identitäten, Verteilerlisten, Gruppen) haben laut Dokumentation kein
+  Paging. Ziele fest: nur `https://msgapi.threema.ch` und `https://broadcast.threema.ch`, TLS geprüft (`CA_FILE`), nur
+  öffentliche Adressen (`WEBHOOK_PRIVATE_NETS` gilt nicht), keine Weiterleitungen, Zeitlimits; mit `HTTPS_PROXY` über
+  den Proxy, wenn der Schalter „Über den Proxy“ an ist (ab Werk). Fehlertexte nennen nur die Art (Status,
+  Ausnahmeklasse), nie URL, Secret oder Schlüssel. Credits: Schritt `threema credits` in jeder Runde, fragt höchstens
+  alle sechs Stunden (bei 0 Credits und nach einem Fehlversuch alle 15 Minuten) und nur bei eingeschaltetem Gateway;
+  unter der Warngrenze ein Hinweis in der Oberfläche und eine Warnung im Log. Kein Rückkanal (keine Callback-URL, keine
+  Lesebestätigungen).
 - **SMTP-Server** (*Kanäle → E-Mail-Server*): ein Relay im Firmennetz ist in Ordnung, aber nie Loopback,
   Link-Local/Cloud-Metadaten, „any“, Multicast (das auch nicht mit `SMTP_ALLOW_INTERNAL`), die eigenen Docker-Netze oder
   der Docker-Host; der Name wird einmal aufgelöst, geprüft und genau diese Adresse verbunden (TLS prüft weiter den

@@ -67,6 +67,9 @@ DEFAULTS: dict[str, dict] = {
     "threema": {"enabled": False, "gateway_id": "", "secret_enc": "", "private_key_enc": "", "public_key": "", "use_proxy": True, "credit_warn": 500},
     # the last known credits of the Gateway account ({credits, credits_at}) – written by the checks, not a form
     "threema_state": {},
+    # when a personal way allowed by an admin could not send (the Gateway not ready) – written by the rounds
+    # (personal.pauses), not a form
+    "personal_pauses": {},
     # "Automatische Anmeldung über AD/Entra ID zulassen" (app/auth/directory.py): on – a member of a mapped group (or a
     # team group) signs in at once, as before 0.1.52. Off: a new directory account – preloaded or created at a sign-in –
     # and a raise to admin wait for an admin's approval

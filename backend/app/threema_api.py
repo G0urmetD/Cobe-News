@@ -11,7 +11,9 @@ The private key: Threema keeps the public key of an end-to-end Gateway ID for go
 silences the ID (a new key needs a new Gateway ID). So a key pair generated here is returned exactly once (the admin
 keeps a copy; never logged or audited in clear), and replacing a stored key needs `replace` (the UI asks first), is
 refused while the Gateway is on with a key "Prüfen" confirmed (threema_key_in_use – switch it off first), and holds
-every send (key_replaced) until "Prüfen" sees the new key match the one registered at Threema."""
+every send (key_replaced) until "Prüfen" ran. "Prüfen" tells three cases apart: the key matches the one registered at
+Threema (key_confirmed), it does not (key_mismatch: nothing is sent, nobody could read it) – or Threema does not name the
+key of a Gateway ID (key_match null): said so, but it holds nothing – a test message shows whether it fits."""
 
 import time
 import uuid
@@ -58,10 +60,12 @@ def _throttle(key: str, every: float = TEST_EVERY) -> None:
 
 async def _gateway_out(db: Db, cfg: dict) -> dict:
     st = await threema.state(db)
+    unreadable = threema.unreadable(cfg)
     links = await db.scalar(select(func.count()).select_from(PersonThreema).where(PersonThreema.status == "active")) or 0
     return {
         "enabled": bool(cfg.get("enabled")),
-        "ready": threema.ready(cfg),
+        "ready": threema.ready(cfg) and not unreadable,
+        "unreadable": unreadable,  # stored with another SECRET_KEY: secret and private key are entered again
         "complete": threema.complete(cfg),
         "gateway_id": str(cfg.get("gateway_id") or ""),
         "secret_set": bool(cfg.get("secret_enc")),
@@ -69,7 +73,8 @@ async def _gateway_out(db: Db, cfg: dict) -> dict:
         # not secret: what the admin registers for the Gateway ID at gateway.threema.ch
         "public_key": str(cfg.get("public_key") or ""),
         "key_confirmed": threema.key_confirmed(cfg),  # "Prüfen" saw it match the key registered at Threema
-        "key_replaced": bool(cfg.get("key_replaced")),  # replaced, not confirmed yet: nothing is sent
+        "key_replaced": bool(cfg.get("key_replaced")),  # replaced, not checked yet: nothing is sent
+        "key_mismatch": threema.key_mismatch(cfg),  # "Prüfen" saw another key at Threema: nothing is sent
         "use_proxy": bool(cfg.get("use_proxy", True)),
         "proxy_available": bool(get_config().proxy),
         "credit_warn": threema.credit_warn(cfg),
@@ -115,28 +120,33 @@ async def put_gateway(body: GatewayIn, admin: Admin, db: Db) -> dict:
         if not gw:
             raise api_error(422, "threema_gateway_id_invalid")
     old = str(current.get("gateway_id") or "")
-    data = {k: current.get(k) for k in ("secret_enc", "private_key_enc", "public_key", "key_confirmed", "key_replaced")}
+    data = {k: current.get(k) for k in ("secret_enc", "private_key_enc", "public_key", "key_confirmed", "key_replaced", "key_mismatch")}
     data |= {"gateway_id": gw, "use_proxy": body.use_proxy, "credit_warn": body.credit_warn}
     if body.secret:
         if not threema.SECRET.match(body.secret):
             raise api_error(422, "threema_secret_invalid")
         data["secret_enc"] = encrypt_str(body.secret)
-    elif current.get("secret_enc") and old and gw and gw != old:
-        raise api_error(422, "secret_required")  # the stored secret belongs to the old Gateway ID
+    elif current.get("secret_enc") and old and gw != old:
+        if gw:
+            raise api_error(422, "secret_required")  # the stored secret belongs to the old Gateway ID
+        data["secret_enc"] = None  # no ID any more: its secret goes with it
     if body.private_key:
         try:
             priv = threema.parse_private_key(body.private_key)
         except ValueError:
             raise api_error(422, "threema_key_invalid") from None
         pub = threema.public_of(priv).hex()
-        if pub != current.get("public_key"):  # the same key typed again changes nothing
+        if pub == current.get("public_key"):  # the same key typed again changes nothing – but repairs an unreadable one
+            if not threema.readable(current.get("private_key_enc")):
+                data["private_key_enc"] = encrypt_str(priv.hex())
+        else:
             _may_replace(current, body.replace_key)
             data["private_key_enc"], data["public_key"] = encrypt_str(priv.hex()), pub
             data["key_replaced"], data["key_confirmed"] = bool(current.get("private_key_enc")), ""
     data["enabled"] = body.enabled
     if body.enabled and not threema.complete(data):
         raise api_error(422, "threema_incomplete")
-    if changes := audit.diff(current, data, [k for k in data if k not in ("rev", "key_confirmed", "key_replaced")]):
+    if changes := audit.diff(current, data, [k for k in data if k not in ("rev", "key_confirmed", "key_replaced", "key_mismatch")]):
         details: dict = {"changes": changes}
         if extra := await _after_id_change(db, old, gw):
             details |= extra
@@ -218,15 +228,21 @@ async def gateway_test(body: GatewayTestIn, admin: Admin, db: Db) -> dict:
     await db.get(Setting, threema.SECTION, with_for_update=True, populate_existing=True)
     cur = await threema.config(db)
     same = threema.key_tag(cur) == threema.key_tag(cfg)
-    confirmed = (threema.key_tag(cur) if result["key_match"] else "") if same else str(cur.get("key_confirmed") or "")
-    released = bool(same and result["key_match"] and cur.get("key_replaced"))
-    if confirmed != (cur.get("key_confirmed") or "") or released:
+    match = result["key_match"]
+    new = dict(cur)
+    if same and match is not None:
+        new |= {"key_confirmed": threema.key_tag(cur) if match else "", "key_mismatch": "" if match else threema.key_tag(cur)}
+    if same and match is not False:  # only a proven mismatch holds a replaced key – not that Threema does not name the key
+        new["key_replaced"] = False
+    if any((new.get(k) or "") != (cur.get(k) or "") for k in ("key_confirmed", "key_mismatch", "key_replaced")):
         # no rev counted up: the admin's open form stays valid (nothing of it changed)
-        await settings_store.put(db, threema.SECTION, {**cur, "key_confirmed": confirmed, "key_replaced": bool(cur.get("key_replaced")) and not released})
+        await settings_store.put(db, threema.SECTION, new)
     await db.commit()
-    if released:
-        notify.changed()  # the Threema channels: sending again
-    out = {"ok": True, "credits": result["credits"], "key_match": result["key_match"], "sent": None, "key_replaced": bool(cur.get("key_replaced")) and not released}
+    if threema.ready(new) != threema.ready(cur):
+        notify.changed()  # the Threema channels: sending again (or held)
+    out = {"ok": match is not False, "credits": result["credits"], "key_match": match, "sent": None, "key_replaced": bool(new.get("key_replaced"))}
+    if match is False:
+        return {**out, "error": "key_mismatch", "detail": ""}  # no test message: nobody could read it
     if to:
         res = await threema.send_text(gw, to, TEST_TEXT[body.lang].format(gw=gw.gateway_id))
         out["sent"] = res.ok
@@ -357,6 +373,22 @@ async def recipient_code(cid: uuid.UUID, rid: uuid.UUID, admin: Admin, db: Db, b
     return await _list(db, ch)
 
 
+@router.post("/channels/{cid}/threema/{rid}/resume")
+async def recipient_resume(cid: uuid.UUID, rid: uuid.UUID, admin: Admin, db: Db) -> dict:
+    """A recipient paused because the sending to it kept failing: messages again, without a new code."""
+    ch = await _threema_channel(db, cid)
+    r = await _recipient(db, ch, rid)
+    try:
+        await threema_channel.resume(db, r)
+    except threema_channel.ChannelError as exc:
+        await db.rollback()
+        raise api_error(exc.status, f"threema_{exc.code}") from None
+    audit.record(db, admin, "channel.changed", _target(ch), {"type": ch.type, "recipient_resumed": r.threema_id})
+    await db.commit()
+    notify.changed()
+    return await _list(db, ch)
+
+
 class VerifyIn(_M):
     code: str = Field(min_length=1, max_length=20)
 
@@ -419,6 +451,9 @@ async def link_start(body: LinkIn, user: Reader, db: Db) -> dict:
         await threema_link.start(db, user.id, body.lang, body.threema_id)
     except threema_link.LinkError as exc:
         await db.rollback()  # nothing is kept when the code could not be sent
+        if exc.code == "threema_no_credits":
+            await threema_channel.remember_zero(db)  # the Gateway's card says it, and the credits are asked again soon
+            await db.commit()
         raise api_error(exc.status, exc.code) from None
     except IntegrityError:  # a parallel start or link of the same person – the other one wins
         await db.rollback()

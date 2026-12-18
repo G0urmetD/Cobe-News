@@ -104,6 +104,15 @@ COLUMNS_NOT_IN_SQLITE = frozenset(
         ("notify_rules", "keywords"),
         ("notify_rules", "exclude"),
         ("vendor_follows", "enabled_at"),  # 0.1.56: NULL – "Unsere Produkte" counts the follow from its created_at
+        ("news_items", "exploited_seq"),  # 0.1.62: NULL – only what a catalogue lists from now on is news (rules: older_exploited)
+        ("news_items", "exploited_at"),
+        ("notify_rules", "older_exploited"),  # 0.1.62: true, as for every rule there was
+        ("notify_deliveries", "exploited"),  # 0.1.62: false – sent, not as "now exploited"
+        ("notify_deliveries", "gave_up"),  # 0.1.62: false – everything in the file went out
+        ("vendor_deliveries", "gave_up"),
+        ("notify_channels", "refused"),  # 0.1.62: '[]' – no recipient refused so far
+        ("notify_channels", "partly"),
+        ("push_subscriptions", "told"),  # 0.1.62: '[]' – no round broke off halfway
     }
 )
 

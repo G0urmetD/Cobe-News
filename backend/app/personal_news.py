@@ -3,7 +3,8 @@
 
 - **What.** The person's filter is a channel rule's (notify.news_filter – one matcher): severities, sources, topics,
   systems or words (one of them is enough), AND with the rest; an exclusion word keeps a story away. Loud systems and
-  topics only, never the backlog of a source switched on later. Watched CVEs and the Vendor News of the own products
+  topics only, never the backlog of a source switched on later – except a story a catalogue (KEV, EUVD) lists as
+  exploited from now on (NewsItem.exploited_seq): that is news, also when the story itself is older. Watched CVEs and the Vendor News of the own products
   have their own ways (app/personal.py, app/cve_watch.py).
 - **As a rule: also later.** A story counts when it arrived after the way was switched on and matches now – also one
   that matches only later through a loud change of its own (rated higher, a topic or a system gained – its details
@@ -17,7 +18,7 @@
   the account is switched off, the way's start (`<way>_on_seq`) follows the newest story: nothing piles up for later.
 - **Each story at most once.** A round writes the stories of a person-way's message into person_news_sent and marks the
   claim (`<way>_claim_at`) in one commit before anything is sent. A failure that certainly delivered nothing
-  (personal.RETRY: a refused connection, an HTTP error answer, a rate limit …) takes them back – they come again after
+  (personal.RETRY, personal.unsent: no connection, an HTTP error answer, a rate limit …) takes them back – they come again after
   the channels' growing pause (`<way>_next_at`), at most personal.MAX_TRIES times; one that may have delivered (a
   timeout), or a claim a stopped process left behind (STALE), keeps them: never twice.
 - **No flood.** One round, one person, one way: up to notify.BATCH stories each on its own, more as ONE summary (the
@@ -50,7 +51,7 @@ import asyncio
 import logging
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -119,8 +120,12 @@ async def allowed(db: AsyncSession) -> dict[str, bool]:
 
 
 def rule_of(p: PersonNews) -> SimpleNamespace:
-    """The person's choice as a rule – notify.news_filter's matcher (the same as the channel rules')."""
+    """The person's choice as a rule – notify.news_filter's matcher (the same as the channel rules'), with the filters
+    before each widening (notify.widened; older than MAX_AGE: no story they could let through is sent any more)."""
     return SimpleNamespace(
+        kinds=["news"],
+        earlier=list(p.earlier or []),
+        active_since=datetime.now(UTC) - MAX_AGE,
         severities=list(p.severities or []),
         sources=[str(x) for x in p.sources or []],
         topics=list(p.topics or []),
@@ -154,25 +159,42 @@ def changed_after(at: datetime):  # noqa: ANN201
         parts.append(exists(select(literal(1)).select_from(m).where(m.c.value > iso)))
     carried = exists().where(NewsItemSource.item_id == NewsItem.id, NewsItemSource.fresh.is_(True), NewsItemSource.carried_at > at)
     # most stories never changed: the cheap test first, the JSON only for the others
-    return or_(and_(c != literal_column("'{}'::jsonb"), or_(*parts)), carried)
+    return or_(and_(c != literal_column("'{}'::jsonb"), or_(*parts)), carried, and_(NewsItem.exploited_at.is_not(None), NewsItem.exploited_at > at))
 
 
-def due_where(p: PersonNews, way: str, now: datetime) -> list:
+def _before_widening(rule: SimpleNamespace) -> list:
+    """SQL per widening of the choice: a story that had arrived by then counts only when the choice before let it through
+    as well (it waits for its message), or when it changed loudly after it – in any dimension (a channel rule asks for
+    the one that was widened, notify._earlier_news)."""
+    afters = [*rule.earlier[1:], notify.rule_filter(rule)]
+    pairs = [(x, notify._changed_into(x, after)) for x, after in zip(rule.earlier, afters, strict=False)]
+    return [or_(NewsItem.seq > int(x["seq"]), and_(*dims), changed_after(notify._at(x))) for x, dims in pairs if dims]
+
+
+def due_where(p: PersonNews, way: str, now: datetime, off: personal.Pauses | None = None) -> list:
     """The stories due for this person and way (apart from the filter): arrived after the way was switched on, not
-    older than MAX_AGE, not sent on this way – and arrived after the filter was last saved, or changed loudly since.
+    older than MAX_AGE, not sent on this way, not from a pause of the way (`off`, personal.pauses) – and arrived after
+    the filter was first saved, or changed loudly since (a filter widened later: notify.widened, _due).
     Only what arrived or changed since the last judgement of this way (`<way>_checked_*`) is judged again: a story
     judged then that has not changed cannot match now (a wider filter: the rule above) – a round reads the new and the
-    changed stories, not the whole week."""
+    changed stories, not the whole week.
+    Or the story became "actively exploited" in that time (NewsItem.exploited_seq): then backlog and what was there
+    before the way was switched on or the filter saved count too (as notify.pending_exploited)."""
     on_seq, f_seq, f_at = int(getattr(p, f"{way}_on_seq") or 0), int(p.filter_seq or 0), p.filter_at
     sent = exists().where(PersonNewsSent.user_id == p.user_id, PersonNewsSent.way == way, PersonNewsSent.item_id == NewsItem.id)
     since = NewsItem.seq > f_seq
     if f_at is not None and f_seq > on_seq and f_at > now - MAX_AGE:
         since = or_(since, changed_after(f_at))  # an older story only through a change of its own after the filter was saved
-    where = [NewsItem.seq > on_seq, NewsItem.fetched_at > now - MAX_AGE, ~sent, since]
+    off = off or []
+    arrived = [NewsItem.backlog.is_(False), NewsItem.seq > on_seq, NewsItem.fetched_at > now - MAX_AGE, since]
+    arrived += [or_(NewsItem.seq <= a, NewsItem.seq > b) for a, _from, b, _to in off]
+    exploited = [NewsItem.exploited_seq > max(on_seq, f_seq), NewsItem.exploited_at > now - MAX_AGE]
+    exploited += [or_(NewsItem.exploited_seq <= a, NewsItem.exploited_seq > b) for a, _from, b, _to in off]
     c_seq, c_at = int(getattr(p, f"{way}_checked_seq") or 0), getattr(p, f"{way}_checked_at")
     if c_at is not None and c_seq > on_seq:
-        where.append(or_(NewsItem.seq > c_seq, changed_after(c_at - LOOKBACK)))
-    return where
+        arrived.append(or_(NewsItem.seq > c_seq, changed_after(c_at - LOOKBACK)))
+        exploited.append(NewsItem.exploited_at > c_at - LOOKBACK)
+    return [~sent, or_(and_(*arrived), and_(*exploited))]
 
 
 def _priority():  # noqa: ANN202
@@ -194,7 +216,8 @@ async def _due(db: AsyncSession, p: PersonNews, way: str, now: datetime, mutes: 
     running mutes when read already – a round reads them for all at once)."""
     if systems_svc.has_ours(p.systems):
         await systems_svc.load_followed(db)  # "Unsere Produkte": the products followed now (kept – not read per person)
-    where = [*notify.news_filter(rule_of(p)), *due_where(p, way, now)]
+    rule = rule_of(p)
+    where = [*notify.news_filter(rule, older=True), *_before_widening(rule), *due_where(p, way, now, _state.off.get(way))]
     hush = reader.news_muted(mutes if mutes is not None else await reader.mutes_of(db, p.user_id, now))
     if hush is not None:
         where.append(~hush)
@@ -270,7 +293,10 @@ async def _set(db: AsyncSession, user_id: uuid.UUID, values: dict, *where) -> in
 
 async def _housekeeping(db: AsyncSession, ways: dict[str, bool], top: int, now: datetime) -> None:
     """Claims a stopped process left behind: given up (their stories stay sent – never twice). Ways not allowed and
-    accounts switched off: their start follows the newest story (nothing piles up for later)."""
+    accounts switched off: their start follows the newest story (nothing piles up for later). A way that only waits
+    (personal.waiting_ways: the Gateway not ready) keeps its start: what waited is sent once it is back – what arrives
+    meanwhile is not (due_where)."""
+    waiting = await personal.waiting_ways(db) if (await teams.config(db)).get("personal_news") else frozenset()
     inactive = select(User.id).where(User.is_active.is_(False))
     for way in WAYS:
         claim, on, start, state = col(way, "claim_at"), col(way, "on"), col(way, "on_seq"), col(way, "state")
@@ -281,7 +307,7 @@ async def _housekeeping(db: AsyncSession, ways: dict[str, bool], top: int, now: 
             .execution_options(synchronize_session=False)
         )
         idle = and_(on.is_(True), start < top, claim.is_(None))
-        who = idle if not ways.get(way) else and_(idle, PersonNews.user_id.in_(inactive))
+        who = idle if not ways.get(way) and way not in waiting else and_(idle, PersonNews.user_id.in_(inactive))
         await db.execute(update(PersonNews).where(who).values({start: top}).execution_options(synchronize_session=False))
     await db.commit()
 
@@ -313,6 +339,7 @@ def _due_sql(ways: dict[str, bool], now: datetime):  # noqa: ANN202
 class _State:
     more: bool = False
     cycle: datetime | None = None  # when the current run of back-to-back rounds began
+    off: dict[str, personal.Pauses] = field(default_factory=dict)  # the ways' pauses (personal.pauses), read by each round
 
 
 _state = _State()
@@ -575,7 +602,7 @@ async def _send(job: _Job, smtp: dict, gw: threema.Gateway | None = None) -> tup
                     await personal.post_teams(url, notify._json(render("teams", stories, total, job.lang, job.tz)))
                 sent = True
     except notify.NotifyError as exc:
-        return exc, sent
+        return personal.unsent(exc, mail=job.way == "email"), sent
     except TimeoutError:
         return notify.NotifyError("timeout"), sent
     except Exception as exc:  # noqa: BLE001 - one broken target must not stop the round
@@ -612,12 +639,18 @@ async def _settle(db: AsyncSession, job: _Job, outcome: notify.NotifyError | Non
         f = notify._failure(job.failures, outcome, now)
         new = {**state, "failures": f["failures"], "last_error": f["last_error"], "last_error_at": now.isoformat()}
         log.info("personal news %s of %s: %s", job.way, job.user_id, f["last_error"])
-        if outcome.category in personal.RETRY and not partly and f["failures"] < personal.MAX_TRIES:
+        if _again(outcome, partly, f["failures"]):
             await _unclaim(db, job)
         else:
             await _set(db, job.user_id, {col(job.way, "claim_at"): None}, mine)
         await _set(db, job.user_id, {col(job.way, "next_at"): f["next_try_at"], col(job.way, "state"): new})
     await db.commit()
+
+
+def _again(outcome: notify.NotifyError, partly: bool, failures: int) -> bool:
+    """Whether a failed job's stories come again: nothing went out, certainly (by its category, personal.RETRY, or the
+    request was never written – a proxy that refuses, a connection that hangs), and there are tries left."""
+    return (outcome.category in personal.RETRY or outcome.maybe is False) and not partly and failures < personal.MAX_TRIES
 
 
 def _ended(pairs: list) -> list:
@@ -647,7 +680,7 @@ async def _settle_all(db: AsyncSession, jobs: list[_Job], results: list, now: da
             continue
         f = notify._failure(job.failures, outcome, now)
         log.info("personal news %s of %s: %s", job.way, job.user_id, f["last_error"])
-        again = outcome.category in personal.RETRY and not partly and f["failures"] < personal.MAX_TRIES
+        again = _again(outcome, partly, f["failures"])
         mine["back" if again else "free"].append(job)
         mine["fail"].append((job, f["next_try_at"], {"failures": f["failures"], "last_error": f["last_error"], "last_error_at": now.isoformat()}))
         out["failed"] += 1
@@ -724,6 +757,7 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
     ways = await allowed(db)
     now = datetime.now(UTC)
     _state.cycle = _state.cycle or now
+    _state.off = await personal.pauses(db)  # a pause that begins or ends now is noted first
     top = await news_svc.last_seq(db)
     await _housekeeping(db, ways, top, now)
     if not any(ways.values()):

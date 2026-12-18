@@ -579,6 +579,7 @@ class AbsenceIn(_M):
     end: date
     deputy_id: uuid.UUID
     also_me: bool = False
+    ignore_deputy_filter: bool = True
 
 
 async def _member(db, tid: uuid.UUID, uid: uuid.UUID) -> None:
@@ -599,11 +600,12 @@ async def set_member_absence(tid: uuid.UUID, uid: uuid.UUID, body: AbsenceIn, ad
     """A member's absence, set by an admin – the deputy from this team, checked as for the person themselves."""
     await _member(db, tid, uid)
     try:
-        await absence.put(db, uid, body.start, body.end, body.deputy_id, body.also_me, team_id=tid)
+        await absence.put(db, uid, body.start, body.end, body.deputy_id, body.also_me, ignore_deputy_filter=body.ignore_deputy_filter, team_id=tid)
     except absence.AbsenceError as exc:
         raise api_error(exc.status, exc.code) from exc
     u, deputy = await db.get(User, uid), await db.get(User, body.deputy_id)
-    audit.record(db, admin, "team.absence_set", audit.target("user", uid, u.username if u else None), {"team_id": str(tid), "start": body.start, "end": body.end, "deputy": deputy.username if deputy else None})
+    info = {"team_id": str(tid), "start": body.start, "end": body.end, "deputy": deputy.username if deputy else None, "also_me": body.also_me, "ignore_deputy_filter": body.ignore_deputy_filter}
+    audit.record(db, admin, "team.absence_set", audit.target("user", uid, u.username if u else None), info)
     await db.commit()
     return {"absence": (await absence.views(db, [uid])).get(uid)}
 

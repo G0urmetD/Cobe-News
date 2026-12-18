@@ -113,7 +113,8 @@ Check in this order, under *Settings → Notifications*:
 5. **Only what is new:** older messages, the first check of a product and anything your filter (kind, severity) left
    out never come.
 6. **Quiet hours or "Collected at …":** normal messages wait until the quiet hours end or until that time.
-7. **Absence:** in that time everything goes to the deputy – unless "Also to me" is on.
+7. **Absence:** in that time everything goes to the deputy – unless "Also to me" is on or the deputy cannot get it.
+   What the deputy has [muted](/docs/benachrichtigungen#stummschalten) does not come to you either.
 
 Under each way you see when something was last delivered, or the last error with the next attempt.
 

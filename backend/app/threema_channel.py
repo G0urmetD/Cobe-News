@@ -15,10 +15,13 @@ Threema no longer knows as well ("unknown_id"), and another Gateway ID pauses th
 messages again only after a new verification.
 
 Sending: one send_e2e_bulk per message to the verified recipients that do not have it yet. Each recipient keeps hashes
-of the last SENT_KEEP messages it got (`sent`): a failure that certainly reached nobody of the rest (rate limit, HTTP,
+of the last SENT_KEEP stories / events it got (`sent` – per story, not per message: until the retry more stories may have
+arrived, and the single messages of the first try are one summary now): a failure that certainly reached nobody of the rest (rate limit, HTTP,
 no credits, no connection) fails the channel – the usual backoff – and its retry sends only to those still missing it.
 An answer that is missing or unreadable after the request went out (a read timeout, a broken connection, a 200 without
-a message id) may mean the message arrived: those recipients count as reached (logged) – never a second copy. What the
+a message id) may mean the message arrived: those recipients count as reached (logged) – never a second copy. A
+recipient Threema keeps refusing alone (FAIL_TRIES times over at least FAIL_FOR, while the others get the messages) is
+paused ("failing"): he no longer holds up the channel; an admin resumes him (resume), no new code needed. What the
 attempt did to each recipient (reached, paused, its error) is written after it (settle) – the sending itself does no
 database work.
 """
@@ -31,10 +34,12 @@ import secrets
 import time
 import uuid
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, cast, func, literal, select, update
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -51,7 +56,9 @@ CODE_TTL = timedelta(minutes=10)
 CODE_TRIES = 5
 CODE_GAP = timedelta(seconds=60)
 CODES_PER_HOUR = 20  # per channel
-SENT_KEEP = 50
+SENT_KEEP = 500  # stories / events – a message that carries more keeps all of its own
+FAIL_TRIES = 5  # a recipient is paused after this many failures of its own …
+FAIL_FOR = timedelta(hours=1)  # … over at least this time (the channel's retries: after 2, 4, 8 … minutes)
 HOUR = 3600.0
 clock = time.monotonic  # tests move it on
 _codes: dict[uuid.UUID, deque[float]] = {}  # channel → the times of its codes within the last hour
@@ -72,6 +79,7 @@ CATEGORY = {
     "bad_response": "http",
     "timeout": "timeout",
     "connection": "connection",
+    "proxy": "proxy",
     "forbidden_target": "forbidden_target",
     "not_configured": "not_configured",
     "too_long": "rejected",
@@ -81,6 +89,7 @@ CATEGORY = {
     "invalid_id": "unknown_id",
 }
 PAUSING = {"key_changed": "key_changed", "unknown_id": "unknown_id", "invalid_id": "unknown_id"}  # the recipient pauses
+LASTING = frozenset({"refused", "http", "too_long"})  # Threema's answer for one recipient that may stay – not credits, a throttle
 
 
 def reset() -> None:
@@ -89,7 +98,7 @@ def reset() -> None:
 
 class ChannelError(Exception):
     """code: limit | exists | invalid_id | code_wait | code_limit | no_code | code_expired | code_wrong | code_exhausted |
-    not_configured | key_changed | no_text | <ThreemaError code>"""
+    not_configured | key_changed | no_text | not_failing | <ThreemaError code>"""
 
     def __init__(self, code: str, status: int = 422) -> None:
         super().__init__(code)
@@ -97,8 +106,23 @@ class ChannelError(Exception):
 
 
 def mark(key: str) -> str | None:
-    """What a recipient keeps of a message it got: a short hash of the message's key (none for a test)."""
+    """What a recipient keeps of a story it got: a short hash of its "kind:id" (none for a test)."""
     return hashlib.sha256(key.encode()).hexdigest()[:24] if key else None
+
+
+def parts(key: str) -> list[str]:
+    """The stories / events of a message: its key is their "kind:id", comma-separated (notify.Message.key)."""
+    return [x for x in key.split(",") if x]
+
+
+def has(sent: list[str], key: str) -> set[str]:
+    """Which of the message's stories a recipient has already – all of them also when it keeps the hash of the whole
+    message (as 0.1.61 and the first 0.1.62 pre-release noted a summary; a single story's is the same in both)."""
+    items = parts(key)
+    if not items or mark(key) in sent:
+        return set(items)
+    known = set(sent)
+    return {x for x in items if mark(x) in known}
 
 
 # ---------------------------------------------------------------- the recipient list (admin)
@@ -171,7 +195,7 @@ def _hash(rid: uuid.UUID, code: str) -> str:
 
 
 def _clear_code(r: NotifyThreemaRecipient) -> None:
-    r.code_hash = r.code_key = r.code_expires_at = None
+    r.code_hash = r.code_key = r.code_gateway = r.code_expires_at = None
     r.code_tries = 0
 
 
@@ -222,7 +246,7 @@ async def send_code(db: AsyncSession, ch: NotifyChannel, r: NotifyThreemaRecipie
         _unbudget(ch.id)  # certainly not sent (also a failed key lookup): it does not count against the channel's hour
         raise ChannelError(res.error or "http", 422 if res.error in ("unknown_id", "invalid_id") else 502)
     # (a code that may have gone out counts – sending it again would only cost another credit)
-    r.code_hash, r.code_key = _hash(r.id, code), pk.hex()
+    r.code_hash, r.code_key, r.code_gateway = _hash(r.id, code), pk.hex(), gw.gateway_id
     r.code_expires_at, r.code_sent_at, r.code_tries = now + CODE_TTL, now, 0
 
 
@@ -248,13 +272,29 @@ async def verify(db: AsyncSession, r: NotifyThreemaRecipient, code: str, user_id
         pk = await threema.public_key(gw, r.threema_id, fresh=True)
     except threema.ThreemaError as exc:
         raise ChannelError(exc.code, 409 if exc.code == "not_configured" else 502) from None
+    if r.code_gateway and r.code_gateway != gw.gateway_id:
+        # the Gateway ID changed while the code was on its way (gateway_changed could not see it yet): the person
+        # confirmed another sender
+        _clear_code(r)
+        raise ChannelError("code_expired")
     if not hmac.compare_digest(pk.hex(), r.code_key or ""):
         _clear_code(r)
         raise ChannelError("key_changed", 409)
     r.public_key, r.gateway_id, r.state, r.pause_reason = r.code_key, gw.gateway_id, "verified", None
     r.verified_at, r.verified_by, r.last_error, r.last_error_at = now, user_id, None, None
     r.sent = []
+    r.failures, r.failing_since = 0, None
     _clear_code(r)
+
+
+async def resume(db: AsyncSession, r: NotifyThreemaRecipient) -> None:
+    """A recipient paused because the sending to it kept failing ("failing") gets messages again – no new code: its key
+    and the Gateway ID are the confirmed ones (a changed one pauses with its own reason). What went out to the channel
+    meanwhile is not sent later. The caller commits."""
+    gw = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "")
+    if r.state != "paused" or r.pause_reason != "failing" or not r.public_key or r.gateway_id != gw:
+        raise ChannelError("not_failing", 409)
+    r.state, r.pause_reason, r.failures, r.failing_since, r.last_error, r.last_error_at = "verified", None, 0, None, None, None
 
 
 async def gateway_changed(db: AsyncSession) -> int:
@@ -270,7 +310,7 @@ async def gateway_changed(db: AsyncSession) -> int:
     await db.execute(
         update(NotifyThreemaRecipient)
         .where(NotifyThreemaRecipient.code_hash.is_not(None))
-        .values(code_hash=None, code_key=None, code_expires_at=None, code_tries=0)
+        .values(code_hash=None, code_key=None, code_gateway=None, code_expires_at=None, code_tries=0)
         .execution_options(synchronize_session=False)
     )
     return res.rowcount or 0
@@ -300,6 +340,7 @@ class Recipient:
     threema_id: str
     key: bytes
     sent: list[str] = field(default_factory=list)
+    label: str = ""
 
 
 @dataclass
@@ -307,7 +348,8 @@ class Outcome:
     recipient: Recipient
     ok: bool
     error: str | None = None  # a ThreemaError code
-    mark: str | None = None
+    marks: list[str] = field(default_factory=list)  # what it got: the hashes to keep
+    lasting: bool = False  # refused for this recipient alone, the others have the message – counts towards its pause
 
 
 async def load(db: AsyncSession, t) -> None:  # noqa: ANN001 - a notify.Target
@@ -322,7 +364,7 @@ async def load(db: AsyncSession, t) -> None:  # noqa: ANN001 - a notify.Target
     t.gateway = gw
     rows = await recipients(db, t.id)
     t.threema = [
-        Recipient(r.id, r.threema_id, bytes.fromhex(r.public_key), [str(x) for x in r.sent or []][-SENT_KEEP:])
+        Recipient(r.id, r.threema_id, bytes.fromhex(r.public_key), [str(x) for x in r.sent or []], r.label or "")
         for r in rows
         if r.state == "verified" and r.public_key and threema.HEX_KEY.match(r.public_key) and r.gateway_id == gw.gateway_id
     ]
@@ -337,26 +379,41 @@ def _error(code: str, detail: str = "", status: int | None = None, retry_after: 
     return NotifyError(category, detail if detail not in ("dns", "tls") else "", retry_after=retry_after, code=status)
 
 
-def _record(t, targets: list[Recipient], results: list[threema.SendResult], m: str | None) -> tuple[list[threema.SendResult], int, int]:  # noqa: ANN001
+def _record(t, targets: list[Recipient], results: list[threema.SendResult], marks: list[str]) -> tuple[list[threema.SendResult], int, int]:  # noqa: ANN001
     """Each recipient's outcome on the target (for settle): (the failures worth a retry, reached, of those maybe)."""
     retry: list[threema.SendResult] = []
     reached = maybe = 0
+    others = len(targets) < len(t.threema) or any(x.ok or x.maybe for x in results)  # somebody has the message: the request itself is fine
     for r, res in zip(targets, results, strict=True):
         ok = res.ok or res.maybe  # maybe sent: counted as reached – a retry would send a second copy
-        t.outcomes.append(Outcome(r, ok, res.error, m))
+        t.outcomes.append(Outcome(r, ok, res.error, marks, lasting=others and res.own and res.error in LASTING))
         if ok:
             reached += 1
             maybe += 0 if res.ok else 1
-            if m:  # a later message of the same round must keep this mark (settle writes r.sent as it is now)
-                r.sent = [*r.sent, m][-SENT_KEEP:]
+            r.sent = [*r.sent, *marks]  # a later message of the same round sees it
         elif res.error not in PAUSING:
             retry.append(res)
     return retry, reached, maybe
 
 
-async def send(t, text: str, key: str) -> None:  # noqa: ANN001 - a notify.Target
-    """One message to the channel's verified recipients that do not have it yet – or NotifyError. Each recipient's
-    outcome is kept on the target (t.outcomes) for settle()."""
+def name_of(r: Recipient) -> str:
+    """A recipient for somebody who is no admin (the reply to a forward): its label – without one a masked Threema ID."""
+    return r.label or f"{r.threema_id[:2]}••••{r.threema_id[-2:]}"
+
+
+def reach(t, key: str) -> tuple[list[str], list[str]]:  # noqa: ANN001 - a notify.Target
+    """(who has the message now, who does not) by name – after send(), also a failed one."""
+    got, missing = [], []
+    for r in t.threema or []:
+        (got if len(has(r.sent, key)) == len(parts(key)) else missing).append(name_of(r))
+    return got, missing
+
+
+async def send(t, text: str, key: str, rest: Callable[[set[str]], str] | None = None) -> None:  # noqa: ANN001 - a notify.Target
+    """One message to the channel's verified recipients that do not have it yet – or NotifyError (its `partial`: some of
+    them have it now, only others are missing). `key`: the stories it carries (parts). A recipient that has all of them
+    gets nothing; one that has some gets `rest(those)` – the text without them – or, without `rest`, the whole summary.
+    Each recipient's outcome is kept on the target (t.outcomes) for settle()."""
     from app.notify import NotifyError
 
     gw = t.gateway
@@ -364,14 +421,20 @@ async def send(t, text: str, key: str) -> None:  # noqa: ANN001 - a notify.Targe
         raise NotifyError("not_configured", "gateway")
     if not t.threema:
         raise NotifyError("no_recipients")
-    m = mark(key)
-    targets = [r for r in t.threema if not (m and m in r.sent)]
+    items = parts(key)
+    marks = [m for x in items if (m := mark(x))]
+    known = {r.id: has(r.sent, key) for r in t.threema}
+    targets = [r for r in t.threema if not items or len(known[r.id]) < len(set(items))]
     if not targets:
         return  # every recipient got it on an earlier try
     progress: dict[int, threema.SendResult | None] = {}
     try:
         results = await threema.send_bulk(
-            gw, [(r.threema_id, text) for r in targets], expected_keys={r.threema_id: r.key for r in targets}, progress=progress, deadline=getattr(t, "deadline", None)
+            gw,
+            [(r.threema_id, rest(known[r.id]) if rest and known[r.id] else text) for r in targets],
+            expected_keys={r.threema_id: r.key for r in targets},
+            progress=progress,
+            deadline=getattr(t, "deadline", None),
         )
     except asyncio.CancelledError:
         # cut off by the round's deadline: what is certain counts as it is (reached, refused, a changed key pauses); a
@@ -380,11 +443,11 @@ async def send(t, text: str, key: str) -> None:  # noqa: ANN001 - a notify.Targe
         cut = [
             progress[i] if progress.get(i) is not None else threema.SendResult(False, None, "timeout", "deadline", maybe=i in progress) for i in range(len(targets))
         ]
-        _record(t, targets, cut, m)
+        _record(t, targets, cut, marks)
         if n := sum(1 for i in progress if progress[i] is None):
             log.warning("threema channel %s: cut off while sending to %d recipient(s) – counted as sent, not sent again", t.id, n)
         raise
-    retry, reached, maybe = _record(t, targets, results, m)
+    retry, reached, maybe = _record(t, targets, results, marks)
     if maybe:
         log.warning("threema channel %s: %d recipient(s) without a confirmed answer (%s) – counted as sent, not sent again", t.id, maybe, next(x.error for x in results if x.maybe))
     if retry:
@@ -393,6 +456,7 @@ async def send(t, text: str, key: str) -> None:  # noqa: ANN001 - a notify.Targe
         detail = f"{len(retry)}/{len(targets)}" + (f" {first.detail}" if first.detail else "")
         err = _error(first.error or "http", first.detail, first.status, wait)
         err.detail = detail if err.category not in ("dns", "tls") else f"{len(retry)}/{len(targets)}"
+        err.partial = bool(reached or len(targets) < len(t.threema))
         raise err
     already = len(t.threema) - len(targets)
     if not reached and not already:
@@ -415,14 +479,16 @@ async def send_broadcast(t, text: str, lang: str) -> None:  # noqa: ANN001 - a n
         category = {"forbidden": "auth", "not_found": "rejected", "bad_response": "http", "invalid": "not_configured"}.get(exc.code, exc.code)
         if exc.code == "connection" and exc.detail in ("dns", "tls"):
             category = exc.detail
-        if category not in ("rate_limited", "auth", "rejected", "http", "timeout", "connection", "dns", "tls", "forbidden_target", "not_configured"):
+        if category not in ("rate_limited", "auth", "rejected", "http", "timeout", "connection", "dns", "tls", "proxy", "forbidden_target", "not_configured"):
             category = "connection"
         raise NotifyError(category, exc.detail if exc.detail not in ("dns", "tls") else "", retry_after=exc.retry_after, code=exc.status) from None
 
 
 def settle(t, now: datetime | None = None) -> list:  # noqa: ANN001 - a notify.Target
     """What an attempt did to each recipient, as statements (written by the caller, in its own short transaction):
-    reached – the message's mark kept, the error gone; a changed key or an unknown ID – paused; another error – shown.
+    reached – the marks of its stories kept (added to those in the database: a test or a forward beside the round must not
+    take them back), the error gone; a changed key or an unknown ID – paused; another error – shown, and one that stays
+    for this recipient alone counted: paused after FAIL_TRIES over FAIL_FOR.
     Only the recipient as it was read (verified with that key): an admin's new verification meanwhile wins."""
     now = now or datetime.now(UTC)
     out = []
@@ -430,12 +496,19 @@ def settle(t, now: datetime | None = None) -> list:  # noqa: ANN001 - a notify.T
         r = o.recipient
         same = (NotifyThreemaRecipient.id == r.id, NotifyThreemaRecipient.state == "verified", NotifyThreemaRecipient.public_key == r.key.hex())
         if o.ok:
-            # r.sent already holds this message's mark (send) and those of earlier messages of the same round
-            values = {"last_ok_at": now, "last_error": None, "last_error_at": None, "sent": list(r.sent)[-SENT_KEEP:]}
+            values = {"last_ok_at": now, "last_error": None, "last_error_at": None, "failures": 0, "failing_since": None}
+            if o.marks:
+                last = f"$[last-{max(SENT_KEEP, len(o.marks)) - 1} to last]"
+                values["sent"] = func.jsonb_path_query_array(NotifyThreemaRecipient.sent.op("||")(literal(o.marks, JSONB)), cast(last, JSONPATH))
         elif o.error in PAUSING:
             values = {"state": "paused", "pause_reason": PAUSING[o.error], "last_error": o.error, "last_error_at": now}
         else:
             values = {"last_error": (o.error or "http")[:60], "last_error_at": now}
+            if o.lasting:
+                since = func.coalesce(NotifyThreemaRecipient.failing_since, now)
+                stop = (NotifyThreemaRecipient.failures + 1 >= FAIL_TRIES) & (since <= now - FAIL_FOR)
+                values |= {"failures": NotifyThreemaRecipient.failures + 1, "failing_since": since}
+                values |= {"state": case((stop, "paused"), else_=NotifyThreemaRecipient.state), "pause_reason": case((stop, "failing"), else_=NotifyThreemaRecipient.pause_reason)}
         out.append(update(NotifyThreemaRecipient).where(*same).values(**values).execution_options(synchronize_session=False))
     gw = getattr(t, "gateway", None)
     if gw is not None and gw.credits_zero:

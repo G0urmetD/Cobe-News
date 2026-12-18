@@ -604,3 +604,48 @@ async def test_more_than_one_message_takes_come_the_next_time(mails, monkeypatch
     await _no_gap(u.id)
     await _dispatch()
     assert len(mails.sent) == 5
+
+
+# ---------------------------------------------------------------- a wider filter and what waits (0.1.62)
+
+
+async def test_widening_the_filter_keeps_what_already_waits(mails, monkeypatch):  # noqa: F811
+    await _allow()
+    src = await _source()
+    u, c = await _signed()
+    async with c:
+        assert (await c.put("/api/me/news-notify", json=_body(severities=["critical"]))).status_code == 200
+        real = quiet.hold
+        monkeypatch.setattr(quiet, "hold", lambda schedule, way, at: (True, None))  # quiet hours
+        await _news(src, "Kritische Meldung in der Nacht", severity="critical")
+        await _news(src, "Hohe Meldung in der Nacht", severity="high")
+        await _dispatch()
+        assert mails.sent == []
+        # in the evening the person also wants "high"
+        assert (await c.put("/api/me/news-notify", json=_body(severities=["critical", "high"]))).status_code == 200
+        monkeypatch.setattr(quiet, "hold", real)  # the morning
+    await _dispatch()
+    # what waited comes; what only the wider filter lets through does not (no flood)
+    assert len(mails.sent) == 1 and "Kritische Meldung" in mails.sent[0]["subject"]
+    await _no_gap(u.id)
+    await _news(src, "Hohe Meldung danach", severity="high")
+    await _dispatch()
+    assert len(mails.sent) == 2 and "Hohe Meldung danach" in mails.sent[1]["subject"]
+
+
+async def test_widening_within_the_fifteen_minutes(mails):  # noqa: F811
+    await _allow()
+    src = await _source()
+    u, c = await _signed()
+    async with c:
+        await c.put("/api/me/news-notify", json=_body(severities=["critical"], keywords=["PAN-OS"]))
+        await _news(src, "PAN-OS: erste Luecke")
+        await _dispatch()
+        assert len(mails.sent) == 1
+        await _news(src, "PAN-OS: zweite Luecke, aktiv ausgenutzt")
+        await _dispatch()
+        assert len(mails.sent) == 1  # GAP
+        await c.put("/api/me/news-notify", json=_body(severities=["critical"], keywords=["PAN-OS", "Citrix"]))
+    await _no_gap(u.id)
+    await _dispatch()
+    assert len(mails.sent) == 2, "the second PAN-OS story never comes"

@@ -101,6 +101,8 @@ def _gateway_error(code: str) -> LinkError:
         return LinkError("way_off", 409)
     if code == "refused":  # the Gateway refused to send (e.g. its ID not in end-to-end mode) – not the person's ID
         return LinkError("threema_refused", 502)
+    if code == "no_credits":  # the caller notes it (the Gateway's card shows 0) – trying again would not help
+        return LinkError("threema_no_credits", 502)
     return LinkError("threema_unreachable", 502)
 
 
@@ -254,7 +256,7 @@ async def send(gw: threema.Gateway, threema_id: str, key_hex: str, text: str):  
         # the channels do. Never again, and never a failure that holds back the person's next messages.
         log.warning("threema personal: no confirmed answer (%s %s) – counted as sent, not sent again", code, res.detail)
         return None
-    if code in ("timeout", "connection") and res.detail not in ("dns", "tls"):
+    if code in ("timeout", "connection", "proxy") and res.detail not in ("dns", "tls"):
         # no connection made, the request not written: certainly not sent – "refused" is tried again (personal.RETRY)
         return notify.NotifyError("refused", f"{code} {res.detail}".strip())
     return threema_channel._error(code, res.detail, res.status, 60.0 if code == "rate_limited" else None)

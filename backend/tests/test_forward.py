@@ -61,6 +61,7 @@ def mails(monkeypatch):
 
     async def send_mail(cfg, to, subject, text, body):  # noqa: ANN001, ANN202
         sent.append({"to": to, "subject": subject, "text": text, "html": body})
+        return [notify.refused_out(x, 550, "no such user here") for x in to if x.startswith("left")]
 
     monkeypatch.setattr(notify, "send_mail", send_mail)
     return sent
@@ -422,6 +423,19 @@ async def test_story_forward_names_the_own_versions(setup, monkeypatch):
     got = _fields(setup.hooks.body())
     # Produkt as the notifications' card has it (the followed product, its version and the fix), the own versions
     assert got["Produkt"] == "TYPO3 13.4.37 → 13.4.38" and got["Eure Versionen"] == "TYPO3 13.4.37 (Website): betroffen, Fix 13.4.38"
+
+
+async def test_a_refused_mail_recipient_is_named_masked_to_the_sender_and_in_full_to_admins(setup, mails):
+    """The mail went out to the others: no failure, no second mail – but nobody is told that everyone has it."""
+    a = setup.admin
+    ch = await _channel(a, type="email", recipients=["soc@corp.example", "left@corp.example"])
+    t = await _team("Mail", setup.rudi, channel=ch)
+    r = await setup.c.post("/api/forward", json={"team_id": t, "story_id": await _story()})
+    assert r.status_code == 200 and r.json()["missing"] == ["l••••@corp.example"] and "left@" not in r.text
+    (c,) = [x for x in (await a.get("/api/admin/notify/channels")).json() if x["id"] == ch]
+    assert [x["address"] for x in c["refused"]] == ["left@corp.example"]
+    (row,) = (await a.get("/api/admin/notify/log", params={"outcome": "partial"})).json()["deliveries"]
+    assert row["kind"] == "forward" and row["refused"] == c["refused"] and len(mails) == 1
 
 
 def _card_forward() -> forward.Forward:

@@ -901,7 +901,8 @@ Benachrichtigungen**. Jeder Weg ist **standardmäßig aus**:
 | Threema | eine Ende-zu-Ende-verschlüsselte Nachricht an die eigene, mit einem Code verknüpfte Threema-ID der Person | ein eingerichtetes und eingeschaltetes [Threema Gateway](/docs/benachrichtigungen#threema-gateway) |
 
 - Solange ein Weg aus ist, bekommt niemand etwas darüber; die Person sieht „Vom Admin ausgeschaltet“. Was in dieser Zeit
-  dazukam, wird beim Einschalten nicht nachgeschickt.
+  dazukam, wird beim Einschalten nicht nachgeschickt. Dasselbe gilt für ein ausgeschaltetes Konto: Wieder aktiv,
+  bekommt es nur, was ab dann kommt.
 - Ist Teams ausgeschaltet, gibt es keine persönlichen Benachrichtigungen.
 - Für den Teams-Webhook einer Person gelten nur Adressen von Microsoft (`*.logic.azure.com`, `*.powerplatform.com`,
   `*.webhook.office.com`, https, Port 443) und nur öffentliche Ziele. `WEBHOOK_HOSTS` und `WEBHOOK_PRIVATE_NETS` gelten
@@ -918,9 +919,10 @@ Benachrichtigungen**. Jeder Weg ist **standardmäßig aus**:
 ### Abwesenheit eintragen {#teams-abwesenheit}
 
 Im Team, Reiter **Mitglieder**, trägt das Kalender-Symbol einer Person deren
-[Abwesenheit](/docs/benachrichtigungen#abwesenheit) ein: von–bis, eine **Vertretung aus diesem Team** und optional
-„Trotzdem auch an mich“. Es gelten dieselben Regeln wie bei der Person selbst. Die Liste zeigt „Abwesend bis … –
-vertreten durch …“ und einen Hinweis, wenn die Vertretung dann selbst abwesend ist.
+[Abwesenheit](/docs/benachrichtigungen#abwesenheit) ein: von–bis, eine **Vertretung aus diesem Team**, ob der **Filter
+der Vertretung** gilt (ab Werk nicht) und optional „Trotzdem auch an …“. Es gelten dieselben Regeln wie bei der Person
+selbst. Die Liste zeigt „Abwesend bis … – vertreten durch …“, wessen Filter gilt und einen Hinweis, wenn die Vertretung
+dann selbst abwesend ist oder keinen Weg hat, der sie erreicht.
 
 ### Wochenrückblick {#teams-wochenrueckblick}
 
@@ -931,6 +933,8 @@ Im Team, Reiter **Wochenrückblick**, schaltest du eine kurze E-Mail pro Woche z
   [Hersteller-News meiner Produkte](/docs/benachrichtigungen#wochenrueckblick) selbst einschalten, deren Konto aktiv
   ist und die eine E-Mail-Adresse haben. Der Reiter zeigt, wie viele das sind.
 - Eingeschaltet oder verschoben gilt ab dem nächsten Termin – die laufende Woche wird nicht nachgeschickt.
+- Inhalt: alles seit dem vorigen Rückblick des Teams, höchstens 14 Tage (beim ersten 7) – auch nach einem Wechsel des
+  Wochentags fehlt kein Tag. Die Mail nennt den Zeitraum.
 - Pro Team, Person und Woche genau einmal, auch nach einem Neustart. Nach einem Ausfall höchstens die letzte verpasste
   Woche.
 - Ohne eingerichteten [E-Mail-Server](/docs/benachrichtigungen#e-mail) zeigt der Reiter einen Hinweis, und es wird

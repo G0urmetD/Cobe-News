@@ -12,7 +12,7 @@ import { Field, ToggleRow } from "@/components/cobe/form"
 import { MessageBar, Note } from "@/components/cobe/common"
 import { api } from "@/lib/api"
 import { errorText } from "@/lib/errors"
-import { PERSONAL_NEWS_KEY, type PersonalNews, personalNewsBody, usePersonalNews } from "@/lib/personal-news"
+import { PERSONAL_NEWS_KEY, type PersonalNews, personalNewsBody, personalNewsFormKey, usePersonalNews } from "@/lib/personal-news"
 import { NewsChoiceFields } from "@/pages/settings-notify"
 import { StateLine, ThreemaWayRow, WayLabel } from "@/pages/settings-personal"
 import { SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
@@ -28,7 +28,7 @@ export function PersonalNewsCard() {
       description={t("personalNews.desc")}
       actions={<HelpLink chapter="benachrichtigungen" section="security-meldungen" topic={t("personalNews.title")} />}
     >
-      {!q.data ? <SheetLoading error={q.error} onRetry={() => void q.refetch()} /> : <PersonalNewsForm key={JSON.stringify(q.data)} initial={q.data} />}
+      {!q.data ? <SheetLoading error={q.error} onRetry={() => void q.refetch()} /> : <PersonalNewsForm key={personalNewsFormKey(q.data)} initial={q.data} />}
     </SettingsCard>
   )
 }

@@ -5,9 +5,11 @@ import en from "@/i18n/en"
 import {
   PERSONAL_KEY,
   PERSONAL_KINDS,
+  type PersonalNotify,
   type Team,
   type TeamProduct,
   groupStateKey,
+  personalFormKey,
   productsSave,
   readScope,
   refreshTeams,
@@ -192,5 +194,24 @@ describe("saving the products part", () => {
     expect(productsSave(["panos", "fortios"], {}, stored)).toEqual({ dirty: true, body: { products: ["panos", "fortios"], routing: [] } })
     // a removed product's routing is not sent
     expect(productsSave([], { panos: { all: false, people: [anja] } }, stored).body).toEqual({ products: [], routing: [] })
+  })
+})
+
+describe("the form of the personal ways", () => {
+  it("stays as typed while only a delivery or an error is noted", () => {
+    const none = { last_ok_at: null, last_error: null, last_error_at: null }
+    const way = (on: boolean) => ({ on, state: none })
+    const d = {
+      email: way(true),
+      desktop: way(false),
+      teams: way(true),
+      threema: way(false),
+      kinds: ["vendor_vuln"],
+      min_severity: "high",
+      systems: [],
+    } as unknown as PersonalNotify
+    const tested = { ...d, teams: { ...d.teams, state: { ...none, last_error: "timeout", last_error_at: "2026-12-18T10:00:00+00:00" } } } as PersonalNotify
+    expect(personalFormKey(tested)).toBe(personalFormKey(d))
+    expect(personalFormKey({ ...d, min_severity: "critical" })).not.toBe(personalFormKey(d))
   })
 })

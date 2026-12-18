@@ -3011,7 +3011,9 @@ async def _evaluate_product(db: AsyncSession, f: VendorFollow, p: dict, vs: list
             key = f"{scope}:{fd['id']}"[:400]
             rank = SEV_RANK.get(fd["severity"], 0)
             ranks = known_rank.setdefault(scope, {})
-            if key not in known and not (cves & known_cves[scope]):
+            # told before only when every CVE of it was: an advisory of the CVE known from last week and a second one is
+            # news because of the second
+            if key not in known and not cves <= known_cves[scope]:
                 silent = base or not _fresh(fd, now) or bool(fd.get("quiet"))
                 ev = VendorEvent(key=key, kind="vuln", product=f.product, severity=fd["severity"], data=data, baseline=silent, created_at=now, scope=scope)
                 db.add(ev)

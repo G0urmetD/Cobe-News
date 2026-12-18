@@ -25,7 +25,7 @@ from app import news as news_svc
 from app import vendor as svc
 from app.api_tokens import ReadToken
 from app.config import get_config
-from app.db import contains, fold
+from app.db import fold, search_like
 from app.deps import Db, api_error
 from app.models import NewsItem, NewsSource
 
@@ -243,7 +243,7 @@ async def list_news(
     if topic:
         where.append(NewsItem.topics.op("?|")(pg_array(sorted(set(topic)))))
     if q.strip():
-        where.append(NewsItem.search.like(contains(q.strip()[:100])))
+        where.append(search_like(NewsItem.search, q.strip()[:100]))
     if since is not None:
         where.append(NewsItem.published_at >= (since if since.tzinfo else since.replace(tzinfo=UTC)))
     if before:

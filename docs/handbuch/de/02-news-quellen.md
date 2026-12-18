@@ -294,7 +294,9 @@ oder aus ([Integrationen → News](/docs/integrationen#news)). Die Sprache steht
 
 Schaltet ein Admin eine Quelle ein, bringt ihr erster Abruf oft viele ältere Meldungen auf einmal – beim ersten
 KEV-Abruf rund 100 Einträge der letzten 90 Tage. Dieser **Rückstand** steht auf der Seite, löst aber **keine**
-Benachrichtigung aus: Benachrichtigt wird nur über Meldungen, die beim Abruf höchstens einen Tag alt waren.
+Benachrichtigung aus: Benachrichtigt wird nur über Meldungen, die beim Abruf höchstens einen Tag alt waren. Nimmt
+später ein Katalog (CISA KEV, ENISA EUVD) eine solche Schwachstelle **neu** als ausgenutzt auf, melden die Regeln sie
+trotzdem – [abschaltbar je Regel](/docs/benachrichtigungen#nur-neues).
 
 Meldungen, die älter als die Aufbewahrungszeit sind, übernimmt Cobe News gar nicht. Je Abruf liest es höchstens die
 neuesten 200 Einträge einer Quelle.

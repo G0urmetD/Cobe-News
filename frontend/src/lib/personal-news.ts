@@ -24,6 +24,10 @@ export interface PersonalNews {
   threema?: ThreemaWay
 }
 
+/** The saved settings the form edits – as personalFormKey: a delivery noted meanwhile does not make the form anew. */
+export const personalNewsFormKey = (d: PersonalNews): string =>
+  JSON.stringify([d.email.on, d.teams.on, !!d.threema?.on, d.severities, d.sources, d.topics, d.systems, d.keywords, d.exclude])
+
 export const PERSONAL_NEWS_KEY = ["me", "news-notify"] as const
 
 export const usePersonalNews = (enabled = true) =>

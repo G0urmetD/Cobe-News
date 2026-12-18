@@ -1,11 +1,13 @@
-import type { ChannelIn, ChannelType, NotifyChannel, SendResult, SmtpSettings } from "@/lib/admin-api"
+import type { ChannelIn, ChannelType, NotifyChannel, RefusedRecipient, SendResult, SmtpSettings } from "@/lib/admin-api"
+import { iso } from "@/lib/bidi"
 import { broadcastKeyOk, broadcastUidOk } from "@/lib/threema"
 
 // Pure helpers of the channel editor (settings → Channels & rules): what the form checks before it saves. The server
 // checks everything again – these only spare a round trip and say which field is wrong.
 
 export const MAX_RECIPIENTS = 20
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+// as the server takes an address it can send to (backend notify.MAIL_ADDRESS)
+const EMAIL = /^[^@\s,;<>"()]{1,64}@[^@\s,;<>"()]+\.[^@\s,;<>"()]+$/
 
 /** Types whose target is a secret URL (stored encrypted, only its host is shown again). */
 export const URL_TYPES: ChannelType[] = ["teams", "slack", "discord", "webhook", "mattermost"]
@@ -87,6 +89,9 @@ export const headerNameOk = (name: string) => {
   const lower = n.toLowerCase()
   return /^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(n) && !RESERVED_HEADERS.has(lower) && !lower.startsWith("x-cobe-")
 }
+
+/** A header value that can be sent: visible ASCII signs and blanks (backend notify.header_value_ok). */
+export const headerValueOk = (value: string) => /^[\x20-\x7e]*$/.test(value.trim())
 
 export const HMAC_MIN = 16
 
@@ -280,6 +285,7 @@ export function channelProblems(type: ChannelType, f: ChannelForm, c?: NotifyCha
     if (f.header_on) {
       if (!headerNameOk(f.header_name)) p.header_name = "errors.header_name_invalid"
       if (!f.header_value.trim() && !c?.header_set) p.header_value = "channels.check.headerValueMissing"
+      else if (!headerValueOk(f.header_value)) p.header_value = "errors.header_value_invalid"
     }
   }
   return p
@@ -327,11 +333,26 @@ type T = (key: string, opts?: Record<string, unknown>) => string
 /** "rate_limited: 429" → the text of the category (the stored error is "<category>[: detail]"). */
 export const errorCategoryText = (t: T, error: string) => t(`notify.err.${error.split(":")[0]}`, { defaultValue: error })
 
+/** "a@corp.example (550: no such user here)" – an address the mail server did not take, with its answer. */
+export function refusedText(x: RefusedRecipient): string {
+  const why = [x.code, x.answer].filter(Boolean).join(": ")
+  return why ? `${iso(x.address)} (${iso(why)})` : iso(x.address)
+}
+
+/** What is wrong with a channel as its list and the rules show it – null: nothing. Single messages or recipients
+ *  (`partly`): said as such, everything else goes out. */
+export function channelProblem(t: T, c: Pick<NotifyChannel, "last_error" | "partly" | "refused">): string | null {
+  if (c.last_error) return c.partly ? t("channels.partly", { error: errorCategoryText(t, c.last_error) }) : errorCategoryText(t, c.last_error)
+  if (c.refused?.length) return t("channels.refused", { names: c.refused.map(refusedText).join(", ") })
+  return null
+}
+
 /** The text of a failed test send. */
 export function sendError(t: T, r: SendResult): string {
   if (r.ok) return ""
   const base = t(`notify.err.${r.error}`, { defaultValue: r.error })
-  return r.detail ? `${base} (${r.detail})` : base
+  const text = r.detail ? `${base} (${r.detail})` : base
+  return r.refused?.length ? `${text} – ${r.refused.map(refusedText).join(", ")}` : text
 }
 
 /** The UI language as the server takes it for texts ("de" | "en"). */
