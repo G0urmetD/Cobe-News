@@ -323,6 +323,8 @@ Security stories of **your own choice** to your e-mail address or your own Teams
 - **Later too, as a rule**: when a story matches only later – it is rated higher, its details from the source name
   PAN-OS, it gets the topic "Actively exploited", a new title, a further source carries it fresh –, it comes then; at
   most a week after it arrived. What a story gets only by a recompute (after a catalogue update, say) does not bring it.
+- **Newly exploited**: when CISA or ENISA newly lists a vulnerability as exploited, an older story about it that you
+  have not got yet comes as well ([as with a rule](#nur-neues)).
 - **Only what is new, each story once**: what arrives after a way is switched on – at most once per way, also after a
   restart. **When you widen your choice** (another severity, source, topic, system or word, an exclusion word less),
   older stories come only through a change of their own after that – no flood of old stories.
@@ -755,6 +757,9 @@ Good to know:
   metadata, "any" and multicast are always blocked, even with an entry. A relay that listens only on the server's
   `127.0.0.1` is reached through the Docker host's address, not through `127.0.0.1`.
 - Errors only show their kind (refused, no connection, TLS …), never the server's text.
+- If the server does not accept **single recipients** (say an address that no longer exists), the mail goes out to the
+  others and is not repeated. Who did not get it is shown with the server's answer on the channel and in the
+  [delivery log](#zustellprotokoll) – also for a test. Remove the address or have it corrected.
 
 ### Mattermost {#mattermost}
 
@@ -797,9 +802,9 @@ subscribed to it – through the ntfy app, without an account. You can use the p
 | Low | 2 | `small_blue_diamond` |
 | Info | 1 | `information_source` |
 
-A tap on the notification opens the story in Cobe News (for a summary the start page). Cobe News sends everything as
-JSON in the body to the server's root – title and text are never in a header; they are plain text (ntfy's Markdown
-stays off), line breaks and control characters are removed. The token goes only in the header
+A tap on the notification opens the story in Cobe News (for a summary exactly its stories as a filtered list). Cobe
+News sends everything as JSON in the body to the server's root – title and text are never in a header; they are plain
+text (ntfy's Markdown stays off), line breaks and control characters are removed. The token goes only in the header
 `Authorization: Bearer …`.
 
 ### Gotify {#gotify}
@@ -920,9 +925,16 @@ count as sent. The **saved** channel is tested – so save first. Two tests of t
 apart.
 
 If sending fails, the story stays open for that channel. Cobe News tries again with a growing pause: 2, 4, 8 … minutes
-up to 6 hours at most. If the service asks for a wait (HTTP 429), Cobe News waits at least that long. A broken channel
-never holds back the others. When a test arrives, error and pause disappear; whatever waits for the retry goes out in
-the next round. Changing the target also resets error and pause.
+up to 6 hours at most. If the service asks for a wait (HTTP 429, or 503 with `Retry-After`), Cobe News waits at least
+that long. A broken channel never holds back the others. When a test arrives, error and pause disappear; whatever
+waits for the retry goes out in the next round. Changing the target also resets error and pause.
+
+**Only one message is refused** (HTTP 400, 413, 422 or a content filter of the mail server) while the channel works
+otherwise: the channel goes on, new stories come without a pause. Cobe News tries the refused message on its own up to
+5 times (after 2, 4, 8 … minutes, at most 30). A summary is halved meanwhile until only the story it is about is left
+– the others arrive. After that Cobe News gives up; it can be sent again by hand in the delivery log. Until then the
+channel shows "Single messages did not arrive, the channel goes on". The same applies when only some recipients of a
+Threema channel were not reached.
 
 | Error | What to do |
 |---|---|
@@ -935,6 +947,7 @@ the next round. Changing the target also resets error and pause.
 | TLS error | check the target's certificate; an own CA comes through `CA_FILE`. |
 | Stored secret unreadable | The key changed: enter URL, token or secret again. |
 | The proxy does not let the connection through | Allow the target in the proxy (Threema: `msgapi.threema.ch`, `broadcast.threema.ch`) or check the proxy sign-in. Nothing was sent. |
+| The channel's rules could not be evaluated | The database did not answer in time; Cobe News tries again by itself. If it stays, look into the log. Other channels are not affected. |
 | No Threema credits left | Buy credits for the Threema Gateway; Cobe News tries again later. |
 | No confirmed recipient | Confirm at least one ID with a code in the Threema channel. |
 | Threema refused to send | HTTP 400: is the Gateway ID set up in end-to-end mode? The recipients stay confirmed. |
@@ -1053,8 +1066,10 @@ The receiver's response:
 
 - **2xx** means delivered.
 - Cobe News does not follow redirects (3xx) – they count as an error.
-- 401/403 shows "Sign-in refused", 404/410 "Refused by the recipient", 429 "Throttled by the service" (a `Retry-After`
-  is respected), anything else "The other side refused the call".
+- 401/403 shows "Sign-in refused", 404/410 "Refused by the recipient", 429 "Throttled by the service", anything else
+  "The other side refused the call". A `Retry-After` (seconds or a date) is respected with 429 and 503.
+- 400, 413 and 422 count as a refusal of **this one** message: the channel goes on with the next ones (see
+  [Testing, errors and pause](#kanal-testen)).
 - The receiver has 10 seconds to accept the connection and at most 25 seconds per call in total. Answer quickly and do
   long work afterwards.
 
@@ -1223,7 +1238,7 @@ If the receiver requires a sign-in (e.g. n8n with "Header Auth"), Cobe News send
 
 The name consists of letters, digits and hyphens (at most 64 characters). Not allowed are headers Cobe News sets itself
 or that change the request (e.g. `Host`, `Content-Type`, `Content-Length`, `User-Agent`, `Cookie`) and anything starting
-with `X-Cobe-`.
+with `X-Cobe-`. The value consists of ASCII characters – no accents.
 
 If the URL moves to another host, another port or from https to http, you have to enter the HMAC secret and the header
 value again. A stored secret never goes to a new target unasked.
@@ -1520,7 +1535,7 @@ exactly what concerns you. Example "only Palo Alto, only critical":
   parentheses makes none: "CyberArk (Palo Alto Networks)" does not belong to Palo Alto Networks.
 - **Keywords:** your own words, Enter or a comma adds one (at most 30, 2–60 characters each). One is enough, as a whole
   word in the title or teaser, case and accents ignored; a blank and a hyphen are the same ("Citrix Bleed" finds
-  "Citrix-Bleed"). Plain text, no patterns.
+  "Citrix-Bleed"), and so are typographic hyphens and apostrophes ("PAN‑OS", "Let’s Encrypt"). Plain text, no patterns.
 - **Systems or keywords:** one of them is enough – **and** severities, sources, topics and teams apply as well. Both
   empty: no restriction, as before.
 - **Do not send if it contains:** if the title or teaser has one of these words, this rule never sends the story –
@@ -1546,7 +1561,17 @@ events come from then on, not the older ones; removing the team filter works lik
 
 ### Only new stories – no flood of old ones {#nur-neues}
 
-A rule only sends what arrives **after** it was saved or switched on. Older stories are never sent afterwards.
+A rule only sends what arrives **after** it was saved or switched on. Older stories are not sent afterwards – with one
+exception that can be switched off per rule:
+
+- **Report older stories once they are actively exploited** (a switch of the rule, on by default, also for existing
+  rules): when CISA (KEV) or ENISA (EUVD) newly lists a vulnerability as exploited, a story that was there before
+  comes as well – from the backlog, from before the rule, or sent when it was not yet known as exploited. This happens
+  at most once per story and channel, and only when the catalogue's entry is fresh. A catalogue source switched on
+  just now or read for the first time therefore brings no old entries. All other filters of the rule apply: who chose
+  only *Critical* does not get a high story this way either.
+
+Otherwise:
 
 - **New or re-enabled rule:** counts from that moment. What arrived while it was off does not come. The order of
   arrival decides: a story from a fetch that was running when you saved comes along.
@@ -1569,7 +1594,8 @@ A rule only sends what arrives **after** it was saved or switched on. Older stor
 
 - After every fetch round Cobe News looks at what is new. Every 10 minutes it also checks everything – so a story that
   was rated higher in the meantime follows as well.
-- Each story goes out **at most once per channel** – even when several rules send it to the same channel.
+- Each story goes out **at most once per channel** – even when several rules send it to the same channel. Only when it
+  is later [newly listed as exploited](#nur-neues) does it come once more.
 - **Up to 3** stories of a round come one by one (oldest first). **More** come as **one summary**: the 10 most
   important, the rest counted – first actively exploited and critical ones, then what concerns your products, then by
   severity and the newest first. Rules with different languages get separate messages.
@@ -1603,21 +1629,25 @@ attempt and outcome:
 | Outcome | Meaning |
 |---|---|
 | Delivered | accepted (HTTP 2xx or accepted by the mail server) |
+| Partly delivered | the mail server took the mail but not for every recipient – they are named with its answer |
 | HTTP 4xx/5xx | the receiver refused – with the status |
 | Timeout | no answer in time |
 | Blocked by the egress guard | the target is not allowed (see [Allowed targets](#webhook-ziele)) – nothing was sent |
 | SMTP error | the mail server refused – with its reply code (e.g. 550) when it gave one |
 | Error | DNS, TLS, connection, secret unreadable … |
 
-Filter by channel, outcome ("Failures only" or one kind of failure), kind and period (24 hours, 7 or 30 days). The arrow
-on the right opens all attempts of a delivery, with a short error text and the duration.
+Filter by channel, outcome ("Failures only" or one kind of failure), kind and period (24 hours, 7 or 30 days). The
+arrow on the right opens all attempts of a delivery, with a short error text and the duration – and whether only this
+message or only some recipients were affected. "Last automatic attempt" means Cobe News does not try it again by
+itself.
 
 **Never in the log:** the content of a message, webhook URLs (not even their path), tokens, the ntfy topic, the HMAC
 secret, auth headers, SMTP credentials and the receiver's answers. The error text is cleaned on top: addresses only
-with their host, anything that looks like a token or an e-mail address replaced. A **forward** holds neither sender nor
-comment – only team and story. A **weekly review** names the person who got it (only admins see the log), never the
-mail. **Personal ways** (vendor news of my products) belong to each person and are not in the log – the bottom of the
-tab shows only their numbers of the last 24 hours.
+with their host, anything that looks like a token or an e-mail address replaced. The only exception are the recipients
+of an email channel the mail server did not accept. A **forward** holds neither sender nor comment – only team and
+story. A **weekly review** names the person who got it (only admins see the log), never the mail. **Personal ways**
+(vendor news of my products) belong to each person and are not in the log – the bottom of the tab shows only their
+numbers of the last 24 hours.
 
 ### Send again {#erneut-senden}
 
@@ -1628,6 +1658,8 @@ way with the egress check; a generic webhook gets the same `id` when it is the s
   personal ways, never for channels.
 - **If it arrives,** it counts as sent (the next round does not send it again), and the channel's error and pause end as
   after a successful test. **If it fails,** everything stays as the round left it – it is still retried automatically.
+- **Never twice:** if Cobe News is sending to this channel itself right now, the click waits until that is done and
+  sends only what is still missing.
 - **Only once:** if the delivery has arrived meanwhile (also through an automatic retry), another click sends nothing.
   What the channel got meanwhile is not sent again; if the stories were deleted meanwhile, there is nothing to send.
 - **Throttled:** the same channel at most every 5 seconds, at most 20 times in 10 minutes per admin.

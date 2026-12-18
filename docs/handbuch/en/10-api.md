@@ -328,7 +328,7 @@ All metrics are of type `gauge`. Times are Unix seconds. `NaN` means "nothing ye
 | `cobe_news_channel_pending_items` | `channel_id`, `type` | what a channel still has to send (computed at most every 5 minutes) |
 | `cobe_news_channel_delivery_attempts_24h` | `channel_id`, `type` | delivery attempts of a channel within the last 24 hours ([delivery log](/docs/benachrichtigungen#zustellprotokoll), tests not counted) |
 | `cobe_news_channel_delivery_failures_24h` | `channel_id`, `type` | of them failed |
-| `cobe_news_delivery_attempts_total` | `kind`, `type`, `outcome` | counter since the start: attempts by kind (`rule`, `forward`, `weekly`, `test`, `personal`), channel type or personal way, and outcome (`ok`, `http`, `timeout`, `blocked`, `smtp`, `error`) |
+| `cobe_news_delivery_attempts_total` | `kind`, `type`, `outcome` | counter since the start: attempts by kind (`rule`, `forward`, `weekly`, `test`, `personal`), channel type or personal way, and outcome (`ok`, `partial`, `http`, `timeout`, `blocked`, `smtp`, `error`) |
 | `cobe_news_personal_deliveries` | `status`, `way` | personal Vendor News deliveries by state (`pending`, `sending`, `failed`) and way (`email`, `desktop`, `teams`) |
 | `cobe_news_personal_backlog` | – | 1 when the last round of personal deliveries had to stop with messages left |
 | `cobe_news_backup_last_ok` | – | 1: last backup attempt worked, 0: failed |
