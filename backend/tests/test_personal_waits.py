@@ -12,7 +12,7 @@ from test_quiet_absence import NIGHT, _away, _next_local, _schedule, freeze
 from test_rule_filters import _news
 from test_threema import ANNA, _link, _personal_on, _set_up, gw  # noqa: F401
 
-from app import db, personal, personal_news, quiet
+from app import db, personal, personal_news, quiet, threema
 from app import settings as settings_store
 from app.models import PersonNotify, TeamMember, User
 
@@ -207,3 +207,36 @@ async def test_an_account_switched_on_again_starts_from_then_on(mails):
     assert len(mails.sent) == 1
     async with db.session() as s:
         assert (await s.get(PersonNotify, a.id)).email_on is True
+
+
+async def test_a_key_that_does_not_fit_is_a_pause_too(admin_client, reader_client, gw, monkeypatch):
+    """"Prüfen" saw another key at Threema (threema.ready false): what waited goes out once it fits, what came
+    meanwhile does not."""
+    await _threema_person(admin_client, reader_client, gw)
+    before = len(gw.texts(ANNA))
+    await _schedule(reader_client.user, **NIGHT)
+    real = quiet.hold
+    monkeypatch.setattr(quiet, "hold", lambda schedule, way, at: (True, None))
+    waits = await _event("panos", title="Wartet schon")
+    await _dispatch()
+
+    async def mismatch(on: bool) -> None:
+        async with db.session() as s:
+            cfg = await threema.config(s)
+            await settings_store.put(s, "threema", {**cfg, "key_mismatch": threema.key_tag(cfg) if on else ""})
+            await s.commit()
+            assert threema.ready(await threema.config(s)) is not on
+
+    await mismatch(True)
+    monkeypatch.setattr(quiet, "hold", real)
+    await _dispatch()
+    meanwhile = await _event("panos", title="Waehrenddessen")
+    personal.reset()
+    await _dispatch()
+    assert len(gw.texts(ANNA)) == before
+    assert [r.status for r in await _rows(event_id=waits)] == ["pending"]
+    await mismatch(False)
+    personal.reset()
+    await _dispatch()
+    texts = gw.texts(ANNA)[before:]
+    assert len(texts) == 1 and "Wartet schon" in texts[0], [(r.status, r.error) for r in await _rows(event_id=meanwhile)]

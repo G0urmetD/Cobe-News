@@ -17,7 +17,7 @@
   the account is switched off, the way's start (`<way>_on_seq`) follows the newest story: nothing piles up for later.
 - **Each story at most once.** A round writes the stories of a person-way's message into person_news_sent and marks the
   claim (`<way>_claim_at`) in one commit before anything is sent. A failure that certainly delivered nothing
-  (personal.RETRY: a refused connection, an HTTP error answer, a rate limit …) takes them back – they come again after
+  (personal.RETRY, personal.unsent: no connection, an HTTP error answer, a rate limit …) takes them back – they come again after
   the channels' growing pause (`<way>_next_at`), at most personal.MAX_TRIES times; one that may have delivered (a
   timeout), or a claim a stopped process left behind (STALE), keeps them: never twice.
 - **No flood.** One round, one person, one way: up to notify.BATCH stories each on its own, more as ONE summary (the
@@ -595,7 +595,7 @@ async def _send(job: _Job, smtp: dict, gw: threema.Gateway | None = None) -> tup
                     await personal.post_teams(url, notify._json(render("teams", stories, total, job.lang, job.tz)))
                 sent = True
     except notify.NotifyError as exc:
-        return exc, sent
+        return personal.unsent(exc, mail=job.way == "email"), sent
     except TimeoutError:
         return notify.NotifyError("timeout"), sent
     except Exception as exc:  # noqa: BLE001 - one broken target must not stop the round

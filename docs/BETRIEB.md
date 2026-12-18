@@ -1350,6 +1350,11 @@ Wartendes bleibt liegen und geht danach hinaus, in der Pause Entstandenes nicht.
 Wiedereinschalten neu (`<weg>_since` rückt mit). Der Wochenrückblick beginnt beim vorigen gesendeten des Teams
 (`team_weekly_sends.created_at`), höchstens 14 Tage zurück, der erste mit 7 Tagen.
 
+Ob eine persönliche Nachricht noch einmal versucht wird, hängt daran, ob sie ihr Ziel erreicht haben kann
+(`personal.unsent`): Wurde sie sicher nicht geschrieben – der Proxy (`HTTPS_PROXY`) lehnt ab (`proxy`), die Verbindung
+kam nicht zustande oder brach vorher ab (`refused`) –, geht sie mit wachsender Pause erneut hinaus, höchstens
+`MAX_TRIES`-mal. Wurde sie geschrieben und blieb die Antwort aus (`timeout`, `connection`), nie ein zweites Mal.
+
 **Themen** (`news_items.topics`): Das Thema „Exploit veröffentlicht“ (`poc`) kommt aus der SSVC-Einstufung der CISA in
 den gespeicherten cvelistV5-Einträgen (und dem Wortlaut); ändert sich die Einstufung beim Speichern eines Eintrags,
 werden die Meldungen zu dieser CVE neu berechnet. Dazu kommen die eingeschalteten Exploit-Sammlungen (`exploit_refs`,

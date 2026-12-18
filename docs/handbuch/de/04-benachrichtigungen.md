@@ -243,9 +243,10 @@ gleich – du brauchst nur deine Threema-ID.
 - **Große Teams.** Bei sehr vielen Empfängern verteilt Cobe News den Versand auf mehrere Runden: höchstens 2000
   Nachrichten und etwa 30 Sekunden pro Runde. Wer am längsten wartet, kommt zuerst dran. Die nächste Runde folgt
   sofort, und die übrigen Aufgaben (News, Vendor News, Push) laufen dazwischen weiter.
-- **Genau einmal.** Jede Meldung kommt pro Weg höchstens einmal – auch nach einem Neustart. Lehnt der Server ab (z. B.
-  E-Mail-Server nicht erreichbar), versucht Cobe News es später mit wachsender Pause erneut. Nach einem Fehler, bei dem die
-  Nachricht angekommen sein könnte (z. B. Zeitüberschreitung), nicht.
+- **Genau einmal.** Jede Meldung kommt pro Weg höchstens einmal – auch nach einem Neustart. Lehnt der Server ab oder
+  kommt gar keine Verbindung zustande (z. B. E-Mail-Server nicht erreichbar, der Proxy lässt sie nicht zu), versucht
+  Cobe News es später mit wachsender Pause erneut, höchstens zwölfmal. Ging die Nachricht hinaus und blieb nur die Antwort
+  aus, könnte sie angekommen sein – dann nicht.
 - Ein Klick in der Nachricht öffnet die Meldung in [Vendor News](/docs/vendor-news).
 - **Support-Ende.** Mit *Versionen & EOL* kommen auch die [Vorwarnungen](/docs/vendor-news#eol-vorwarnung) 90 und 30
   Tage vor dem Support-Ende jeder eingetragenen Version deiner Produkte.
@@ -360,8 +361,8 @@ Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder 
 - **Abwesenheit**: Bist du [abwesend](#abwesenheit) (ohne „Trotzdem auch an mich“), kommt nichts, und nichts wartet auf
   deine Rückkehr – die News-Liste hat alles. Eine Vertretung gibt es hier nicht.
 - **Stummgeschaltet**: Meldungen, deren CVEs du alle [stummgeschaltet](#stummschalten) hast, kommen nicht.
-- **Fehler**: Lehnt der E-Mail-Server oder Teams ab, versucht Cobe News es später mit wachsender Pause erneut; nach einem
-  Fehler, bei dem die Nachricht angekommen sein könnte (z. B. Zeitüberschreitung), nicht. Unter dem Weg steht die
+- **Fehler**: Lehnt der E-Mail-Server oder Teams ab oder kommt keine Verbindung zustande, versucht Cobe News es später
+  mit wachsender Pause erneut; blieb nur die Antwort aus (die Nachricht könnte angekommen sein), nicht. Unter dem Weg steht die
   letzte Zustellung oder der letzte Fehler.
 - Schaltet ein Admin den Weg aus oder wird dein Konto deaktiviert, kommt in dieser Zeit nichts – auch nicht später. Den
   Reiter siehst du dann weiter, solange ein Weg von dir an ist: ausschalten und die Auswahl ändern geht immer, einschalten

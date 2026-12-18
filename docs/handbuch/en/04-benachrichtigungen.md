@@ -234,9 +234,10 @@ your Threema ID.
 - **Large teams.** With very many recipients Cobe News spreads the sending over several rounds: at most 2000 messages
   and about 30 seconds per round. Whoever has waited longest comes first. The next round follows right away, and the
   other tasks (news, Vendor News, push) go on in between.
-- **Exactly once.** Each story comes at most once per way – also after a restart. If the server refuses (e.g. the mail
-  server cannot be reached), Cobe News tries again later with a growing pause. Not after an error after which the
-  message may have arrived (e.g. a timeout).
+- **Exactly once.** Each story comes at most once per way – also after a restart. If the server refuses or
+  no connection is made at all (e.g. the mail server cannot be reached, the proxy does not let it through), Cobe News
+  tries again later with growing pauses, at most twelve times. If the message went out and only the answer is missing, it
+  may have arrived – then not.
 - A click in the message opens the story in [Vendor News](/docs/vendor-news).
 - **End of support.** With *Versions & EOL* the [warnings](/docs/vendor-news#eol-vorwarnung) 90 and 30 days before the
   end of support of each version entered of your products come as well.
@@ -347,8 +348,8 @@ Security stories of **your own choice** to your e-mail address or your own Teams
 - **Absence**: while you are [away](#abwesenheit) (without "Also to me"), nothing comes and nothing waits for your
   return – the news list has everything. There is no deputy here.
 - **Muted**: stories whose CVEs you all [muted](#stummschalten) do not come.
-- **Errors**: if the mail server or Teams refuses, Cobe News tries again later with a growing pause; after an error the
-  message may have arrived with (a timeout, say), not. Below the way stands the last delivery or the last error.
+- **Errors**: if the mail server or Teams refuses or no connection is made, Cobe News tries again later with a growing
+  pause; if only the answer is missing (the message may have arrived), not. Below the way stands the last delivery or the last error.
 - While an admin switches the way off or your account is deactivated, nothing comes – not later either. The tab stays
   as long as a way of yours is on: switching off and changing the choice always works, switching on again only once the
   admin allows it.

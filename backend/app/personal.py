@@ -12,8 +12,8 @@ through the organisation's Threema Gateway, end-to-end encrypted, only to the ke
   severity) left out then is "skipped" and never sent later, when the filter is widened – no flood.
 - **Exactly once.** Each row is claimed (pending → sending) and committed before anything is sent: a second round, a
   restart or a crash in between never sends it twice. A row left at "sending" is marked failed ("interrupted") after
-  an hour. A failure that certainly delivered nothing (refused, DNS, TLS, an HTTP error answer, a rate limit …) puts
-  the rows back with the channels' growing pause (notify._failure: 2 min … 6 h) – at most MAX_TRIES times; one that may
+  an hour. A failure that certainly delivered nothing (refused, DNS, TLS, an HTTP error answer, a rate limit, a
+  proxy that does not let it through, no connection at all: unsent) puts the rows back with the channels' growing pause (notify._failure: 2 min … 6 h) – at most MAX_TRIES times; one that may
   have delivered (a timeout, a broken connection) or a dead target (404/410) marks them failed.
 - **Digest.** Per person, way and round one message: one mail, one Teams card, one push (a single event as itself,
   more as a summary) – at most CLAIM_MAX events, the LIST most severe listed, the rest counted.
@@ -64,6 +64,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
+import aiosmtplib
+import httpx
 from sqlalchemy import Integer, Uuid, and_, case, cast, delete, exists, func, literal, not_, null, or_, select, text, true, tuple_, union, update
 from sqlalchemy import Text as SqlText
 from sqlalchemy.dialects.postgresql import ARRAY, TIMESTAMP
@@ -119,8 +121,9 @@ BATCH = 100  # person-ways read, claimed, sent and settled together (a crash mid
 PER_GROUP = 2000  # open rows of one person and way checked in one round (the oldest first)
 IN_CHUNK = 5000  # ids in one IN list (the driver's limit on parameters is 32767)
 # failures after which the message certainly never arrived: tried again (the welcome e-mail's list, plus an answer of
-# the service that refused it – an HTTP error status or a rate limit – and a target refused before connecting)
-RETRY = teams.WELCOME_RETRY | {"rate_limited", "http", "host_not_allowed", "invalid_url", "no_credits"}
+# the service that refused it – an HTTP error status or a rate limit –, a target refused before connecting and a proxy
+# that did not let the connection through)
+RETRY = teams.WELCOME_RETRY | {"rate_limited", "http", "host_not_allowed", "invalid_url", "no_credits", "proxy"}
 # failures after which the message may have arrived (_handover: nobody else is told then)
 MAYBE = ("timeout", "connection", "interrupted")
 
@@ -245,6 +248,42 @@ def check_teams_url(url: str) -> str:
 TEAMS_DNS_S = netaddr.DNS_BUDGET_S  # the own look-up of a Teams host before it goes through the proxy, at most
 
 
+# no connection was made: nothing of the message was written
+_UNCONNECTED = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout, httpx.ProxyError, aiosmtplib.SMTPConnectError)
+
+
+def unsent(exc: notify.NotifyError, written: bool | None = None, *, mail: bool = False) -> notify.NotifyError:
+    """"timeout" and "connection" say nothing about whether the message went out: one that certainly did not becomes
+    "proxy" (the proxy said no) or "refused" – both tried again (RETRY) –, anything else stays as it is and never goes
+    out twice. `written`: known from the request itself (_Body); else the exception behind the error tells. `mail`: a
+    plain OSError / TimeoutError is the socket to the mail server (netaddr.mail_socket) – aiosmtplib has its own for
+    everything after that; over HTTP a TimeoutError is the whole request's deadline."""
+    if exc.category not in ("timeout", "connection"):
+        return exc
+    cause = exc.__cause__
+    if isinstance(cause, httpx.ProxyError) and (status := netaddr.proxy_status(cause)):
+        out = notify.NotifyError("proxy", status)
+    elif written is False or isinstance(cause, _UNCONNECTED) or (mail and type(cause) in (OSError, TimeoutError)):
+        out = notify.NotifyError("refused", f"{exc.category} {exc.detail}".strip())
+    else:
+        return exc
+    out.__cause__ = cause
+    return out
+
+
+class _Body:
+    """A request body that notes whether it was asked for: only once the connection to the target stands and its headers
+    are written – a proxy's CONNECT and the TLS handshake come before. Not asked for: certainly nothing delivered."""
+
+    def __init__(self, data: bytes) -> None:
+        self.data = data
+        self.written = False
+
+    async def __aiter__(self):  # noqa: ANN204
+        self.written = True
+        yield self.data
+
+
 async def post_teams(url: str, body: bytes) -> notify.Reply:
     """A card to a person's Teams URL (checked by check_teams_url first) – public addresses only (notify.PUBLIC_ONLY).
 
@@ -262,7 +301,11 @@ async def post_teams(url: str, body: bytes) -> notify.Reply:
             bad = False  # no answer in time: no DNS of its own – the proxy resolves it
         if bad:
             raise notify.NotifyError("forbidden_target")
-    return await notify.post(url, body, notify.JSON_HEADERS, policy=notify.PUBLIC_ONLY)
+    content = _Body(body)
+    try:  # the length set: sent as one piece, not chunked
+        return await notify.post(url, content, {**notify.JSON_HEADERS, "Content-Length": str(len(body))}, policy=notify.PUBLIC_ONLY)  # type: ignore[arg-type]
+    except notify.NotifyError as exc:
+        raise unsent(exc, content.written) from exc.__cause__
 
 
 def masked(p: PersonNotify | None) -> str | None:
@@ -1127,7 +1170,8 @@ async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None, gw: threema.Ga
                 if key is None:
                     return notify.NotifyError("not_configured"), []
                 payloads = push_payloads(job.events, job.lang)
-                outs = [(s, await webpush.send_all(s, payloads, key)) for s in job.subs]
+                # each browser its own list (send_all may take off what went out)
+                outs = [(s, unsent(o) if isinstance(o := await webpush.send_all(s, list(payloads), key), notify.NotifyError) else o) for s in job.subs]
                 if any(o is None for _, o in outs):
                     return None, outs
                 errs = [o for _, o in outs if isinstance(o, notify.NotifyError)]
@@ -1135,7 +1179,7 @@ async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None, gw: threema.Ga
                 retry = [e for e in errs if e.category in RETRY]
                 return (retry or errs or [notify.NotifyError("rejected")])[0], outs
     except notify.NotifyError as exc:
-        return exc, []
+        return unsent(exc, mail=job.way == "email"), []
     except TimeoutError:
         return notify.NotifyError("timeout"), []
     except Exception as exc:  # noqa: BLE001 - one broken target must not stop the round
