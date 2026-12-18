@@ -297,8 +297,12 @@ def plausible(product: dict, value: str) -> tuple[bool, tuple[str, ...]]:
 # ---------------------------------------------------------------- the check
 
 
+_DASH_BETA = re.compile(r"(?i)^(v?\d+(?:\.\d+)+)-b(\d+)$")
+
+
 def _prepare(product: dict, t: str) -> str:
-    """Steps 2 and 3: the product's name dropped ("iLO 6 v1.62" → "1.62"), its display-form rules applied."""
+    """Steps 2 and 3: the product's name dropped ("iLO 6 v1.62" → "1.62"), its display-form rules applied, "2.5.0-b1"
+    read as the beta it is (Checkmk, BIND, Django, Adobe Commerce – Palo Alto's SD-WAN means a build by it)."""
     scheme = product.get("scheme") or "generic"
     s = t
     if scheme not in ("vmware", "cloud"):
@@ -308,7 +312,7 @@ def _prepare(product: dict, t: str) -> str:
     for rule in product.get("normalize") or []:
         if (fn := NORMALIZE.get(rule)) is not None:
             s = _clean(fn(s))
-    return s
+    return _DASH_BETA.sub(r"\1-beta\2", s) if scheme == "generic" and product.get("adv") != "paloalto" else s
 
 
 def check(product: dict, text: str) -> Checked:
@@ -357,7 +361,7 @@ def _effective(scheme: str, rules_json: str, text: str) -> str | None:
     return _prepare(product, _clean(text))
 
 
-RULE_FIELDS = ("key", "label", "vendor", "scheme", "eol", "source", "aliases", "kw", "belongs", "normalize", "pattern", "pattern_hint", "lines_only")
+RULE_FIELDS = ("key", "label", "vendor", "scheme", "eol", "source", "aliases", "kw", "belongs", "normalize", "pattern", "pattern_hint", "lines_only", "adv")
 
 
 def effective(product: dict, text: str | None) -> str | None:

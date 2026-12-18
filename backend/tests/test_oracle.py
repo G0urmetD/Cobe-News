@@ -11,6 +11,7 @@ from app import catalog_nvd, catalog_oracle
 from app import vendor as news
 from app import vendor_catalog as catalog
 from app import vendor_sources as src
+from app import version_input
 from app.vendor_match import Verdict, evaluate
 from app.vendor_versions import from_cpe, parse
 
@@ -93,10 +94,18 @@ def test_a_fix_of_an_older_line_inside_the_range():
 
 def test_a_security_build_as_a_change():
     """Grafana CVE-2024-9264 (9.9): "11.0.0 < 11.0.5, fixed from +security-01 on" means 11.0.5+security-01 – read as
-    version 1 it made every release "not affected"."""
+    version 1 it made every release "not affected". 11.0.6 and 11.1.6 without the suffix are affected as well (CISA's rows:
+    "11.0.6 < 11.0.6+security-01"), so 11.0.5 is not sent to 11.0.6."""
     rows = [_row(a, lessThan=b, changes=[{"at": "+security-01", "status": "unaffected"}]) for a, b in (("11.0.0", "11.0.5"), ("11.0.0", "11.0.6"), ("11.1.0", "11.1.6"))]
     cna = _cna("Grafana", "Grafana", rows, "unaffected")
-    assert _status("grafana", cna, [], "11.0.0", "11.0.4", "11.0.5+security-01", "11.0.6", "11.1.5", "11.1.6") == ["affected", "affected", "not_affected", "not_affected", "affected", "not_affected"]
+    grafana = catalog.product("grafana")
+    got = {v: evaluate(grafana, "cvelist", {"cna": cna, "configs": [], "desc": ""}, v) for v in ("11.0.0", "11.0.4", "11.0.5", "11.0.6", "11.1.5", "11.1.6")}
+    assert {v: (g.status, g.fixed) for v, g in got.items()} == {
+        **dict.fromkeys(("11.0.0", "11.0.4", "11.0.5"), ("affected", "11.0.5+security-01")),
+        "11.0.6": ("affected", "11.0.6+security-01"),
+        **dict.fromkeys(("11.1.5", "11.1.6"), ("affected", "11.1.6+security-01")),
+    }
+    assert _status("grafana", cna, [], "11.0.5+security-01", "11.0.6+security-01", "11.0.7", "11.1.6+security-01", "11.1.7", "10.4.10") == ["not_affected"] * 6
 
 
 def test_a_security_build_as_the_end():
@@ -424,6 +433,117 @@ def test_amd_names_two_fixes_of_one_series():
     versions = ["1.1.0.0g", "1.1.0.0i", "1.1.0.1a", "1.1.0.2f", "1.1.0.2g", "1.1.0.3a"]
     assert _status("amd-ryzen", cna, [], *(f"StrixKrackanPI-FP8 {v}" for v in versions)) == [
         "affected", "not_affected", "possible", "affected", "not_affected", "not_affected"]  # fmt: skip
+
+
+def _judge(key: str, cna: list, configs: list, *versions: str) -> list:
+    got = [evaluate(catalog.product(key), "nvd" if configs else "cvelist", {"cna": cna, "configs": configs, "desc": ""}, v) for v in versions]
+    return [g and (g.status, g.fixed) for g in got]
+
+
+def test_a_fix_with_its_build_and_a_version_without_it():
+    """QNAP CVE-2024-13086 "5.x < QTS 5.2.0.2851 build 20240808": the form's own example is a version without the build.
+    Where the NVD calls that version fixed, it is – else nobody can tell. Dell's 19.21 (CVE-2025-43725 "< 19.21 build 11")
+    and 19.22 (CVE-2026-22266 "< 19.22.0-24 or later") leave open which build is installed."""
+    qts = _cna("QNAP Systems Inc.", "QTS", [_row("5.x", lessThan="QTS 5.2.0.2851 build 20240808")], "unaffected")
+    configs = _cpe("o:qnap:qts", {"StartIncluding": "5.0.0", "EndExcluding": "5.2.0.2851"})
+    assert _status("qnap-qts", qts, configs, "5.2.0.2850", "5.2.0.2851", "5.2.0.2851 build 20240808", "5.2.1.2930") == ["affected", "not_affected", "not_affected", "not_affected"]
+    assert _status("qnap-qts", qts, [], "5.2.0.2850", "5.2.0.2851", "5.2.0.2851 build 20240807", "5.2.0.2860") == ["affected", "possible", "affected", "not_affected"]
+    for end, nvd, version in (("19.21 build 11", "19.21", "19.21"), ("19.22.0-24 or later", "19.22", "19.22")):
+        dell = _cna("Dell", "PowerProtect Data Manager", [_row("N/A", lessThan=end)], "unaffected")
+        configs = _cpe("a:dell:powerprotect_data_manager", {"EndExcluding": nvd})
+        assert _status("dell-powerprotect-dm", dell, configs, "19.20", version) == ["affected", "possible"]
+        assert _status("dell-powerprotect-dm", dell, [], "19.20", version, "19.23") == ["affected", "possible", "not_affected"]
+
+
+def test_the_nvds_end_with_a_build_and_a_version_without_it():
+    """SonicOS "< 7.3.2-7010": a 7.3.2 may be that build."""
+    configs = _cpe("o:sonicwall:sonicos", {"StartIncluding": "7.0.0", "EndExcluding": "7.3.2-7010"})
+    assert _status("sonicwall-sonicos", [], configs, "7.3.1", "7.3.2", "7.3.2-7009", "7.3.2-7010") == ["affected", "possible", "affected", "not_affected"]
+    # Cisco's record lists older builds only (CVE-2022-20772): 14.3 is newer than they are, and not cleared by that
+    esa = _cna("Cisco", "Cisco Secure Email", [_row("13.5.1-277"), _row("14.2.0-620")])
+    configs = _cpe("o:cisco:email_security_appliance_firmware", {"StartIncluding": "14.3", "EndExcluding": "14.3.0-023"})
+    assert _status("cisco-esa", esa, configs, "14.3", "14.3.0-022", "14.3.0-023") == ["possible", "affected", "not_affected"]
+
+
+def test_the_row_of_a_security_build_next_to_a_wider_one():
+    """Grafana CVE-2026-28374 "12.4.0 ≤ 12.4.3" and "12.4.3 < 12.4.3+security-02": the fix itself was affected."""
+    rows = [_row("12.4.0", lessThanOrEqual="12.4.3"), _row("12.4.3", lessThan="12.4.3+security-02"), _row("8.5.0", lessThanOrEqual="11.6.14"), _row("11.6.14", lessThan="11.6.14+security-04")]
+    cna = _cna("Grafana", "Grafana OSS", rows, "unaffected")
+    assert _judge("grafana", cna, [], "12.4.3", "12.4.3+security-01") == [("affected", "12.4.3+security-02")] * 2
+    assert _status("grafana", cna, [], "12.4.3+security-02", "11.6.14+security-04", "12.4.4", "11.6.14+security-03", "12.4.2") == ["not_affected"] * 3 + ["affected"] * 2
+    configs = _cpe("a:grafana:grafana", {"StartIncluding": "12.4.0", "EndExcluding": "12.4.3"}, ("11.6.14", "-"), ("11.6.14", "security01"), ("12.4.3", "-"))
+    assert _status("grafana", cna, configs, "12.4.3", "12.4.3+security-02", "11.6.14+security-04") == ["affected", "not_affected", "not_affected"]
+
+
+def test_one_end_for_each_line_in_one_field():
+    """Mautic CVE-2025-13827 "<4.4.18, <5.2.9, <6.0.7", Nextcloud CVE-2018-3761 "<13.0.3, <12.0.8": the highest of them
+    made every fixed older line affected. Different operators are one range and its slip (Traefik "<= 3.0.0, < 3.4.5")."""
+    mautic = _cna("Mautic", "Mautic", [_row("<4.4.18, <5.2.9, <6.0.7")], "unaffected")
+    assert _judge("mautic", mautic, [], "4.4.17", "5.2.8", "6.0.6") == [("affected", "4.4.18"), ("affected", "5.2.9"), ("affected", "6.0.7")]
+    assert _status("mautic", mautic, [], "4.4.18", "4.4.19", "5.2.9", "5.2.10", "6.0.7", "7.0.0") == ["not_affected"] * 6
+    nextcloud = _cna("Nextcloud", "Nextcloud Server", [_row("<14.0.0, <13.0.3, <12.0.8")])
+    assert _status("nextcloud", nextcloud, [], "12.0.7", "12.0.8", "13.0.2", "13.0.3", "14.0.0") == ["affected", "not_affected", "affected", "not_affected", "not_affected"]
+    traefik = _cna("traefik", "traefik", [_row("<= 2.11.27, < 2.11.28"), _row("<= 3.0.0, < 3.4.5")])
+    assert _status("traefik", traefik, [], "3.2.0", "3.4.5") == ["affected", "not_affected"]
+
+
+def test_the_special_builds_of_fabric_os():
+    """Brocade CVE-2020-15372: "8.2.0 ≤ v < 8.2.0_cbn3" – without the suffix an empty range, and 8.2.0 "not affected"."""
+    configs = _cpe("o:broadcom:fabric_operating_system", {"StartIncluding": "8.2.0", "EndExcluding": "8.2.0_cbn3"}, {"StartIncluding": "8.2.1", "EndExcluding": "8.2.1e"})
+    assert _judge("brocade-fos", [], configs, "8.2.0", "8.2.0_cbn1", "8.2.0_CBN2", "8.2.0a") == [("affected", "8.2.0_cbn3")] * 4
+    assert _status("brocade-fos", [], configs, "8.2.0_cbn3", "v8.2.0_cbn4", "8.2.1e") == ["not_affected"] * 3
+
+
+def test_zyxels_switch_firmware_without_its_bracket():
+    """CVE-2022-45853 lists "V2.70(AAHH.3)" alone: which 2.70 a "V2.70" is, nobody can tell."""
+    cna = _cna("Zyxel", "GS1900-8 firmware", [_row("V2.70(AAHH.3)")], "unaffected")
+    assert _status("zyxel-switch", cna, [], "V2.70", "2.70", "2.70(AAHH.3)", "2.70(AAHH.4)", "2.80") == ["possible", "possible", "affected", "not_affected", "not_affected"]
+
+
+def test_the_row_of_the_own_line_next_to_one_of_the_major_version():
+    """Apache Camel CVE-2024-22371 "4.0.x ≤ 4.0.3" and "4.x ≤ 4.3.0": the long-term line 4.0 is fixed in 4.0.4."""
+    cna = _cna("Apache Software Foundation", "Apache Camel", [_row("4.0.x", lessThanOrEqual="4.0.3"), _row("4.x", lessThanOrEqual="4.3.0")], "unaffected")
+    assert _status("apache-camel", cna, [], "4.0.3", "4.0.4", "4.0.5", "4.1.0", "4.3.0", "4.4.0") == ["affected", "not_affected", "not_affected", "affected", "affected", "not_affected"]
+    configs = _cpe("a:apache:camel", {"StartIncluding": "4.0.0", "EndExcluding": "4.0.4"}, {"StartIncluding": "4.1.0", "EndExcluding": "4.4.0"})
+    assert _judge("apache-camel", cna, configs, "4.0.3", "4.0.4") == [("affected", "4.0.4"), ("not_affected", None)]
+
+
+def test_the_last_affected_release_of_the_installed_line_lies_below():
+    """React CVE-2025-67779 names the last affected release of three lines: 19.0.3 and 19.1.4 are the fixes. MongoDB
+    CVE-2025-7259 "8.1 ≤ 8.1.0" is a range that begins with the line. Ivanti's rows say no more than before."""
+    react = _cna("Meta", "react-server-dom-webpack", [_row(v, lessThanOrEqual=v) for v in ("19.0.2", "19.1.3", "19.2.2")], "unaffected")
+    assert _status("react", react, [], "19.0.1", "19.0.2", "19.0.3", "19.1.4", "19.2.3") == ["possible", "affected", "not_affected", "not_affected", "not_affected"]
+    mongo = _cna("MongoDB Inc", "MongoDB Server", [_row("8.1", lessThanOrEqual="8.1.0")], "unaffected")
+    assert _status("mongodb", mongo, [], "7.0.20", "8.0.10", "8.0.11", "8.1.0", "8.1.1") == ["not_affected"] * 3 + ["affected", "not_affected"]
+    ivanti = _cna("Ivanti", "ICS", [_row(v, lessThanOrEqual=v) for v in ("9.1R18", "22.6R2")], "unaffected")
+    assert _status("ivanti-connect-secure", ivanti, [], "9.1R14.3", "9.1R18.1", "22.4R2.2", "22.6R2.1") == ["possible"] * 4
+    epmm = _cna("Ivanti", "EPMM", [_row(v, lessThanOrEqual=v) for v in ("11.10.0.0", "11.9.0.0", "11.8.0.0")], "unaffected")  # CVE-2023-39335
+    assert _status("ivanti-epmm", epmm, [], "11.9.0.1", "11.9.1.1", "11.8.1.2") == ["possible"] * 3
+
+
+@pytest.mark.parametrize(("key", "beta", "release"), [("checkmk", "2.5.0-b1", "2.5.0"), ("checkmk", "1.6.0-b1", "1.6.0"), ("bind-9", "9.19.1-b1", "9.19.1"), ("django", "5.0-b1", "5.0"), ("magento", "2.4.7-b1", "2.4.7")])
+def test_a_beta_with_a_dash(key, beta, release):
+    """"2.5.0-b1" is a beta as "2.5.0b1" – it was patch 1 of 2.5.0. Palo Alto's SD-WAN means a build."""
+    product = catalog.product(key)
+    cna = _cna(*product["cna"][0], [_row(release, lessThan="99")]) if product.get("cna") else None
+    if cna:
+        assert evaluate(product, "cvelist", {"cna": cna, "configs": [], "desc": ""}, release).status == "affected"
+        assert evaluate(product, "cvelist", {"cna": cna, "configs": [], "desc": ""}, beta).status != "affected"
+    assert parse("generic", version_input.effective(product, beta)) < parse("generic", release)
+
+
+def test_a_build_of_the_sd_wan_with_a_dash():
+    product = catalog.product("prisma-sdwan-ion")
+    assert parse("generic", version_input.effective(product, "6.5.3-b15")) > parse("generic", "6.5.3")
+
+
+def test_a_support_date_nobody_can_read(monkeypatch):
+    """endoflife.date's answer is data of others: a date that is none decides nothing."""
+    for bad in ("soon", "2022-13-40", "true"):
+        lines = [{"name": "7.0", "releaseDate": "2020-04-02", "eolFrom": bad}, {"name": "8.0", "releaseDate": "2022-10-11", "eolFrom": "2027-10-11"}]
+        monkeypatch.setattr(catalog, "product_releases", lambda p, lines=lines: lines)
+        esxi = _cna("VMware", "VMware ESX", [_row("8.0", lessThan="ESXi80U3m-25926933")], "unaffected")
+        assert _status("esxi", esxi, [], "7.0 Update 3w") in (["possible"], ["not_affected"])
 
 
 # ---------------------------------------------------------------- the oracle itself, and a sample of real records

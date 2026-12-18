@@ -288,17 +288,20 @@ def _agesa(t: str) -> V | None:
     return V((*key, ord(rev.lower()) - 96) if rev else key, t)
 
 
-_FOS = re.compile(r"(?i)^(?:fos\s*)?v?(\d{1,2})\.(\d{1,2})\.(\d{1,2})(?:([a-z])(\d{1,2})?)?(?:[_-][a-z]\w*)?$")
+_FOS = re.compile(r"(?i)^(?:fos\s*)?v?(\d{1,2})\.(\d{1,2})\.(\d{1,2})(?:[\s_-]?cbn_?(\d{1,2})|(?:([a-z])(\d{1,2})?)?(?:[_-][a-z]\w*)?)$")
+FOS_CBN = 100  # above every letter: Brocade's own order (CVE-2020-15372 is fixed in 8.2.0_CBN3, 8.2.0a is affected)
 
 
 def _fos(t: str) -> V | None:
     """Brocade Fabric OS: 9.2.1, 9.2.1a, 9.2.1c2 (the second patch of c) – the generic rule read a1 and b2 as pre-releases
-    and c2 as less than c. A two-part line ("9.2") and "9.2.x" as everywhere."""
+    and c2 as less than c. The special builds of 8.2.0 ("8.2.0_CBN3") come after its letters; other words behind a "_"
+    say nothing. A two-part line ("9.2") and "9.2.x" as everywhere."""
     if (m := _FOS.match(t)) is None:
         key = _generic_key(t)
         return V(key, t) if key and len(key) <= 2 else None
-    a, b, c, letter, n = m.groups()
-    return V((int(a), int(b), int(c), *((ord(letter.lower()) - 96,) if letter else ()), *((int(n),) if n else ())), t)
+    a, b, c, cbn, letter, n = m.groups()
+    rest = (FOS_CBN, int(cbn)) if cbn else (*((ord(letter.lower()) - 96,) if letter else ()), *((int(n),) if n else ()))
+    return V((int(a), int(b), int(c), *rest), t)
 
 
 _AGESA = re.compile(r"(?i)^(?P<head>[a-z][\w+ -]*?)?[\s_-]*(?:(?P<a>\d)\.(?P<b>\d)\.(?P<c>\d)\.(?P<last>10|[0-9a-z])(?P<rev>[a-z]?)|(?P<short>\d{3}[0-9a-z]))$")
