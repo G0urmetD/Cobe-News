@@ -387,6 +387,45 @@ def test_a_line_out_of_support_before_the_oldest_named_one_came_out():
     assert _status("spring-security", security, [], "6.5.9", "5.6.12") == ["not_affected", "possible"]
 
 
+def test_an_end_and_everything_from_a_later_line_on():
+    """Spring CVE-2024-38808 "5.3.0 < 5.3.39, 6.0+" with every other version affected: 6.2 and 7.0 were affected for good."""
+    cna = _cna("Spring", "Spring Framework", [_row("5.3.0", lessThan="5.3.39, 6.0+")], "affected")
+    assert _status("spring-framework", cna, [], "5.3.38", "5.3.39", "5.2.25", "6.0.23", "6.2.19", "7.0.1") == [
+        "affected", "not_affected", "affected", "not_affected", "not_affected", "not_affected"]  # fmt: skip
+
+
+def test_every_other_version_affected_against_the_nvds_end():
+    """EdgeConnect CVE-2025-37181: "9.5.0 ≤ 9.6.0" with every other version "affected" made the later 9.6.1 affected for
+    good, while the NVD ends its list at 9.6.0. One says so by default only, the other by what it lists: possibly."""
+    name = "EdgeConnect SD-WAN Orchestrator"
+    cna = _cna("Hewlett Packard Enterprise (HPE)", name, [_row("9.5.0", lessThanOrEqual="9.6.0"), _row("9.4.0", lessThanOrEqual="9.4.4")], "affected")
+    cpe = "a:arubanetworks:edgeconnect_sd-wan_orchestrator"
+    configs = _cpe(cpe, {"StartIncluding": "9.4.0", "EndIncluding": "9.4.4"}, {"StartIncluding": "9.5.0", "EndExcluding": "9.5.6"}, ("9.6.0", "*"))
+    assert _status("aruba-edgeconnect", cna, configs, "9.6.0", "9.6.1", "9.3.0") == ["affected", "possible", "affected"]
+    assert _status("aruba-edgeconnect", cna, [], "9.6.1") == ["affected"]
+
+
+def test_a_whole_line_listed_as_affected():
+    """PAN-OS CVE-2020-2035 "10.1.*", BIG-IP CVE-2022-41800 "17.0.x", where the NVD lists 17.0.0 alone: 10.1.1 and 17.0.1
+    were newer than all listed. The NVD's fix of the line still counts, as do the record's other rows about it."""
+    pan = _cna("Palo Alto Networks", "PAN-OS", [_row("10.0.*"), _row("10.1.*")])
+    assert _status("panos", pan, [], "10.1.1", "10.2.3") == ["possible", "not_affected"]
+    f5 = _cna("F5", "BIG-IP", [_row("17.0.x"), _row("16.1.x")], "unknown")
+    listed = _cpe("a:f5:big-ip_local_traffic_manager", {"StartIncluding": "16.1.0", "EndExcluding": "16.1.4"}, ("17.0.0", "*"))
+    assert _status("big-ip", f5, listed, "17.0.0", "17.0.1", "16.1.3", "16.1.4", "17.1.0") == ["affected", "possible", "affected", "not_affected", "not_affected"]
+    own = _cna("Palo Alto Networks", "PAN-OS", [_row("10.1.*"), _row("10.1.6", status="unaffected")])
+    assert _status("panos", own, [], "10.1.5", "10.1.7") == ["possible", "not_affected"]
+
+
+def test_amd_names_two_fixes_of_one_series():
+    """CVE-2026-0004, Strix Point: 1.1.0.0h and 1.1.0.2g – 1.1.0.2f was above the first one and so "fixed"."""
+    rows = [_row("StrixKrackanPI-FP8_1.1.0.0h", status="unaffected"), _row("StrixKrackanPI-FP8_1.1.0.2g", status="unaffected")]
+    cna = _cna("AMD", "AMD Ryzen™ AI 300 Series Processors", rows, "affected")
+    versions = ["1.1.0.0g", "1.1.0.0i", "1.1.0.1a", "1.1.0.2f", "1.1.0.2g", "1.1.0.3a"]
+    assert _status("amd-ryzen", cna, [], *(f"StrixKrackanPI-FP8 {v}" for v in versions)) == [
+        "affected", "not_affected", "possible", "affected", "not_affected", "not_affected"]  # fmt: skip
+
+
 # ---------------------------------------------------------------- the oracle itself, and a sample of real records
 
 RECORDS = sorted((Path(__file__).parent / "reference" / "records").glob("nvd_CVE-*.json"))
@@ -428,9 +467,21 @@ def test_the_oracle_believes_a_record_that_says_unaffected():
     assert not catalog_oracle.denied(p, _cna("Apache Software Foundation", "Apache Tomcat", rows), parse("generic", "9.1.2"))
 
 
-@pytest.mark.parametrize(("version", "low"), [("2.4.50", "2.4.49"), ("2.4.0", None), ("10.0.04", "10.0.03"), ("8.0", None)])
+@pytest.mark.parametrize(("version", "low"), [("2.4.50", "2.4.49"), ("2.4.0", None), ("10.0.04", "10.0.03"), ("8.0", None), ("2022 SU5", "2022 SU4"), ("2022.4", None)])
 def test_the_version_right_below(version, low):
     assert catalog_oracle.below("generic", version) == low
+
+
+def test_what_the_old_oracle_did_not_ask_for():
+    """AMD's letters (CVE-2025-0033), a row that only names its end (EPMM CVE-2023-46806), a line in words (Cortex XDR
+    CVE-2021-3042): each was a wrong "not affected" the first version of this check did not see."""
+    assert catalog_oracle.below("agesa", "MilanPI 1.0.0.H") == "MilanPI 1.0.0.G"
+    epmm = catalog_oracle.claims(catalog.product("ivanti-epmm"), {"cna": _cna("Ivanti", "EPMM", [_row("12.1.0.0", lessThan="12.1.0.0")])})
+    assert "12.0.0.0" in {c.version for c in epmm}
+    milan = [{"source": "cna", "affectedData": [{"vendor": "AMD", "product": f"AMD EPYC™ {n} Series Processors", "versions": [_row(v, status="unaffected")], "defaultStatus": "affected"} for n, v in (("7003", "MilanPI 1.0.0.H"), ("9005", "TurinPI 1.0.0.6"))]}]
+    assert {"1.0.0.6", "MilanPI 1.0.0.G"} <= {c.version for c in catalog_oracle.claims(catalog.product("amd-epyc"), {"cna": milan})}
+    words = _cna("Palo Alto Networks", "Cortex XDR Agent", [_row("6.1.* without content update 181 or later")])
+    assert "6.1.1" in {c.version for c in catalog_oracle.claims(catalog.product("cortex-xdr"), {"cna": words})}
 
 
 def test_the_line_before_of_a_record_with_one_open_range():

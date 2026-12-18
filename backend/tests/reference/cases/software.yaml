@@ -637,3 +637,16 @@
     5.2.25: {is: affected, fix: 5.2.26}
     6.1.22: {is: affected, fix: 6.1.23}
     6.1.23: not affected
+
+- cve: CVE-2024-38808
+  products: [spring-framework]
+  source: https://spring.io/security/cve-2024-38808
+  basis: vendor
+  why: 'the end is written "5.3.39, 6.0+", every other version "affected" – 6.0 and later never were'
+  versions:
+    5.3.38: {is: affected, fix: 5.3.39}
+    5.3.39: not affected
+    5.2.25: affected
+    6.0.23: not affected
+    6.2.19: not affected
+    7.0.1: not affected

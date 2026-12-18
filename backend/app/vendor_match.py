@@ -1179,6 +1179,7 @@ _W_LINE = re.compile(r"(?i)(\d+(?:\.\d+)+)(?:\.x)?\s+all\s+versions?")
 _W_ALL_BEFORE = re.compile(r"(?i)^(?:all\s+)?(?:versions?\s+)?(?:(?:prior\s+to|before|below)\b.*|(?:older|previous|earlier|prior)(?:\s+(?:versions?|releases?))?|all\s+versions?\s+prior\s+to)$")
 
 
+_END_AND_UP = re.compile(rf"^\s*({_VER})\s*,\s*({_VER})\+\s*$")  # Spring's end "5.3.39, 6.0+": fixed there, and from 6.0 on
 _W_OLDER = re.compile(r"(?i)older,?\s+unsupported\s+versions?(?:\s+(?:are|is))?(?:\s+also)?(?:\s+affected)?")  # Spring, after its ranges
 _W_OTHERS = re.compile(r"(?i)all\s+other\s+versions?")
 
@@ -1201,6 +1202,8 @@ def _worded(x: dict) -> list[dict]:
     with a dash stay as they are: PAN-OS 11.2.4-h2, 6.4.0-rc1, Debian's 1.2.3-1.4, SonicWall's 7.2.0-7015. The rows say
     that they were words ("worded"): less exact than the NVD's analysis of the installed line (_nvd_verdict)."""
     text = x.get("version")
+    if x.get("status") == "affected" and (m := _END_AND_UP.match(str(x.get("lessThan") or "")[:VTEXT_MAX])):
+        return [*_worded({**x, "lessThan": m[1]}), {"version": m[2], "lessThan": "*", "status": "unaffected"}]
     if not isinstance(text, str) or len(text) > VTEXT_MAX or text.strip()[:1] in ("<", ">", "="):
         return [x]
     if _CHANNEL.match(text) and not _row_end(x):
@@ -1896,6 +1899,10 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                 else:
                     results.append(Verdict("possible", "unparsed_data"))
             else:
+                if status == "affected" and a.get("defaultStatus") != "affected" and v.key[:2] not in own_lines and _whole_line(scheme, start_text, v, versions):
+                    matched = row_spoke = True
+                    results.append(Verdict("possible", "short_version", note=frozenset({"named", "whole_line"})))
+                    continue
                 ev = _cna_version(scheme, start_text)
                 if ev is not None and _PART.match(str(start_text).strip()) and v.text[:1].isdigit():
                     ev = None  # "Update 3", "SP1" alone: of which release, the row does not say
@@ -1953,7 +1960,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
     for r in sorted(results, key=lambda r: r.reason != "other_scale"):  # of several doubts the one NVD's data does not settle
         best = worst(best, r)
     if best is not None and best.status == "possible" and (any("named" in r.note for r in results) or (words and _words_name(words, v))):
-        best.note |= {"named"}
+        best.note |= {"named", *(("whole_line",) if any("whole_line" in r.note for r in results) else ())}
     if best is None:
         best = _cna_undecided(v, depth, lines_named, tops, edition_skipped, spoke)
         if best.reason == "newer_than_listed" and not any(x.get("status") == "affected" for _, versions in blocks for x in versions):
@@ -1993,6 +2000,18 @@ def _bare_line(text: str, ev: V, v: V, has_ranges: bool) -> bool:
     return has_ranges and ev.depth > 2 and not any(ev.key[2:])
 
 
+_LINE_ROW = re.compile(r"(?i)^v?(\d+(?:\.\d+)+)\.[*x]$")
+
+
+def _whole_line(scheme: str, text: object, v: V, versions: list[dict]) -> bool:
+    """A release line listed as affected ("10.1.*", "17.0.x") that the version is of: up to which release the line is
+    affected the row does not say – unless another one names a fixed release of it that the version has."""
+    if not isinstance(text, str) or not (m := _LINE_ROW.match(text.strip())) or (line := _cna_version(scheme, m[1])) is None or v == line or not v.startswith(line):
+        return False
+    fixed = [_cna_version(scheme, x.get("version")) for x in versions if x.get("status") == "unaffected"]
+    return not any(k is not None and k <= v and k.startswith(line) for k in fixed)
+
+
 _NO_VERSION = frozenset({"", "0", "*", "all", "n/a", "na", "-", "none", "unspecified"})
 
 
@@ -2022,6 +2041,17 @@ def _fixed_only(scheme: str, versions: list[dict], v: V, default, by: str) -> Ve
     return Verdict("affected" if open_top and by == BY_VENDOR and default != "unaffected" else "possible", "in_range" if open_top else "not_listed", fix.text)
 
 
+def _agesa_fixed(fixed: list[V], v: V) -> Verdict | None:
+    """AMD's fixes of the installed series, sometimes one for each of its branches (Strix Point CVE-2026-0004: 1.1.0.0h
+    and 1.1.0.2g): that of the branch decides, then the highest; between two of them nobody says. None: below them all."""
+    line = [k for k in fixed if k.key[:3] == v.key[:3]]
+    if branch := [k for k in line if len(k.key) == len(v.key) > 4 and k.key[:4] == v.key[:4]]:
+        return Verdict("not_affected", "fixed") if min(branch) < v else Verdict("affected", "default_affected", min(branch).text)
+    if line and v > max(line):
+        return Verdict("not_affected", "fixed")
+    return Verdict("possible", "not_listed") if line and v > min(line) else None
+
+
 def _default_affected(scheme: str, versions: list[dict], v: V) -> Verdict:
     """The version is named by no row and the record calls every other one affected. Rows that name only the fixed
     releases ("12.10.0.0, 12.9.0.2, 12.8.0.4 unaffected", Ivanti): a later build of a fixed line is fixed as well, a
@@ -2029,7 +2059,9 @@ def _default_affected(scheme: str, versions: list[dict], v: V) -> Verdict:
     single = [x for x in versions if not x.get("lessThan") and not x.get("lessThanOrEqual") and not x.get("changes")]
     if versions and len(single) == len(versions) and all(x.get("status") == "unaffected" for x in versions):
         fixed = [k for x in versions if (k := _cna_version(scheme, x.get("version"))) is not None]
-        if any(k < v and len(k.key) > 2 and (k.key[:-1] == (v.key + (0,) * len(k.key))[: len(k.key) - 1] or (scheme == "agesa" and k.key[:3] == v.key[:3])) for k in fixed):
+        if scheme == "agesa" and (got := _agesa_fixed(fixed, v)) is not None:
+            return got
+        if any(k < v and len(k.key) > 2 and k.key[:-1] == (v.key + (0,) * len(k.key))[: len(k.key) - 1] for k in fixed):
             return Verdict("not_affected", "fixed")
         if fixed and (v > max(fixed) or any(k < v and k.key[:2] == v.key[:2] for k in fixed)):
             return Verdict("possible", "not_listed")
@@ -2340,8 +2372,14 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
         return _like(b, "possible", "line_fixed_nvd"), a, b
     if own_line and b.status == "affected" and product.get("scheme") == "windows" and _hotpatched(b, v):
         return _like(b, "possible", "line_fixed_nvd"), a, b
+    if a.status == "not_affected" and b.status == "affected" and "line_unnamed" in b.note and (a.reason == "newer_than_listed" or "past_fix" in a.note):
+        # newer than all the NVD lists, and the CNA's word about every version it does not name (EdgeConnect
+        # CVE-2025-37181: 9.6.1 for "9.5.0 ≤ 9.6.0", QEMU CVE-2023-3180: 8.1.0 without any row)
+        return _like(b, "possible", "line_fixed_nvd"), a, b
     if a.status == "affected" or b.status == "affected":
         return (a if a.status == "affected" else b), a, b
+    if a.status == "not_affected" and "whole_line" in b.note:
+        return (a if own_line and a.note & {"own_fix", "past_fix"} else b), a, b  # "17.0.x" – and the NVD's fix of the line, if it has one
     if own_line and b.status == "possible" and b.reason == "not_listed":
         return a, a, b  # the CNA lists some releases one by one, NVD names the end of the installed line (MySQL 8.0.x)
     if b.status == "not_affected" and b.reason == "newer_than_listed" and "inside" in a.note:

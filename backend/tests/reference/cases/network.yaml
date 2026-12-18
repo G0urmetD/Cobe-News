@@ -395,3 +395,12 @@
   versions:
     "4.1": {is: affected, fix: V4.4.0}
     4.4.0: not affected
+
+- cve: CVE-2020-2035
+  products: [panos]
+  source: https://security.paloaltonetworks.com/CVE-2020-2035
+  basis: vendor
+  why: 'a whole line as one version ("10.1.*") – the page: all of 10.1 without CTD inspection, there is no fix'
+  versions:
+    9.1.10: {is: affected, shown: possibly, why: up to which release of the line the record does not say}
+    10.1.1: {is: affected, shown: possibly, why: up to which release of the line the record does not say}

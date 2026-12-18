@@ -9,6 +9,8 @@ The matching (app/vendor_match.py) knows dozens of ways CNAs write versions, and
   last        the last affected version ("≤ 9.1R18")
   below       the version right below the first fixed one, or below the last affected one, in the same release line (in
               the line before where one range without a beginning is all the record names)
+  line        a release of a line listed as affected ("6.1.*")
+  series      the bare number of a fix, where another series of the same record is fixed later only
   cpe         a vulnerable CPE with a version (and update: "9.3:p1")
   cpe-start   … and the ends of the NVD's ranges in the same way: cpe-last, cpe-below
 
@@ -40,6 +42,9 @@ from app.vendor_versions import V, parse
 MAX_CLAIMS = 800  # versions asked for of one record and product; Cisco lists up to 8 200 – then every n-th of them
 OPEN = frozenset({"", "0", "*", "-", "n/a", "na", "none", "unspecified", "unknown", "all", "any", "next of", "various", "multiple"})
 _TAIL = re.compile(r"(?i)^(v?\d+(?:\.\d+)*)[\s_-]*(patch|update|hotfix|p|u|sp|cu|hf|h|mr)[\s_-]*(\d+[a-z]?)$")
+_UPDATE = re.compile(r"(?i)^20\d\d\s(?:SU|CU|Update\s)\d+$")  # Ivanti's "2022 SU5": a year and its update
+_LINE = re.compile(r"(?i)^v?(\d+(?:\.\d+)+)\.[*x](?=\s+\D|\s*$)")  # "6.1.* without content update 181": some release of the line
+_SERIES = re.compile(r"^([A-Za-z][\w -]*?)[ _-]*(\d+\.\d+\.\d+\.\w{1,2})$")  # "MilanPI 1.0.0.H", "StrixKrackanPI-FP8_1.1.0.2g"
 _TOKEN = r"[Vv]?\d[\w.()]*(?:-[\w.]+)*"
 _SPAN = re.compile(rf"(?i)^(?:from\s+)?({_TOKEN})\s*(?:\s-\s|[–—]|\s(?:to|through|thru)\s)\s*({_TOKEN})$")
 _UPTO = re.compile(rf"(?i)^({_TOKEN})\s+(?:and|or)\s+(?:all\s+)?(?:below|earlier|prior|previous|older|lower)(?:\s+versions?)?$")
@@ -90,7 +95,11 @@ def spelled(version: str, update: str = "") -> list[str]:
 
 
 def below(scheme: str, text: str, start: str = "") -> str | None:
-    """The version right below, in the same release line: 2.4.50 → 2.4.49, 11.2.4-h3 → 11.2.4-h2 (None: 2.4.0)."""
+    """The version right below, in the same release line: 2.4.50 → 2.4.49, 11.2.4-h3 → 11.2.4-h2, AMD's MilanPI 1.0.0.H →
+    MilanPI 1.0.0.G, Ivanti's 2022 SU5 → 2022 SU4 (None: 2.4.0)."""
+    if scheme == "agesa" and (m := re.search(r"(?<=[.\da-zA-Z])[b-zB-Z]$", text)):
+        low = text[:-1] + chr(ord(m[0]) - 1)
+        return low if parse(scheme, low) is not None else None
     m = re.search(r"(\d+)(\D*)$", text)
     if not m or m[2] not in ("", ")", "-EVO", "-evo") or not int(m[1]):
         return None
@@ -98,7 +107,7 @@ def below(scheme: str, text: str, start: str = "") -> str | None:
         return None  # Cisco's 9.2(2) → 9.2(1), the first of them; not "2023.0.7 (15.0.6)"
     low = text[: m.start(1)] + str(int(m[1]) - 1).zfill(len(m[1]) if m[1][0] == "0" else 0) + m[2]
     v, end, lo = parse(scheme, low), parse(scheme, text), parse(scheme, start) if start else None
-    if v is None or end is None or not v < end or end.depth < 3 or v.key[:2] != end.key[:2] or (lo is not None and v < lo):
+    if v is None or end is None or not v < end or (end.depth < 3 and not _UPDATE.search(text)) or v.key[: min(2, end.depth - 1)] != end.key[: min(2, end.depth - 1)] or (lo is not None and v < lo):
         return None
     return low
 
@@ -161,12 +170,28 @@ def _first_fixes(scheme: str, spans: list[tuple[str, str, str]], kind: str) -> l
     return [s for _, s in best.values()]
 
 
+def _series_claims(product: dict, blocks: object) -> Iterator[Claim]:
+    """AMD counts each processor series for itself ("MilanPI 1.0.0.H", "TurinPI 1.0.0.6", CVE-2025-0033): the fix of one
+    is below the fix of another, so the bare number is fixed for one of them only."""
+    fixes = {
+        (m[1].lower(), m[2]): (*(int(n) for n in m[2].split(".")[:3]), int(m[2].split(".")[3], 36))
+        for a, x in _rows(product, blocks)
+        if x.get("status") == "unaffected" and a.get("defaultStatus") == "affected" and not x.get("lessThan") and (m := _SERIES.match(str(x.get("version") or "")))
+    }
+    for (name, number), key in fixes.items():
+        if any(other != name and key < k for (other, _), k in fixes.items()):
+            yield Claim("cna", "series", number)
+
+
 def _cna_claims(product: dict, blocks: object) -> Iterator[Claim]:
     scheme = product.get("scheme") or "generic"
+    yield from _series_claims(product, blocks)
     rows = list(_rows(product, blocks))
     alone = len({(str(x.get("version")), str(x.get("lessThan") or x.get("lessThanOrEqual"))) for _, x in rows}) == 1
     for a, x in rows:
         if x.get("status") == "affected":
+            if (m := _LINE.match(str(x.get("version") or ""))) and not (x.get("lessThan") or x.get("lessThanOrEqual") or x.get("changes")):
+                yield Claim("cna", "line", f"{m[1]}.1")
             spans = _plain(x)
             if kinds := {k for _, _, k in spans} - {""}:
                 spans = _first_fixes(scheme, spans, kinds.pop())
@@ -183,7 +208,7 @@ def _cna_claims(product: dict, blocks: object) -> Iterator[Claim]:
                     yield Claim("cna", "last", end)
                 if (low := below(scheme, end, start)) is not None or (alone and start.lower() in OPEN and (low := line_below(scheme, end)) is not None):
                     yield Claim("cna", "below", low)
-                elif start == end and (low := below(scheme, end)) is not None:
+                elif start == end and (low := below(scheme, end) or (line_below(scheme, end) if alone and kind == "lt" else None)) is not None:
                     yield Claim("cna", "below", low)  # "9.1R18 ≤ 9.1R18": only where it ends
             for c in x.get("changes") or []:
                 if isinstance(c, dict) and c.get("status") == "unaffected":
@@ -269,6 +294,11 @@ def denied(product: dict, blocks: object, v: V) -> bool:
     return False
 
 
+def _line_ended(product: dict, configs: object, v: V) -> bool:
+    ends = (_v(product.get("scheme") or "generic", _bound(m, "versionEndExcluding")) for _, m in _cpes(product, configs))
+    return any(e is not None and e <= v and e.key[:2] == v.key[:2] for e in ends)
+
+
 def claims(product: dict, data: dict) -> list[Claim]:
     """What the record calls affected, in the plainest reading."""
     out: dict[Claim, None] = {}
@@ -301,6 +331,8 @@ def check(product: dict, cve: str, data: dict) -> tuple[int, list[Miss]]:
         for part in (c.part, "both"):
             if part == "both" and not (data.get("cna") and data.get("configs")):
                 continue
+            if part == "both" and c.kind == "line" and _line_ended(product, data.get("configs"), v):
+                continue  # "17.0.x" of the CNA, and the NVD names the fix of that line
             key = (part, got.value)
             if key not in seen:
                 asked += 1
