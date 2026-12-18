@@ -217,7 +217,7 @@
 - {product: ceph, value: "CVE-2022-0670 both Ceph v 17.2.2", reason: "Red Hat's row names the fixed release; the NVD's range ends before it"}
 - {product: discourse, value: "CVE-2023-36473 both 3.1.0.beta6", reason: "the row names the fixed release ('beta >= 3.1.0.beta6'); the NVD lists the betas up to beta5"}
 - {product: hashicorp-vault, value: "CVE-2024-2048 both *1.15.5", reason: "the row begins at the fixed release; the NVD: 1.15.0 up to, not including 1.15.5"}
-- {product: rocket-chat, value: "CVE-2023-23917 both *5.2.0", reason: "the row says 'Fixed Version => 5.2.0'"}
+- {product: rocket-chat, value: ["CVE-2023-23917 both *5.2.0", "CVE-2023-23911 both *6.0"], reason: "the rows say 'Fixed Version => 5.2.0' and '=> 6.0'"}
 - {product: windows, value: "CVE-2026-65672 nvd 10.0.26100.9105", reason: "the NVD names the builds of one release under the CPE of the next; together with Microsoft's rows it is 'possibly'"}
 
 # ---------------------------------------------------------------- links the last release had and that were wrong

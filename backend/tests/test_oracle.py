@@ -346,6 +346,47 @@ def test_a_range_of_the_installed_line_with_one_unreadable_end():
     assert _status("cisco-nx-os", cna, configs, "7.2", "6.2(8)") == ["possible", "not_affected"]
 
 
+def test_siemens_writes_all_versions_below():
+    """"All versions < V4.4.0" (Siemens, some 5,000 rows) was words nobody read: an S7-1200 4.1 – the NVD names one CPU and
+    an older end (CVE-2019-10929) – was "not affected"."""
+    cna = _cna("Siemens", "SIMATIC S7-1200 CPU family (incl. SIPLUS variants)", [_row("All versions < V4.4.0")])
+    assert _status("siemens-s7-1200", cna, [], "4.1", "4.3.9", "4.4.0") == ["affected", "affected", "not_affected"]
+    cna = _cna("Siemens", "SIMATIC S7-1200 CPU family (incl. SIPLUS variants)", [_row("All versions >= V4.0 < V4.4.0")])
+    assert _status("siemens-s7-1200", cna, [], "4.1", "4.4.0") == ["affected", "not_affected"]
+    configs = _cpe("o:siemens:simatic_s7-1200_cpu_1214c_firmware", {"EndIncluding": "4.0"})
+    assert _status("siemens-s7-1200", _cna("Siemens", "SIMATIC S7-1200 CPU family (incl. SIPLUS variants)", [_row("All versions < V4.4.0")]), configs, "4.1")[0] != "not_affected"
+
+
+def test_a_cumulative_update_of_a_release_with_two_numbers():
+    """StoreFront CVE-2022-27503 "3.12 < CU9": CU9 is 3.12.9000 – 3.12.8000 was above "3.12.9"."""
+    cna = _cna("Citrix", "StoreFront", [_row("3.12", lessThan="CU9")])
+    assert _status("citrix-storefront", cna, [], "3.12.8000") == ["possible"]
+    configs = _cpe("a:citrix:storefront_server", {"StartIncluding": "3.12", "EndExcluding": "3.12.9000"})
+    assert _status("citrix-storefront", cna, configs, "3.12.8000", "3.12.9000") == ["affected", "not_affected"]
+
+
+def test_amd_marks_the_rows_below_a_fix_unaffected():
+    """CVE-2023-31315: the same fix stands in rows "affected" and in rows "unaffected", every other version "affected"."""
+    row = {"version": "various", "lessThan": "DragonRangeFL1 1.0.0.3e", "status": "unaffected"}
+    cna = _cna("AMD", "AMD Ryzen™ 7045 Series Mobile Processors", [row], "affected")
+    assert _status("amd-ryzen", cna, [], "DragonRangeFL1 1.0.0.2e", "DragonRangeFL1 1.0.0.3e") == ["affected", "not_affected"]
+
+
+def test_a_line_out_of_support_before_the_oldest_named_one_came_out():
+    """Broadcom and Spring list the supported lines only; what was out of support then they add later, if at all (Spring
+    CVE-2025-41249: 6.0 and 5.2 on 30 November 2026). A line still supported that is not named is not affected."""
+    esxi = _cna("VMware", "VMware ESX", [_row("9.1.x.x", lessThan="ESXi-9.1.2.0-25946735"), _row("8.0", lessThan="ESXi80U3m-25926933")], "unaffected")
+    assert _status("esxi", esxi, [], "7.0 Update 3w", "8.0 Update 3m") == ["possible", "not_affected"]
+    vcenter = _cna("VMware", "VMware vCenter Server", [_row("8.0", lessThan="8.0 U3b"), _row("7.0", lessThan="7.0 U3s")], "unaffected")
+    assert _status("vcenter", vcenter, [], "6.7 U3w", "6.5", "9.0.0.0") == ["possible", "possible", "not_affected"]
+    aria = _cna("VMware", "VMware Aria Operations", [_row("8.18.x", lessThan="8.18.6")], "unaffected")
+    assert _status("vmware-aria-operations", aria, [], "8.14.1", "8.18.6") == ["possible", "not_affected"]  # (no release data)
+    spring = _cna("Spring", "Spring Framework", [_row("6.2.x", lessThan="6.2.99"), _row("6.1.x", lessThan="6.1.99"), _row("5.3.x", lessThan="5.3.99")], "unaffected")
+    assert _status("spring-framework", spring, [], "6.0.23", "5.2.24", "6.2.99", "7.0.1") == ["possible", "possible", "not_affected", "not_affected"]
+    security = _cna("Spring", "Spring Security", [_row("7.0.0", lessThanOrEqual="7.0.4")], "unaffected")
+    assert _status("spring-security", security, [], "6.5.9", "5.6.12") == ["not_affected", "possible"]
+
+
 # ---------------------------------------------------------------- the oracle itself, and a sample of real records
 
 RECORDS = sorted((Path(__file__).parent / "reference" / "records").glob("nvd_CVE-*.json"))
@@ -390,6 +431,16 @@ def test_the_oracle_believes_a_record_that_says_unaffected():
 @pytest.mark.parametrize(("version", "low"), [("2.4.50", "2.4.49"), ("2.4.0", None), ("10.0.04", "10.0.03"), ("8.0", None)])
 def test_the_version_right_below(version, low):
     assert catalog_oracle.below("generic", version) == low
+
+
+def test_the_line_before_of_a_record_with_one_open_range():
+    """"All versions < V4.4.0" says 4.3.0 is affected – next to a second range nobody knows."""
+    p = catalog.product("siemens-s7-1200")
+    name = "SIMATIC S7-1200 CPU family (incl. SIPLUS variants)"
+    alone = catalog_oracle.claims(p, {"cna": _cna("Siemens", name, [_row("All versions < V4.4.0")]), "configs": []})
+    assert "V4.3.0" in {c.version for c in alone}
+    two = catalog_oracle.claims(p, {"cna": _cna("Siemens", name, [_row("All versions < V4.4.0"), _row("All versions < V3.2.0")]), "configs": []})
+    assert "V4.3.0" not in {c.version for c in two}
 
 
 def test_links_that_are_gone():

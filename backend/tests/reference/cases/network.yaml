@@ -386,3 +386,12 @@
     11.1.5: {is: affected, fix: 11.1.6-h32}
     11.1.14: {is: affected, fix: 11.1.15}
     11.1.15: not affected
+
+- cve: CVE-2019-10929
+  products: [siemens-s7-1200]
+  source: https://cert-portal.siemens.com/productcert/html/ssa-273799.html
+  basis: record
+  why: '"All versions < V4.4.0" – the NVD names one CPU and an older end'
+  versions:
+    "4.1": {is: affected, fix: V4.4.0}
+    4.4.0: not affected

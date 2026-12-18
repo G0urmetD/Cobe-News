@@ -514,10 +514,18 @@
           "title": "Normalize"
         },
         "older_unsaid": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "eol",
+              "type": "string"
+            }
+          ],
           "default": false,
-          "description": "The vendor's CVE records do not mention end-of-life lines although they are vulnerable (Citrix): versions below every named line stay 'possibly'.",
-          "title": "Older Unsaid",
-          "type": "boolean"
+          "description": "The vendor's CVE records do not mention end-of-life lines although they are vulnerable: true (Citrix) – versions below every named line stay 'possibly'; eol (Broadcom, Spring) – those of a line out of support when the newest named one came out, or soon after.",
+          "title": "Older Unsaid"
         },
         "osv": {
           "anyOf": [

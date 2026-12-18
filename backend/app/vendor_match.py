@@ -29,6 +29,7 @@ import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from app import version_input
 from app.vendor_versions import BUILD_DEPTH, VEEAM_BUILD_DEPTH, V, agesa_series, from_cpe, ios_classic, parse, windows_cpe
@@ -1122,7 +1123,8 @@ def _line(x: dict) -> dict:
 
 _OP = re.compile(r"^\s*(>=|<=|>|<|=)\s*([^\s,<>=]+)\s*$")
 _OPS_SPLIT = re.compile(r"\s*,\s*|\s+(?=[<>])")  # ">= 16.0.0, < 16.2.11" and ">= 16.0.0 < 16.2.11"
-_CHANNEL = re.compile(r"(?i)^\s*(?:stable|beta|tests-passed|latest|nightly|edge)\s+(?=[<>])")  # Discourse's "beta < 3.2.0.beta2"
+# what stands before an operator without saying anything: Discourse's "beta < 3.2.0.beta2", Siemens' "All versions < V4.4.0"
+_CHANNEL = re.compile(r"(?i)^\s*(?:stable|beta|tests-passed|latest|nightly|edge|(?:all\s+)?(?:firmware\s+)?versions?)\s*(?=[<>])")
 
 
 # the end of a range that only names the patch of its beginning: FreeBSD "13.0-RELEASE" … "p11", Zimbra "9.0.0" … "patch41",
@@ -1201,6 +1203,8 @@ def _worded(x: dict) -> list[dict]:
     text = x.get("version")
     if not isinstance(text, str) or len(text) > VTEXT_MAX or text.strip()[:1] in ("<", ">", "="):
         return [x]
+    if _CHANNEL.match(text) and not _row_end(x):
+        return [got] if _row_end(got := _range_row(x)) else [{**x, "unread": True}]
     t = _ARROW.sub(" to ", text.strip())  # ISC: "9.10.0->9.10.8"
     if "," in t and not _row_end(x) and any(isinstance(_span(p.strip()), dict) for p in t.split(",")) and all(_SPAN_DASH.fullmatch(p.strip()) or _PLAIN.match(p.strip()) for p in t.split(",")):
         # F5: "15.1.0-15.1.0.4, 15.0.0-15.0.1.3"
@@ -1335,6 +1339,45 @@ def _rows(raw) -> list[dict]:
 ROWS_READ = "_rows"
 
 
+def _below_fix(product: dict, a: dict) -> object:
+    """AMD's rows: "various < ComboAM4v2PI 1.2.0.cb" is the fix of a processor series – in some records the same row stands
+    as "affected" and as "unaffected" (CVE-2023-31315), next to every other version "affected". What is below is affected."""
+    rows = a.get("versions")
+    if product.get("scheme") != "agesa" or a.get("defaultStatus") != "affected" or not isinstance(rows, list):
+        return rows
+    return [
+        {**x, "status": "affected"} if isinstance(x, dict) and x.get("status") == "unaffected" and x.get("lessThan") not in (None, "", "*") and str(x.get("version")).lower() == "various" else x
+        for x in rows
+    ]
+
+
+_SOON = timedelta(days=120)
+
+
+def _line_unsaid(product: dict, v: V, tops: list[V]) -> bool:
+    """A release line the record does not name, of a vendor whose records leave out what is out of support (the
+    catalogue's older_unsaid): Citrix – every line below the named ones; "eol" (Broadcom, Spring) – a line whose support
+    had ended when the newest named one came out, or ended soon after (vCenter 6.7 four days after 8.0): the record was
+    written later. Broadcom does not look at what is past its general support; Spring adds it later, if at all."""
+    how = product.get("older_unsaid")
+    if not how or not tops:
+        return False
+    named, line = {k.key[:2] for k in tops}, v.key[:2]
+    if how is True:
+        return line < min(named)
+    if line in named or line > max(named):
+        return False
+    from app import vendor_catalog
+
+    lines = {k.key[:2]: r for r in vendor_catalog.product_releases(product) if (k := parse("generic", str(r.get("name") or ""))) is not None}
+    if line not in lines:
+        return line < min([*named, *lines])
+    came = max((str(lines[n].get("releaseDate") or "") for n in named if n in lines), default="")
+    if not came or not (ended := str(lines[line].get("eolFrom") or "")):
+        return False
+    return date.fromisoformat(ended[:10]) < date.fromisoformat(came[:10]) + _SOON
+
+
 def _read_once(product: dict, data: dict) -> dict:
     """The record with the rows of its CNA about this product as _rows reads them: a short version is judged up to PROBES
     times, the fix once more each."""
@@ -1345,7 +1388,12 @@ def _read_once(product: dict, data: dict) -> dict:
     for src in data["cna"]:
         if isinstance(src, dict):
             named = [isinstance(a, dict) and _names_product(product, names, a) for a in src.get("affectedData") or []]
-            src = {**src, "affectedData": [{**a, ROWS_READ: _rows(a.get("versions"))} if yes else a for a, yes in zip(src.get("affectedData") or [], named, strict=True)]}
+            src = {
+                **src,
+                "affectedData": [
+                    {**a, ROWS_READ: _rows(_below_fix(product, a))} if yes else a for a, yes in zip(src.get("affectedData") or [], named, strict=True)
+                ],
+            }
         blocks.append(src)
     return {**data, "cna": blocks, ROWS_READ: True}
 
@@ -1600,7 +1648,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
             # commit ranges (the Linux kernel's versionType "git": "6fa01ccd… < 8dbed691…") say nothing about a release –
             # read as versions they were an "affected, fix 8dbed691…" for every kernel; the semver rows decide
             # (but many CNAs write "git" next to plain versions: Zabbix "7.0.0 – 7.0.13", Symfony, wolfSSL – those count)
-            versions = a[ROWS_READ] if ROWS_READ in a else _rows(raw)
+            versions = a[ROWS_READ] if ROWS_READ in a else _rows(_below_fix(product, a))
             if raw and not versions:
                 continue
             if not any(x.get("status") == "affected" for x in versions) and a.get("defaultStatus") != "affected":
@@ -1740,7 +1788,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                     matched = True
                     results.append(Verdict("possible", "unparsed_data"))
                     continue
-                if x.get("named_patch") and start is not None and v.key[:1] == start.key[:1] and v.depth > start.depth + 1:
+                if x.get("named_patch") and start is not None and v.key[:1] == start.key[:1] and (v.depth > start.depth + 1 or v.key[start.depth : start.depth + 1] >= (1000,)):
                     matched = True
                     results.append(Verdict("possible", "unparsed_data"))
                     continue
@@ -1899,7 +1947,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                 results.append(got)
             elif d == "unaffected":
                 # Citrix: the rows name the supported lines only, the bulletin calls the older ones end of life and vulnerable
-                older = last_named or (product.get("older_unsaid") and tops and v.key[:2] < min(k.key[:2] for k in tops))
+                older = last_named or _line_unsaid(product, v, tops)
                 results.append(Verdict("possible", "older_than_listed") if older else Verdict("not_affected", "out_of_range"))
     best: Verdict | None = None
     for r in sorted(results, key=lambda r: r.reason != "other_scale"):  # of several doubts the one NVD's data does not settle

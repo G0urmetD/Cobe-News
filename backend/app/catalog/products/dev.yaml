@@ -121,12 +121,14 @@
   vendor: Broadcom (Spring)
   cpes: [a:vmware:spring_boot]
   cna: [[Spring, Spring Boot]]
+  older_unsaid: eol
 - key: spring-cloud
   vendor: Broadcom (Spring)
 - key: spring-security
   vendor: Broadcom (Spring)
   cpes: [a:vmware:spring_security]
   cna: [[Spring, Spring Security], [VMware, Spring Security]]
+  older_unsaid: eol
 - key: tailwind-css
   vendor: Tailwind Labs
 - key: twig

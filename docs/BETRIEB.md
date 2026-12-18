@@ -1182,9 +1182,10 @@ die Linien, die endoflife.date als LTS führt, sind die des Produkts – Firefox
 Linie; eine Version dazwischen auf keiner davon wird abgelehnt, ältere und neuere als die bekannten nicht), `belongs` (`[{pattern, to}]` – Formen eines abgetrennten Produkts, z. B. pfSense Plus bei pfSense CE),
 `editions` (Editionen mit gleichen Versionsnummern und ihren Build-Bereichen, z. B. SharePoint 2016/2019/SE),
 `line_depth` (Teile, die eine Linie mit eigenen Zeilen in CVE-Einträgen bilden, Exchange: 3), `cpe_lines` (`[{cpe, from,
-below}]` – eine CPE, die nur für einen Versionsbereich steht: `sql_server_2019` für 15.x), `older_unsaid: true` (die
-Zeilen des Herstellers nennen nur die unterstützten Linien; ältere sind „möglicherweise“, nicht „nicht betroffen“ –
-Citrix), `suite` (der Name einer Produktfamilie, deren Hersteller in CVE-Einträgen nur das einzelne Modul nennt – Oracle
+below}]` – eine CPE, die nur für einen Versionsbereich steht: `sql_server_2019` für 15.x), `older_unsaid` (die
+Zeilen des Herstellers nennen nur die unterstützten Linien; `true`: alles unter der ältesten genannten ist
+„möglicherweise“, nicht „nicht betroffen“ – Citrix; `eol`: nur Linien, deren Support beim Erscheinen der neuesten
+genannten zu Ende war oder kurz danach endete – VMware, Spring), `suite` (der Name einer Produktfamilie, deren Hersteller in CVE-Einträgen nur das einzelne Modul nennt – Oracle
 E-Business Suite: eine CVE gehört dazu, wenn ihre Beschreibung „product of Oracle E-Business Suite“ sagt; die NVD wird
 dafür beim ersten Mal und wöchentlich ohne Zeitfenster nach `kw` durchsucht), `components` (die Komponenten, deren
 Release die eingetragene Version ist – SAP NetWeaver ABAP: `SAP_BASIS`; nennt ein Eintrag andere wie `KERNEL 7.93`, ist das
@@ -1287,7 +1288,7 @@ uv run python -m app.catalog_nvd --cache ~/nvd-feeds   # Ablage der Dateien (Sta
 ```
 
 Es liest die täglichen Dateien der NVD (CVEs ab 2018 und das CPE-Verzeichnis, beim ersten Mal rund 330 MB, danach nur
-Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und rechnet einige Minuten auf allen Kernen
+Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und rechnet rund zehn Minuten auf allen Kernen
 (`--names`: nur die Namen, knapp eine Minute). Gemeldet wird:
 
 | Prüfung | Was |
@@ -1320,7 +1321,7 @@ sein: weder nur nach den Zeilen des Herstellers (die Tage vor der NVD-Analyse) n
 Widerspricht sich ein Eintrag selbst, zählt das nicht. Danach beantwortet der Code des letzten Release-Tags (`git
 archive` in einen Temp-Ordner; `--against <Tag>` für einen anderen) dieselben Dateien, und jede verlorene Zuordnung
 wird gemeldet. Eine Ausnahme steht wie oben in `nvd_reviewed.yaml`, mit der CVE, der Seite (`cna`, `nvd`, `both`) und der
-Version als `value` (`CVE-2021-26291 both 3.8.1`). Eine Stichprobe echter Einträge läuft in `tests/test_oracle.py` bei
+Version als `value` (`CVE-2021-26291 both 3.8.1`; mehrere als Liste). Eine Stichprobe echter Einträge läuft in `tests/test_oracle.py` bei
 jedem Test mit.
 
 #### Berichtigte CVE-Einträge
@@ -1329,7 +1330,8 @@ Manchmal ersetzt ein Hersteller eine Korrektur, die nicht gehalten hat, und änd
 Dann gälte eine verwundbare Version als „nicht betroffen“ (CVE-2024-38812: vCenter 8.0 U3b, richtig ist 8.0 U3d). Solche
 Fälle stehen in `app/catalog/corrections.yaml`: CVE, Produkte, Adresse der Herstellerseite, Tag der Prüfung, Grund und je
 Versionszweig `from`/`before`. Für diese CVE gilt das statt der CVE-Einträge; ein Dokument des Herstellers selbst (CSAF)
-geht weiter vor. Nur eintragen, was auf der Seite des Herstellers steht; jeder Eintrag braucht einen Fall im Referenzsatz.
+geht weiter vor. Ebenso, wenn ein Hersteller ältere Linien erst später und nur auf seiner Seite ergänzt (Spring
+CVE-2025-41242: 6.0 und 5.2 ein Jahr danach). Nur eintragen, was auf der Seite des Herstellers steht; jeder Eintrag braucht einen Fall im Referenzsatz.
 
 #### Referenzsatz
 

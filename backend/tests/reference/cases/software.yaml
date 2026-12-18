@@ -614,3 +614,26 @@
   versions:
     6.1.1: {is: affected, shown: possibly, why: "which content update is installed, the version does not say"}
     7.3.1: {is: affected, shown: possibly, why: "which content update is installed, the version does not say"}
+
+- cve: CVE-2025-41242
+  products: [spring-framework]
+  source: https://spring.io/security/cve-2025-41242
+  basis: vendor
+  why: the vendor added lines out of support a year later, on its page only
+  versions:
+    6.0.23: {is: affected, fix: 6.0.30}
+    6.0.30: not affected
+    5.2.25: {is: affected, fix: 5.2.26}
+    6.2.9: {is: affected, fix: 6.2.10}
+    6.2.10: not affected
+
+- cve: CVE-2025-41249
+  products: [spring-framework]
+  source: https://spring.io/security/cve-2025-41249
+  basis: vendor
+  why: the vendor added lines out of support a year later, on its page only
+  versions:
+    6.0.29: {is: affected, fix: 6.0.30}
+    5.2.25: {is: affected, fix: 5.2.26}
+    6.1.22: {is: affected, fix: 6.1.23}
+    6.1.23: not affected

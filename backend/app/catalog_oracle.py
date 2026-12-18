@@ -7,7 +7,8 @@ The matching (app/vendor_match.py) knows dozens of ways CNAs write versions, and
   single      a version listed as affected
   start       the first version of an affected range
   last        the last affected version ("≤ 9.1R18")
-  below       the version right below the first fixed one, or below the last affected one, in the same release line
+  below       the version right below the first fixed one, or below the last affected one, in the same release line (in
+              the line before where one range without a beginning is all the record names)
   cpe         a vulnerable CPE with a version (and update: "9.3:p1")
   cpe-start   … and the ends of the NVD's ranges in the same way: cpe-last, cpe-below
 
@@ -102,6 +103,13 @@ def below(scheme: str, text: str, start: str = "") -> str | None:
     return low
 
 
+def line_below(scheme: str, text: str) -> str | None:
+    """… in the line before where the end is the first of its line: 4.4.0 → 4.3.0. Asked for only where a record has one
+    affected range and that one begins nowhere – every older version is in it."""
+    m = re.fullmatch(r"(v?\d+\.)(\d+)((?:\.0)+)", text, re.IGNORECASE)
+    return f"{m[1]}{int(m[2]) - 1}{m[3]}" if m and int(m[2]) and parse(scheme, text) is not None else None
+
+
 def _rows(product: dict, blocks: object) -> Iterator[tuple[dict, dict]]:
     names = _cna_names(product)
     for b in blocks if isinstance(blocks, list) else []:
@@ -155,7 +163,9 @@ def _first_fixes(scheme: str, spans: list[tuple[str, str, str]], kind: str) -> l
 
 def _cna_claims(product: dict, blocks: object) -> Iterator[Claim]:
     scheme = product.get("scheme") or "generic"
-    for a, x in _rows(product, blocks):
+    rows = list(_rows(product, blocks))
+    alone = len({(str(x.get("version")), str(x.get("lessThan") or x.get("lessThanOrEqual"))) for _, x in rows}) == 1
+    for a, x in rows:
         if x.get("status") == "affected":
             spans = _plain(x)
             if kinds := {k for _, _, k in spans} - {""}:
@@ -171,7 +181,7 @@ def _cna_claims(product: dict, blocks: object) -> Iterator[Claim]:
                     continue
                 if kind == "le":
                     yield Claim("cna", "last", end)
-                if (low := below(scheme, end, start)) is not None:
+                if (low := below(scheme, end, start)) is not None or (alone and start.lower() in OPEN and (low := line_below(scheme, end)) is not None):
                     yield Claim("cna", "below", low)
                 elif start == end and (low := below(scheme, end)) is not None:
                     yield Claim("cna", "below", low)  # "9.1R18 ≤ 9.1R18": only where it ends

@@ -121,6 +121,7 @@
   cpes: [a:vmware:spring_framework]
   cna: [[Spring, Spring Framework], [vmware, spring framework]]
   osv: [[Maven, org.springframework:spring-core], [Maven, org.springframework:spring-web], [Maven, org.springframework:spring-webmvc]]
+  older_unsaid: eol
 - key: ruby
   vendor: Ruby
 - key: go

@@ -3,7 +3,8 @@
 # own document (CSAF, its advisory feed) still decides where there is one.
 #
 # Only what the vendor's page says, read by a person: source (its address), checked (the day it was read), why.
-# affected: one row per line, "from" ≤ version < "before" (the fix of that line); every other version is not affected.
+# affected: one row per line, "from" ≤ version < "before" (the fix of that line); every other version is not affected
+# (a line out of support that the vendor does not look at stays "possibly": older_unsaid in products/*.yaml).
 # Each entry has a case in tests/reference (a test checks it). Take it out once the record is right
 # (docs/BETRIEB.md, "Berichtigte CVE-Einträge").
 
@@ -16,3 +17,27 @@
     - {from: "7.0", before: "7.0 U3t"}
     - {from: "8.0", before: "8.0 U2e"}
     - {from: "8.0 U3", before: "8.0 U3d"}
+
+- cve: CVE-2025-41242
+  products: [spring-framework]
+  source: https://spring.io/security/cve-2025-41242
+  checked: 2026-12-18
+  why: Spring added 6.0.x and 5.0 to 5.2 on 30 November 2026; the record names 6.2, 6.1 and 5.3 only
+  affected:
+    - {from: "5.0.0", before: "5.2.26"}
+    - {from: "5.3.0", before: "5.3.44"}
+    - {from: "6.0.0", before: "6.0.30"}
+    - {from: "6.1.0", before: "6.1.22"}
+    - {from: "6.2.0", before: "6.2.10"}
+
+- cve: CVE-2025-41249
+  products: [spring-framework]
+  source: https://spring.io/security/cve-2025-41249
+  checked: 2026-12-18
+  why: Spring added 6.0.x and 5.1 to 5.2 on 30 November 2026; the record names 6.2, 6.1 and 5.3 only
+  affected:
+    - {from: "5.1.0", before: "5.2.26"}
+    - {from: "5.3.0", before: "5.3.45"}
+    - {from: "6.0.0", before: "6.0.30"}
+    - {from: "6.1.0", before: "6.1.23"}
+    - {from: "6.2.0", before: "6.2.11"}

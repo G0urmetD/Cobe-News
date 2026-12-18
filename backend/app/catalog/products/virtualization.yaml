@@ -15,6 +15,7 @@
   example: 8.0 U3c
   version_cmd: vmware -v
   where: vmware_esxi
+  older_unsaid: eol
 - key: vcenter
   label: VMware vCenter Server
   vendor: Broadcom (VMware)
@@ -25,6 +26,7 @@
   aliases: [vSphere, vSphere Client, VCSA, vCenter Server Appliance]
   example: 8.0 U3d
   where: vmware_vcenter
+  older_unsaid: eol
 - key: vmware-cloud-foundation
   label: VMware Cloud Foundation
   vendor: Broadcom (VMware)
@@ -33,6 +35,7 @@
   kw: [Cloud Foundation, VCF]
   aliases: [VCF]
   example: 9.0.2.0
+  older_unsaid: eol
 - key: vmware-tools
   label: VMware Tools
   vendor: Broadcom (VMware)
@@ -58,6 +61,7 @@
   kw: [VMware NSX]
   aliases: [NSX-T, NSX-V, NSX Data Center]
   example: 4.2.1
+  older_unsaid: eol
 - key: vmware-aria-operations
   label: VMware Aria Operations
   vendor: Broadcom (VMware)
@@ -66,6 +70,7 @@
   kw: [Aria Operations, vRealize Operations]
   aliases: [vRealize Operations, vROps, Aria Operations]
   example: 8.18.2
+  older_unsaid: eol
 - key: horizon
   label: Omnissa Horizon (VMware Horizon)
   vendor: Omnissa
