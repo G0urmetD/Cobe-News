@@ -912,16 +912,20 @@ holt die Runde nach. Von Hand ist nichts zu tun.
 **Nachholen nach einem Update** (`backend/app/catch_up.py`, Einstellung `vendor_catch_up`, Migration 0054): Wird der
 Abgleich besser – neue Namen oder CPEs im Katalog, ganze statt gekürzter Einträge, korrigierte Bewertungen –, tauchen
 Befunde auf, die es schon länger gibt. Sie stehen sofort auf der Seite, werden aber nicht einzeln verschickt. Das gilt je
-Produkt, dem beim Update schon gefolgt wurde, bis alles nachgeholt ist: die Hinweise neu verknüpft, jede NVD-Abfrage
-seit dem Update einmal gelungen, kein Eintrag mehr `old_limit` – spätestens nach sieben Tagen (`MAX`; eine Abfrage, die
-nie gelingt, hält das Produkt nicht länger still). Der Stand steht in der Datenbank, ein Neustart ändert nichts. Trotzdem
-gemeldet wird währenddessen:
+Produkt, dem beim Update schon gefolgt wurde, bis alles nachgeholt ist: die Hinweise neu verknüpft und kein Eintrag mehr
+`old_limit` – beides spätestens nach sieben Tagen (`MAX`) –, und jede NVD-Abfrage seit dem Update einmal gelungen. Auf eine
+NVD-Abfrage, die nie antwortet, wartet das Nachholen ohne Grenze: ihre erste Antwort brächte sonst alles auf einmal. Auf
+gekürzte cvelistV5-Einträge wartet es nur, wenn diese Quelle eingeschaltet ist. Der Stand steht in der Datenbank, ein
+Neustart ändert nichts. Trotzdem gemeldet wird währenddessen:
 
 - was wirklich neu ist: ein Hinweis, der seit dem Update gespeichert **und** seit dem letzten Abruf vor dem Update
   veröffentlicht wurde (`vendor_advisories.stored_at`), und ein bekannter, den der Hersteller seit dem Update inhaltlich
   geändert hat,
+- ein seit dem Update erstmals gespeicherter Hinweis, den eine Abfrage brachte, die schon vorher geantwortet hatte
+  (`vendor_fetches.first_ok_at`) – die NVD hat ihn erst jetzt analysiert. Wie immer nur, wenn er höchstens 30 Tage alt ist,
 - ein Befund „betroffen“, der aktiv ausgenutzt wird und dessen Ausnutzung erst in den letzten 30 Tagen bekannt wurde –
-  wenn die Installation diese CVE für das Produkt vorher nicht als ausgenutzt kannte.
+  wenn die Installation diese CVE für das Produkt vorher nicht als ausgenutzt kannte. Stand er beim Nachholen still als
+  „möglicherweise“ da, wird er gemeldet, sobald er „betroffen“ ist.
 
 Dasselbe beginnt, wenn ein späteres Update eine neue `catalog_version` mitbringt.
 
@@ -1180,7 +1184,11 @@ Linie; eine Version dazwischen auf keiner davon wird abgelehnt, ältere und neue
 `line_depth` (Teile, die eine Linie mit eigenen Zeilen in CVE-Einträgen bilden, Exchange: 3), `cpe_lines` (`[{cpe, from,
 below}]` – eine CPE, die nur für einen Versionsbereich steht: `sql_server_2019` für 15.x), `older_unsaid: true` (die
 Zeilen des Herstellers nennen nur die unterstützten Linien; ältere sind „möglicherweise“, nicht „nicht betroffen“ –
-Citrix) und `cpe_editions`
+Citrix), `suite` (der Name einer Produktfamilie, deren Hersteller in CVE-Einträgen nur das einzelne Modul nennt – Oracle
+E-Business Suite: eine CVE gehört dazu, wenn ihre Beschreibung „product of Oracle E-Business Suite“ sagt; die NVD wird
+dafür beim ersten Mal und wöchentlich ohne Zeitfenster nach `kw` durchsucht), `components` (die Komponenten, deren
+Release die eingetragene Version ist – SAP NetWeaver ABAP: `SAP_BASIS`; nennt ein Eintrag andere wie `KERNEL 7.93`, ist das
+Ergebnis „möglicherweise“) und `cpe_editions`
 (`[cpe, sw_edition]` – nur diese Editionen einer CPE zählen, Firefox `esr`, Jenkins `lts`), `excluded_names`
 (Produktnamen in CSAF-Dokumenten und CNA-Zeilen, die trotz passender CPE ein anderes Produkt sind – Dovecot:
 `OX Dovecot Pro`). Gegen die Release-Linien
@@ -1287,11 +1295,18 @@ Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und
 | `sibling` | ein ähnlicher Name mit deutlich mehr CVEs, der nicht eingetragen ist |
 | `none` | ein Produkt, zu dem keine CVE gefunden wird |
 | `name`, `uncovered` | Namen, die der Hersteller in seinen CVE-Einträgen benutzt und die kein `cna` trifft – solche CVEs fehlen, bis die NVD sie analysiert hat |
+| `kev` (Produkt `kev`) | eine aktiv ausgenutzte CVE (KEV-Liste der CISA, seit 2018) eines Herstellers im Katalog, die zu keinem Produkt gehört – weder über die CPE noch über den Namen des Herstellers |
+| `kev-name` | eine ausgenutzte CVE der letzten Zeit, die erst mit der Analyse der NVD zu ihrem Produkt fand – der Name im Eintrag des Herstellers fehlt als `cna` |
 
 Exit-Code 1: etwas ist anzusehen, 2: keine Daten. Entweder den Eintrag korrigieren (vorher in den CVE-Eintrag schauen –
 ein falscher Name bringt die CVEs eines anderen Produkts) oder als Ausnahme **mit Grund** in
 `app/catalog/nvd_reviewed.yaml` eintragen; überflüssige Ausnahmen nennt das Skript. Es läuft nicht in der
 Release-Pipeline: ein Ausfall der NVD soll keinen Build aufhalten. Die Tests prüfen das Skript mit nachgestellten Daten.
+
+Bei `kev` ist die Frage zuerst, ob der Katalog das Produkt hat: dann fehlt ein Name (SAP NetWeaver Java CVE-2025-31324 bis
+0.1.61); sonst kommt eine Ausnahme mit `product: kev` und der gemeldeten CPE dazu – so eng wie möglich, `a:apache:*`
+würde auch den nächsten fehlenden Namen eines vorhandenen Produkts verdecken. Welche CVEs ausgenutzt werden, steht in den
+Dateien der NVD selbst, ein weiterer Abruf ist nicht nötig; mit `--product` entfällt diese Prüfung.
 
 #### Berichtigte CVE-Einträge
 

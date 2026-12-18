@@ -428,6 +428,9 @@ Typical reasons for **"possibly"**:
 - a PAN-OS advisory that says nothing about Panorama,
 - the sources disagree: not affected according to the vendor, in the affected range according to the NVD – or "every
   version" without a version according to the BSI, not affected according to the CVE data,
+- the fix of your line is installed, but another range of the same record still includes it – for other models or
+  platforms, for example,
+- your version is above all the ones named, and the author of the record says nothing is known about the others,
 - the source's data has gaps, cannot be read or contradicts itself (a range with start and end swapped, text instead of
   a version, a shortened list of versions),
 - Windows: your build lies between the hotpatch and the cumulative update of the same month.

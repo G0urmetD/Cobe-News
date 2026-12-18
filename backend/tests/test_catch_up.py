@@ -444,3 +444,26 @@ async def test_nothing_to_catch_up_for_products_followed_later(admin_client, nvd
 def test_the_migration_and_the_module_use_the_same_name():
     text = (catalog_data.DIR.parent / "migrations" / "versions" / "0054_whole_records.py").read_text()
     assert text.count(f"'{catch_up.NAME}'") == 2
+
+
+async def test_the_history_of_a_suite_comes_from_a_search_without_dates(admin_client, nvd, monkeypatch):
+    """Oracle E-Business Suite: the NVD gives every module a CPE of its own, Oracle names the module as the product."""
+    old = _rec("CVE-2025-61882", "a:oracle:concurrent_processing", "12.2.15", days=400, names=("Oracle Corporation", "Oracle Concurrent Processing"), versions=[{"version": "12.2.3", "lessThanOrEqual": "12.2.14", "status": "affected"}])
+    old["cve"]["descriptions"][0]["value"] = "Vulnerability in the Oracle Concurrent Processing product of Oracle E-Business Suite (component: BI Publisher Integration)."
+    other = _rec("CVE-2025-99999", "a:other:thing", "2.0", days=300)
+    asked = []
+    handler = nvd.handler
+
+    def seen(req):
+        if req.url.params.get("keywordSearch"):
+            asked.append("pubStartDate" in req.url.params)
+        return handler(req)
+
+    monkeypatch.setattr(vendor, "transport", httpx.MockTransport(seen))
+    nvd.by_word = [other] * 500 + [old]  # on the second page
+    await _settings()
+    await _follow(admin_client, "oracle-ebs", "12.2.9")
+    await _rounds(2)
+    async with db.session() as s:
+        assert (await s.scalars(select(VendorAdvisoryProduct.product))).all() == ["oracle-ebs"]
+    assert asked[:2] == [False, False] and all(asked[2:])  # then the last days only, weekly again everything

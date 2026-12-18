@@ -52,6 +52,18 @@ def _targets(product: dict, advs: list[VendorAdvisory], vers: list[VendorVersion
 # ---------------------------------------------------------------- the version to go to
 
 
+def test_a_fips_build_goes_to_a_fips_build():
+    """NetScaler CVE-2025-6543: 13.1-37.236 fixes the FIPS build 13.1-37.235; as a standard build it would be affected."""
+    cpe = "a:citrix:netscaler_application_delivery_controller"
+    adv = _nvd("CVE-2025-6543", cpe=cpe, start="13.1", end_excl="13.1-59.19")
+    std = adv.data["configs"][0]["nodes"][0]["cpeMatch"]
+    crit = lambda ed: f"cpe:2.3:{cpe}:*:*:*:*:{ed}:*:*:*"  # noqa: E731
+    std[0]["criteria"] = crit("-")
+    std.append({"vulnerable": True, "criteria": crit("fips"), "versionStartIncluding": "13.1", "versionEndExcluding": "13.1-37.236"})
+    fips, plain = _ver("13.1-37.235 FIPS"), _ver("13.1-59.18")
+    _, t = _targets(catalog.product("netscaler-adc"), [adv], [fips, plain])
+    assert [(t[str(v.id)]["kind"], t[str(v.id)]["to"], t[str(v.id)]["open"]) for v in (fips, plain)] == [("update", "13.1-37.236", 0), ("update", "13.1-59.19", 0)]
+
 def test_wazuh_update_in_the_line_fixes_all():
     # Wazuh 4.14.4: three CVEs fixed in 4.14.5, two more only in 4.14.6 – the smallest version that fixes everything
     advs = [_nvd(f"CVE-2026-6100{i}", end_excl="4.14.5", start="4.4.0") for i in range(3)] + [_nvd(f"CVE-2026-6110{i}", end_excl="4.14.6") for i in range(2)]

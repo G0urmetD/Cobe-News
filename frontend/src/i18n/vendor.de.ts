@@ -174,6 +174,7 @@ const vendorDe: Record<string, string> = {
   "vendor.reason.default_affected_by": "laut {{src}} alle anderen Versionen betroffen",
   "vendor.reason.all_listed_by": "laut {{src}} alle Versionen betroffen",
   "vendor.reason.all_listed_disputed": "Version nicht eindeutig – laut {{src}} alle Versionen betroffen (ohne Versionsangabe), laut den CVE-Daten nicht betroffen",
+  "vendor.reason.line_fixed": "Version nicht eindeutig – der Fix deiner Release-Linie ist eingespielt, ein anderer Bereich des Eintrags (z. B. andere Modelle oder Plattformen) schließt sie noch ein",
   "vendor.reason.line_fixed_nvd": "Version nicht eindeutig – das NVD nennt den Fix deiner Release-Linie, der CVE-Eintrag nur einen Bereich über alle Linien",
   "vendor.reason.vendor_unaffected": "Version nicht eindeutig – laut Hersteller nicht betroffen, laut NVD im betroffenen Bereich",
   "vendor.reason.prerelease_only":

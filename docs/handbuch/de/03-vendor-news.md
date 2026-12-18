@@ -444,6 +444,9 @@ Typische Gründe für **„möglicherweise“**:
 - ein PAN-OS-Hinweis ohne Angabe zu Panorama,
 - die Quellen widersprechen sich: laut Hersteller nicht betroffen, laut NVD im betroffenen Bereich – oder laut BSI
   „alle Versionen“ ohne Versionsangabe, laut den CVE-Daten nicht betroffen,
+- der Fix eurer Linie ist eingespielt, ein anderer Bereich desselben Eintrags schließt sie aber noch ein – etwa für andere
+  Modelle oder Plattformen,
+- eure Version liegt über allen genannten, und der Verfasser des Eintrags schreibt, dass er zu den übrigen nichts weiß,
 - die Angaben der Quelle sind lückenhaft, unlesbar oder widersprüchlich (Bereich mit vertauschtem Anfang und Ende, Text
   statt einer Version, gekürzte Versionsliste),
 - Windows: euer Build liegt zwischen dem Hotpatch und dem kumulativen Update desselben Monats.

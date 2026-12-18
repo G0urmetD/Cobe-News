@@ -333,3 +333,12 @@
     12.5.13: {is: not affected, shown: possibly, why: fixed on the T15/T35 only}
     12.11.3: {is: affected, fix: 12.11.4}
     12.11.4: not affected
+
+- cve: CVE-2026-151754
+  products: [barracuda-esg]
+  source: https://trust.barracuda.com/security/information
+  basis: record  # the page does not name the CVE; Barracuda is the CNA
+  why: the product is called "Email Security Gateway (ESG)" – without Barracuda's name in front
+  versions:
+    9.4.0.032: {is: affected, fix: 9.4.0.033}
+    9.4.0.033: not affected

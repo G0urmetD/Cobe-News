@@ -173,6 +173,7 @@ const vendorEn: Record<string, string> = {
   "vendor.reason.default_affected_by": "every other version affected according to {{src}}",
   "vendor.reason.all_listed_by": "every version affected according to {{src}}",
   "vendor.reason.all_listed_disputed": "version not decisive – every version affected according to {{src}} (no version given), not affected according to the CVE data",
+  "vendor.reason.line_fixed": "version not decisive – the fix of your release line is installed, but another range of the record (other models or platforms, for example) still includes it",
   "vendor.reason.line_fixed_nvd": "version not decisive – the NVD names the fix of your release line, the CVE record only one range across all lines",
   "vendor.reason.vendor_unaffected": "version not decisive – not affected according to the vendor, in the affected range according to the NVD",
   "vendor.reason.prerelease_only":

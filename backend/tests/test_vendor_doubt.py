@@ -211,6 +211,79 @@ def test_a_record_that_says_nothing_is_no_all_clear(product):
             assert got is None or got.status != "not_affected", (data, got)
 
 
+# ---------------------------------------------------------------- classes that slipped through once
+
+
+@every
+def test_several_fixes_in_one_row(product):
+    """"11.2.0 < 11.2.10-h2, 11.2.7-h8, 11.2.4-h15": a list of ends is one range per line, or the fix of the next release."""
+    r = random.Random(f"{product} ends")
+    text, _, name = PRODUCTS[product]
+    for _ in range(N):
+        line, low = r.randint(9, 14), r.randint(0, 4)
+        ends = sorted(r.sample(range(1, 10), r.randint(2, 4)))
+        if product == "panos":  # the same line, a hotfix of several maintenance releases
+            fixes = [(e, f"{line}.{low}.{e}-h{r.randint(2, 9)}") for e in ends]
+            row = {"version": f"{line}.{low}.0", "lessThan": ", ".join(t for _, t in r.sample(fixes, len(fixes))), "status": "affected"}
+            probes = [(f"{line}.{low}.{e - 1}", e - 1 not in ends) for e in ends if e > 1] + [(f"{line}.{low}.{e}-h1", True) for e in ends]
+            patched = [t for _, t in fixes]
+        else:  # one end for each line
+            lines = range(9, 9 + len(ends))
+            fixes = [text(n, e % 5, e) for n, e in zip(lines, ends, strict=True)]
+            row = {"version": "0", "lessThan": ", ".join(r.sample(fixes, len(fixes))), "status": "affected"}
+            probes = [(text(n, e % 5, e - 1), True) for n, e in zip(lines, ends, strict=True)]
+            patched = fixes
+        data = {"cna": [{"source": "cna", "affectedData": [{"vendor": name[0], "product": name[1], "defaultStatus": r.choice(["unaffected", "unknown", None]), "versions": [row]}]}], "desc": "x"}
+        judge = lambda v: evaluate(catalog.product(product), "cvelist", data, v).status  # noqa: E731, B023
+        assert all(judge(v) == "affected" for v, hit in probes if hit), (row, probes)
+        assert all(judge(v) == "not_affected" for v in patched), (row, patched)
+
+
+SPANS = ("{a} - {b}", "{a}-{b}", "{a} – {b}", "{a} to {b}", "{a} through {b}", "from {a} to {b}", "{a} up to {b}", "v{a} - v{b}")
+NO_SPANS = ("{a} and some builds up to {b}", "between {a} or so and {b}", "{a} to {b} on certain models", "{a} through the latest")
+
+
+@pytest.mark.parametrize("product", ["fortios", "gitlab", "zabbix"])
+def test_a_range_written_into_the_version_field(product):
+    r = random.Random(f"{product} span")
+    text, _, name = PRODUCTS[product]
+    for _ in range(N):
+        line, (lo, mid, hi) = r.randint(9, 14), sorted(r.sample(range(50), 3))
+        a, v, b = (text(line, n // 10, n % 10) for n in (lo, mid, hi))
+        for words, sure in ((r.choice(SPANS), True), (r.choice(NO_SPANS), False)):
+            row = {"version": words.format(a=a, b=b), "status": "affected"}
+            data = {"cna": [{"source": "cna", "affectedData": [{"vendor": name[0], "product": name[1], "defaultStatus": r.choice(["unaffected", "unknown", None]), "versions": [row]}]}], "desc": "x"}
+            got = [evaluate(catalog.product(product), "cvelist", data, x).status for x in (a, v, b)]
+            assert got == ["affected"] * 3 if sure else "not_affected" not in got, (row, v, got)
+
+
+@pytest.mark.parametrize("product", sorted(set(PRODUCTS) - {"cisco-asa"}))  # (complete lists: test_vendor_ranges.py)
+def test_nothing_is_known_about_versions_above_a_list(product):
+    """defaultStatus "unknown" (Cisco ISE CVE-2025-20286): above the last release named nobody says "not affected"."""
+    r = random.Random(f"{product} unknown")
+    text, _, name = PRODUCTS[product]
+    for _ in range(N):
+        line, low, n = r.randint(9, 14), r.randint(0, 4), r.randint(1, 7)
+        rows = [{"version": text(line, low, i), "status": "affected"} for i in range(n)]
+        data = {"cna": [{"source": "cna", "affectedData": [{"vendor": name[0], "product": name[1], "defaultStatus": "unknown", "versions": r.sample(rows, n)}]}], "desc": "x"}
+        got = [evaluate(catalog.product(product), "cvelist", data, text(line, low, i)).status for i in (r.randrange(n), n, n + 1)]
+        assert got[0] == "affected" and "not_affected" not in got[1:], (rows, got)
+
+
+def test_the_kind_of_the_build_decides():
+    """NetScaler: FIPS builds have fixes of their own (13.1-37.x), the standard ones theirs (13.1-59.x)."""
+    r = random.Random("netscaler flavour")
+    p = catalog.product("netscaler-adc")
+    for _ in range(N):
+        fips, std = r.randint(200, 260), r.randint(5, 30)
+        ms = [{"vulnerable": True, "criteria": f"cpe:2.3:a:citrix:netscaler_application_delivery_controller:*:*:*:*:{ed}:*:*:*", "versionStartIncluding": "13.1", "versionEndExcluding": end} for ed, end in (("fips", f"13.1-37.{fips}"), ("-", f"13.1-59.{std}"))]
+        data = {"configs": [{"nodes": [{"cpeMatch": r.sample(ms, 2)}]}], "cna": [], "desc": "x"}
+        old, new = evaluate(p, "nvd", data, f"13.1-37.{fips - r.randint(1, 9)} FIPS"), evaluate(p, "nvd", data, f"13.1-37.{fips + r.randint(0, 9)} FIPS")
+        assert (old.status, old.fixed, new.status) == ("affected", f"13.1-37.{fips}", "not_affected"), (data, old, new)
+        old, new = evaluate(p, "nvd", data, f"13.1-59.{std - r.randint(1, 4)}"), evaluate(p, "nvd", data, f"13.1-59.{std + r.randint(0, 9)}")
+        assert (old.status, old.fixed, new.status) == ("affected", f"13.1-59.{std}", "not_affected"), (data, old, new)
+
+
 def test_only_the_listed_reasons_may_say_not_affected():
     assert vm.Verdict("not_affected", "no_idea").status == "possible"
     assert all(vm.Verdict("not_affected", x).status == "not_affected" for x in vm.NOT_AFFECTED)

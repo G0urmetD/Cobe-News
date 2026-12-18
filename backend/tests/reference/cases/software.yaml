@@ -449,3 +449,100 @@
     12.4.0.1: {is: affected, fix: 12.4.0.2}
     12.4.0.2: {is: not affected, early: true}
     12.5.0.1: not affected
+
+# ---------------------------------------------------------------- exploited CVEs (KEV) that reached no product once
+
+- cve: CVE-2025-31324
+  products: [sap-netweaver-java]
+  source: https://me.sap.com/notes/3594142
+  basis: record  # SAP's notes need a login; SAP is the CNA
+  why: the CPE is a:sap:netweaver and the name "SAP NetWeaver (Visual Composer development server)" – neither was in the catalogue
+  versions:
+    "7.50": affected
+
+- cve: CVE-2025-42999
+  products: [sap-netweaver-java]
+  source: https://me.sap.com/notes/3604119
+  basis: record
+  why: as CVE-2025-31324, the second part of the same attack
+  versions:
+    "7.50": affected
+
+- cve: CVE-2026-120017
+  products: [sap-netweaver-abap]
+  source: https://support.sap.com/en/my-support/knowledge-base/security-notes-news.html
+  basis: record
+  why: the name has the component behind it, "SAP NetWeaver AS ABAP and ABAP Platform (SAML2 Service Provider)"
+  versions:
+    "7.50": affected
+    "7.58": affected
+    SAP_BASIS 816: affected
+
+- cve: CVE-2025-61882
+  products: [oracle-ebs]
+  source: https://www.oracle.com/security-alerts/alert-cve-2025-61882.html
+  basis: vendor
+  why: Oracle names the module (Oracle Concurrent Processing) as the product, the suite only in the description
+  versions:
+    12.2.3: affected
+    12.2.14: affected
+    12.2.15: not affected
+
+- cve: CVE-2025-61884
+  products: [oracle-ebs]
+  source: https://www.oracle.com/security-alerts/alert-cve-2025-61884.html
+  basis: vendor
+  why: as CVE-2025-61882, the module is Oracle Configurator
+  versions:
+    12.2.9: affected
+    12.2.14: affected
+
+- cve: CVE-2026-71362
+  products: [magento]
+  source: https://helpx.adobe.com/security/products/magento.html
+  basis: record  # Adobe's page refuses automated reading; Adobe is the CNA
+  why: the name Adobe Commerce and the CPE a:adobe:commerce were missing; patches are named by their month, one field lists the last one of every release
+  versions:
+    2.4.7-p6: affected
+    2.4.8-2026-jul: affected
+    2.4.7-2026-aug: {is: not affected, shown: possibly, why: "Adobe's row calls the same patch the last affected and the first fixed one"}
+    2.4.9-2026-jul: affected
+    2.4.9-2026-aug: not affected
+
+- cve: CVE-2026-45498
+  products: [defender-platform]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-45498
+  basis: record  # the page needs a browser; Microsoft is the CNA
+  why: the antimalware platform (4.18.x) has versions of its own next to the engine's (1.1.x)
+  versions:
+    4.18.26030.3011: {is: affected, fix: 4.18.26040.7}
+    4.18.26040.7: not affected
+
+- cve: CVE-2026-33825
+  products: [defender-platform]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-33825
+  basis: record
+  why: as CVE-2026-45498
+  versions:
+    4.18.26020.6: {is: affected, fix: 4.18.26030.3011}
+    4.18.26030.3011: not affected
+
+- cve: CVE-2025-0065
+  products: [teamviewer]
+  source: https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2025-1001/
+  basis: vendor
+  why: the products are called "Remote Full Client" and "Remote Host"
+  versions:
+    "15.61": {is: affected, fix: "15.62"}
+    "15.62": not affected
+
+- cve: CVE-2025-3928
+  products: [commvault]
+  source: https://documentation.commvault.com/securityadvisories/CV_2025_03_1.html
+  basis: vendor
+  why: the product of the record is "Web Server"
+  versions:
+    11.36.45: {is: affected, fix: 11.36.46}
+    11.36.46: not affected
+    11.32.88: {is: affected, fix: 11.32.89}
+    11.28.141: not affected

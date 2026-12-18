@@ -43,13 +43,18 @@ def cut_cve(raw: dict, products: list[dict]) -> dict:
     """A cvelistV5 record."""
     cna = raw["containers"]["cna"]
     meta = {k: raw["cveMetadata"][k] for k in ("cveId", "state", "assignerOrgId", "assignerShortName", "datePublished", "dateUpdated") if k in raw["cveMetadata"]}
-    who = {"assigner": meta.get("assignerShortName") or ""}
+    who = {"assigner": meta.get("assignerShortName") or "", "desc": _first(cna)}
     keep = {"providerMetadata": cna.get("providerMetadata", {}), "affected": _ours(cna.get("affected") or [], products, who), "descriptions": _short(cna.get("descriptions"))}
     return {"dataType": raw.get("dataType"), "dataVersion": raw.get("dataVersion"), "cveMetadata": meta, "containers": {"cna": keep}}
 
 
 def _short(texts: list | None) -> list[dict]:
     return [{"lang": "en", "value": d["value"][:200]} for d in texts or [] if d.get("lang", "").startswith("en")][:1]
+
+
+def _first(entry: dict) -> str:
+    """The description as _short keeps it – it names the suite a module belongs to (Oracle E-Business Suite)."""
+    return next((d["value"] for d in _short(entry.get("descriptions"))), "")
 
 
 def cut_nvd(raw: dict, products: list[dict]) -> dict:
@@ -67,7 +72,7 @@ def cut_nvd(raw: dict, products: list[dict]) -> dict:
             configs.append({"nodes": nodes})
     out = {k: raw[k] for k in ("id", "sourceIdentifier", "published", "lastModified", "vulnStatus") if k in raw}
     out |= {"descriptions": _short(raw.get("descriptions")), "metrics": {}, "references": [], "configurations": configs}
-    who = {"assigner": raw.get("sourceIdentifier") or ""}
+    who = {"assigner": raw.get("sourceIdentifier") or "", "desc": _first(raw)}
     affected = [{"source": s.get("source"), "affectedData": _ours(s.get("affectedData") or [], products, who)} for s in raw.get("affected") or []]
     return out | {"affected": [s for s in affected if s["affectedData"]]}
 
