@@ -138,7 +138,7 @@ def lapse_reason(old: dict, f: dict, *, rerate: bool = False) -> str | None:
         return "severity"
     if {str(c).upper() for c in f.get("cves") or []} - {str(c).upper() for c in old.get("cves") or []}:
         return "cves"
-    now = _concerned(str(r.get("status")) for r in f.get("versions") or [])
+    now = _concerned(facts_of(f)["versions"].values())  # as when it was confirmed: a version at two sites counts once
     was = _concerned((old.get("versions") or {}).values())
     if any(n > w for n, w in zip(now, was, strict=True)):
         return "verdict"
