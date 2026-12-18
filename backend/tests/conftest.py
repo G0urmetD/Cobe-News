@@ -149,6 +149,9 @@ async def fresh_db(tmp_path, monkeypatch):
     async with db.session() as s:
         await news.ensure_sources(s)  # as at the start of the app
     news._host_last.clear()
+    from app import auth_api
+
+    auth_api._oidc_starts.clear()  # 30 starts per address: a whole run would lock out its own last tests
     api.limits.manual_at = api.limits.test_at = -1e9
     notify_api._last_test.clear()
     notify_api._dry_at.clear()
