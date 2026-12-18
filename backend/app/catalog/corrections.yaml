@@ -1,0 +1,18 @@
+# CVE records the vendor never corrected although its own advisory says something else now – e.g. a first fix that did not
+# hold. For that CVE and product these ranges take the place of the records' (app/catalog_corrections.py); the vendor's
+# own document (CSAF, its advisory feed) still decides where there is one.
+#
+# Only what the vendor's page says, read by a person: source (its address), checked (the day it was read), why.
+# affected: one row per line, "from" ≤ version < "before" (the fix of that line); every other version is not affected.
+# Each entry has a case in tests/reference (a test checks it). Take it out once the record is right
+# (docs/BETRIEB.md, "Berichtigte CVE-Einträge").
+
+- cve: CVE-2024-38812
+  products: [vcenter]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/24968
+  checked: 2026-12-18
+  why: the patches of 17 September 2024 (8.0 U3b, 7.0 U3s) did not fully address it; the record still names them
+  affected:
+    - {from: "7.0", before: "7.0 U3t"}
+    - {from: "8.0", before: "8.0 U2e"}
+    - {from: "8.0 U3", before: "8.0 U3d"}

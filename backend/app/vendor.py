@@ -41,7 +41,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app import advisory_changes as changes_svc
-from app import catch_up, cve_watch
+from app import catalog_corrections, catch_up, cve_watch
 from app import db as dbm
 from app import news as news_svc
 from app import release_sources
@@ -1608,6 +1608,8 @@ def cve_verdict(product: dict, nvd, cvl, osv, text: str | None) -> Verdict | Non
     """One CVE judged by its CVE records: the NVD where it analysed the CVE (CPE configurations); cvelistV5 (the CNA's
     current data, else CISA's ADP) where the NVD has no configuration or no record; the NVD's copy of the CNA data last.
     OSV (open-source packages) where these leave it open: it decides a "possibly" and names a missing fixed version."""
+    if catalog_corrections.concern(product) and (data := catalog_corrections.of(product, next((x.ident for x in (nvd, cvl, osv) if x is not None), None))):
+        return evaluate(product, "cvelist", data, text)  # the vendor's page says something else than the records
     r = None
     analysed = nvd is not None and bool((nvd.data or {}).get("configs"))
     if analysed:
@@ -1653,7 +1655,7 @@ def group_verdict(product: dict, g: dict, text: str | None) -> Verdict | None:
     only where they do not (vendor_match.with_third_party). (Called very often by target_versions: the common groups –
     an NVD record alone, a vendor advisory with NVD records only – take the short way they always took.)"""
     a: VendorAdvisory = g["primary"]
-    if not (g["cve"] or g["osv"]):
+    if not (g["cve"] or g["osv"] or catalog_corrections.concern(product)):
         verdict = evaluate(product, a.source, a.data or {}, text)
         if a.source == "nvd" or not g["nvd"]:
             return verdict

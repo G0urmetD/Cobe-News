@@ -114,8 +114,8 @@ def test_schema_files_are_current():
 
 def test_every_file_points_to_its_schema():
     for f in [*catalog_data.DIR.glob("*.yaml"), *catalog_data.DIR.glob("products/*.yaml")]:
-        if f.name == "nvd_reviewed.yaml":
-            continue  # read by the check only (app/catalog_nvd.py), never by the app
+        if f.name in ("nvd_reviewed.yaml", "corrections.yaml"):
+            continue  # read by the check only (app/catalog_nvd.py) / checked by tests/test_catalog_corrections.py
         first = f.read_text().splitlines()[0]
         m = re.fullmatch(r"# yaml-language-server: \$schema=(\S+)", first)
         assert m and (f.parent / m.group(1)).resolve().is_file(), f

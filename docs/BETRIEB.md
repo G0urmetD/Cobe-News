@@ -1293,6 +1293,14 @@ ein falscher Name bringt die CVEs eines anderen Produkts) oder als Ausnahme **mi
 `app/catalog/nvd_reviewed.yaml` eintragen; überflüssige Ausnahmen nennt das Skript. Es läuft nicht in der
 Release-Pipeline: ein Ausfall der NVD soll keinen Build aufhalten. Die Tests prüfen das Skript mit nachgestellten Daten.
 
+#### Berichtigte CVE-Einträge
+
+Manchmal ersetzt ein Hersteller eine Korrektur, die nicht gehalten hat, und ändert nur seine Seite, nicht den CVE-Eintrag.
+Dann gälte eine verwundbare Version als „nicht betroffen“ (CVE-2024-38812: vCenter 8.0 U3b, richtig ist 8.0 U3d). Solche
+Fälle stehen in `app/catalog/corrections.yaml`: CVE, Produkte, Adresse der Herstellerseite, Tag der Prüfung, Grund und je
+Versionszweig `from`/`before`. Für diese CVE gilt das statt der CVE-Einträge; ein Dokument des Herstellers selbst (CSAF)
+geht weiter vor. Nur eintragen, was auf der Seite des Herstellers steht; jeder Eintrag braucht einen Fall im Referenzsatz.
+
 #### Referenzsatz
 
 `backend/tests/reference/` enthält echte, gekürzte CVE-Einträge wichtiger Produkte mit der Erwartung **aus dem Hinweis

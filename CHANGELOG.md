@@ -34,6 +34,7 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Im Zweifel „möglicherweise betroffen“**: Unlesbare, widersprüchliche oder unvollständige Angaben führen nicht mehr zu „nicht betroffen“.
 - **Empfohlene Version**: Die angezeigte Fix-Version ist nicht mehr selbst betroffen, keine Vorabversion und möglichst aus dem installierten Versionszweig.
 - **Fälschlich „betroffen“** auf aktualisierten Systemen: u. a. nginx, BIG-IP, Traefik, MySQL, NetScaler (Standard und FIPS getrennt), ESXi, Ivanti und Juniper. Cisco-ISE-Patches und OpenSSL-Versionen wie 1.1.1zb werden richtig verglichen.
+- **vCenter 8.0 U3b und 7.0 U3s** galten bei der aktiv ausgenutzten CVE-2024-38812 als behoben, weil der CVE-Eintrag nie berichtigt wurde. Laut VMware reichen erst 8.0 U3d, 8.0 U2e und 7.0 U3t. Solche Fälle stehen jetzt mit Quelle in einer geprüften Korrekturliste (BETRIEB.md).
 - Liefert die NVD weniger Einträge als angekündigt, wird die Abfrage wiederholt.
 - **Abwesenheit**: Eine Meldung, die der Filter der Vertretung nicht durchließ, kam bei niemandem an. Was die Vertretung schon hat, kommt nicht noch einmal an die abwesende Person; was bei ihr sicher nicht ankommt, geht an die abwesende Person. Nach dem Update kommen solche Meldungen der letzten 7 Tage einmal gesammelt. Eine spätere Abwesenheit ersetzt keine laufende mehr.
 - **Nachrichten, die nicht ankamen und doch als gesendet galten**: Lehnt der Proxy die Verbindung ab oder kommt keine zustande (auch DNS), versucht Cobe News es erneut – bei Threema, Teams, Desktop-Push und E-Mail.

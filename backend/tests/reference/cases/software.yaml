@@ -31,11 +31,14 @@
   basis: vendor
   why: the first fix did not hold (8.0 U3b) – the table names 8.0 U3d, 8.0 U2e and 7.0 U3t
   versions:
-    8.0 U3a: affected
+    8.0 U3a: {is: affected, fix: 8.0 U3d}
+    8.0 U3b: {is: affected, fix: 8.0 U3d}
+    8.0 U3c: {is: affected, fix: 8.0 U3d}
     8.0 U3d: not affected
-    8.0 U2d: affected
-    8.0 U2e: {is: not affected, shown: affected, why: 'VMware''s own record says "8.0 < 8.0 U3b", the fix of the older update stands only on the page'}
+    8.0 U2d: {is: affected, fix: 8.0 U2e}
+    8.0 U2e: not affected
     7.0 U3r: affected
+    7.0 U3s: {is: affected, fix: 7.0 U3t}
     7.0 U3t: not affected
 
 - cve: CVE-2025-53786

@@ -37,6 +37,7 @@ from sqlalchemy.dialects.postgresql import array as pg_array
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import catalog_corrections
 from app import db as dbm
 from app import settings as settings_store
 from app import vendor
@@ -545,7 +546,7 @@ def nvd_details(advs: list[VendorAdvisory], cves: list[str], kind: str = "nvd", 
         "mitigation": None,
         "remediations": [],
         "revision": {"current": max((a.updated_at.isoformat() for a in [*advs, *cvl] if a.updated_at), default=""), "initial": "", "version": "", "summary": "", "count": 0},
-        "match": [{"source": "nvd", "data": a.data or {}} for a in advs] + [{"source": "cvelist", "data": a.data or {}} for a in cvl],
+        "match": [{"source": "nvd", "cve": a.ident, "data": a.data or {}} for a in advs] + [{"source": "cvelist", "cve": a.ident, "data": a.data or {}} for a in cvl],
         "via_cvelist": bool(cvl),
         "ssvc": next(((a.data or {}).get("ssvc") for a in cvl if (a.data or {}).get("ssvc")), None),
     }
@@ -895,7 +896,10 @@ def matches(details: dict | None, fol: list[tuple[dict, list[VendorVersion]]]) -
             own = evaluate(p, "csaf", details, text)
         judged = 0  # records that judged the product – one per CVE of the details (nvd_details)
         for m in details.get("match") or []:
-            r = evaluate(p, m["source"], m["data"], text)
+            # ("cve" since 0.1.62 – details stored before name the CVE only when it is the only one)
+            cve = m.get("cve") or (details["cves"][0] if len(details.get("cves") or []) == 1 else None)
+            fix = catalog_corrections.of(p, cve)  # the vendor's page says something else than the CVE's records
+            r = evaluate(p, "cvelist", fix, text) if fix else evaluate(p, m["source"], m["data"], text)
             records = worst(records, r)
             judged += r is not None
         # the BSI is no vendor: next to the CVE records its document decides only where they do not (as Vendor News) –
