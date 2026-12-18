@@ -452,3 +452,35 @@ async def test_grouped_round_same_payloads_per_browser_and_one_failure_stays_its
     # the next round: nothing for the others, olga's browser waits for its backoff
     n = len(service.requests)
     assert await _dispatch() == {} and len(service.requests) == n
+
+
+async def test_the_retry_of_a_round_that_broke_off_repeats_nothing(reader_client, monkeypatch):
+    """Two stories and the summary went out or not: the push service answers 503 in the middle – the retry brings what
+    is left, also what arrived meanwhile."""
+    got: list[dict] = []
+    fail_at = [3]
+
+    async def send(sub, payload, key):  # noqa: ANN001
+        if len(got) + 1 == fail_at[0]:
+            fail_at[0] = -1
+            raise notify.NotifyError("http", "HTTP 503")
+        got.append(payload)
+
+    monkeypatch.setattr(webpush, "send", send)
+    await _desktop(reader_client.user)
+    await reader_client.post("/api/me/push", json={"endpoint": FCM, "keys": Browser().keys()})
+    src = await _source()
+    await _stories(src, 3)
+    await _dispatch()
+    async with db.session() as s:
+        sub = (await s.scalars(select(PushSubscription))).one()
+        assert sorted(sub.told) == sorted(p["id"] for p in got) and len(got) == 2
+    await _stories(src, 1, prefix="Late")
+    async with db.session() as s:
+        await s.execute(update(PushSubscription).values(next_try_at=None))
+        await s.commit()
+    await _dispatch()
+    async with db.session() as s:
+        assert sorted(p["id"] for p in got) == sorted(str(x) for x in await s.scalars(select(NewsItem.id)))  # four, once each
+        sub = (await s.scalars(select(PushSubscription))).one()
+        assert sub.told == [] and sub.cursor == await news.last_seq(s)

@@ -25,7 +25,7 @@ from app import keywords as words_svc
 from app import news as news_svc
 from app import systems as systems_svc
 from app.config import get_config, tls_verify
-from app.db import contains, fold
+from app.db import fold, search_like
 from app.deps import Admin, Db, NoNul, Reader, api_error
 from app.models import NewsItem, NewsItemSource, NewsSource, NotifyRule, StoryDetail, User
 
@@ -113,7 +113,7 @@ def _filters(sources: list[uuid.UUID], severity: list[str], q: str, topics: list
         where.append(_topic_filter(topics))
     if q.strip():
         # case and accents ignored also beyond ASCII (db.fold); % and _ are not wildcards here
-        where.append(NewsItem.search.like(contains(q.strip()[:100])))  # folded when stored – no function call per row
+        where.append(search_like(NewsItem.search, q.strip()[:100]))  # folded when stored – no function call per row
     return where
 
 

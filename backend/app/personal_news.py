@@ -3,7 +3,8 @@
 
 - **What.** The person's filter is a channel rule's (notify.news_filter – one matcher): severities, sources, topics,
   systems or words (one of them is enough), AND with the rest; an exclusion word keeps a story away. Loud systems and
-  topics only, never the backlog of a source switched on later. Watched CVEs and the Vendor News of the own products
+  topics only, never the backlog of a source switched on later – except a story a catalogue (KEV, EUVD) lists as
+  exploited from now on (NewsItem.exploited_seq): that is news, also when the story itself is older. Watched CVEs and the Vendor News of the own products
   have their own ways (app/personal.py, app/cve_watch.py).
 - **As a rule: also later.** A story counts when it arrived after the way was switched on and matches now – also one
   that matches only later through a loud change of its own (rated higher, a topic or a system gained – its details
@@ -154,7 +155,7 @@ def changed_after(at: datetime):  # noqa: ANN201
         parts.append(exists(select(literal(1)).select_from(m).where(m.c.value > iso)))
     carried = exists().where(NewsItemSource.item_id == NewsItem.id, NewsItemSource.fresh.is_(True), NewsItemSource.carried_at > at)
     # most stories never changed: the cheap test first, the JSON only for the others
-    return or_(and_(c != literal_column("'{}'::jsonb"), or_(*parts)), carried)
+    return or_(and_(c != literal_column("'{}'::jsonb"), or_(*parts)), carried, and_(NewsItem.exploited_at.is_not(None), NewsItem.exploited_at > at))
 
 
 def due_where(p: PersonNews, way: str, now: datetime) -> list:
@@ -162,17 +163,21 @@ def due_where(p: PersonNews, way: str, now: datetime) -> list:
     older than MAX_AGE, not sent on this way – and arrived after the filter was last saved, or changed loudly since.
     Only what arrived or changed since the last judgement of this way (`<way>_checked_*`) is judged again: a story
     judged then that has not changed cannot match now (a wider filter: the rule above) – a round reads the new and the
-    changed stories, not the whole week."""
+    changed stories, not the whole week.
+    Or the story became "actively exploited" in that time (NewsItem.exploited_seq): then backlog and what was there
+    before the way was switched on or the filter saved count too (as notify.pending_exploited)."""
     on_seq, f_seq, f_at = int(getattr(p, f"{way}_on_seq") or 0), int(p.filter_seq or 0), p.filter_at
     sent = exists().where(PersonNewsSent.user_id == p.user_id, PersonNewsSent.way == way, PersonNewsSent.item_id == NewsItem.id)
     since = NewsItem.seq > f_seq
     if f_at is not None and f_seq > on_seq and f_at > now - MAX_AGE:
         since = or_(since, changed_after(f_at))  # an older story only through a change of its own after the filter was saved
-    where = [NewsItem.seq > on_seq, NewsItem.fetched_at > now - MAX_AGE, ~sent, since]
+    arrived = [NewsItem.backlog.is_(False), NewsItem.seq > on_seq, NewsItem.fetched_at > now - MAX_AGE, since]
+    exploited = [NewsItem.exploited_seq > max(on_seq, f_seq), NewsItem.exploited_at > now - MAX_AGE]
     c_seq, c_at = int(getattr(p, f"{way}_checked_seq") or 0), getattr(p, f"{way}_checked_at")
     if c_at is not None and c_seq > on_seq:
-        where.append(or_(NewsItem.seq > c_seq, changed_after(c_at - LOOKBACK)))
-    return where
+        arrived.append(or_(NewsItem.seq > c_seq, changed_after(c_at - LOOKBACK)))
+        exploited.append(NewsItem.exploited_at > c_at - LOOKBACK)
+    return [~sent, or_(and_(*arrived), and_(*exploited))]
 
 
 def _priority():  # noqa: ANN202
@@ -194,7 +199,7 @@ async def _due(db: AsyncSession, p: PersonNews, way: str, now: datetime, mutes: 
     running mutes when read already – a round reads them for all at once)."""
     if systems_svc.has_ours(p.systems):
         await systems_svc.load_followed(db)  # "Unsere Produkte": the products followed now (kept – not read per person)
-    where = [*notify.news_filter(rule_of(p)), *due_where(p, way, now)]
+    where = [*notify.news_filter(rule_of(p), older=True), *due_where(p, way, now)]
     hush = reader.news_muted(mutes if mutes is not None else await reader.mutes_of(db, p.user_id, now))
     if hush is not None:
         where.append(~hush)

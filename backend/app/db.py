@@ -17,7 +17,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Connection, DateTime, Text, event, text
+from sqlalchemy import JSON, Connection, DateTime, Text, and_, event, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -138,16 +138,40 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+# typographic hyphens, dashes and the minus sign are a "-", typographic apostrophes a "'": a newsroom writes "PAN‑OS"
+# with a non-breaking hyphen and "Let’s Encrypt", everybody else types the plain signs
+HYPHENS = "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"
+APOSTROPHES = "\u2018\u2019\u201b\u02bc"
+_SIGNS = str.maketrans(HYPHENS + APOSTROPHES, "-" * len(HYPHENS) + "'" * len(APOSTROPHES))
+
+
+def plain_signs(value: str) -> str:
+    """Typographic hyphens and apostrophes as the plain ones."""
+    return value.translate(_SIGNS)
+
+
 def fold(value: str | None) -> str:
-    """Case- and accent-insensitive text for the search, folded once when a story is stored: "Lücke" finds "LUCKE"."""
+    """Case- and accent-insensitive text for the search, folded once when a story is stored: "Lücke" finds "LUCKE",
+    "PAN-OS" finds "PAN‑OS" (plain_signs). Texts stored up to 0.1.61 still have the typographic signs: search_like and
+    keywords.pattern(older=True) know both."""
     t = unicodedata.normalize("NFKD", (value or "").casefold())
-    return "".join(c for c in t if not unicodedata.combining(c))
+    return plain_signs("".join(c for c in t if not unicodedata.combining(c)))
 
 
 def contains(value: str) -> str:
     """A LIKE pattern for folded text containing `value`: % and _ are no wildcards here (dropped, as always), and the
     backslash – Postgres' escape character in LIKE, plain text in SQLite – is a plain backslash again."""
     return "%" + fold(value).replace("%", "").replace("_", "").replace("\\", "\\\\") + "%"
+
+
+def search_like(column, value: str):  # noqa: ANN001, ANN201
+    """SQL: the folded text `column` contains `value` – also a text folded before typographic signs became plain ones.
+    The trigram index answers the first part (any sign where the value has a hyphen or an apostrophe); the exact one is
+    asked of what it finds only."""
+    like = contains(value)
+    if "-" not in like and "'" not in like:
+        return column.like(like)
+    return and_(column.like(re.sub("[-']", "_", like)), func.translate(column, HYPHENS + APOSTROPHES, "-" * len(HYPHENS) + "'" * len(APOSTROPHES)).like(like))
 
 
 _engine: AsyncEngine | None = None
