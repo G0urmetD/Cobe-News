@@ -267,6 +267,7 @@ class AbsenceIn(_M):
     end: date
     deputy_id: uuid.UUID
     also_me: bool = False
+    ignore_deputy_filter: bool = True
 
 
 async def _in_team(db: Db, user) -> None:  # noqa: ANN001
@@ -288,7 +289,7 @@ async def my_deputies(user: Reader, db: Db, q: Annotated[str, Query(max_length=1
 async def put_absence(body: AbsenceIn, user: Reader, db: Db) -> dict:
     await _in_team(db, user)
     try:
-        await absence.put(db, user.id, body.start, body.end, body.deputy_id, body.also_me)
+        await absence.put(db, user.id, body.start, body.end, body.deputy_id, body.also_me, ignore_deputy_filter=body.ignore_deputy_filter)
     except absence.AbsenceError as exc:
         raise api_error(exc.status, exc.code) from exc
     await db.commit()

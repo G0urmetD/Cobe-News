@@ -14,7 +14,7 @@ from test_personal import _person, _switch, _team, mails  # noqa: F401
 from test_quiet_absence import freeze, utc
 
 from app import db, settings as settings_store, weekly
-from app.models import PersonNotify, TeamWeekly, TeamWeeklySend, VendorEvent, VendorFollow, VendorVersion
+from app.models import PersonNotify, TeamMember, TeamProduct, TeamWeekly, TeamWeeklySend, VendorEvent, VendorFollow, VendorVersion
 
 REAL_AFFECTED, REAL_EOL = weekly._affected, weekly._eol
 MONDAY = utc(2026, 11, 2, 7, 5)  # Monday 08:05 in Berlin (week 45)
@@ -346,3 +346,67 @@ async def test_sent_but_the_state_not_written_is_never_sent_again(mails, monkeyp
     assert len(mails.sent) == 1  # left at "sending" – failed ("interrupted") later, never twice
     await _run(monkeypatch, MONDAY + timedelta(hours=2))
     assert [(r.status, r.error) for r in await _sends()] == [("failed", "interrupted")] and len(mails.sent) == 1
+
+
+# ---------------------------------------------------------------- since the previous review (0.1.63)
+
+
+async def _vuln(at, title) -> None:  # noqa: ANN001
+    async with db.session() as s:
+        s.add(
+            VendorEvent(
+                key=f"vuln:panos:10.2.3:{title}", kind="vuln", product="panos", severity="critical", baseline=False, scope="vuln:panos:10.2.3", created_at=at,
+                data={"product": "PAN-OS", "version": "10.2.3", "status": "affected", "ident": title, "headline": title, "cves": [title], "url": "https://security.example.com/adv"},
+            )
+        )
+        await s.commit()
+
+
+async def _reviewed(a) -> object:  # noqa: ANN001
+    """A team of `a` with its review on, the first one sent on MONDAY."""
+    tid, _ = await _team([a])
+    async with db.session() as s:
+        for m in (TeamProduct, TeamMember):
+            await s.execute(update(m).values(added_at=MONDAY - timedelta(days=60)))
+        await s.commit()
+    await _weekly(tid)
+    await _optin(a)
+    return tid
+
+
+async def test_moving_the_weekday_leaves_no_days_out(mails, monkeypatch):
+    await _switch()
+    tid = await _reviewed(await _person("anja"))
+    assert await _run(monkeypatch, MONDAY) == 1
+    await _vuln(MONDAY + timedelta(hours=5), "CVE-2026-7001")  # Monday afternoon
+    async with db.session() as s:  # Tuesday: the admin moves the review from Monday to Friday
+        await s.execute(update(TeamWeekly).where(TeamWeekly.team_id == tid).values(weekday=4, since=MONDAY + timedelta(days=1)))
+        await s.commit()
+    for day in range(1, 26):
+        await _run(monkeypatch, MONDAY + timedelta(days=day))
+    assert ["CVE-2026-7001" in m["text"] for m in mails.sent].count(True) == 1 and len(mails.sent) > 2
+
+
+async def test_a_late_review_leaves_no_days_out_and_says_its_period(mails, monkeypatch):
+    """On time on Monday, the next one two days late (the server was down): no day in neither, none in both."""
+    await _switch()
+    await _reviewed(await _person("anja"))
+    assert await _run(monkeypatch, MONDAY) == 1
+    assert "26.10.2026" in mails.sent[0]["text"]  # the first one: seven days
+    await _vuln(MONDAY + timedelta(hours=5), "CVE-2026-7002")
+    await _vuln(MONDAY + timedelta(days=8), "CVE-2026-7003")
+    assert await _run(monkeypatch, MONDAY + timedelta(days=9)) == 1
+    assert await _run(monkeypatch, MONDAY + timedelta(days=14)) == 1
+    late, on_time = mails.sent[1]["text"], mails.sent[2]["text"]
+    assert "CVE-2026-7002" in late and "CVE-2026-7003" in late and "02.11.2026" in late and "11.11.2026" in late
+    assert "CVE-2026-7002" not in on_time and "CVE-2026-7003" not in on_time and "11.11.2026" in on_time
+
+
+async def test_after_a_long_gap_at_most_fourteen_days(mails, monkeypatch):
+    await _switch()
+    await _reviewed(await _person("anja"))
+    assert await _run(monkeypatch, MONDAY) == 1
+    await _vuln(MONDAY + timedelta(days=3), "CVE-2026-7004")
+    await _vuln(MONDAY + timedelta(days=20), "CVE-2026-7005")
+    assert await _run(monkeypatch, MONDAY + timedelta(days=28)) == 1
+    assert "CVE-2026-7005" in mails.sent[1]["text"] and "CVE-2026-7004" not in mails.sent[1]["text"] and "16.11.2026" in mails.sent[1]["text"]

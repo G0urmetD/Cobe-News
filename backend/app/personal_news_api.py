@@ -78,9 +78,7 @@ class NewsMineIn(concerns.Concerns):
 
 def _filter_of(p: PersonNews) -> dict:
     """The person's choice as a channel rule's filter (notify.rule_filter) – compared with notify.widens."""
-    rule = personal_news.rule_of(p)
-    rule.kinds = ["news"]
-    return notify.rule_filter(rule)
+    return notify.rule_filter(personal_news.rule_of(p))
 
 
 @router.put("")
@@ -128,11 +126,16 @@ async def put_mine(body: NewsMineIn, user: Reader, db: Db) -> dict:
     p.lang = body.lang
     top = await personal_news.start(db)
     now = datetime.now(UTC)
-    if p.filter_at is None or notify.widens(before, _filter_of(p)):
-        # a wider choice (as a rule's: another severity, source, topic, system or word, an exclusion less): what was
-        # there already counts only through a change of its own from now on – no flood. A narrower one changes nothing
-        # (what is due stays due, judged by the new choice).
+    if p.filter_at is None:
         p.filter_seq, p.filter_at = top, now
+    elif notify.widens(before, _filter_of(p)):
+        # a wider choice (as a rule's: another severity, source, topic, system or word, an exclusion less): what was
+        # there already counts only when the choice before let it through (it waits for its message), or through a change
+        # of its own from now on – no flood. A narrower one changes nothing (what is due stays due, judged by the new
+        # choice).
+        rule = personal_news.rule_of(p)
+        notify.widened(rule, before, top, now)
+        p.earlier = rule.earlier
     for way, on in want:
         if way in switching_on:
             if not ways[way]:

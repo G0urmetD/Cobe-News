@@ -2,10 +2,12 @@
 time zone (Monday 08:00 Europe/Berlin); members who switched it on for themselves (Hersteller-News meiner Produkte –
 off by default), with an active account and an e-mail address, get one mail a week about the team's products.
 
-- **Content** of the seven days before: new vulnerabilities by severity (the most severe listed), own versions affected
-  now, advisory changes with an effect on them, EOL within 90 days, new versions – each with a link into Cobe News.
-  A confirmed finding (app/finding_confirm.py) is handled: neither among the new ones nor counted as affecting.
-  HTML and a text alternative as the other mails; every value from the feeds is escaped (Jinja autoescape) or plain text.
+- **Content** since the team's previous review (at most 14 days; the first one: the seven days before) – no day left
+  out or told twice when the weekday moves or a review comes late; the mail says the period. New vulnerabilities by
+  severity (the most severe listed), own versions affected now, advisory changes with an effect on them, EOL within 90
+  days, new versions – each with a link into Cobe News. A confirmed finding (app/finding_confirm.py) is handled:
+  neither among the new ones nor counted as affecting. HTML and a text alternative as the other mails; every value
+  from the feeds is escaped (Jinja autoescape) or plain text.
 - **Exactly once** per team, person and ISO week (team_weekly_sends, keyed): queued once per week (team_weekly.last_week),
   claimed (pending → sending) and committed before the mail goes out – a restart or a crash in between never sends it
   twice (a row left at "sending" is marked failed after an hour). Retried only after a failure that certainly delivered
@@ -40,7 +42,8 @@ ROUND_S = 20.0
 CLAIM = 25  # rows claimed and committed together
 TRIES = 5
 STALE = timedelta(hours=1)
-WINDOW = timedelta(days=7)
+WINDOW = timedelta(days=7)  # of a team's first review; later ones: since the previous one (_start)
+WINDOW_MAX = timedelta(days=14)
 EOL_DAYS = 90
 LIST = 8
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -435,12 +438,20 @@ async def _eol(db: AsyncSession, follows: list[VendorFollow], today: date) -> li
     return sorted(out, key=lambda x: x["date"])
 
 
+async def _start(db: AsyncSession, team_id: uuid.UUID, until: datetime) -> datetime:
+    """Where the review queued at `until` starts: where the team's previous one ended (the newest that went out), at
+    most WINDOW_MAX ago – the first one WINDOW."""
+    sent = select(func.max(TeamWeeklySend.created_at)).where(TeamWeeklySend.team_id == team_id, TeamWeeklySend.status == "sent", TeamWeeklySend.created_at < until)
+    last = await db.scalar(sent)
+    return max(last, until - WINDOW_MAX) if last is not None else until - WINDOW
+
+
 async def content(db: AsyncSession, team_id: uuid.UUID, until: datetime) -> dict:
-    """What the review of a team says for the seven days before `until`."""
+    """What the review of a team says for the time since the previous one (_start) up to `until`."""
     from app import finding_confirm, personal
     from app import vendor as vendor_svc
 
-    since = until - WINDOW
+    since = await _start(db, team_id, until)
     follows = list(await db.scalars(select(VendorFollow).join(TeamProduct, TeamProduct.follow_id == VendorFollow.id).where(TeamProduct.team_id == team_id, VendorFollow.enabled.is_(True))))
     labels = {f.product: ((vendor_svc.product_of(f) or {}).get("label") or f.product) for f in follows}
     base = get_config().base_url

@@ -272,25 +272,36 @@ this tab is there only when you are in a team):
    from now on.
 2. Choose the **deputy**. You can choose an active member of one of your teams that gives you products. The deputy gets
    only the products of teams they are a member of themselves; you keep getting the rest.
-3. Optionally **Also to me**. Otherwise you get none of it in that time.
-4. "Save".
+3. **Do not apply the deputy's filter** (on by default) decides whose filter – systems, severity, kinds – says what the
+   deputy gets for you:
+   - **On:** yours. The deputy gets exactly what you would have got, even where their own filter would leave it out.
+   - **Off:** the deputy's. What it does not let through keeps coming to you.
+4. Optionally **Also to me**. Otherwise you get none of it in that time.
+5. "Save".
 
 - **Exactly once.** Each message comes exactly once per recipient and way – also when the deputy gets the product
-  anyway.
-- **No chains.** If the deputy is away too (or switched off, without a way switched on), nothing is passed on. The
-  messages then come to you, and the tab shows a hint.
+  anyway. What the deputy gets for a product of their own always follows their own filter; one of the two reasons is
+  enough.
+- **No chains.** If the deputy is away too, their account is switched off or no way reaches them (none switched on, no
+  address, no browser …), nothing is passed on. The messages then come to you, and the tab shows a hint.
+- **If it does not arrive after all** – the deputy leaves the team before their quiet hours end, say –, the message goes
+  to you. What the deputy has got never comes to you a second time.
+- **Muted:** what the deputy has [muted](#stummschalten) they do not get for you either – and you do not get it in that
+  time. It stays in the Vendor News. Your own mutes do not count for the deputy.
 - **Private.** [Watched CVEs](#cves-beobachten) never go to the deputy; they keep coming to you.
 - **End.** When the absence ends, everything comes to you again. "End now" ends a running absence at once; what went to
-  the deputy in that time does not come to you again afterwards.
-- The deputy sees in the same tab for whom they are standing in. An admin can also enter the absence in the
-  [team](/docs/anmeldung#teams-abwesenheit).
+  the deputy in that time does not come to you again afterwards. While an absence is running, a later one cannot be
+  entered – end it first.
+- The deputy sees in the same tab for whom they are standing in and whether their filter applies. An admin
+  can also enter the absence in the [team](/docs/anmeldung#teams-abwesenheit).
 
 ### Weekly review {#wochenrueckblick}
 
 If an admin switches on the weekly review for your team, you can switch it on for yourself under
 [*Vendor news of my products*](/settings/notifications?tab=vendor&part=weekly), tab **Weekly review** (off by default).
-It comes once a week by e-mail to the address of your account – from next week on – and sums up the last 7 days of the
-team's products:
+It comes once a week by e-mail to the address of your account – from next week on – and sums up what happened to the
+team's products since the previous review (at most 14 days, the first one 7). The mail says the period. So no day is
+left out when the weekday changes or a review came late:
 
 - new vulnerabilities by severity, the most severe listed,
 - own versions affected now,
@@ -325,7 +336,8 @@ Security stories of **your own choice** to your e-mail address or your own Teams
   most a week after it arrived. What a story gets only by a recompute (after a catalogue update, say) does not bring it.
 - **Only what is new, each story once**: what arrives after a way is switched on – at most once per way, also after a
   restart. **When you widen your choice** (another severity, source, topic, system or word, an exclusion word less),
-  older stories come only through a change of their own after that – no flood of old stories.
+  what matched before and still waits (quiet hours, the 15 minutes) comes as usual; other older stories only through a
+  change of their own after that – no flood of old stories.
 - **No flood**: at most one message every 15 minutes per way. Up to three stories come on their own, more as one summary
   ("12 new security stories") with the ten most urgent (actively exploited or critical first).
 - **Why**: with systems or keywords the message says "Match: PAN-OS".
@@ -847,6 +859,8 @@ text. The gateway is off by default; every message costs credits (bought from Th
   "Check" has confirmed the key of the switched-on gateway at Threema, Cobe News refuses to replace it – switch the
   gateway off first. After a replacement Cobe News sends nothing until "Check" shows the new key matches the one at
   Threema (the line shows "held – check the key").
+- **Gateway off or held** is a pause for the personal messages: what waited already (in quiet hours, say) is sent
+  afterwards; what came up during the pause is not sent on this way later. What waits expires after a week.
 - **Changing the Gateway ID**: that is a new sender. All recipients of the Threema channels are paused and have to be
   confirmed again, all personal links end. The API secret has to be entered again.
 - **Proxy**: if `HTTPS_PROXY` is set on the server, the requests go through it by default ("Through the proxy").

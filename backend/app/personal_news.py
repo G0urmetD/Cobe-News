@@ -50,7 +50,7 @@ import asyncio
 import logging
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -119,8 +119,12 @@ async def allowed(db: AsyncSession) -> dict[str, bool]:
 
 
 def rule_of(p: PersonNews) -> SimpleNamespace:
-    """The person's choice as a rule – notify.news_filter's matcher (the same as the channel rules')."""
+    """The person's choice as a rule – notify.news_filter's matcher (the same as the channel rules'), with the filters
+    before each widening (notify.widened; older than MAX_AGE: no story they could let through is sent any more)."""
     return SimpleNamespace(
+        kinds=["news"],
+        earlier=list(p.earlier or []),
+        active_since=datetime.now(UTC) - MAX_AGE,
         severities=list(p.severities or []),
         sources=[str(x) for x in p.sources or []],
         topics=list(p.topics or []),
@@ -157,9 +161,19 @@ def changed_after(at: datetime):  # noqa: ANN201
     return or_(and_(c != literal_column("'{}'::jsonb"), or_(*parts)), carried)
 
 
-def due_where(p: PersonNews, way: str, now: datetime) -> list:
+def _before_widening(rule: SimpleNamespace) -> list:
+    """SQL per widening of the choice: a story that had arrived by then counts only when the choice before let it through
+    as well (it waits for its message), or when it changed loudly after it – in any dimension (a channel rule asks for
+    the one that was widened, notify._earlier_news)."""
+    afters = [*rule.earlier[1:], notify.rule_filter(rule)]
+    pairs = [(x, notify._changed_into(x, after)) for x, after in zip(rule.earlier, afters, strict=False)]
+    return [or_(NewsItem.seq > int(x["seq"]), and_(*dims), changed_after(notify._at(x))) for x, dims in pairs if dims]
+
+
+def due_where(p: PersonNews, way: str, now: datetime, off: personal.Pauses | None = None) -> list:
     """The stories due for this person and way (apart from the filter): arrived after the way was switched on, not
-    older than MAX_AGE, not sent on this way – and arrived after the filter was last saved, or changed loudly since.
+    older than MAX_AGE, not sent on this way, not from a pause of the way (`off`, personal.pauses) – and arrived after
+    the filter was first saved, or changed loudly since (a filter widened later: notify.widened, _due).
     Only what arrived or changed since the last judgement of this way (`<way>_checked_*`) is judged again: a story
     judged then that has not changed cannot match now (a wider filter: the rule above) – a round reads the new and the
     changed stories, not the whole week."""
@@ -169,6 +183,7 @@ def due_where(p: PersonNews, way: str, now: datetime) -> list:
     if f_at is not None and f_seq > on_seq and f_at > now - MAX_AGE:
         since = or_(since, changed_after(f_at))  # an older story only through a change of its own after the filter was saved
     where = [NewsItem.seq > on_seq, NewsItem.fetched_at > now - MAX_AGE, ~sent, since]
+    where += [or_(NewsItem.seq <= a, NewsItem.seq > b) for a, _from, b, _to in off or []]
     c_seq, c_at = int(getattr(p, f"{way}_checked_seq") or 0), getattr(p, f"{way}_checked_at")
     if c_at is not None and c_seq > on_seq:
         where.append(or_(NewsItem.seq > c_seq, changed_after(c_at - LOOKBACK)))
@@ -194,7 +209,8 @@ async def _due(db: AsyncSession, p: PersonNews, way: str, now: datetime, mutes: 
     running mutes when read already – a round reads them for all at once)."""
     if systems_svc.has_ours(p.systems):
         await systems_svc.load_followed(db)  # "Unsere Produkte": the products followed now (kept – not read per person)
-    where = [*notify.news_filter(rule_of(p)), *due_where(p, way, now)]
+    rule = rule_of(p)
+    where = [*notify.news_filter(rule), *_before_widening(rule), *due_where(p, way, now, _state.off.get(way))]
     hush = reader.news_muted(mutes if mutes is not None else await reader.mutes_of(db, p.user_id, now))
     if hush is not None:
         where.append(~hush)
@@ -270,7 +286,10 @@ async def _set(db: AsyncSession, user_id: uuid.UUID, values: dict, *where) -> in
 
 async def _housekeeping(db: AsyncSession, ways: dict[str, bool], top: int, now: datetime) -> None:
     """Claims a stopped process left behind: given up (their stories stay sent – never twice). Ways not allowed and
-    accounts switched off: their start follows the newest story (nothing piles up for later)."""
+    accounts switched off: their start follows the newest story (nothing piles up for later). A way that only waits
+    (personal.waiting_ways: the Gateway not ready) keeps its start: what waited is sent once it is back – what arrives
+    meanwhile is not (due_where)."""
+    waiting = await personal.waiting_ways(db) if (await teams.config(db)).get("personal_news") else frozenset()
     inactive = select(User.id).where(User.is_active.is_(False))
     for way in WAYS:
         claim, on, start, state = col(way, "claim_at"), col(way, "on"), col(way, "on_seq"), col(way, "state")
@@ -281,7 +300,7 @@ async def _housekeeping(db: AsyncSession, ways: dict[str, bool], top: int, now: 
             .execution_options(synchronize_session=False)
         )
         idle = and_(on.is_(True), start < top, claim.is_(None))
-        who = idle if not ways.get(way) else and_(idle, PersonNews.user_id.in_(inactive))
+        who = idle if not ways.get(way) and way not in waiting else and_(idle, PersonNews.user_id.in_(inactive))
         await db.execute(update(PersonNews).where(who).values({start: top}).execution_options(synchronize_session=False))
     await db.commit()
 
@@ -313,6 +332,7 @@ def _due_sql(ways: dict[str, bool], now: datetime):  # noqa: ANN202
 class _State:
     more: bool = False
     cycle: datetime | None = None  # when the current run of back-to-back rounds began
+    off: dict[str, personal.Pauses] = field(default_factory=dict)  # the ways' pauses (personal.pauses), read by each round
 
 
 _state = _State()
@@ -724,6 +744,7 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
     ways = await allowed(db)
     now = datetime.now(UTC)
     _state.cycle = _state.cycle or now
+    _state.off = await personal.pauses(db)  # a pause that begins or ends now is noted first
     top = await news_svc.last_seq(db)
     await _housekeeping(db, ways, top, now)
     if not any(ways.values()):

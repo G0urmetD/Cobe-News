@@ -1316,23 +1316,39 @@ Abgleich `notify.news_filter`), je Weg (E-Mail, eigener Teams-Webhook aus `perso
 (`<weg>_on_seq`, beim Einschalten die neueste). Fällig ist eine Meldung, die danach eintraf, höchstens eine Woche alt
 ist, auf diesem Weg noch nicht gesendet wurde (`person_news_sent`) und jetzt passt – wie bei einer Regel auch, wenn sie
 erst später passt (laute Änderung: Schwere, Titel/Teaser, Thema, System in `news_items.changes`, frische weitere Quelle
-`news_item_sources.carried_at`). Nach dem Erweitern der Auswahl (`filter_seq`/`filter_at`) zählt eine ältere Meldung
-nur durch eine Änderung danach. Eine Runde (Schritt „personal news“ nach den persönlichen Benachrichtigungen) schreibt
-die Meldungen einer Nachricht als gesendet und markiert die Inanspruchnahme (`<weg>_claim_at`) in einem Commit vor dem
-Senden: nie doppelt; ein Fehler, bei dem sicher nichts ankam, nimmt sie zurück (wachsende Pause `<weg>_next_at`,
-höchstens 12 Versuche), eine nach einer Stunde verwaiste Inanspruchnahme wird aufgegeben, ihre Meldungen bleiben
-gesendet. Höchstens eine Nachricht je 15 Minuten und Weg (`<weg>_sent_at`), bis zu drei Meldungen einzeln, mehr als eine
-Sammelnachricht (zehn gelistet, höchstens 200 je Nachricht). Fällig (an, erlaubt, keine Pause, außerhalb der 15 Minuten)
-entscheidet SQL; je Runde höchstens 500 Person-Wege und 30 Sekunden, die am längsten nicht angesehenen zuerst
-(`<weg>_seen_at` – auch wer gerade Ruhezeit hat, wird markiert und hält niemanden auf). Gleich weiter (ohne Pause der
-Hintergrundrunde) nur, solange ein fälliger Person-Weg in diesem Durchgang noch nicht angesehen wurde. Neu beurteilt wird
-je Runde nur, was seit der letzten Beurteilung dieses Wegs eintraf oder sich änderte (`<weg>_checked_seq` / `_at`, mit
-zehn Minuten Rückblick für spät festgeschriebene Änderungen) – gemessen bei 30 000 Meldungen in der Woche rund 10 ms je
-Person-Weg (die erste Beurteilung nach dem Einschalten liest, was seitdem eintraf). `person_news_sent`
-wird nach acht Tagen aufgeräumt (stündlich, „personal news“). Admin-Schalter: Einstellung `teams.personal_news` (ab
-Werk aus) plus die Wege `personal_email` / `personal_teams`; solange ein Weg nicht erlaubt, die Person abwesend oder
-ein Konto aus ist, rückt `<weg>_on_seq` mit (kein Nachschub beim Einschalten). API: `GET`/`PUT /api/me/news-notify`
-(nur die eigenen Einstellungen; ausschalten und die Auswahl ändern auch, solange der Admin es aus hat).
+`news_item_sources.carried_at`). Nach dem Erweitern der Auswahl zählt eine ältere Meldung, wenn auch die Auswahl davor
+sie durchließ (`person_news.earlier`, Migration `0051`, wie `notify_rules.earlier`: sie wartete schon) oder sie sich
+danach änderte; `filter_seq`/`filter_at` halten das erste Speichern. Eine Runde (Schritt „personal news“ nach den
+persönlichen Benachrichtigungen) schreibt die Meldungen einer Nachricht als gesendet und markiert die Inanspruchnahme
+(`<weg>_claim_at`) in einem Commit vor dem Senden: nie doppelt; ein Fehler, bei dem sicher nichts ankam, nimmt sie
+zurück (wachsende Pause `<weg>_next_at`, höchstens 12 Versuche), eine nach einer Stunde verwaiste Inanspruchnahme wird
+aufgegeben, ihre Meldungen bleiben gesendet. Höchstens eine Nachricht je 15 Minuten und Weg (`<weg>_sent_at`), bis zu
+drei Meldungen einzeln, mehr als eine Sammelnachricht (zehn gelistet, höchstens 200 je Nachricht). Fällig (an,
+erlaubt, keine Pause, außerhalb der 15 Minuten) entscheidet SQL; je Runde höchstens 500 Person-Wege und 30 Sekunden,
+die am längsten nicht angesehenen zuerst (`<weg>_seen_at` – auch wer gerade Ruhezeit hat, wird markiert und hält
+niemanden auf). Gleich weiter (ohne Pause der Hintergrundrunde) nur, solange ein fälliger Person-Weg in diesem
+Durchgang noch nicht angesehen wurde. Neu beurteilt wird je Runde nur, was seit der letzten Beurteilung dieses Wegs
+eintraf oder sich änderte (`<weg>_checked_seq` / `_at`, mit zehn Minuten Rückblick für spät festgeschriebene
+Änderungen) – gemessen bei 30 000 Meldungen in der Woche rund 10 ms je Person-Weg (die erste Beurteilung nach dem
+Einschalten liest, was seitdem eintraf). `person_news_sent` wird nach acht Tagen aufgeräumt (stündlich, „personal
+news“). Admin-Schalter: Einstellung `teams.personal_news` (ab Werk aus) plus die Wege `personal_email` /
+`personal_teams`; solange ein Weg nicht erlaubt, die Person abwesend oder ein Konto aus ist, rückt `<weg>_on_seq` mit
+(kein Nachschub beim Einschalten). Ist nur das Threema Gateway nicht bereit (aus, Schlüssel angehalten), ist das eine
+Pause: siehe „Persönliche Benachrichtigungen“ unten. API: `GET`/`PUT /api/me/news-notify` (nur die eigenen
+Einstellungen; ausschalten und die Auswahl ändern auch, solange der Admin es aus hat).
+
+**Persönliche Benachrichtigungen: Vertretung, Pausen** (`app/personal.py`, `app/absence.py`, Migration `0051`):
+`person_absences.ignore_deputy_filter` (Standard an, auch für alle bestehenden Abwesenheiten) – der Filter der
+abwesenden Person entscheidet, aus: der der Vertretung. Übernimmt die Vertretung ein Ereignis, bekommt die abwesende
+Person dafür eine Zeile in `person_deliveries` mit dem Status `deputy`; jede Runde schließt sie anhand der Zeilen der
+Vertretung ab: gesendet, vielleicht angekommen oder von ihr stummgeschaltet → `skipped`/`deputy` (endgültig, auch wenn
+ihr Weg, Team oder Konto später wegfällt), kommt es bei ihr nicht mehr an → `pending` für die Person. Die Migration
+schreibt für die letzten acht Tage solche abgeschlossenen Zeilen, damit das Update nichts noch einmal schickt; der
+Downgrade entfernt die Spalten und schließt offene `deputy`-Zeilen ab. Pausen eines erlaubten Wegs (das Threema Gateway
+nicht bereit) stehen im Abschnitt `personal_pauses` von `settings` (von/bis als Ankunftsnummer und Zeit, acht Tage):
+Wartendes bleibt liegen und geht danach hinaus, in der Pause Entstandenes nicht. Ein ausgeschaltetes Konto beginnt beim
+Wiedereinschalten neu (`<weg>_since` rückt mit). Der Wochenrückblick beginnt beim vorigen gesendeten des Teams
+(`team_weekly_sends.created_at`), höchstens 14 Tage zurück, der erste mit 7 Tagen.
 
 **Themen** (`news_items.topics`): Das Thema „Exploit veröffentlicht“ (`poc`) kommt aus der SSVC-Einstufung der CISA in
 den gespeicherten cvelistV5-Einträgen (und dem Wortlaut); ändert sich die Einstufung beim Speichern eines Eintrags,

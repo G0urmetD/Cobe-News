@@ -281,25 +281,39 @@ Reiter gibt es, wie den *Wochenrückblick*, nur, wenn du in einem Team bist):
    Vergangenheit gilt ab jetzt.
 2. **Vertretung** wählen. Wählbar ist, wer aktiv in einem deiner Teams ist, das dir Produkte gibt. Sie bekommt nur die
    Produkte von Teams, in denen sie selbst Mitglied ist; den Rest bekommst du weiter selbst.
-3. Optional **Trotzdem auch an mich**. Sonst bekommst du in der Zeit nichts davon.
-4. „Speichern“.
+3. **Filter der Vertretung nicht anwenden** (ab Werk an) legt fest, wessen Filter – Systeme, Schweregrad, Arten –
+   entscheidet, was die Vertretung für dich bekommt:
+   - **An:** dein Filter. Die Vertretung bekommt genau das, was du bekommen hättest, auch wenn ihr eigener Filter es
+     aussortieren würde.
+   - **Aus:** der Filter der Vertretung. Was er nicht durchlässt, kommt weiter an dich.
+4. Optional **Trotzdem auch an mich**. Sonst bekommst du in der Zeit nichts davon.
+5. „Speichern“.
 
 - **Genau einmal.** Jede Meldung kommt pro Empfänger und Weg genau einmal – auch wenn die Vertretung das Produkt
-  ohnehin bekommt.
-- **Keine Ketten.** Ist die Vertretung selbst abwesend (oder ausgeschaltet, ohne eingeschalteten Weg), wird nichts
-  weitergeleitet. Die Meldungen kommen dann an dich, und der Reiter zeigt einen Hinweis.
+  ohnehin bekommt. Was sie selbst für ein eigenes Produkt bekommt, richtet sich immer nach ihrem eigenen Filter; einer
+  der beiden Gründe genügt.
+- **Keine Ketten.** Ist die Vertretung selbst abwesend, ihr Konto ausgeschaltet oder hat sie keinen Weg, der sie
+  erreicht (nichts eingeschaltet, keine Adresse, kein Browser …), wird nichts weitergeleitet. Die Meldungen kommen dann
+  an dich, und der Reiter zeigt einen Hinweis.
+- **Kommt es doch nicht an**, etwa weil die Vertretung das Team verlässt, bevor ihre Ruhezeit endet, geht die Meldung an
+  dich. Was sie einmal bekommen hat, kommt nie ein zweites Mal an dich.
+- **Stummgeschaltet:** Was die Vertretung [stummgeschaltet](#stummschalten) hat, bekommt sie auch für dich nicht – und
+  du bekommst es in der Zeit ebenfalls nicht. Es steht weiter in den Vendor News. Deine eigenen Stummschaltungen gelten
+  für die Vertretung nicht.
 - **Privat.** [Beobachtete CVEs](#cves-beobachten) gehen nie an die Vertretung, sondern weiter an dich.
 - **Ende.** Mit dem Ende der Abwesenheit kommt wieder alles an dich. „Jetzt beenden“ beendet eine laufende Abwesenheit
-  sofort; was in der Zeit an die Vertretung ging, kommt danach nicht noch einmal an dich.
-- Die Vertretung sieht im selben Reiter, für wen sie gerade vertritt. Ein Admin kann die Abwesenheit auch im
-  [Team](/docs/anmeldung#teams-abwesenheit) eintragen.
+  sofort; was in der Zeit an die Vertretung ging, kommt danach nicht noch einmal an dich. Solange eine Abwesenheit
+  läuft, lässt sich keine spätere eintragen – beende sie zuerst.
+- Die Vertretung sieht im selben Reiter, für wen sie gerade vertritt und ob ihr Filter dafür gilt. Ein Admin kann
+  die Abwesenheit auch im [Team](/docs/anmeldung#teams-abwesenheit) eintragen.
 
 ### Wochenrückblick {#wochenrueckblick}
 
 Schaltet ein Admin für dein Team den Wochenrückblick ein, kannst du ihn unter
 [*Hersteller-News meiner Produkte*](/settings/notifications?tab=vendor&part=weekly), Reiter **Wochenrückblick**, für
 dich einschalten (ab Werk aus). Er kommt einmal pro Woche per E-Mail an die Adresse deines Kontos – ab der nächsten
-Woche – und fasst die letzten 7 Tage der Produkte des Teams zusammen:
+Woche – und fasst zusammen, was seit dem vorigen Rückblick (höchstens 14 Tage, beim ersten 7) bei den Produkten des
+Teams geschah. Den Zeitraum nennt die Mail. So fehlt kein Tag, wenn der Wochentag wechselt oder ein Rückblick später kam:
 
 - neue Schwachstellen nach Schwere, die schwersten aufgelistet,
 - eigene Versionen, die gerade betroffen sind,
@@ -335,7 +349,8 @@ Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder 
   (etwa nach einem Katalog-Update), bringt sie nicht.
 - **Nur Neues, jede Meldung einmal**: Es kommt, was nach dem Einschalten eines Wegs eintrifft – pro Weg höchstens einmal,
   auch nach einem Neustart. **Erweiterst du die Auswahl** (eine weitere Schwere, Quelle, ein Thema, System oder Wort, ein
-  Ausschluss-Wort weniger), kommt Älteres nur durch eine eigene Änderung danach – kein Schwall alter Meldungen.
+  Ausschluss-Wort weniger), kommt, was schon vorher passte und noch wartet (Ruhezeit, 15 Minuten), wie gewohnt;
+  anderes Ältere nur durch eine eigene Änderung danach – kein Schwall alter Meldungen.
 - **Kein Schwall**: Höchstens eine Nachricht alle 15 Minuten pro Weg. Bis zu drei Meldungen kommen einzeln, mehr als
   eine Sammelnachricht („12 neue Security-Meldungen“) mit den zehn dringendsten (aktiv ausgenutzt oder kritisch zuerst).
 - **Warum**: Mit Systemen oder Schlagwörtern sagt die Nachricht „Treffer: PAN-OS“.
@@ -881,6 +896,9 @@ den Text nicht. Das Gateway ist ab Werk aus; jede Nachricht kostet Credits (bei 
   Gateway-ID). Hat „Prüfen“ den Schlüssel des eingeschalteten Gateways bei Threema bestätigt, lehnt Cobe News das
   Ersetzen ab – zuerst das Gateway ausschalten. Nach dem Ersetzen sendet Cobe News nichts, bis „Prüfen“ zeigt, dass der
   neue Schlüssel zu dem bei Threema passt (die Zeile zeigt „angehalten – Schlüssel prüfen“).
+- **Gateway aus oder angehalten** ist für die persönlichen Nachrichten eine Pause: Was schon wartete (etwa in einer
+  Ruhezeit), wird danach gesendet; was in der Pause neu dazukam, wird auf diesem Weg nicht nachgeschickt. Wartendes
+  verfällt nach einer Woche.
 - **Gateway-ID wechseln**: Das ist ein neuer Absender. Alle Empfänger der Threema-Kanäle werden pausiert und müssen neu
   bestätigt werden, alle persönlichen Verknüpfungen enden. Das API-Secret ist neu einzutragen.
 - **Proxy**: Ist auf dem Server `HTTPS_PROXY` gesetzt, gehen die Anfragen ab Werk darüber („Über den Proxy“).

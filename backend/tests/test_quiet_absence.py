@@ -219,8 +219,8 @@ async def test_collected_at_a_time_per_way(mails, web, monkeypatch):
     await _schedule(a, quiet=False, tz="Europe/Berlin", daily={"email": "08:00"})  # Teams stays "at once"
     noon = _next_local(12)
     freeze(monkeypatch, personal, noon)
-    await _event("panos", severity="high")
-    await _event("panos", severity="medium")
+    await _event("panos", severity="high", at=noon - timedelta(minutes=2))
+    await _event("panos", severity="medium", at=noon - timedelta(minutes=1))
     await _dispatch()
     assert mails.sent == [] and len(web.to("logic.azure.com")) == 1
     freeze(monkeypatch, personal, _next_local(7, 59, after=noon))
@@ -229,8 +229,8 @@ async def test_collected_at_a_time_per_way(mails, web, monkeypatch):
     freeze(monkeypatch, personal, _next_local(8, 1, after=noon))
     await _dispatch()
     assert len(mails.sent) == 1 and "2 neue" in mails.sent[0]["subject"]
-    # what is queued after 08:00 waits for the next day's 08:00
-    await _event("panos")
+    # what comes after 08:00 waits for the next day's 08:00
+    await _event("panos", at=_next_local(8, 0, after=noon) + timedelta(seconds=20))
     await _dispatch()
     assert len(mails.sent) == 1
 
@@ -316,7 +316,7 @@ async def test_deputy_gets_the_absent_persons_products_exactly_once(mails):
     got = sorted(m["to"][0] for m in mails.sent)
     # dora gets panos anyway (all members) – once, not twice; anja nothing; xaver as always
     assert got == ["dora@corp.example", "xaver@corp.example"]
-    assert sorted((r.user_id, r.way) for r in await _rows(event_id=ev)) == sorted([(d.id, "email"), (x.id, "email")])
+    assert {(r.user_id, r.status, r.error) for r in await _rows(event_id=ev)} == {(d.id, "sent", None), (x.id, "sent", None), (a.id, "skipped", "deputy")}
     personal.reset()
     await _dispatch()
     assert len(mails.sent) == 2
@@ -401,7 +401,7 @@ async def test_the_end_ends_it_and_nothing_comes_again(mails):
         assert (await c.delete("/api/me/vendor-notify/absence")).json()["absence"] is None
     personal.reset()
     await _dispatch()
-    assert len(mails.sent) == 1 and not await _rows(event_id=during, user_id=a.id)
+    assert len(mails.sent) == 1 and [(r.status, r.error) for r in await _rows(event_id=during, user_id=a.id)] == [("skipped", "deputy")]
     await _event("fortios")
     await _dispatch()
     assert len(mails.sent) == 3 and sorted(m["to"][0] for m in mails.sent[1:]) == ["anja@corp.example", "dora@corp.example"]
@@ -427,8 +427,8 @@ async def test_a_new_deputy_while_running_splits_the_absence(admin_client, mails
     personal.reset()
     await _dispatch()
     # the first event stays dora's (queued for her, still routed by the ended part), the second goes to emil, anja nothing
-    assert {(r.user_id, r.status) for r in await _rows(event_id=first)} == {(d.id, "sent")}
-    assert {(r.user_id, r.status) for r in await _rows(event_id=second)} == {(e.id, "sent")}
+    assert {(r.user_id, r.status) for r in await _rows(event_id=first)} == {(d.id, "sent"), (a.id, "skipped")}
+    assert {(r.user_id, r.status) for r in await _rows(event_id=second)} == {(e.id, "sent"), (a.id, "skipped")}
     assert sorted(m["to"][0] for m in mails.sent) == ["dora@corp.example", "emil@corp.example"]
 
 

@@ -990,8 +990,9 @@ class PersonNotify(Base):
 class PersonNews(Base):
     """A person's own security stories by e-mail or their Microsoft Teams Workflows webhook (app/personal_news.py):
     the filter (as a channel rule's: severities, sources, topics, systems, words, exclusions – empty: all) and when it
-    was last saved (`filter_seq` / `filter_at`: an older story counts only through a change after it – no flood after
-    widening); per way on/off and from which arrival on (`<way>_on_seq`: the newest when switched on), the message
+    was first saved (`filter_seq` / `filter_at`: an older story counts only through a change after it) and the filters
+    before each widening (`earlier`, as a channel rule's – notify.widened: what arrived up to then counts only when it
+    matched then, too – what waited is sent, no flood); per way on/off and from which arrival on (`<way>_on_seq`: the newest when switched on), the message
     being sent (`<way>_claim_at`, committed before sending), the last message (`<way>_sent_at` – one per GAP), the
     pause after a failure (`<way>_next_at`), when a round last looked (`<way>_seen_at` – the fair order), up to which
     arrival and time it judged the stories (`<way>_checked_seq` / `_at` – only what arrived or changed since is judged
@@ -1010,6 +1011,7 @@ class PersonNews(Base):
     exclude: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
     filter_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     filter_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    earlier: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
     email_on: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     email_on_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     email_claim_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
@@ -1082,7 +1084,9 @@ class PersonDelivery(Base):
     """One Vendor News event for one person on one way – at most once (the key). pending → sending (claimed and
     committed before anything is sent: a crash or restart in between never sends it twice) → sent; back to pending
     after a failure that certainly delivered nothing (a growing pause), failed after one that may have (a timeout) or
-    after too many tries; skipped: decided not to send (filtered out, the way switched off, no address, no browser)."""
+    after too many tries; skipped: decided not to send (filtered out, the way switched off, no address, no browser).
+    deputy: handed over to the absent person's deputy – settled by the deputy's rows (personal._handover): skipped
+    ("deputy"), or pending when it did not reach them."""
 
     __tablename__ = "person_deliveries"
     __table_args__ = (Index("ix_person_deliveries_open", "status", "user_id", "way"), Index("ix_person_deliveries_created", "created_at"))
@@ -1090,7 +1094,7 @@ class PersonDelivery(Base):
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendor_events.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
     way: Mapped[str] = mapped_column(Text, primary_key=True)  # email | desktop | teams | threema
-    status: Mapped[str] = mapped_column(Text, default="pending")  # pending | sending | sent | failed | skipped
+    status: Mapped[str] = mapped_column(Text, default="pending")  # pending | sending | sent | failed | skipped | deputy
     tries: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
@@ -1154,7 +1158,8 @@ class PersonAbsence(Base):
     """A person away from `starts_at` to `ends_at`: the Vendor News of their routed products created meanwhile go to the
     deputy's ways (and to the person too with `also_me`). A row is never changed for time that has passed – a running
     absence is ended (ends_at = now) or split, never moved – so who got an event stays who gets it. Only one row per
-    person ends in the future (the API keeps it so)."""
+    person ends in the future (the API keeps it so). `ignore_deputy_filter`: the person's own filter (systems, severity,
+    kinds) decides what the deputy gets for them, not the deputy's – the default (migration 0051)."""
 
     __tablename__ = "person_absences"
     __table_args__ = (Index("ix_person_absences_user", "user_id", "ends_at"), Index("ix_person_absences_deputy", "deputy_id", "ends_at"))
@@ -1165,6 +1170,7 @@ class PersonAbsence(Base):
     starts_at: Mapped[datetime] = mapped_column(UTCDateTime)
     ends_at: Mapped[datetime] = mapped_column(UTCDateTime)
     also_me: Mapped[bool] = mapped_column(Boolean, default=False)
+    ignore_deputy_filter: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
