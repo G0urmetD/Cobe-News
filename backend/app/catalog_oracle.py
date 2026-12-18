@@ -44,7 +44,7 @@ _SPAN = re.compile(rf"(?i)^(?:from\s+)?({_TOKEN})\s*(?:\s-\s|[–—]|\s(?:to|th
 _UPTO = re.compile(rf"(?i)^({_TOKEN})\s+(?:and|or)\s+(?:all\s+)?(?:below|earlier|prior|previous|older|lower)(?:\s+versions?)?$")
 _LIST = re.compile(rf"^{_TOKEN}(?:\s*,\s*{_TOKEN})+$")
 _LINES = re.compile(r"(?i)^(?:[a-z][\w-]*\s+)?(\d+(?:\.\d+){2,})\s?-\s?(\d+(?:\.\d+){2,})$")  # "BIG-IP 14.1.0-14.1.0.5"
-_OPS = re.compile(r"^\s*(>=|<=|<|=)\s*([^\s<>=]+)\s*$")
+_OPS = re.compile(r"^\s*(>=|=>|<=|>|<|=)\s*([^\s<>=]+)\s*$")
 
 
 @dataclass(frozen=True)
@@ -91,8 +91,10 @@ def spelled(version: str, update: str = "") -> list[str]:
 def below(scheme: str, text: str, start: str = "") -> str | None:
     """The version right below, in the same release line: 2.4.50 → 2.4.49, 11.2.4-h3 → 11.2.4-h2 (None: 2.4.0)."""
     m = re.search(r"(\d+)(\D*)$", text)
-    if not m or m[2] not in ("", "-EVO", "-evo") or not int(m[1]):
+    if not m or m[2] not in ("", ")", "-EVO", "-evo") or not int(m[1]):
         return None
+    if m[2] == ")" and (int(m[1]) == 1 or not re.fullmatch(r"\d+\.\d+\(\d+\)", text)):
+        return None  # Cisco's 9.2(2) → 9.2(1), the first of them; not "2023.0.7 (15.0.6)"
     low = text[: m.start(1)] + str(int(m[1]) - 1).zfill(len(m[1]) if m[1][0] == "0" else 0) + m[2]
     v, end, lo = parse(scheme, low), parse(scheme, text), parse(scheme, start) if start else None
     if v is None or end is None or not v < end or end.depth < 3 or v.key[:2] != end.key[:2] or (lo is not None and v < lo):
@@ -126,11 +128,13 @@ def _plain(x: dict) -> list[tuple[str, str, str]]:
         return several
     lo = hi = kind = ""
     text = re.sub(r"^(?:[A-Za-z][\w/.-]*\s+)+(?=[<>=])", "", text)  # "flux2 < v0.29.0 >= v0.1.0"
-    for part in re.split(r",|\s(?=[<>])", text):
+    for part in re.split(r"\s*,\s*|\s+(?=[<>])", text):
         if not (m := _OPS.match(part)):
             return [(text, "", "")]
-        if m[1] in (">=", "="):
+        if m[1] in (">=", "=>", "="):
             lo = m[2]
+        elif m[1] == ">":
+            return [("", "", "")]  # the first version after it, nobody knows
         else:
             hi, kind = m[2], "lt" if m[1] == "<" else "le"
     return [(lo, hi, kind)]

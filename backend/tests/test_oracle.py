@@ -1,12 +1,17 @@
 """What the oracle over the NVD's feeds found (app/catalog_oracle.py, 0.1.62): versions a record names itself as affected
 that were judged "not affected". One test a cause; the sample of real records the oracle runs on is below."""
 
+import gzip
+import json
+from pathlib import Path
+
 import pytest
 
+from app import catalog_nvd, catalog_oracle
 from app import vendor as news
 from app import vendor_catalog as catalog
 from app import vendor_sources as src
-from app.vendor_match import evaluate
+from app.vendor_match import Verdict, evaluate
 from app.vendor_versions import from_cpe, parse
 
 
@@ -237,7 +242,7 @@ def test_a_fix_that_lies_before_the_range():
     assert _status("hashicorp-vault", cna, configs, "1.15.4", "1.15.5", "1.14.9", "1.14.10") == ["affected", "not_affected", "affected", "not_affected"]
 
 
-@pytest.mark.parametrize("typed", ["2.4.0.357 Patch 1", "v2.4.0.357 patch1", "2.4.0.357-patch1", "2.4 p1"])
+@pytest.mark.parametrize("typed", ["v2.4(0.357) patch1", "002.004(000.357)-patch1", "2.4.0.357 Patch 1", "v2.4.0.357 patch1", "2.4.0.357-patch1", "2.4 p1"])
 def test_ises_patch_however_it_is_typed(typed):
     from app import version_input
 
@@ -276,3 +281,133 @@ def test_nsx_by_cisas_cpe(source):
     data = {"cna": _cna("n/a", "VMware NSX, VMware Cloud Foundation", [_row("NSX 4.x, 3.x")]), "adp": [{"source": "cisa", "affectedData": rows}], "configs": [], "desc": ""}
     assert "vmware-nsx" in news.link({"source": source, "data": data, "names": []}, news.build_index())
     assert evaluate(catalog.product("vmware-nsx"), source, data, "4.1.2").status in ("affected", "possible")
+
+
+def test_a_range_without_a_comma():
+    """Next.js CVE-2026-64649 ">= 16.0.0 < 16.2.11" (next to one with a comma), Nuxt CVE-2024-34344."""
+    cna = _cna("vercel", "next.js", [_row(">= 14.1.1, < 15.5.21"), _row(">= 16.0.0 < 16.2.11")])
+    assert _status("nextjs", cna, [], "15.5.20", "15.5.21", "16.2.10", "16.2.11") == ["affected", "not_affected", "affected", "not_affected"]
+
+
+def test_a_range_of_a_release_channel():
+    """Discourse writes "stable <= 3.1.1", "beta <= 3.2.0.beta2" (CVE-2023-44391): the end of each channel."""
+    cna = _cna("discourse", "discourse", [_row("stable < 3.1.2"), _row("beta < 3.2.0.beta2"), _row("tests-passed < 3.2.0.beta2")])
+    assert _status("discourse", cna, [], "3.1.1", "3.2.0.beta1", "3.1.2", "3.2.0.beta2") == ["affected", "possible", "not_affected", "not_affected"]
+    cna = _cna("discourse", "discourse", [_row("stable <= 3.1.1"), _row("beta <= 3.2.0.beta2")])
+    assert _status("discourse", cna, [], "3.1.1", "3.2.0.beta2", "3.2.0.beta3") == ["affected", "affected", "not_affected"]
+    assert _status("discourse", cna, [], "3.1.2")[0] != "affected"
+
+
+def test_a_span_of_one_release_and_one_with_a_shorter_end():
+    """Joomla CVE-2026-129384 "6.2.0-6.2.0"; F5 CVE-2021-23051 "15.1.0.4-15.1.3"."""
+    assert _status("joomla", _cna("Joomla! Project", "Joomla! CMS", [_row("6.2.0-6.2.0")], "unaffected"), [], "6.2.0", "6.2.1") == ["affected", "not_affected"]
+    assert _status("big-ip", _cna("n/a", "BIG-IP", [_row("15.1.0.4-15.1.3")]), [], "15.1.0.4", "15.1.2", "15.1.3") == ["affected"] * 3
+
+
+def test_words_that_include_the_release_the_end_leaves_out():
+    """SolarWinds "2022.2.3 and previous versions" with "< 2022.2.3": whether 2022.2.3 itself, the record does not tell."""
+    cna = _cna("SolarWinds", "Orion Platform", [_row("2022.2.3 and previous versions", lessThan="2022.2.3")], "unaffected")
+    assert _status("solarwinds-orion", cna, [], "2022.2.2", "2022.2.3", "2022.3") == ["affected", "possible", "not_affected"]
+    assert _status("solarwinds-orion", cna, _cpe("a:solarwinds:orion_platform", {"EndIncluding": "2022.2.0"}), "2022.2.3") == ["possible"]
+
+
+def test_a_glued_bracket_belongs_to_the_version():
+    """Cisco's 11.5(1) was read as 11.5 – below a range that begins at 11.5(1) (Unified CM CVE-2021-1226); a build in
+    brackets behind the version counts where the record names builds of that release (Parallels CVE-2023-50226)."""
+    configs = _cpe("a:cisco:unified_communications_manager", {"StartIncluding": "11.5\\(1\\)", "EndExcluding": "11.5\\(1\\)su9"}, ("10.5(2)", "*"))
+    assert _status("cisco-ucm", [], configs, "11.5(1)", "11.5(1)SU8", "11.5(1)SU9") == ["affected", "affected", "not_affected"]
+    configs = _cpe("a:parallels:parallels_desktop", {"EndExcluding": "17.1.7_\\(51588\\)"}, {"StartIncluding": "18.0.0_\\(53049\\)", "EndExcluding": "18.3.2_\\(53621\\)"})
+    assert _status("parallels-desktop", [], configs, "18.0.0 (53049)", "18.3.1 (53614)", "18.3.2 (53621)") == ["affected", "affected", "not_affected"]
+
+
+def test_ises_releases_with_leading_zeros():
+    """Log4Shell (CVE-2021-44228, exploited): the NVD writes ISE 3.0 as "003.000\\(000.458\\)" next to "< 2.4.0"."""
+    configs = _cpe("a:cisco:identity_services_engine", {"EndExcluding": "2.4.0"}, ("2.4.0", "-"), ("003.000\\(000.458\\)", "-"))
+    assert _status("cisco-ise", [], configs, "3.0", "3.0.0.458", "2.4", "2.3") == ["affected"] * 4
+    assert _status("cisco-ise", [], configs, "3.0 Patch 4", "3.1") == ["possible", "not_affected"]  # which patch fixed it, nobody says
+    configs = _cpe("a:cisco:identity_services_engine", ("3.0\\(0.458\\)", "-"), ("3.0.0", "patch1"), ("3.0.0", "patch2"))  # CVE-2021-1594
+    assert _status("cisco-ise", [], configs, "3.0", "3.0 Patch 2", "3.0 Patch 3") == ["affected", "affected", "not_affected"]
+
+
+def test_a_bare_line_before_a_milestone():
+    """Tomcat CVE-2021-24122 "Apache Tomcat 10 < 10.0.0-M10"."""
+    rows = [_row("Apache Tomcat 10", lessThan="10.0.0-M10"), _row("Apache Tomcat 9", lessThan="9.0.40")]
+    assert _status("tomcat", _cna("Apache Software Foundation", "Apache Tomcat", rows), [], "10.0.0-M9", "10.0.0-M10", "9.0.39", "9.0.40") == ["affected", "not_affected"] * 2
+
+
+def test_a_range_of_the_installed_line_with_one_unreadable_end():
+    """Cisco's record names the fix of one train ("< 8.3(1)") for all of them; the NVD ends the line of 9.2(1) at 9.2(2) and
+    begins that range at the train 7.0(3)I7(5a) (NX-OS CVE-2019-1810) – or begins at 7.2 and ends in a train (CVE-2019-1734)."""
+    cna = _cna("Cisco", "Cisco NX-OS Software", [_row("unspecified", lessThan="8.3(1)")])
+    configs = _cpe("o:cisco:nx-os", {"StartIncluding": "7.0\\(3\\)i7\\(5a\\)", "EndExcluding": "9.2\\(2\\)"})
+    assert _status("cisco-nx-os", cna, configs, "9.2(1)", "9.3(1)") == ["possible", "not_affected"]
+    cna = _cna("Cisco", "Cisco NX-OS Software", [_row("unspecified", lessThan="6.2(7)")])
+    configs = _cpe("o:cisco:nx-os", {"EndExcluding": "6.2\\(7\\)"}, {"StartIncluding": "7.2", "EndExcluding": "7.3\\(0\\)n1\\(1\\)"})
+    assert _status("cisco-nx-os", cna, configs, "7.2", "6.2(8)") == ["possible", "not_affected"]
+
+
+# ---------------------------------------------------------------- the oracle itself, and a sample of real records
+
+RECORDS = sorted((Path(__file__).parent / "reference" / "records").glob("nvd_CVE-*.json"))
+
+
+@pytest.fixture(scope="module")
+def index():
+    return news.build_index()
+
+
+@pytest.mark.parametrize("file", RECORDS, ids=lambda f: f.stem.removeprefix("nvd_"))
+def test_what_a_record_calls_affected_is_never_cleared(file, index):
+    """The records of the reference set (the whole feeds: python -m app.catalog_nvd): every version they name as affected,
+    however it is typed."""
+    for a in src.parse_nvd(file.read_bytes())[1]:
+        for key in news.link(a, index):
+            _, misses = catalog_oracle.check(catalog.product(key), a["ident"], a["data"])
+            left, _ = catalog_nvd.split([catalog_nvd.verdict(m) for m in misses], catalog_nvd.reviewed())
+            assert not left, "\n".join(f"{f.product} {f.value}: {f.text}" for f in left)
+
+
+def test_the_oracle_sees_the_wrong_verdicts_it_was_built_for(monkeypatch):
+    """A matching that clears everything: the last release named, the one right below a fix, a patch level in every
+    spelling, the NVD's own ranges."""
+    monkeypatch.setattr(catalog_oracle, "evaluate", lambda *a: Verdict("not_affected", "out_of_range"))
+    cna = _cna("Ivanti", "ICS", [_row("9.1R18", lessThanOrEqual="9.1R18")], "unaffected")
+    _, misses = catalog_oracle.check(catalog.product("ivanti-connect-secure"), "CVE-1", {"cna": cna, "configs": []})
+    assert {m.version for m in misses} >= {"9.1R18", "9.1R17"}
+    _, misses = catalog_oracle.check(catalog.product("openssh"), "CVE-1", {"cna": [], "configs": _cpe("a:openbsd:openssh", ("9.3", "p1"), {"EndExcluding": "9.3"})})
+    assert {m.version for m in misses} >= {"9.3p1", "9.3 p1", "9.3-p1", "v9.3p1"}
+    _, misses = catalog_oracle.check(catalog.product("cisco-nx-os"), "CVE-1", {"cna": [], "configs": _cpe("o:cisco:nx-os", {"StartIncluding": "9.2", "EndExcluding": "9.2\\(2\\)"})})
+    assert "9.2(1)" in {m.version for m in misses}
+
+
+def test_the_oracle_believes_a_record_that_says_unaffected():
+    rows = [_row("9.1", lessThan="9.1.5", changes=[{"at": "9.1.3", "status": "unaffected"}])]
+    p = catalog.product("tomcat")
+    assert catalog_oracle.denied(p, _cna("Apache Software Foundation", "Apache Tomcat", rows), parse("generic", "9.1.4"))
+    assert not catalog_oracle.denied(p, _cna("Apache Software Foundation", "Apache Tomcat", rows), parse("generic", "9.1.2"))
+
+
+@pytest.mark.parametrize(("version", "low"), [("2.4.50", "2.4.49"), ("2.4.0", None), ("10.0.04", "10.0.03"), ("8.0", None)])
+def test_the_version_right_below(version, low):
+    assert catalog_oracle.below("generic", version) == low
+
+
+def test_links_that_are_gone():
+    old = {"A": (("x", "y"), ("x",)), "B": (("x",), ("x",)), "C": ((), ("x",))}
+    new = {"A": (("x",), ("x",)), "B": (("x",), ()), "C": ((), ("x",))}
+    assert sorted(catalog_oracle.lost(old, new)) == [("A", "y", False), ("B", "x", True)]
+
+
+def test_an_older_revision_answers_with_its_own_code(tmp_path):
+    """links_of() runs the code it is given – here a stand-in that links every CVE to "old"."""
+    app = tmp_path / "backend" / "app"
+    app.mkdir(parents=True)
+    (app / "__init__.py").write_text("")
+    (app / "vendor.py").write_text("def build_index(): return 1\ndef link(a, ix): return {'old'} if a['source'] == 'nvd' else set()\n")
+    (app / "vendor_sources.py").write_text("def _nvd_one(item, _): return {'ident': item['cve']['id'], 'source': 'nvd', 'data': {}}\n")
+    feed = tmp_path / "nvdcve-2.0-2026.json.gz"
+    feed.write_bytes(gzip.compress(json.dumps({"vulnerabilities": [{"cve": {"id": "CVE-2026-1"}}, {"cve": {"id": "CVE-2026-2"}}]}).encode()))
+    assert catalog_oracle.links_of(tmp_path / "backend", [feed]) == {f"CVE-2026-{n}": (("old",), ()) for n in (1, 2)}
+    (app / "vendor.py").write_text("raise RuntimeError('broken')")
+    with pytest.raises(ValueError, match="did not answer"):
+        catalog_oracle.links_of(tmp_path / "backend", [feed])

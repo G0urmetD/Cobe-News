@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from app import catalog_nvd, vendor_catalog
+from app import catalog_nvd, catalog_oracle, vendor_catalog
 from app.catalog_nvd import Facts, Finding, add_cves, add_dictionary, check, check_kev, split
 
 TODAY = date(2026, 12, 18)
@@ -193,12 +193,12 @@ def shield(monkeypatch):
     monkeypatch.setattr(catalog_nvd, "reviewed", lambda: [])
 
 
-def _run(files, asked, cache) -> int:
+def _run(files, asked, cache, records: bool = False) -> int:
     def fetch(url: str) -> bytes:
         asked.append(url.removeprefix(catalog_nvd.FEEDS + "/"))
         return files[asked[-1]]
 
-    return catalog_nvd.main(["--cache", str(cache)], fetch=fetch, pause=0)
+    return catalog_nvd.main(["--cache", str(cache), *(() if records else ("--names",))], fetch=fetch, pause=0)
 
 
 def test_exit_codes_and_the_cache(shield, tmp_path, capsys):
@@ -230,3 +230,45 @@ def test_a_file_that_is_not_what_its_meta_names(shield, tmp_path):
     name = f"cve/2.0/nvdcve-2.0-{catalog_nvd.FIRST_YEAR}.json.gz"
     files[name] = gzip.compress(b'{"vulnerabilities": [], "x": 1}')
     assert _run(files, asked, tmp_path) == 2
+
+
+# ---------------------------------------------------------------- the verdicts and links of every record
+
+
+@pytest.fixture
+def records(shield, monkeypatch):
+    """What the oracle and the last release answer – their own tests: tests/test_oracle.py."""
+    now = {"CVE-2026-1": (("shield",), ("shield",)), "CVE-2026-3": (("shield",), ())}
+    then = {"CVE-2026-1": (("shield",), ("shield",)), "CVE-2026-2": (("shield",), ()), "CVE-2026-3": (("shield",), ("shield",))}
+    run = catalog_oracle.Run(links=now, asked=7, misses=[])
+    asked = []
+    monkeypatch.setattr(catalog_oracle, "run", lambda files, only: run)
+    monkeypatch.setattr(catalog_oracle, "last_release", lambda repo: "v1.0")
+    monkeypatch.setattr(catalog_oracle, "unpack", lambda repo, rev, to: asked.append(rev) or to)
+    monkeypatch.setattr(catalog_oracle, "links_of", lambda root, files: then if all(f.name.endswith(".json.gz") for f in files) else 1 / 0)
+    return run, then, asked
+
+
+def test_a_wrong_verdict_and_a_lost_link_are_something_to_look_at(records, tmp_path, capsys):
+    run, then, asked = records
+    now = datetime.now(UTC).date().isoformat()
+    files, _ = _nvd([_cve(1, "a:acme:shield", published=now)], [_entry("a:acme:shield")])
+    run.misses.append(catalog_oracle.Miss("CVE-2026-1", "shield", "cna", "last", "9.1R18.1", "not_affected/out_of_range"))
+    assert _run(files, [], tmp_path, records=True) == 1
+    out = capsys.readouterr().out
+    assert "CVE-2026-1 cna 9.1R18.1" in out and "CVE-2026-2  –  linked by v1.0" in out and "CVE-2026-3 rows" in out
+    assert asked == ["v1.0"]
+    run.misses.clear()
+    then.clear()
+    assert _run(files, [], tmp_path, records=True) == 0
+
+
+def test_a_release_that_does_not_answer_is_no_all_clear(records, tmp_path, monkeypatch, capsys):
+    def silent(*_a):
+        raise ValueError("the older revision did not answer: []")
+
+    monkeypatch.setattr(catalog_oracle, "links_of", silent)
+    now = datetime.now(UTC).date().isoformat()
+    files, _ = _nvd([_cve(1, "a:acme:shield", published=now)], [_entry("a:acme:shield")])
+    assert _run(files, [], tmp_path, records=True) == 2
+    assert "not checked" in capsys.readouterr().err

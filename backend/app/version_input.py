@@ -115,8 +115,10 @@ def _netscaler(t: str) -> str:
 def _ise_patch(t: str) -> str:
     """Cisco ISE: "3.2.0.542 Patch 5" (show version: build and patch) → "3.2 Patch 5" as Cisco's records write it; the
     build number is no part of the version."""
-    t = re.sub(r"^(\d+\.\d+)\(0\.\d{3}\)", r"\1.0", t)  # "2.4(0.357)" in Cisco's bug tool and older records
-    m = re.fullmatch(r"(?i)(\d+)\.(\d+)(?:\.0)?(?:\.\d{2,5})?\s*(?:[,_-]?\s*(?:patch|p)\s*(\d{1,2}))?", t.removeprefix("v"))
+    t = t.removeprefix("v").removeprefix("V")
+    # "2.4(0.357)" in Cisco's bug tool and older records, "002.004(000.357)" in the NVD's CPEs
+    t = re.sub(r"^0*(\d+)\.0*(\d+)\(0+\.\d{3}\)", r"\1.\2.0", t)
+    m = re.fullmatch(r"(?i)(\d+)\.(\d+)(?:\.0)?(?:\.\d{2,5})?\s*(?:[,_-]?\s*(?:patch|p)\s*(\d{1,2}))?", t)
     if not m:
         return t
     return f"{m.group(1)}.{m.group(2)}" + (f" Patch {m.group(3)}" if m.group(3) else ".0")

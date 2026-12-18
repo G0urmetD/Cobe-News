@@ -302,6 +302,10 @@ def check_kev(products: list[dict], facts: Facts) -> Iterator[Finding]:
         yield Finding(key, "kev-name", name, f"exploited (KEV), not linked before the NVD's analysis: {', '.join(sorted(cves, reverse=True)[:5])}")
 
 
+def verdict(m: catalog_oracle.Miss) -> Finding:
+    return Finding(m.product, "verdict", f"{m.cve} {m.part} {m.version}", f"{m.got}, but the record calls it affected ({m.kind})")
+
+
 def check_records(files: list[Path], only: frozenset[str] | None, against: str | None) -> Iterator[Finding]:
     """The verdicts and links of every CVE record (app/catalog_oracle.py)."""
     if against:
@@ -309,8 +313,7 @@ def check_records(files: list[Path], only: frozenset[str] | None, against: str |
             old = catalog_oracle.links_of(catalog_oracle.unpack(REPO, against, Path(d)), files)
     got = catalog_oracle.run(files, only)
     print(f"{sum(len(a) for a, _ in got.links.values())} links, {got.asked} verdicts asked for", file=sys.stderr)
-    for m in got.misses:
-        yield Finding(m.product, "verdict", f"{m.cve} {m.part} {m.version}", f"{m.got}, but the record calls it affected ({m.kind})")
+    yield from map(verdict, got.misses)
     if against:
         for cve, key, rows in sorted(catalog_oracle.lost(old, got.links)):
             if only is None or key in only:
@@ -318,7 +321,10 @@ def check_records(files: list[Path], only: frozenset[str] | None, against: str |
 
 
 def reviewed(path: Path = REVIEWED) -> list[dict]:
-    rows = yaml.safe_load(path.read_text(encoding="utf-8")) or []
+    """The reviewed cases, one row each (value may be a list: several CVEs for one reason)."""
+    rows = []
+    for r in yaml.safe_load(path.read_text(encoding="utf-8")) or []:
+        rows += [{**r, "value": x} for x in r["value"]] if isinstance(r, dict) and isinstance(r.get("value"), list) else [r]
     for r in rows:
         if not isinstance(r, dict) or set(r) != {"product", "value", "reason"} or not all(isinstance(x, str) and x.strip() for x in r.values()):
             raise ValueError(f"{path.name}: each entry needs product, value and reason – {r!r}")

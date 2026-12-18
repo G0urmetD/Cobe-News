@@ -206,4 +206,37 @@
 - {product: trendmicro-vision-one, value: unknown, reason: "no CVE of the agent so far; a:trendmicro:trend_vision_one is the cloud service"}
 - {product: trendmicro-vision-one, value: none, reason: "no CVE of the agent so far"}
 - {product: vmware-srm, value: unknown, reason: "no CVE since 2018, VMware lists it in its advisories without a CPE"}
+- {product: vmware-nsx, value: "a:vmware:nsx", reason: "CISA's rows use it (CVE-2024-38815, -38817, -38818), which the NVD never analysed"}
 - {product: vmware-srm, value: none, reason: "no CVE since 2018"}
+
+# ---------------------------------------------------------------- versions a record names and that are right as they are
+# value: "CVE side version" (side: judged by cna, nvd or both)
+- {product: dynamics-365, value: "CVE-* 9.0", reason: "Microsoft's rows of 'version 9.1' begin at 9.0.0; 9.0 is an edition of its own, which such a record does not name"}
+- {product: dynamics-365, value: "CVE-* v9.0", reason: "as 9.0"}
+- {product: apache-maven, value: "CVE-2021-26291 both *3.8.1", reason: "the row ends with the fixed release itself; the NVD's range ends before it"}
+- {product: ceph, value: "CVE-2022-0670 both Ceph v 17.2.2", reason: "Red Hat's row names the fixed release; the NVD's range ends before it"}
+- {product: discourse, value: "CVE-2023-36473 both 3.1.0.beta6", reason: "the row names the fixed release ('beta >= 3.1.0.beta6'); the NVD lists the betas up to beta5"}
+- {product: hashicorp-vault, value: "CVE-2024-2048 both *1.15.5", reason: "the row begins at the fixed release; the NVD: 1.15.0 up to, not including 1.15.5"}
+- {product: rocket-chat, value: "CVE-2023-23917 both *5.2.0", reason: "the row says 'Fixed Version => 5.2.0'"}
+- {product: windows, value: "CVE-2026-65672 nvd 10.0.26100.9105", reason: "the NVD names the builds of one release under the CPE of the next; together with Microsoft's rows it is 'possibly'"}
+
+# ---------------------------------------------------------------- links the last release had and that were wrong
+# (out of date, and to be taken out, as soon as the next release is the one compared with)
+- product: defender
+  value: [
+      CVE-2021-41365 rows, CVE-2021-42310 rows, CVE-2021-42311 rows, CVE-2021-42312 rows, CVE-2021-42313 rows,
+      CVE-2021-42314 rows, CVE-2021-42315 rows, CVE-2021-43882 rows, CVE-2021-43888 rows, CVE-2021-43889 rows,
+      CVE-2022-23265 rows, CVE-2022-23266 rows, CVE-2023-23379 rows, CVE-2024-21322 rows, CVE-2024-21323 rows,
+      CVE-2024-21324 rows, CVE-2024-29053 rows, CVE-2024-29054 rows, CVE-2024-29055 rows, CVE-2024-38089 rows]
+  reason: "Microsoft Defender for IoT – a product of its own, not in the catalogue; its name only begins like the antivirus"
+- product: defender
+  value: [
+      CVE-2025-26685 rows, CVE-2026-125568 rows]
+  reason: "Microsoft Defender for Identity – a cloud service, not the antivirus"
+- product: defender
+  value: [
+      CVE-2022-23278 rows, CVE-2022-33637 rows, CVE-2022-35828 rows, CVE-2024-21315 rows, CVE-2024-43614 rows,
+      CVE-2024-49057 rows, CVE-2024-49071 rows, CVE-2025-26684 rows, CVE-2025-47161 rows, CVE-2025-59497 rows,
+      CVE-2026-105726 rows, CVE-2026-127994 rows, CVE-2026-21537 rows, CVE-2026-45647 rows, CVE-2026-50657 rows,
+      CVE-2026-50658 rows, CVE-2026-54123 rows, CVE-2026-56178 rows]
+  reason: "Microsoft Defender for Endpoint – linked to defender-endpoint now"
