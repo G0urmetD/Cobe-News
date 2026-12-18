@@ -94,6 +94,7 @@
 - key: brocade-fos
   label: Brocade Fabric OS (SAN Switches)
   vendor: Broadcom
+  scheme: fos
   cpes: [o:broadcom:fabric_operating_system, o:broadcom:brocade_fabric_operating_system]
   cna: [[Brocade, Fabric OS]]  # Broadcom's Brocade PSIRT is its own CNA ("brocade", sirt@brocade.com)
   kw: [Brocade Fabric OS, Brocade FOS, Brocade]

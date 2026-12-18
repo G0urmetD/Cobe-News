@@ -53,7 +53,7 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache, total_ordering
 
-SCHEMES = ("panos", "fortios", "cisco", "windows", "vmware", "ivanti", "veeam", "sfos", "java", "sap", "build", "fw_index", "agesa", "distro", "cloud", "generic")
+SCHEMES = ("panos", "fortios", "cisco", "windows", "vmware", "ivanti", "veeam", "sfos", "java", "sap", "build", "fw_index", "agesa", "fos", "distro", "cloud", "generic")
 PRE = {"dev": -4, "alpha": -3, "a": -3, "beta": -2, "b": -2, "pre": -1, "preview": -1, "rc": -1, "cr": -1, "ea": -1}
 # words that only separate parts ("8.0 Update 3", "21.0 MR1", "11.2.4-h23", "22.7R2", "SP3", "CU14", "build 2573")
 MILESTONE = {"m", "milestone"}  # only after "-" or "." and before a number: Maven's 7.0.0-M1
@@ -165,7 +165,7 @@ def _generic_key(text: str) -> tuple[int, ...] | None:
         glued = follows_number and before_number and prev[2] == at and nxt[1] == end
         if tok in PRE and before_number and (tok not in ("a", "b") or glued):
             out.append(PRE[tok])  # 1.2.0-rc1, 3.13.0b2 – before the release
-        elif tok in MILESTONE and before_number and follows_number and s[at - 1 : at] in ("-", "."):
+        elif tok in MILESTONE and before_number and follows_number and (s[at - 1 : at] in ("-", ".") or tok == "milestone"):
             out.append(PRE["beta"])  # Maven: 7.0.0-M1, 11.0.0-M26 – a milestone before the release (not IOS' 15.2(4)M1)
         elif tok in PRE and nxt is None and tok not in ("a", "b"):
             out.append(PRE[tok])  # 1.2.0-beta
@@ -289,6 +289,19 @@ def _agesa(t: str) -> V | None:
     return V((*key, ord(rev.lower()) - 96) if rev else key, t)
 
 
+_FOS = re.compile(r"(?i)^(?:fos\s*)?v?(\d{1,2})\.(\d{1,2})\.(\d{1,2})(?:([a-z])(\d{1,2})?)?(?:[_-][a-z]\w*)?$")
+
+
+def _fos(t: str) -> V | None:
+    """Brocade Fabric OS: 9.2.1, 9.2.1a, 9.2.1c2 (the second patch of c) – the generic rule read a1 and b2 as pre-releases
+    and c2 as less than c. A two-part line ("9.2") and "9.2.x" as everywhere."""
+    if (m := _FOS.match(t)) is None:
+        key = _generic_key(t)
+        return V(key, t) if key and len(key) <= 2 else None
+    a, b, c, letter, n = m.groups()
+    return V((int(a), int(b), int(c), *((ord(letter.lower()) - 96,) if letter else ()), *((int(n),) if n else ())), t)
+
+
 _AGESA = re.compile(r"(?i)^(?P<head>[a-z][\w+ -]*?)?[\s_-]*(?:(?P<a>\d)\.(?P<b>\d)\.(?P<c>\d)\.(?P<last>10|[0-9a-z])(?P<rev>[a-z]?)|(?P<short>\d{3}[0-9a-z]))$")
 _SOCKET = re.compile(r"(?:(?:sp|fp|ft|fl|swrx|strx|tr)\d+(?:r\d)?)+(?:v\d+)?(?=(?:pi)?$)")
 
@@ -334,6 +347,8 @@ def parse(scheme: str, text: str) -> V | None:
         return _fw_index(t)
     if scheme == "agesa":
         return _agesa(t)
+    if scheme == "fos":
+        return _fos(t)
     if scheme == "java":
         return _java(t)
     if scheme == "sap":
@@ -459,6 +474,8 @@ def from_cpe(scheme: str, version: str, update: str = "*", b_is_build: bool = Fa
     any_update = update in ("*", "")
     if scheme == "generic" and not b_is_build and (m := re.fullmatch(r"b(\d+)(?:-p\d+)?", update)):
         update = f"beta{m[1]}"
+    if scheme == "generic" and (m := re.fullmatch(r"m(?:ilestone)?_?(\d+)", update)):
+        update = f"milestone{m[1]}"  # tomcat "9.0.0:milestone23" is 9.0.0-M23
     if update in ("*", "-", "", "na"):
         text = version
     elif scheme == "panos" and re.fullmatch(r"h\d+", update):
@@ -515,6 +532,7 @@ EXAMPLES = {
     "build": "14.6 Build 14600",
     "fw_index": "04.06.03(28)",
     "agesa": "GenoaPI 1.0.0.E",
+    "fos": "9.2.1c2",
     "distro": "12 · 9.4 · 24.04",
     "cloud": "",
     "generic": "8.3.14",

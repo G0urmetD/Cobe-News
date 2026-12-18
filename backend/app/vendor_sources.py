@@ -556,6 +556,7 @@ def _nvd_metrics(m: dict, cna: str = "") -> dict:
 # What a CVE record may keep: every real one fits (Cisco lists each affected release – CVE-2024-20481 has 8 200 of them,
 # CVE-2025-20169 3 400 CPEs), a bloated one is cut. A cut list says so ("cut"): what it does not name may have been in
 # the rest, so no "newer than every version listed" follows from it (vendor_match).
+MAX_VERSION_TEXT = 1_000  # characters of a version field: some CNAs write a whole list into one (PAN-OS names six hotfixes as an end)
 MAX_VERSION_ROWS = 10_000  # versions of all affected entries of one record (changes count too)
 MAX_AFFECTED = 3_000  # affected entries (product names) of one record
 MAX_CPE_MATCHES = 10_000  # CPE matches of all configurations of one record
@@ -606,10 +607,11 @@ def affected_rows(affected, budget: int, *, cpes: bool) -> tuple[list[dict], int
             if budget <= 0:
                 cut = True
                 break
-            row: dict = {k: _s(x[k], 64) for k in ("version", "lessThan", "lessThanOrEqual", "status", "versionType") if isinstance(x.get(k), str)}
+            row: dict = {k: _s(x[k], MAX_VERSION_TEXT) for k in ("version", "lessThan", "lessThanOrEqual", "status", "versionType") if isinstance(x.get(k), str)}
+            cut = cut or any(len(x.get(k) or "") > MAX_VERSION_TEXT for k in ("version", "lessThan", "lessThanOrEqual") if k in row)
             changes = [c for c in _l(x.get("changes")) if isinstance(c, dict)]
             room = max(0, min(60, budget - 1))
-            if ch := [{"at": _s(c.get("at"), 64), "status": _s(c.get("status"), 20)} for c in changes[:room]]:
+            if ch := [{"at": _s(c.get("at"), MAX_VERSION_TEXT), "status": _s(c.get("status"), 20)} for c in changes[:room]]:
                 row["changes"] = ch
             cut = cut or len(changes) > room
             versions.append(row)
