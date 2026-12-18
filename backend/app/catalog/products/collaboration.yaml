@@ -43,7 +43,7 @@
   label: Atlassian Jira Software (Server/Data Center)
   vendor: Atlassian
   cpes: [a:atlassian:jira_data_center, a:atlassian:jira_software_data_center, a:atlassian:jira_server]
-  cna: [[Atlassian, Jira Software Data Center], [Atlassian, Jira Data Center]]
+  cna: [[Atlassian, Jira Software Data Center], [Atlassian, Jira Data Center], [Atlassian, Jira Core Data Center], [Atlassian, Jira Core Server], [Atlassian, Jira Software Server]]
   kw: [Jira]
   example: 9.12.15
 - key: bitbucket

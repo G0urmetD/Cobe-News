@@ -8,7 +8,7 @@
   label: Atlassian Jira Service Management
   vendor: Atlassian
   cpes: [a:atlassian:jira_service_management]
-  cna: [[Atlassian, Jira Service Management Data Center]]
+  cna: [[Atlassian, Jira Service Management Data Center], [Atlassian, Jira Service Management Server]]
   kw: [Jira Service Management]
   example: 5.12.15
 

@@ -916,7 +916,7 @@ def matches(details: dict | None, fol: list[tuple[dict, list[VendorVersion]]]) -
         for v in vers or [None]:
             text = v.version if v else None
             # the fix shown holds for all of the story's records, not only for the one that names it
-            verdict = holding_fix(judge(p, text), lambda fixed, p=p: judge(p, fixed))
+            verdict = holding_fix(judge(p, text), lambda fixed, p=p: judge(p, fixed), text)
             if verdict is None:
                 continue
             rows.append({"id": str(v.id) if v else None, "version": text, "label": v.label if v else "", "status": verdict.status, "fixed": verdict.fixed, "reason": verdict.reason})

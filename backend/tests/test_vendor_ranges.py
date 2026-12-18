@@ -1,0 +1,270 @@
+"""What a CVE record's rows say (0.1.62): ranges written in words into the version field, several fixes in one end, what a
+CNA calls "unknown", records that only name the fix, the fix of the installed release line or kind of build – and how
+much work a long list makes. The real records of each are in the reference set (tests/reference)."""
+
+import itertools
+
+import pytest
+
+from app import vendor_catalog as catalog
+from app import vendor_match as vm
+from app.vendor_match import evaluate, holding_fix
+
+
+def _data(vendor: str, product: str, rows: list[dict], default: str | None = None, **kw) -> dict:
+    entry = {"vendor": vendor, "product": product, "versions": rows, **({"defaultStatus": default} if default else {})}
+    return {"configs": [], "desc": "", "cna": [{"source": "cna", "affectedData": [entry]}], **kw}
+
+
+def _judge(key: str, data: dict, *versions: str) -> list[tuple]:
+    got = [evaluate(catalog.product(key), "nvd" if data["configs"] else "cvelist", data, v) for v in versions]
+    return [(g.status, g.fixed) if g is not None else (None, None) for g in got]
+
+
+def _status(key: str, data: dict, *versions: str) -> list[str]:
+    return [s for s, _ in _judge(key, data, *versions)]
+
+
+def _k8s(text: str, default: str | None = None) -> dict:
+    return _data("Kubernetes", "Kubernetes", [{"version": text, "status": "affected"}], default)
+
+
+# ---------------------------------------------------------------- ranges in the version field
+
+
+@pytest.mark.parametrize("default", [None, "unknown", "unaffected"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1.32.0 - 1.32.5", "v1.32.0 - v1.32.5", "1.32.0-1.32.5", "1.32.0 to 1.32.5", "1.32.0 through 1.32.5", "1.32.0 – 1.32.5", "1.32.0—1.32.5",
+        "from 1.32.0 to 1.32.5", "versions from 1.32.0 through 1.32.5", "Kubernetes versions 1.32.0 through 1.32.5", "before 1.32.6", "prior to 1.32.6",
+        "All versions prior to 1.32.6", "up to 1.32.5", "1.32.5 and below", "1.32.5 and earlier versions", "1.32.5 and all previous versions",
+        "before 1.31.9 and 1.32.0 through 1.32.5", "1.30.4, 1.32.0 to 1.32.5",
+    ],
+)  # fmt: skip
+def test_a_range_in_words_is_a_range(text, default):
+    data = _k8s(text, default)
+    assert _status("kubernetes", data, "1.32.0", "1.32.3", "1.32.5") == ["affected"] * 3
+    assert _status("kubernetes", data, "1.32.6")[0] != "affected"
+    if default == "unaffected":
+        assert _status("kubernetes", data, "1.32.6", "1.33.0") == ["not_affected"] * 2
+
+
+@pytest.mark.parametrize("text", ["1.32.5 to 1.32.0", "1.32.0 and some later builds", "all supported versions up to the June update", "1.32.0 - see advisory", "All versions", "Q2 - 2025 driver"])
+@pytest.mark.parametrize("default", [None, "unknown", "unaffected"])
+def test_words_nobody_can_read_leave_it_open(text, default):
+    assert _status("kubernetes", _k8s(text, default), "1.32.3", "1.40.0") == ["possible"] * 2
+
+
+def test_before_several_versions_is_the_end_of_each_line():
+    """Elastic "before 6.8.9 and 7.7.0", Brocade "prior to version 8.2.1, 8.1.2f, …" – or an end and a single version: the
+    version itself stays open."""
+    data = _data("Elastic", "Kibana", [{"version": "before 6.8.9 and 7.7.0", "status": "affected"}])
+    assert _status("kibana", data, "6.8.8", "6.8.9", "7.6.2", "7.7.0") == ["affected", "not_affected", "affected", "possible"]
+    data["configs"] = _configs("a:elastic:kibana", (None, "6.8.9", "*"), ("7.0.0", "7.7.0", "*"))
+    assert _status("kibana", data, "6.8.8", "6.8.9", "7.6.2", "7.7.0") == ["affected", "not_affected", "affected", "not_affected"]
+
+
+def test_fixed_in_called_affected():
+    data = _data("Nextcloud", "Nextcloud Server", [{"version": "Fixed in 18.0.1, 17.0.4, and 16.0.9", "status": "affected"}])
+    assert _status("nextcloud", data, "16.0.8", "16.0.9", "17.0.3", "17.0.4", "18.0.0", "18.0.1") == ["affected", "not_affected"] * 3
+
+
+def test_words_against_the_nvds_analysis_of_the_line():
+    """Words that name release lines only leave the fix of a line to the NVD, also "and newer" without an end; a range
+    in words that takes in the fix the NVD names for the line: possibly."""
+    data = {**_data("PostgreSQL", "PostgreSQL", [{"version": "Affects v9.6 to v14", "status": "affected"}]), "configs": _configs("a:postgresql:postgresql", ("12.0", "12.9", "*"), ("13.0", "13.5", "*"))}
+    assert _status("postgresql", data, "12.8", "12.9", "13.4", "13.5") == ["affected", "not_affected", "affected", "not_affected"]
+    data = {**_data("Samba", "samba", [{"version": "samba 4.1 and newer", "status": "affected"}]), "configs": _configs("a:samba:samba", ("4.1.0", "4.17.0", "*"))}
+    assert _status("samba", data, "4.16.9", "4.17.0", "4.22.11") == ["affected", "not_affected", "not_affected"]
+    data = {**_data("Apache", "Apache HTTP Server", [{"version": "2.4.32 to 2.4.44", "status": "affected"}]), "configs": _configs("a:apache:http_server", ("2.4.32", "2.4.44", "*"))}
+    assert _status("apache-http-server", data, "2.4.43", "2.4.44", "2.4.45") == ["affected", "possible", "not_affected"]
+
+
+def test_above_what_a_third_party_knows_the_nvds_fix_counts():
+    data = {**_data("Moodle", "Moodle", [{"version": "4.2.0", "lessThanOrEqual": "4.3.3", "status": "affected"}], "unknown"), "configs": _configs("a:moodle:moodle", ("4.3.0", "4.3.4", "*"))}
+    data["cna"][0]["source"] = "patrick@puiterwijk.org"
+    assert _status("moodle", data, "4.3.3", "4.3.4", "5.2.4") == ["affected", "not_affected", "not_affected"]
+
+
+def test_a_range_over_several_major_versions():
+    """Joomla CVE-2026-92232: "1.5.0-5.4.8" – every 3.x and 4.x was "not affected"."""
+    rows = [{"version": "1.5.0-5.4.8", "status": "affected"}, {"version": "6.0.0-6.1.3", "status": "affected"}]
+    data = _data("Joomla! Project", "Joomla! CMS", rows, "unaffected")
+    assert _status("joomla", data, "1.5.0", "3.10.12", "4.4.14", "5.4.8", "6.1.3") == ["affected"] * 5
+    assert _status("joomla", data, "5.4.9", "6.1.4") == ["not_affected"] * 2
+
+
+def test_all_other_versions_unaffected_is_the_default():
+    rows = [{"version": "9.6.0 to 9.6.20", "status": "affected"}, {"version": "All other versions", "status": "unaffected"}]
+    assert _status("bamboo", _data("Atlassian", "Bamboo Data Center", rows, "unaffected"), "9.6.5", "9.6.21") == ["affected", "not_affected"]
+
+
+def test_a_version_with_a_dash_is_one_version():
+    assert vm._rows([{"version": "4.18.0-348.7.1", "status": "affected"}]) == [{"version": "4.18.0-348.7.1", "status": "affected"}]
+    for v in ("11.2.4-h2", "6.4.0-rc1", "14.1-73.57", "1.2.3-1.4", "5.10.0-60.18.0.50.h602", "7.2.0-7015", "2.4.1-1", "8.0.3-24022510"):
+        assert vm._rows([{"version": v, "status": "affected"}]) == [{"version": v, "status": "affected"}], v
+
+
+def test_the_rows_words_stand_for():
+    rows = lambda text, **kw: [{k: v for k, v in x.items() if k not in ("status", "worded")} for x in vm._rows([{"version": text, "status": "affected", **kw}])]  # noqa: E731
+    assert rows("before 9.2.1c2, 9.2.2 through 9.2.2a and 10.0.0") == [{"version": "0", "lessThan": "9.2.1c2"}, {"version": "9.2.2", "lessThanOrEqual": "9.2.2a"}, {"version": "10.0.0"}]
+    assert rows("R81.10, R81 and R77.30") == [{"version": "R81.10"}, {"version": "R81"}, {"version": "R77.30"}]  # a list, no range
+    assert rows("10.2.24 and later") == [{"version": "10.2.24", "lessThan": "*"}]
+    assert rows("12.4.3-02804 (platform-hotfix) and earlier versions.") == [{"version": "0", "lessThanOrEqual": "12.4.3-02804"}]
+    # the end in its own field: the words only say where it begins
+    assert rows("19.8 through 19.10", lessThan="19.10.1") == [{"version": "19.8", "lessThan": "19.10.1"}]
+    assert rows("Versions prior to 9.10.1.6", lessThan="9.10.1.6") == [{"version": "0", "lessThan": "9.10.1.6"}]
+    assert rows("13.1 FIPS and NDcPP", lessThan="37.236") == [{"version": "13.1 FIPS and NDcPP", "lessThan": "37.236"}]
+
+
+# ---------------------------------------------------------------- PAN-OS: one end, several fixes
+
+
+FIXES = ["11.2.10-h2", "11.2.7-h8", "11.2.4-h15"]
+PAN = {"11.2.0": "11.2.4-h15", "11.2.4-h14": "11.2.4-h15", "11.2.5": "11.2.7-h8", "11.2.7-h1": "11.2.7-h8", "11.2.8": "11.2.10-h2", "11.2.10": "11.2.10-h2"}
+
+
+@pytest.mark.parametrize("default", [None, "unknown", "unaffected", "affected"])
+@pytest.mark.parametrize("order", list(itertools.permutations(FIXES)))
+def test_each_fix_counts_up_to_its_own_maintenance_release(order, default):
+    """Palo Alto's table of CVE-2026-0227 (and all later versions), however the record writes it: in the end, in the
+    changes, or some here and some there."""
+    changes = [{"at": f, "status": "unaffected"} for f in order]
+    for row in ({"lessThan": ", ".join(order)}, {"lessThan": ", ".join(order), "changes": changes}, {"changes": changes}, {"lessThan": order[0], "changes": changes[1:]}):
+        data = _data("Palo Alto Networks", "PAN-OS", [{"version": "11.2.0", "status": "affected", "versionType": "custom", **row}], default)
+        assert _judge("panos", data, *PAN) == [("affected", f) for f in PAN.values()], row
+        assert _status("panos", data, "11.2.4-h15", "11.2.7-h8", "11.2.10-h2", "11.2.10-h4", "11.2.11") == ["not_affected"] * 5, row
+
+
+# ---------------------------------------------------------------- "unknown" and records that only name the fix
+
+
+ASA = ("Cisco", "Cisco Adaptive Security Appliance (ASA) Software")
+
+
+def test_above_the_list_unknown_is_unknown():
+    rows = [{"version": v, "status": "affected"} for v in ("9.20.2", "9.20.2.21", "9.22.1", "9.22.1.2")]
+    assert _status("cisco-asa", _data(*ASA, rows), "9.20.2.22", "9.22.2.14", "9.23.1") == ["possible", "not_affected", "not_affected"]  # a complete list (9.20: below 9.22)
+    assert _status("cisco-asa", _data(*ASA, rows, "unknown"), "9.22.2.14", "9.23.1") == ["possible", "not_affected"]
+    # somebody else's list says nothing about a later line either
+    assert _status("cisco-asa", _data(*ASA, rows, "unknown", assigner="cna@vuldb.com"), "9.22.2.14", "9.23.1") == ["possible", "possible"]
+    # the end of a range that is a fix stays one
+    ranged = [{"version": "9.22.1", "lessThan": "9.22.2.4", "status": "affected"}]
+    assert _status("cisco-asa", _data(*ASA, ranged, "unknown"), "9.22.2.4", "9.22.2.14", "9.23.1") == ["not_affected"] * 3
+
+
+FIREFOX = [{"version": "140.6", "lessThanOrEqual": "140.*", "status": "unaffected"}, {"version": "146", "lessThanOrEqual": "*", "status": "unaffected"}]
+
+
+def test_a_record_that_only_names_the_fix():
+    data = _data("Mozilla", "Firefox", FIREFOX)
+    assert _judge("firefox", data, "145.0", "146.0", "150.0.1") == [("affected", "146"), ("not_affected", None), ("not_affected", None)]
+    assert _judge("firefox-esr", data, "140.5.0", "140.6.0", "128.14.0") == [("affected", "140.6"), ("not_affected", None), ("affected", "140.6")]
+    # the ESR lines only: nothing is said about the release channel – but nothing cleared either
+    assert _status("firefox", _data("Mozilla", "Firefox", FIREFOX[:1]), "139.0", "145.0") == ["possible", "possible"]
+    # single versions, the rest "unknown" (JetBrains)
+    yt = _data("JetBrains", "YouTrack", [{"version": "2026.3.21046", "status": "unaffected"}], "unknown")
+    assert _judge("youtrack", yt, "2026.3.21000", "2026.3.21046", "2026.3.21100", "2026.4.1") == [("possible", "2026.3.21046"), ("not_affected", None), ("not_affected", None), ("possible", None)]
+
+
+def test_unaffected_by_mistake():
+    """Ivanti CVE-2025-6771 names three fixes and calls everything else "unaffected" – nothing in the record is affected."""
+    rows = [{"version": v, "status": "unaffected"} for v in ("12.5.0.2", "12.4.0.3", "12.3.0.3")]
+    data = _data("Ivanti", "Endpoint Manager Mobile", rows, "unaffected")
+    assert _judge("ivanti-epmm", data, "12.4.0.2", "12.4.0.3") == [("possible", "12.4.0.3"), ("not_affected", None)]
+    # next to a product that is affected it means what it says (GlobalProtect in a PAN-OS record)
+    data["cna"][0]["affectedData"].append({"vendor": "Ivanti", "product": "Connect Secure", "versions": [{"version": "22.7R1", "status": "affected"}]})
+    assert evaluate(catalog.product("ivanti-epmm"), "cvelist", data, "12.4.0.2") is None
+
+
+def test_unknown_with_a_pointer_to_the_advisory():
+    xen = _data("Xen", "Xen", [{"version": "consult Xen advisory XSA-467", "status": "unknown"}], "unknown")
+    assert _status("xen", xen, "4.19.1", "4.20.0") == ["possible"] * 2
+
+
+def test_the_portable_release_without_its_p1():
+    rows = [{"version": "9.5p1", "lessThanOrEqual": "9.9p1", "status": "affected"}]
+    assert _status("openssh", _data("OpenBSD", "OpenSSH", rows, "unaffected"), "9.4", "9.5", "9.5p1", "9.6", "9.9p2") == ["not_affected", "possible", "affected", "affected", "not_affected"]
+
+
+# ---------------------------------------------------------------- the fix of the installed line, the installed kind of build
+
+
+def _configs(cpe: str, *ranges: tuple) -> list:
+    ms = [{"vulnerable": True, "criteria": f"cpe:2.3:{cpe}:*:*:*:*:{ed}:*:*:*", **({"versionStartIncluding": lo} if lo else {}), "versionEndExcluding": hi} for lo, hi, ed in ranges]
+    return [{"nodes": [{"cpeMatch": ms}]}]
+
+
+def test_a_fips_build_gets_the_fix_of_its_kind():
+    cpe = "a:citrix:netscaler_application_delivery_controller"
+    data = {"configs": _configs(cpe, ("13.1", "13.1-37.236", "fips"), ("13.1", "13.1-59.19", "-"), ("14.1", "14.1-47.46", "-")), "cna": [], "desc": ""}
+    assert _judge("netscaler-adc", data, "13.1-37.235 FIPS", "13.1-37.236 FIPS", "13.1-59.18", "13.1-59.19") == [("affected", "13.1-37.236"), ("not_affected", None), ("affected", "13.1-59.19"), ("not_affected", None)]
+    asked = []
+    holding_fix(vm.Verdict("affected", "in_range", "13.1-37.236"), lambda v: asked.append(v), "13.1-37.235 FIPS")
+    holding_fix(vm.Verdict("affected", "in_range", "13.1-59.19"), lambda v: asked.append(v), "13.1-59.18")
+    assert asked == ["13.1-37.236 FIPS", "13.1-59.19"]
+
+
+def test_the_fix_of_the_own_line_inside_a_later_lines_range():
+    """WatchGuard: 12.5.15 for the T15/T35, 12.11.6 for the other models – the record does not know the model."""
+    rows = [{"version": "12.0", "lessThan": e, "status": "affected"} for e in ("12.11.6", "12.5.15")]
+    two = _data("WatchGuard", "Fireware OS", rows[:1], "unaffected")
+    two["cna"][0]["affectedData"].append({**two["cna"][0]["affectedData"][0], "versions": rows[1:]})
+    for data in (two, _data("WatchGuard", "Fireware OS", rows, "unaffected"), {"configs": _configs("o:watchguard:fireware", ("12.0", "12.11.6", "*"), ("12.0", "12.5.15", "*")), "cna": [], "desc": ""}):
+        assert _judge("watchguard-fireware", data, "12.5.14", "12.5.15", "12.11.5", "12.11.6") == [("affected", "12.5.15"), ("possible", "12.11.6"), ("affected", "12.11.6"), ("not_affected", None)]
+
+
+def test_a_default_never_outweighs_the_nvds_fix_of_this_release():
+    """Ivanti EPMM CVE-2025-4428: "unaffected: 12.5.0.1", the rest affected – the NVD ends 12.4.0.x at 12.4.0.2."""
+    rows = [{"version": "12.5.0.1", "status": "unaffected"}]
+    cpe = "a:ivanti:endpoint_manager_mobile"
+    data = {**_data("Ivanti", "Endpoint Manager Mobile", rows, "affected"), "configs": _configs(cpe, ("12.4.0.0", "12.4.0.2", "*"), ("12.3.0.0", "12.3.0.2", "*"))}
+    assert _judge("ivanti-epmm", data, "12.4.0.1", "12.4.0.2", "12.4.0.3") == [("affected", "12.4.0.2"), ("not_affected", None), ("not_affected", None)]
+    assert _status("ivanti-epmm", data, "12.4.1.0", "12.2.0.5") == ["possible", "affected"]  # another release of the line; a line only the default speaks of
+    # next to ranges of other lines the CNA is no mere list of fixes: nobody says what holds for 12.4
+    data["cna"][0]["affectedData"][0]["versions"] = [{"version": "12.5.0.0", "lessThan": "12.5.0.1", "status": "affected"}]
+    assert _status("ivanti-epmm", data, "12.4.0.1", "12.4.0.2") == ["affected", "possible"]
+
+
+def test_the_vendors_later_fix_of_the_line_holds():
+    """Linux CVE-2024-42068: the kernel's own record fixes 6.6 in 6.6.160, the NVD's range still ends before 6.6.37."""
+    rows = [{"version": "3.18", "status": "affected"}, {"version": "6.6.160", "lessThanOrEqual": "6.6.*", "status": "unaffected"}, {"version": "6.10", "lessThanOrEqual": "*", "status": "unaffected"}]
+    data = {**_data("Linux", "Linux", rows, "affected"), "configs": _configs("o:linux:linux_kernel", ("6.2", "6.6.37", "*"))}
+    assert _status("linux", data, "6.6.36", "6.6.37", "6.6.159", "6.6.160") == ["affected", "affected", "affected", "not_affected"]
+    fix = {**_data("Ivanti", "Avalanche", [{"version": "6.4.7", "status": "unaffected"}], "affected"), "configs": _configs("a:ivanti:avalanche", (None, "6.4.6", "*"))}
+    assert _status("ivanti-avalanche", fix, "6.4.5", "6.4.6", "6.4.7") == ["affected", "affected", "not_affected"]
+
+
+# ---------------------------------------------------------------- how much work a long list makes
+
+
+def _work(monkeypatch, n: int, version: str = "17.12") -> int:
+    """How many rows are judged for a short version against a list of n releases."""
+    data = _data("Cisco", "Cisco IOS XE Software", [{"version": f"17.12.{i}", "status": "affected"} for i in range(n)], "unknown")
+    seen = [0]
+    real = vm._eval_cna
+
+    def counted(product, affected, v, by="vendor"):
+        seen[0] += sum(len(a["versions"]) for s in affected for a in s["affectedData"])
+        return real(product, affected, v, by)
+
+    monkeypatch.setattr(vm, "_eval_cna", counted)
+    assert evaluate(catalog.product("cisco-ios-xe"), "cvelist", data, version).status in ("affected", "possible")
+    monkeypatch.setattr(vm, "_eval_cna", real)
+    return seen[0]
+
+
+def test_a_short_version_against_a_long_list_is_linear(monkeypatch):
+    assert _work(monkeypatch, 4000) <= 4000 * (vm.PROBES + 1)
+    assert _work(monkeypatch, 4000) <= 4.2 * _work(monkeypatch, 1000)
+
+
+def test_a_short_version_is_still_decided_where_all_agree():
+    rows = [{"version": "17.12.0", "lessThanOrEqual": "17.12.9", "status": "affected"}, {"version": "17.15.0", "lessThan": "17.15.3", "status": "affected"}]
+    data = _data("Cisco", "Cisco IOS XE Software", rows, "unaffected")
+    assert _status("cisco-ios-xe", data, "17.15", "17.12", "17.9") == ["possible", "possible", "not_affected"]
+    whole = _data("Cisco", "Cisco IOS XE Software", [{"version": "17.12", "lessThan": "17.13.1", "status": "affected"}], "unaffected")
+    assert _status("cisco-ios-xe", whole, "17.12") == ["affected"]
+    many = _data("Cisco", "Cisco IOS XE Software", [*whole["cna"][0]["affectedData"][0]["versions"], *({"version": f"17.12.{i}", "status": "affected"} for i in range(300))], "unaffected")
+    assert _status("cisco-ios-xe", many, "17.12") == ["possible"]  # more than are asked one by one

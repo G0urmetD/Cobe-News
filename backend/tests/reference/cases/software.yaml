@@ -360,3 +360,92 @@
     11.5.9: affected
     12.1.1: affected
     12.1.2: not affected
+
+- cve: CVE-2025-22157
+  products: [jira-software]
+  source: https://jira.atlassian.com/browse/JRASERVER-78766
+  basis: vendor
+  why: the ranges stand in the version field ("10.4.0 to 10.4.1"), the fixes as rows of their own
+  versions:
+    10.3.4: {is: affected, fix: 10.3.5}
+    10.3.5: not affected
+    10.4.0: affected
+    10.4.1: affected
+    10.5.1: not affected
+    9.12.20: not affected
+
+- cve: CVE-2025-14321
+  products: [firefox]
+  source: https://www.mozilla.org/en-US/security/advisories/mfsa2025-92/
+  basis: vendor
+  why: Mozilla's records name only what is "unaffected" – everything below the fix is affected
+  versions:
+    "145.0": {is: affected, fix: "146.0"}
+    "146.0": not affected
+    "147.0": not affected
+
+- cve: CVE-2025-14321
+  products: [firefox-esr, thunderbird]
+  source: https://www.mozilla.org/en-US/security/advisories/mfsa2025-92/
+  basis: vendor
+  why: the fix of the ESR line next to the one of the release channel
+  versions:
+    140.5.0: {is: affected, fix: 140.6.0}
+    140.6.0: not affected
+
+- cve: CVE-2025-2857
+  products: [firefox]
+  source: https://www.mozilla.org/en-US/security/advisories/mfsa2025-19/
+  basis: vendor
+  why: exploited – the record names only the fixed releases
+  versions:
+    136.0.3: affected
+    136.0.4: not affected
+
+- cve: CVE-2025-2857
+  products: [firefox-esr]
+  source: https://www.mozilla.org/en-US/security/advisories/mfsa2025-19/
+  basis: vendor
+  why: two ESR lines, each with its fix
+  versions:
+    115.21.0: affected
+    115.21.1: not affected
+    128.8.0: affected
+    128.8.1: not affected
+
+- cve: CVE-2025-40551
+  products: [solarwinds-whd]
+  source: https://www.solarwinds.com/trust-center/security-advisories/cve-2025-40551
+  basis: vendor
+  why: the end stands in words ("12.8.8 HF1 and below"), every other version is "affected" by default
+  versions:
+    12.8.7: {is: affected, fix: "2026.1"}
+    12.8.8: {is: affected, fix: "2026.1"}
+    "2026.1": not affected
+
+- cve: CVE-2025-61808
+  products: [coldfusion]
+  source: https://helpx.adobe.com/security/products/coldfusion/apsb25-105.html
+  basis: record  # the page refuses automated requests
+  why: Adobe's record knows one line only (2021) and calls the rest affected; the NVD lists the updates of all three
+  versions:
+    2021 Update 22: affected
+    2021 Update 23: {is: not affected, early: true}
+    2023 Update 16: affected
+    2023 Update 17: {is: not affected, early: true}
+    2025 Update 4: affected
+    2025 Update 5: {is: not affected, early: true}
+
+- cve: CVE-2025-4428
+  products: [ivanti-epmm]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2025-4428
+  basis: record
+  why: Ivanti's record names the newest fix only (12.5.0.1) and calls the rest affected; the NVD knows the fix of each line
+  versions:
+    11.12.0.4: {is: affected, fix: 11.12.0.5}
+    11.12.0.5: {is: not affected, early: true}
+    12.3.0.1: {is: affected, fix: 12.3.0.2}
+    12.3.0.2: {is: not affected, early: true}
+    12.4.0.1: {is: affected, fix: 12.4.0.2}
+    12.4.0.2: {is: not affected, early: true}
+    12.5.0.1: not affected

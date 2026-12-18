@@ -11,6 +11,7 @@
     9.20.3.4: affected
     9.22.1.1: affected
     9.22.1.2: affected
+    9.22.2.14: not affected
 
 - cve: CVE-2025-20333
   products: [cisco-ftd]
@@ -217,3 +218,118 @@
     10.4.1.9: {is: not affected, early: 'the record calls every version it does not name affected'}
     10.5.0.0: affected
     8.10.0.19: {is: not affected, early: 'the record calls every version it does not name affected'}
+
+- cve: CVE-2026-0227
+  products: [panos]
+  source: https://security.paloaltonetworks.com/CVE-2026-0227
+  basis: vendor
+  why: several fixed hotfixes in one end ("11.2.10-h2, 11.2.7-h8, 11.2.4-h15") – each for the maintenance releases up to its own
+  versions:
+    11.2.4: {is: affected, fix: 11.2.4-h15}
+    11.2.4-h15: not affected
+    11.2.5: {is: affected, fix: 11.2.7-h8}
+    11.2.7-h1: {is: affected, fix: 11.2.7-h8}
+    11.2.7-h8: not affected
+    11.2.9: {is: affected, fix: 11.2.10-h2}
+    11.2.10-h1: {is: affected, fix: 11.2.10-h2}
+    11.2.10-h2: not affected
+    11.1.5: {is: affected, fix: 11.1.6-h23}
+    11.1.10-h9: not affected
+    11.1.12: {is: affected, fix: 11.1.13}
+    10.2.18-h1: not affected
+    12.1.3: {is: affected, fix: 12.1.3-h3}
+    12.1.4: not affected
+
+- cve: CVE-2025-0133
+  products: [panos]
+  source: https://security.paloaltonetworks.com/CVE-2025-0133
+  basis: vendor
+  why: the fix of the higher maintenance releases stands only in the changes, above the end of the range (11.1.6-h14)
+  versions:
+    11.1.6-h13: {is: affected, fix: 11.1.6-h14}
+    11.1.6-h14: not affected
+    11.1.8: {is: affected, fix: 11.1.10-h1}
+    11.1.10: {is: affected, fix: 11.1.10-h1}
+    11.1.10-h1: not affected
+    11.2.4-h8: {is: affected, fix: 11.2.4-h9}
+    11.2.4-h9: not affected
+    11.2.5: {is: affected, fix: 11.2.7}
+    11.2.7: not affected
+    11.2.8: not affected
+
+- cve: CVE-2025-20286
+  products: [cisco-ise]
+  source: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-ise-aws-static-cred-FPMjUcm7
+  basis: vendor
+  why: Cisco lists the releases known then and calls every other one "unknown" – 3.4 Patch 2 came later and is not fixed (3.4P3 is)
+  versions:
+    3.4 Patch 1: affected
+    3.4 Patch 2: {is: affected, shown: possibly, why: the record neither names the patch nor the fix}
+    3.4 Patch 3: {is: not affected, shown: possibly, why: the record does not name the fix}
+    3.3 Patch 7: {is: affected, shown: possibly, why: newer than the patches the record lists for 3.3}
+    3.1 Patch 10: affected
+
+- cve: CVE-2024-20481
+  products: [cisco-asa]
+  source: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-bf-dos-vDZhLqrW
+  basis: record
+  why: a complete list of the affected releases, without a word about the others – newer than all of them is fixed
+  versions:
+    9.20.2.21: affected
+    9.20.2.22: not affected
+
+- cve: CVE-2025-6543
+  products: [netscaler-adc]
+  source: https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX694788
+  basis: record  # the page needs a browser
+  why: the fix of a FIPS build is the FIPS build, not the standard one of the same line
+  versions:
+    13.1-37.235 FIPS: {is: affected, fix: 13.1-37.236}
+    13.1-37.236 FIPS: not affected
+    13.1-59.18: {is: affected, fix: 13.1-59.19}
+    14.1-47.45: {is: affected, fix: 14.1-47.46}
+    14.1-47.46: not affected
+
+- cve: CVE-2025-7775
+  products: [netscaler-adc]
+  source: https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX694938
+  basis: record
+  why: the fix of a FIPS build is the FIPS build
+  versions:
+    13.1-37.240 FIPS: {is: affected, fix: 13.1-37.241}
+    13.1-37.241 FIPS: not affected
+    13.1-59.21: {is: affected, fix: 13.1-59.22}
+
+- cve: CVE-2025-12101
+  products: [netscaler-adc]
+  source: https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX695486
+  basis: record
+  why: the fix of a FIPS build is the FIPS build
+  versions:
+    13.1-37.249 FIPS: {is: affected, fix: 13.1-37.250}
+    13.1-37.250 FIPS: not affected
+    13.1-60.31: {is: affected, fix: 13.1-60.32}
+
+- cve: CVE-2025-14733
+  products: [watchguard-fireware]
+  source: https://www.watchguard.com/wgrd-psirt/advisory/wgsa-2025-00027
+  basis: vendor
+  why: the T15/T35 have a release line and a fix of their own (12.5.15) inside the range of the other models (below 12.11.6)
+  versions:
+    12.5.14: {is: affected, fix: 12.5.15}
+    12.5.15: {is: not affected, shown: possibly, why: "fixed on the T15/T35 only, and the record does not know the installed model", early: true}
+    12.11.5: {is: affected, fix: 12.11.6}
+    12.11.6: not affected
+    2025.1.3: {is: affected, fix: 2025.1.4}
+    2025.1.4: not affected
+
+- cve: CVE-2025-9242
+  products: [watchguard-fireware]
+  source: https://www.watchguard.com/wgrd-psirt/advisory/wgsa-2025-00015
+  basis: vendor
+  why: as CVE-2025-14733
+  versions:
+    12.5.12: {is: affected, fix: 12.5.13}
+    12.5.13: {is: not affected, shown: possibly, why: fixed on the T15/T35 only}
+    12.11.3: {is: affected, fix: 12.11.4}
+    12.11.4: not affected

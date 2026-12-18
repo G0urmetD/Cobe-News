@@ -72,7 +72,7 @@ def stages(cve: str) -> dict[str, list[dict]]:
 
 def verdict(product: dict, recs: list[dict], version: str):  # noqa: ANN201
     (group,) = vendor.groups_of([SimpleNamespace(**a) for a in recs])
-    return vendor.holding_fix(vendor.group_verdict(product, group, version), lambda fixed: vendor.group_verdict(product, group, fixed))
+    return vendor.holding_fix(vendor.group_verdict(product, group, version), lambda fixed: vendor.group_verdict(product, group, fixed), version)
 
 
 @pytest.mark.parametrize(("case", "key"), PARAMS)

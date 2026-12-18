@@ -281,3 +281,69 @@
     14.3-RELEASE-p10: {is: affected, fix: 14.3-RELEASE-p11}
     14.3-RELEASE-p11: not affected
     13.5-RELEASE-p12: not affected
+
+- cve: CVE-2025-4563
+  products: [kubernetes]
+  source: https://github.com/kubernetes/kubernetes/issues/132151
+  basis: vendor
+  why: the ranges stand in the version field ("v1.32.0 - v1.32.5")
+  versions:
+    1.32.0: affected
+    1.32.3: affected
+    1.32.5: affected
+    1.32.6: not affected
+    1.33.0: affected
+    1.33.1: affected
+    1.33.2: not affected
+
+- cve: CVE-2025-54476
+  products: [joomla]
+  source: https://developer.joomla.org/security-centre/1010-20250901-core-inadequate-content-filtering-within-the-checkattribute-filter-code.html
+  basis: vendor
+  why: the ranges stand in the version field ("4.0.0-4.4.13"), and the NVD never analysed the record
+  versions:
+    3.10.12: affected
+    4.0.0: affected
+    4.4.12: affected
+    4.4.13: affected
+    4.4.14: not affected
+    5.1.2: affected
+    5.3.3: affected
+    5.3.4: not affected
+
+- cve: CVE-2025-22207
+  products: [joomla]
+  source: https://developer.joomla.org/security-centre/958-20250201-core-sql-injection-vulnerability-in-scheduled-tasks-component.html
+  basis: vendor
+  why: the ranges stand in the version field
+  versions:
+    4.4.5: affected
+    4.4.10: affected
+    4.4.11: not affected
+    5.1.0: affected
+    5.2.3: affected
+    5.2.4: not affected
+
+- cve: CVE-2025-26466
+  products: [openssh]
+  source: https://www.openssh.com/security.html
+  basis: vendor
+  why: the portable release is 9.5p1 – entered as 9.5 it is the same release or OpenBSD's own
+  versions:
+    9.4p1: not affected
+    "9.5": {is: affected, shown: possibly, why: the range begins at 9.5p1}
+    9.5p1: affected
+    9.9p1: affected
+    9.9p2: not affected
+
+- cve: CVE-2025-1220
+  products: [php]
+  source: https://github.com/php/php-src/security/advisories/GHSA-3cr5-j632-f35r
+  basis: vendor
+  why: PHP calls every version its rows do not name affected – also the lines that came after the fix
+  versions:
+    8.4.9: {is: affected, fix: 8.4.10}
+    8.4.10: not affected
+    8.3.23: not affected
+    8.1.33: not affected
+    8.5.0: {is: not affected, shown: possibly, why: "the record calls every release it does not name affected, the NVD does not"}
