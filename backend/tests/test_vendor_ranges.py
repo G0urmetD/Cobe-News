@@ -353,3 +353,19 @@ def test_older_unsupported_versions_after_the_ranges():
     rows = [{"version": "6.3.0 - 6.3.4, 6.2.0 - 6.2.7, Older unsupported versions are also affected", "status": "affected"}]
     data = _data("Spring", "Spring Security", rows, "unaffected")
     assert _status("spring-security", data, "6.3.4", "6.2.1", "5.8.1", "6.3.5") == ["affected", "affected", "affected", "not_affected"]
+
+
+def test_the_fix_of_a_record_that_calls_the_rest_affected():
+    """TeamViewer CVE-2026-146956: "Host" ends before 15.85 and has the default "affected" – "Full Client" the same rows, "unaffected"."""
+    rows = [{"version": "15.0", "lessThan": "15.85", "status": "affected"}, {"version": "14.7.0", "lessThan": "14.7.48894", "status": "affected"}]
+    data = _data("TeamViewer", "Host", rows, "affected")
+    assert _status("teamviewer", data, "15.84", "15.85", "14.7.48893", "14.7.48894") == ["affected", "possible", "affected", "not_affected"]
+
+
+def test_a_patch_nobody_can_read_of_another_release():
+    """CPEs like 2.4.2:ext-1 (Adobe Commerce) or 8.0:24022510 (ESXi): they concern their own release only."""
+    crit = lambda cpe, v: {"vulnerable": True, "criteria": f"cpe:2.3:{cpe}:{v}:*:*:*:*:*:*"}  # noqa: E731
+    shop = {"configs": [{"nodes": [{"cpeMatch": [crit("a:adobe:commerce", v) for v in ("2.4.2:ext-1", "2.4.3:p1")]}]}], "cna": [], "desc": ""}
+    assert [evaluate(catalog.product("magento"), "nvd", shop, v).status for v in ("2.4.3-p1", "2.4.7", "2.4.2-p2")] == ["affected", "not_affected", "possible"]
+    esxi = {"configs": [{"nodes": [{"cpeMatch": [crit("o:vmware:esxi", v) for v in ("8.0:esxi80-patch", "8.0:update_2")]}]}], "cna": [], "desc": ""}
+    assert evaluate(catalog.product("esxi"), "nvd", esxi, "8.0 U3k").status == "possible"

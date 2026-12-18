@@ -930,8 +930,8 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                 if cv not in ("*", "-", ""):
                     exact, any_upd = from_cpe(scheme, cv, cu)
                     if exact is None:
-                        base = from_cpe(scheme, cv, "-")[0]
-                        if base is not None and base.depth > 2 and v.key[: base.depth] != base.key:
+                        base, n = from_cpe(scheme, cv, "-")[0], _count_numbers(cv.replace("\\", ""))
+                        if base is not None and 1 < n <= min(base.depth, v.depth) and v.key[:n] != base.key[:n]:
                             listed.append(base)  # "2.4.2:ext-1" (Adobe Commerce) for an installed 2.4.7: another release
                             continue
                         results.append(Verdict("possible", "unparsed_data"))
@@ -1497,7 +1497,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
     for a, versions in blocks:
         matched = False
         row_spoke = False
-        past_end = False
+        past_end = at_fix = False
         up_to = False  # … of one row that says "everything up to X"
         above_fix = False  # above the end of an affected range of the installed version's line: fixed there
         # NetScaler writes FIPS/NDcPP builds as lines of their own ("13.1-FIPS"): for a standard build they count
@@ -1593,6 +1593,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                 if not inside:
                     if status == "affected" and end is not None and not incl and not line and v >= end and end.depth > 2 and end.key[:2] == v.key[:2] and (start is None or v >= start):
                         line_fixed = True
+                    at_fix = at_fix or (status == "affected" and end is not None and not incl and not line and v == end)
                     if status == "affected" and end is not None and v >= end:
                         # past the end of its own line, or of the one range over everything (_nvd_verdict)
                         alone = start is None and sum(y.get("status") == "affected" for y in versions) == 1
@@ -1684,9 +1685,13 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                 results.append(got)
             elif d == "affected":
                 got = _default_affected(scheme, versions, v)
-                if past_end and got.status == "affected":
+                if (past_end or at_fix) and got.status == "affected":
                     got.note = frozenset({"past_end"})
-                    if up_to:
+                    if line_fixed or at_fix:
+                        # the record names the fix of the line, and calls all it does not name affected (TeamViewer
+                        # CVE-2026-146956: "Host < 15.85", default "affected" – "Full Client" the same row, "unaffected")
+                        got = Verdict("possible", "not_listed", got.fixed, got.detail, got.note)
+                    elif up_to:
                         # "everything up to X" and every other version "affected" as well: the record contradicts itself
                         # (SolarWinds "12.8.8 HF1 and below" – the default takes in the fixed 2026.1)
                         got = Verdict("possible", "not_listed", got.fixed, got.detail, got.note)
