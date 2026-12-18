@@ -396,3 +396,19 @@ def test_a_security_update_of_another_macos():
     end = {"vulnerable": True, "criteria": "cpe:2.3:o:apple:macos:*:*:*:*:*:*:*:*", "versionStartIncluding": "12.0", "versionEndExcluding": "12.3"}
     data = {"configs": [{"nodes": [{"cpeMatch": [crit, end]}]}], "cna": [], "desc": ""}
     assert [evaluate(catalog.product("macos"), "nvd", data, v).status for v in ("12.2", "12.3", "10.15.7")] == ["affected", "not_affected", "possible"]
+
+
+def test_a_security_only_build_of_esxi():
+    """CVE-2024-37086: "ESXi70U3sq-23794019" is the fix 7.0 U3q – it was no version, and 7.0 U3w and 9.0 stayed affected."""
+    rows = [{"version": "8.0", "lessThan": "ESXi80U3-24022510", "status": "affected"}, {"version": "7.0", "lessThan": "ESXi70U3sq-23794019", "status": "affected"}]
+    data = _data("VMware", "ESXi", rows, "unaffected")
+    assert _status("esxi", data, "7.0 U3p", "7.0 U3q", "7.0 U3w", "8.0 U2b", "8.0 U3", "9.0.2") == ["affected", "not_affected", "not_affected", "affected", "not_affected", "not_affected"]
+
+
+def test_a_complete_record_keeps_its_word_against_the_nvd():
+    """CVE-2024-42075: kernel.org lists 6.9 as affected next to the fixed releases, the NVD split its range around 6.9.0."""
+    ends = ({"versionEndExcluding": "6.9"}, {"versionStartIncluding": "6.9.1", "versionEndExcluding": "6.9.8"})
+    match = [{"vulnerable": True, "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*"} | e for e in ends]
+    rows = [{"version": "6.9", "status": "affected"}, {"version": "0", "lessThan": "6.9", "status": "unaffected"}, {"version": "6.9.8", "lessThanOrEqual": "6.9.*", "status": "unaffected"}]
+    data = _data("Linux", "Linux", rows, "affected") | {"configs": [{"nodes": [{"cpeMatch": match}]}]}
+    assert [evaluate(catalog.product("linux"), "nvd", data, v).status for v in ("6.9", "6.9.7", "6.9.8")] == ["affected", "affected", "not_affected"]

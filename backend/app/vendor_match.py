@@ -1059,7 +1059,8 @@ def _cna_version(scheme: str, text) -> V | None:
 
 _OPEN = ("", "0", "*", "n/a", "unspecified")
 _FIX_BUILD = re.compile(r"(?i)\+security-\d+$")
-_ESXI_BUILD = re.compile(r"(?i)^ESXi(\d)(\d)U(\d+)([a-z]?)-\d+$")
+# "ESXi70U3sq-23794019": the build of 7.0 U3q with its security fixes only (an s before the letter; "U3s" alone is the update s)
+_ESXI_BUILD = re.compile(r"(?i)^ESXi(\d)(\d)U(\d+)(?:s(?=[a-z]))?([a-z]?)-\d+$")
 _LISTED = r"\d+(?:\.\d+)+(?:-(?:(?:p|alpha|beta|rc)\d+|20\d\d-[a-z]{3}))?"  # "2.4.8-p4", "2.4.9-2026-oct"
 _VERSION_LIST = re.compile(rf"(?i)^{_LISTED}(?:\s*,\s*{_LISTED})+$")
 
@@ -1337,6 +1338,13 @@ def _row_end(x: dict) -> str:
     return re.sub(r"(?i)\s+or\s+later\s*$", "", str(x.get("lessThan") or x.get("lessThanOrEqual") or "")).strip()
 
 
+def _one_per_line(scheme: str, rows: list[dict], v: V) -> bool:
+    """Affected releases only, without a range, and a single one of the installed version's line."""
+    if any(x.get("status") != "affected" or _row_end(x) for x in rows):
+        return False
+    return sum((o := _cna_version(scheme, x.get("version"))) is not None and o.key[:2] == v.key[:2] for x in rows) == 1
+
+
 def _pan_end(x: dict, v: V) -> dict | None:
     """A PAN-OS row of the installed release line with the one fix that counts for the installed version. Palo Alto
     fixes a line in several maintenance releases at once and writes them as the end ("11.2.10-h2, 11.2.7-h8,
@@ -1506,6 +1514,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
         matched = False
         row_spoke = False
         past_end = at_fix = False
+        alone: bool | None = None  # one release of the line listed, no range – asked for once
         up_to = False  # … of one row that says "everything up to X"
         above_fix = False  # above the end of an affected range of the installed version's line: fixed there
         # NetScaler writes FIPS/NDcPP builds as lines of their own ("13.1-FIPS"): for a standard build they count
@@ -1674,7 +1683,9 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                     matched = True
                     # only "unaffected" clears it – "unknown" (or no status) leaves it open
                     if status == "affected":
-                        results.append(Verdict("affected", "in_list", note=frozenset({"worded"} if x.get("worded") else ())))
+                        if alone is None:
+                            alone = _one_per_line(scheme, versions, v)
+                        results.append(Verdict("affected", "in_list", note=frozenset([*(["worded"] if x.get("worded") else []), *(["alone"] if alone else [])])))
                     elif status == "unaffected":
                         results.append(Verdict("not_affected", "line_none"))
                     else:
@@ -2066,8 +2077,8 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
         return a, a, b
     if a.status == "not_affected" and a.reason == "newer_than_listed" and "above_fixes" in b.note:
         return a, a, b  # newer than all the NVD lists, and than the fix the CNA names (Keycloak CVE-2023-4918: 22.0.3)
-    if a.status == "not_affected" and "at_end" in a.note and b.status == "affected" and b.reason == "in_list":
-        # the one release the CNA lists is the one the NVD calls fixed: HackerOne and Red Hat listed the fixed release for
+    if a.status == "not_affected" and "at_end" in a.note and b.status == "affected" and "alone" in b.note:
+        # the one release (of its line) the CNA lists is the one the NVD calls fixed: HackerOne and Red Hat listed the fixed release for
         # years (Nextcloud CVE-2020-8236: 19.0.2, Moodle CVE-2019-3849: 3.6.3) – the record alone does not tell
         return _like(b, "possible", "line_fixed_nvd"), a, b
     if (own_line or "own_major" in a.note) and b.status == "affected" and "worded" in b.note:
