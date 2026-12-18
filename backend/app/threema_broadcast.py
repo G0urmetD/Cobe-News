@@ -57,8 +57,8 @@ _spent: dict[str, tuple[str, int]] = {}  # "all" → (UTC day, requests) – one
 
 
 class BroadcastError(Exception):
-    """code: invalid | auth | forbidden | not_found | rate_limited | http | timeout | connection | bad_response |
-    forbidden_target. Never carries the key. `maybe`: the request was written, its answer is missing or unreadable – a
+    """code: invalid | auth | forbidden | not_found | rate_limited | http | timeout | connection | proxy |
+    bad_response | forbidden_target. Never carries the key. `maybe`: the request was written, its answer is missing or unreadable – a
     message may have gone out."""
 
     def __init__(self, code: str, status: int | None = None, retry_after: float | None = None, detail: str = "", *, maybe: bool = False) -> None:
@@ -111,6 +111,7 @@ async def _call(method: str, path: str, api_key: str, *, body: dict | None = Non
     _spend(api_key)
     headers = {"X-API-Key": api_key, "Accept": "application/json", "User-Agent": "Cobe-News-Broadcast/1", "Accept-Encoding": bounded.ACCEPT_ENCODING}
     verify = tls_verify()
+    wire = netaddr.Wire(assume=transport is not None)  # was the request written? (a test's transport reports nothing)
     try:
         async with (
             asyncio.timeout(DEADLINE_S),
@@ -123,7 +124,7 @@ async def _call(method: str, path: str, api_key: str, *, body: dict | None = Non
                 trust_env=False,
                 verify=verify,
             ) as c,
-            c.stream(method, url, headers=headers, **({"json": body} if body is not None else {})) as resp,
+            c.stream(method, url, headers=headers, extensions={"trace": wire.trace}, **({"json": body} if body is not None else {})) as resp,
         ):
             status, resp_headers = resp.status_code, resp.headers
             try:
@@ -133,7 +134,10 @@ async def _call(method: str, path: str, api_key: str, *, body: dict | None = Non
     except (httpx.ConnectTimeout, httpx.PoolTimeout, httpx.WriteTimeout):
         raise BroadcastError("timeout", detail="connect") from None  # not written: nothing was sent
     except (TimeoutError, httpx.TimeoutException):
-        raise BroadcastError("timeout", maybe=True) from None  # written, the answer missing
+        # written, the answer missing – before that (a hanging proxy, TLS handshake): nothing was sent
+        raise BroadcastError("timeout", detail="" if wire.written else "connect", maybe=wire.written) from None
+    except httpx.ProxyError as exc:  # the proxy did not let us through (403, 407, 502 …) – Threema was never asked
+        raise BroadcastError("proxy", detail=netaddr.proxy_status(exc)) from None
     except httpx.ConnectError as exc:
         text = str(exc).lower()
         if "forbidden target" in text:
@@ -142,7 +146,7 @@ async def _call(method: str, path: str, api_key: str, *, body: dict | None = Non
     except httpx.WriteError:
         raise BroadcastError("connection", detail="WriteError") from None
     except Exception as exc:  # noqa: BLE001 - the name only: an exception's text is no place for request details
-        raise BroadcastError("connection", detail=type(exc).__name__, maybe=True) from None
+        raise BroadcastError("connection", detail=type(exc).__name__, maybe=wire.written) from None
     if status == 429:
         raise BroadcastError("rate_limited", status, _retry_after(resp_headers) or RATE_LIMIT_DEFAULT_S)
     if status == 401:
@@ -177,21 +181,22 @@ async def identities(api_key: str, *, use_proxy: bool = True) -> list[dict]:
     out = []
     for r in _items(await _call("GET", "/identities", api_key, use_proxy=use_proxy), "identities"):
         if uid_ok(r.get("id")):
-            # an identity has no name (id, threemaId, validUntil, type, recipientLimit) – the picker shows its Threema ID
-            out.append({"id": r["id"], "threema_id": _name(r.get("threemaId"))[:8], "name": ""})
+            # `nickname` (API documentation 1.12) – none set: the picker shows its Threema ID
+            out.append({"id": r["id"], "threema_id": _name(r.get("threemaId"))[:8], "name": _name(r.get("nickname"))})
     return out
 
 
 async def targets(api_key: str, identity: str, *, use_proxy: bool = True) -> dict:
-    """Distribution lists and (active) groups of one Broadcast ID – for the picker, so nobody types uids."""
+    """The active distribution lists and groups of one Broadcast ID – for the picker, so nobody types uids."""
     if not uid_ok(identity):
         raise BroadcastError("invalid")
     lists = _items(await _call("GET", f"/identities/{identity}/distribution_lists", api_key, use_proxy=use_proxy), "distributionLists")
     groups = _items(await _call("GET", f"/identities/{identity}/groups", api_key, use_proxy=use_proxy), "groups")
-    return {
-        "lists": [{"id": r["id"], "name": _name(r.get("name"))} for r in lists if uid_ok(r.get("id"))],
-        "groups": [{"id": r["id"], "name": _name(r.get("name"))} for r in groups if uid_ok(r.get("id")) and r.get("state", "active") == "active"],
-    }
+
+    def active(rows: list[dict]) -> list[dict]:  # Threema keeps deleted ones in the answer (state "deleted")
+        return [{"id": r["id"], "name": _name(r.get("name"))} for r in rows if uid_ok(r.get("id")) and r.get("state", "active") == "active"]
+
+    return {"lists": active(lists), "groups": active(groups)}
 
 
 def chat_body(kind: str, text: str, lang: str) -> dict:
