@@ -166,7 +166,7 @@
   label: "Barracuda Email Security Gateway (ESG)"
   vendor: Barracuda
   cpes: [o:barracuda:email_security_gateway_300_firmware, o:barracuda:email_security_gateway_400_firmware, o:barracuda:email_security_gateway_600_firmware, o:barracuda:email_security_gateway_800_firmware, o:barracuda:email_security_gateway_900_firmware]
-  cna: [[Barracuda Networks, Barracuda Email Security Gateway (ESG)], [barracuda, email security gateway 300 firmware], [barracuda, email security gateway 400 firmware], [barracuda, email security gateway 600 firmware], [barracuda, email security gateway 800 firmware], [barracuda, email security gateway 900 firmware]]
+  cna: [[Barracuda Networks, Barracuda Email Security Gateway (ESG)], [Barracuda Networks, Email Security Gateway (ESG)], [barracuda, email security gateway 300 firmware], [barracuda, email security gateway 400 firmware], [barracuda, email security gateway 600 firmware], [barracuda, email security gateway 800 firmware], [barracuda, email security gateway 900 firmware]]
   kw: [Barracuda Email Security Gateway, Barracuda ESG]
   aliases: [Barracuda ESG, Barracuda Spam Firewall]
   example: "9.2.0.007"

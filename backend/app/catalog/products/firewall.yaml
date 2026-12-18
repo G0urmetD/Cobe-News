@@ -42,6 +42,7 @@
   label: Expedition
   vendor: Palo Alto Networks
   cpes: [a:paloaltonetworks:expedition, a:paloaltonetworks:expedition_migration_tool]
+  cna: [[Palo Alto Networks, Expedition], [Palo Alto Networks, Expedition Migration Tool]]
   adv: paloalto
   names: [Expedition]
   kw: [Expedition]
@@ -218,7 +219,7 @@
   vendor: Ivanti
   cpes: [a:ivanti:connect_secure, a:pulsesecure:pulse_connect_secure]
   scheme: ivanti
-  cna: [[Ivanti, Connect Secure]]
+  cna: [[Ivanti, Connect Secure], [Ivanti, ICS]]
   kw: [Ivanti Connect Secure, Pulse Connect Secure]
   aliases: [Pulse Secure]
   example: 22.7R2.3

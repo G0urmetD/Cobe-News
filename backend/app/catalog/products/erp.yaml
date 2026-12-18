@@ -8,7 +8,47 @@
   label: SAP NetWeaver AS ABAP
   vendor: SAP
   cpes: [a:sap:netweaver_application_server_abap, a:sap:netweaver_as_abap, a:sap:netweaver_abap]
-  cna: [[SAP_SE, SAP NetWeaver], [SAP_SE, SAP NetWeaver Application Server for ABAP], [SAP_SE, SAP NetWeaver Application Server ABAP]]
+  # SAP writes the same product in many ways; a part in brackets behind the name is understood (vendor_match.cna_named), but
+  # for "SAP NetWeaver (…)", which may be either stack
+  cna:
+    - [SAP_SE, SAP NetWeaver]
+    - [SAP_SE, SAP NetWeaver Application Server for ABAP]
+    - [SAP_SE, SAP NetWeaver Application Server ABAP]
+    - [SAP_SE, SAP NetWeaver Application Server for ABAP and ABAP Platform]
+    - [SAP_SE, SAP NetWeaver Application Server ABAP and ABAP Platform]
+    - [SAP_SE, "SAP NetWeaver Application Server ABAP, ABAP Platform and SAP Web Dispatcher"]
+    - [SAP_SE, SAP NetWeaver Application Server ABAP and SAP S/4HANA]
+    - [SAP_SE, SAP NetWeaver AS ABAP]
+    - [SAP_SE, SAP NetWeaver AS ABAP and ABAP Platform]
+    - [SAP_SE, SAP NetWeaver AS for ABAP and ABAP Platform]
+    - [SAP_SE, SAP NetWeaver ABAP Platform]
+    - [SAP_SE, SAP NetWeaver ABAP Server and ABAP Platform]
+    - [SAP_SE, SAP NetWeaver Server ABAP]
+    - [SAP_SE, SAP NetWeaver and ABAP Platform]
+    - [SAP_SE, SAP NetWeaver Internet Communication Framework]
+    - [SAP_SE, SAP NetWeaver (ABAP Class Builder)]
+    - [SAP_SE, SAP NetWeaver (ABAP Keyword Documentation)]
+    - [SAP_SE, SAP NetWeaver (CommonCryptoLib)]
+    - [SAP_SE, SAP NetWeaver (Feedback Notification)]
+    - [SAP_SE, SAP NetWeaver (Internet Communication Manager)]
+    - [SAP_SE, SAP NetWeaver (Internet Graphics Service)]
+    - [SAP_SE, SAP NetWeaver (Message Server)]
+    - [SAP_SE, SAP NetWeaver (SAP Message Server)]
+    - [SAP_SE, SAP NetWeaver (RFC enabled function module)]
+    - [SAP_SE, SAP NetWeaver (Service Data Download)]
+    - [SAP_SE, SAP Application Server for ABAP]
+    - [SAP_SE, SAP Application Server for ABAP and SAP NetWeaver RFCSDK]
+    - [SAP_SE, SAP Application Server ABAP for SAP NetWeaver and ABAP Platform]
+    - [SAP_SE, SAP ABAP Platform]
+    - [SAP_SE, ABAP Platform]
+    - [SAP_SE, Application Server ABAP]
+    - [SAP_SE, SAP ABAP Developer Tools]
+    - [SAP_SE, SAP Enterprise Search for ABAP]
+    - [SAP_SE, SAP NetWeaver and SAP Web Dispatcher]
+    - [SAP_SE, SAP NetWeaver Application Server ABAP (Internet Communication Manager) and SAP Web Dispatcher]
+    - [SAP_SE, SAP NetWeaver Application Server (SAP Message Server)]
+    - [SAP_SE, SAP NetWeaver Process Integration (ABAP XI Integration Engine)]
+  components: [SAP_BASIS, SAP_ABA]
   kw: [SAP NetWeaver]
   example: "7.58"
   hint: sap
@@ -18,8 +58,25 @@
 - key: sap-netweaver-java
   label: SAP NetWeaver AS Java
   vendor: SAP
-  cpes: [a:sap:netweaver_application_server_java, a:sap:netweaver_application_server_for_java]
-  cna: [[SAP_SE, SAP NetWeaver Application Server Java]]
+  cpes: [a:sap:netweaver_application_server_java, a:sap:netweaver_application_server_for_java, a:sap:netweaver, a:sap:netweaver_enterprise_portal]
+  cna:
+    - [SAP_SE, SAP NetWeaver Application Server Java]
+    - [SAP_SE, SAP NetWeaver Application Server for Java]
+    - [SAP_SE, SAP NetWeaver AS Java]
+    - [SAP_SE, SAP NetWeaver AS Java EDM Application]
+    - [SAP_SE, SAP NetWeaver Java]
+    - [SAP_SE, SAP NetWeaver Enterprise Portal]
+    - [SAP_SE, SAP NetWeaver Enterprise Portal Administration]
+    - [SAP_SE, SAP NetWeaver Enterprise Portal Federated Portal Network]
+    - [SAP_SE, SAP NetWeaver Visual Composer]
+    - [SAP_SE, SAP NetWeaver Knowledge Management]
+    - [SAP_SE, SAP NetWeaver Process Orchestration]
+    - [SAP_SE, SAP NetWeaver (Visual Composer development server)]
+    - [SAP_SE, SAP NetWeaver (JMS service)]
+    - [SAP_SE, SAP NetWeaver (XML Data Archiving Service)]
+    - [SAP_SE, SAP NetWeaver (Enterprise Portal)]
+    - [SAP_SE, SAP NetWeaver (Guided Procedures)]
+    - [SAP_SE, SAP NetWeaver (Design Time Repository)]
   kw: [SAP NetWeaver, Visual Composer]
   example: "7.50"
   hint: sap
@@ -31,6 +88,7 @@
   vendor: SAP
   cpes: [a:sap:s\/4hana]
   cna: [[SAP_SE, SAP S/4HANA], [SAP_SE, SAP S/4HANA (Private Cloud or On-Premise)]]
+  components: [S4CORE, S4COREOP, S4FND, S4CEXT]
   kw: [S/4HANA]
   example: S4CORE 108
   hint: sap
@@ -79,6 +137,7 @@
   vendor: Oracle
   cpes: [a:oracle:e-business_suite]
   cna: [[Oracle Corporation, E-Business Suite]]
+  suite: Oracle E-Business Suite
   kw: [E-Business Suite]
   example: 12.2.13
 - key: oracle-peoplesoft

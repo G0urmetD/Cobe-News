@@ -29,8 +29,133 @@
 - {product: prisma-access, value: "Palo Alto Networks / Prisma Access", reason: "a cloud service; its rows repeat the PAN-OS versions behind it, which nobody sees"}
 - {product: "*", value: "* / security-advisories", reason: "the repository, not a product – Nextcloud and Kiteworks publish all their apps under it; the NVD's analysis tells them apart"}
 - {product: nagios-xi, value: "Nagios / Host", reason: "three records with a wrong name (2026R1)"}
-- {product: oracle-ebs, value: "Oracle Corporation / *", reason: "Oracle names the single module (about 60 of them) and not the suite – linked by the NVD's analysis"}
+- {product: oracle-ebs, value: "Oracle Corporation / *", reason: "Oracle names the single module (about 300 of them) – found by the suite the CVE's description names (the product's field suite)"}
 - {product: "*", value: "Red Hat / *", reason: "rows with package versions (RPM), not with the version of the product"}
+
+# ---------------------------------------------------------------- exploited CVEs (KEV) of vendors in the catalogue that concern no product of it
+- {product: kev, value: "o:dlink:*", reason: "routers, cameras and NAS – the catalogue has D-Link's switches"}
+- {product: kev, value: "o:tp-link:*", reason: "home routers – the catalogue has Omada"}
+- {product: kev, value: "o:zyxel:*", reason: "NAS and DSL routers – the catalogue has the firewalls and switches"}
+- {product: kev, value: "o:netgear:jgs516pe_firmware", reason: "one ProSAFE Plus switch, not a managed one"}
+- {product: kev, value: "o:cisco:rv*", reason: "the small RV routers, discontinued"}
+- {product: kev, value: "o:cisco:*8831_firmware", reason: "single IP phones"}
+- {product: kev, value: "o:cisco:ip_phone_*", reason: "single IP phones"}
+- {product: kev, value: "o:mitel:69*", reason: "single IP phones"}
+- {product: kev, value: "o:mitel:68*", reason: "single IP phones"}
+- {product: kev, value: "o:netapp:*", reason: "server firmware (AMI MegaRAC) of NetApp's appliances, not ONTAP"}
+- {product: kev, value: "o:dell:wyse_*", reason: "thin clients"}
+- {product: kev, value: "o:ruckuswireless:smartzone_ap", reason: "the firmware of single access points"}
+- {product: kev, value: "a:ruckuswireless:ruckus_wireless_admin", reason: "the firmware of single access points"}
+- {product: kev, value: "o:qnap:qvr_firmware", reason: "the NVR devices, discontinued"}
+- {product: kev, value: "a:qnap:helpdesk", reason: "an app of the NAS with version numbers of its own"}
+- {product: kev, value: "a:qnap:hybrid_backup_sync", reason: "an app of the NAS with version numbers of its own"}
+- {product: kev, value: "a:qnap:photo_station", reason: "an app of the NAS with version numbers of its own"}
+- {product: kev, value: "a:owncloud:graph_api", reason: "an app of ownCloud with version numbers of its own"}
+- {product: kev, value: "Samsung Mobile / *", reason: "single phones"}
+- {product: kev, value: "Samsung Electronics / MagicINFO 9 Server", reason: "a product the catalogue does not have"}
+- {product: kev, value: "Facebook / WhatsApp*", reason: "apps from the stores, not in the catalogue"}
+- {product: kev, value: "a:adobe:flash_player*", reason: "discontinued in 2020"}
+- {product: kev, value: "o:redhat:enterprise_linux_*", reason: "Red Hat's package of the Flash Player"}
+- {product: kev, value: "a:adobe:experience_manager*", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:apache:axis", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:apache:geode", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:apache:hugegraph", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:apache:kylin", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:apache:ofbiz", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:apache:rocketmq", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:apache:roller", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:apache:superset", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:apache:cordova", reason: "a framework in which the vulnerable npm library was found (CVE-2021-21315)"}
+- {product: kev, value: "a:atlassian:crowd", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:atlassian:questions_for_confluence", reason: "an app for Confluence with version numbers of its own"}
+- {product: kev, value: "a:cisco:broadworks_*", reason: "for telephone providers, not in the catalogue"}
+- {product: kev, value: "a:cisco:expressway", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:cisco:secure_access_control_system", reason: "discontinued, replaced by ISE"}
+- {product: kev, value: "a:cisco:smart_license_utility", reason: "a product the catalogue does not have"}
+- {product: kev, value: "o:cisco:hyperflex_hx_data_platform", reason: "discontinued, not in the catalogue"}
+- {product: kev, value: "a:citrix:*sd-wan", reason: "discontinued, not in the catalogue"}
+- {product: kev, value: "a:citrix:session_recording", reason: "a component with builds of its own, next to Virtual Apps and Desktops"}
+- {product: kev, value: "a:dell:dbutil", reason: "the driver of the BIOS updater (2021)"}
+- {product: kev, value: "a:dell:recoverpoint_for_virtual_machines", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:docker:docker", reason: "the credential helper of Docker Desktop for Windows 2.1, named under an old CPE"}
+- {product: kev, value: "a:draytek:vigorconnect", reason: "the management software, not in the catalogue"}
+- {product: kev, value: "a:f5:ai_*", reason: "products the catalogue does not have"}
+- {product: kev, value: "a:hpe:oneview", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:ibm:aspera_faspex", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:ibm:data_risk_manager", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:ibm:planning_analytics", reason: "a product the catalogue does not have"}
+- {product: kev, value: "IBM / Langflow OSS", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:ivanti:virtual_traffic_manager", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:acronis:acronis_backup", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:acronis:cyber_infrastructure", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:accellion:fta", reason: "discontinued in 2021, replaced by Kiteworks"}
+- {product: kev, value: "a:arista:velocloud_orchestrator", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:lfprojects:mlflow", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:linuxfoundation:opensearch", reason: "the npm package with malicious code (2026), not the server"}
+- {product: kev, value: "a:mcafee:total_protection", reason: "the product for home users"}
+- {product: kev, value: "a:microfocus:access_manager", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:microfocus:operation_bridge_reporter", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:microsoft:.net_framework", reason: "the NVD names only the branch (4.8) – see dotnetfx"}
+- {product: kev, value: "a:microsoft:azure_*", reason: "services and their agent OMI (2021), patched by Microsoft"}
+- {product: kev, value: "a:microsoft:*_management_infrastructure", reason: "the agent OMI (2021), part of Azure's extensions"}
+- {product: kev, value: "a:microsoft:container_monitoring_solution", reason: "the agent OMI (2021)"}
+- {product: kev, value: "a:microsoft:log_analytics_agent", reason: "the agent OMI (2021)"}
+- {product: kev, value: "a:microsoft:system_center_operations_manager", reason: "the agent OMI for Linux (2021), not the server"}
+- {product: kev, value: "a:microsoft:app_installer", reason: "updated through the Microsoft Store"}
+- {product: kev, value: "a:microsoft:chakracore", reason: "the engine of the old Edge, discontinued"}
+- {product: kev, value: "a:microsoft:partner_center", reason: "a cloud service"}
+- {product: kev, value: "a:microsoft:power_pages", reason: "a cloud service"}
+- {product: kev, value: "a:mitel:micollab", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:n-able:mail_assure", reason: "a cloud service, not in the catalogue"}
+- {product: kev, value: "a:netwrix:auditor", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:access_manager", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:identity_manager", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:agile_product_lifecycle_management", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:application_development_framework", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:business_intelligence*", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:coherence", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:mysql_enterprise_monitor", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:product_lifecycle_analytics", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:rapid_planning", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:sd-wan_edge", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:utilities_framework", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:webcenter_portal", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:oracle:banking_*", reason: "applications for single industries, not in the catalogue"}
+- {product: kev, value: "a:oracle:commerce_*", reason: "applications for single industries, not in the catalogue"}
+- {product: kev, value: "a:oracle:communications_*", reason: "applications for single industries, not in the catalogue"}
+- {product: kev, value: "a:oracle:financial_services_*", reason: "applications for single industries, not in the catalogue"}
+- {product: kev, value: "a:oracle:healthcare_*", reason: "applications for single industries, not in the catalogue"}
+- {product: kev, value: "a:oracle:retail_*", reason: "applications for single industries, not in the catalogue"}
+- {product: kev, value: "a:oracle:http_server", reason: "Oracle's own web server with version numbers of its own (12.2.1.4.0), not in the catalogue"}
+- {product: kev, value: "a:oracle:weblogic_server_proxy_plug-in", reason: "the plug-in for web servers, not WebLogic itself"}
+- {product: kev, value: "Ping Identity / PingAM", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:pingidentity:pingidm", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:progress:ws_ftp_server", reason: "a product the catalogue does not have"}
+- {product: kev, value: "Progress Software Corporation / Telerik Report Server", reason: "a product the catalogue does not have"}
+- {product: kev, value: "Project-MONIA / MONAI Label", reason: "another vendor whose name begins alike"}
+- {product: kev, value: "centos-webpanel / CentOS Web Panel", reason: "another vendor whose name begins alike"}
+- {product: kev, value: "a:redhat:openshift_ai", reason: "a product of its own next to OpenShift"}
+- {product: kev, value: "a:rockwellautomation:factorytalk_services_platform", reason: "the engineering software, not in the catalogue"}
+- {product: kev, value: "a:rockwellautomation:rslogix_5000", reason: "the engineering software, not in the catalogue"}
+- {product: kev, value: "a:rockwellautomation:studio_5000_logix_designer", reason: "the engineering software, not in the catalogue"}
+- {product: kev, value: "a:sap:commerce_cloud", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:sap:customer_relationship_management", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:sap:solution_manager", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:schneider-electric:u.motion_builder", reason: "discontinued, not in the catalogue"}
+- {product: kev, value: "ServiceNow / Now Platform", reason: "a cloud service; its releases are names with patch and hotfix numbers (Washington DC Patch 4 Hot Fix 1a)"}
+- {product: kev, value: "a:siemens:software_center", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:sophos:web_appliance", reason: "discontinued in 2023"}
+- {product: kev, value: "o:sophos:cyberoamos", reason: "discontinued"}
+- {product: kev, value: "a:trendmicro:officescan", reason: "discontinued, replaced by Apex One"}
+- {product: kev, value: "a:vmware:aria_operations_for_networks", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:vmware:fusion", reason: "VMware for the Mac and its helpers, not in the catalogue"}
+- {product: kev, value: "a:vmware:horizon_client", reason: "the client for the Mac (2020); the catalogue has the server"}
+- {product: kev, value: "a:vmware:nsx_sd-wan_by_velocloud", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:vmware:remote_console", reason: "the console for the Mac (2020), not in the catalogue"}
+- {product: kev, value: "a:vmware:spring_cloud_*", reason: "libraries with version numbers of their own"}
+- {product: kev, value: "o:juniper:session_smart_conductor", reason: "a product the catalogue does not have"}
+- {product: clickhouse, value: "Google / Brotli", reason: "a library inside – the NVD's analysis names the products"}
+- {product: siemens-wincc, value: "Microsoft / Microsoft .NET Framework *", reason: "Microsoft's component inside – the NVD's analysis names the product"}
 
 # ---------------------------------------------------------------- no CVE under any name so far
 - {product: ansible-core, value: "a:ansible:ansible", reason: "from the base data; a:redhat:ansible has the CVEs"}

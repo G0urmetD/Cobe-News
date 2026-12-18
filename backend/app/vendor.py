@@ -55,7 +55,7 @@ from app.config import get_config, tls_verify
 from app.crypto import decrypt_str
 from app.models import Counter, NewsItem, NewsItemSource, NewsSource, VendorAdvisory, VendorAdvisoryProduct, VendorAdvisoryState, VendorEvent, VendorFetch, VendorFollow, VendorKev, VendorVersion
 from app.news import NewsError
-from app.vendor_match import BY_VENDOR, ORDER, THIRD_PARTY, Verdict, as_installed, cna_named, csaf_by, evaluate, holding_fix, name_words, with_third_party
+from app.vendor_match import BY_VENDOR, ORDER, THIRD_PARTY, Verdict, as_installed, cna_named, csaf_by, evaluate, holding_fix, name_words, of_suite, with_third_party
 from app.vendor_match import _cna_names as cna_names
 from app.vendor_versions import BUILD_DEPTH, VEEAM_BUILD_DEPTH, V, parse
 
@@ -325,6 +325,8 @@ def link(adv: dict, ix: Index) -> set[str]:
                     if any(cna_named(vendor, prod, wv, want) for vendor, prod in rows):
                         cands[p["key"]] = p
                         break
+                if p.get("suite") and of_suite(p, data):
+                    cands[p["key"]] = p
     return {k for k, p in cands.items() if evaluate(p, s, adv["data"], None) is not None}
 
 
@@ -1144,7 +1146,8 @@ async def sync_nvd_cpe(db: AsyncSession, cpe: str, every: timedelta, ix: Index, 
 
 async def sync_nvd_keyword(db: AsyncSession, product: dict, every: timedelta, ix: Index, key: str, force: bool) -> int | None:
     """New CVEs NVD has not analysed yet (no CPEs – a growing backlog): a keyword search of the last days, kept only
-    where the CNA's affected data names the product."""
+    where the CNA's affected data names the product. For a suite whose modules the NVD gives a name each (Oracle
+    E-Business Suite: over 150) it is the search for all of them: without the window the first time and weekly."""
     words = _keyword_words(product)
     if not words:
         return None
@@ -1153,20 +1156,33 @@ async def sync_nvd_keyword(db: AsyncSession, product: dict, every: timedelta, ix
     if not _due(st, now, force):
         return None
     meter = source_health.start()
-    try:
+    full = bool(product.get("suite")) and (st.full_at is None or now - st.full_at >= NVD_FULL_EVERY)
+    window = {} if full else {"pubStartDate": src.nvd_time(now - timedelta(days=KEYWORD_DAYS)), "pubEndDate": src.nvd_time(now)}
+
+    async def page(start: int) -> tuple[int, list[dict]]:
         body = await get(
-            src.nvd_url(keywordSearch=words, pubStartDate=src.nvd_time(now - timedelta(days=KEYWORD_DAYS)), pubEndDate=src.nvd_time(now), resultsPerPage=src.NVD_PAGE),
+            src.nvd_url(keywordSearch=words, resultsPerPage=src.NVD_PAGE, startIndex=start or None, **window),
             db=db,
             headers={"apiKey": key} if key else {},
             limit=NVD_LIMIT,
             has_key=bool(key),
             conditional=False,
         )
-        _, advs = await asyncio.to_thread(src.parse_nvd, body or b'{"vulnerabilities": []}')
+        return await asyncio.to_thread(src.parse_nvd, body or b'{"vulnerabilities": []}')
+
+    try:
+        total, advs = await page(0)
+        if full and total > len(advs):  # the newest NVD_MAX_RESULTS, as for a CPE (the NVD lists the oldest first)
+            first = max(1, -(-(total - NVD_MAX_RESULTS) // src.NVD_PAGE))
+            for s in range(first * src.NVD_PAGE, total, src.NVD_PAGE):
+                advs += (await page(s))[1]
         # only records that concern a catalogue product (the CNA names it) – "PHP" finds every WordPress plugin too
         keep = await asyncio.to_thread(lambda: [a for a in advs if link(a, ix)])
         skipped: list[str] = []
         changed = await store(db, keep, ix, skipped)
+        st = await _state(db, f"nvdkw:{product['key']}")
+        if full:
+            st.full_at = now
         _ok(st, every, len(keep))
         _skipped_note(st, skipped)
         _record(db, st, meter, items=changed)

@@ -16,6 +16,9 @@ What it reports, per product:
   none        no CVE at all although the product has CPEs or CNA names
   name        a vendor/product name CNAs use in recent records that reads like the product but is not linked to it
   uncovered   a product without any CPE and CNA name although the NVD has CVEs under its name
+And for the CVEs CISA's catalogue of known exploited ones (KEV) lists, whose vendor the catalogue has a product of:
+  kev         one no product is linked to (product "kev", the value is its CPE, else the CNA's name)
+  kev-name    one linked only by the NVD's analysis – the name of the CNA's recent record is missing
 Reviewed cases stand in catalog/nvd_reviewed.yaml with their reason (product, value, reason; * stands for
 anything; the name of a check as value covers that check) – so the output is empty
 when all is well. A line there that nothing matches any more is named at the end (it does not change the exit code).
@@ -42,7 +45,7 @@ import yaml
 
 from app import catalog_data
 from app import vendor_catalog as catalog
-from app.vendor_match import _cna_names, _names_product, _norm, cpe_fields, name_matches
+from app.vendor_match import _cna_names, _names_product, _norm, cpe_fields, name_matches, of_suite
 
 FEEDS = "https://nvd.nist.gov/feeds/json"
 FIRST_YEAR = 2018  # the product names of today – older records rarely say anything about them
@@ -66,6 +69,7 @@ class Facts:
     rows: dict[str, set[tuple[str, str]]] = field(default_factory=lambda: defaultdict(set))  # recent CVE → those names
     entries: Counter = field(default_factory=Counter)  # part:vendor:product → entries in the dictionary …
     deprecated: Counter = field(default_factory=Counter)  # … how many of them are deprecated …
+    kev: dict[str, tuple[set[str], set[tuple[str, str]], str, bool]] = field(default_factory=dict)  # a CVE in the KEV → its CPEs, the CNA's names, its description, recent
     successors: dict[str, Counter] = field(default_factory=lambda: defaultdict(Counter))  # … and what replaces them
 
 
@@ -131,6 +135,10 @@ def add_cves(facts: Facts, doc: dict, since: str) -> None:
         cpes = {short(str(m.get("criteria") or "")) for cfg in c.get("configurations") or [] for node in cfg.get("nodes") or [] for m in node.get("cpeMatch") or [] if m.get("vulnerable")}
         for s in cpes:
             facts.cves[s].add(cid)
+        if c.get("cisaExploitAdd"):
+            rows = {(str(a.get("vendor") or ""), str(a.get("product") or a.get("packageName") or "")) for b in (c.get("affected") or [])[:1] for a in b.get("affectedData") or []}
+            desc = next((str(d.get("value") or "") for d in c.get("descriptions") or [] if d.get("lang") == "en"), "")
+            facts.kev[cid] = (cpes, {r for r in rows if _norm(r[1]) not in ((), ("n", "a"))}, desc, str(c.get("published") or "") >= since)
         if str(c.get("published") or "") < since:
             continue
         facts.recent.add(cid)
@@ -263,6 +271,31 @@ def _check_one(p: dict, facts: Facts, owners: set[str], by_vendor: dict, by_word
             yield Finding(key, "name", f"{vendor} / {prod}", f"{n} recent records use this name – not linked before the NVD's analysis")
 
 
+def check_kev(products: list[dict], facts: Facts) -> Iterator[Finding]:
+    """Every exploited CVE of a vendor in the catalogue reaches a product – by its CPE or the name in the CNA's record;
+    a recent one also by the name alone (the NVD's analysis comes days later, if at all)."""
+    owners: dict[str, str] = {c.replace("\\", ""): p["key"] for p in reversed(products) for c in p.get("cpes") or []}
+    named = [(p, _cna_names(p)) for p in products if p.get("scheme") != "distro"]
+    cpe_vendors = {c.split(":")[1] for c in owners}
+    vendors = {n for p in products for v in (p.get("vendor") or "", *(a for a, _ in p.get("cna") or [])) if (n := _norm(v)[:1]) and n != ("n",)}
+    lost: dict[str, set[str]] = defaultdict(set)
+    late: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for cid, (cpes, rows, desc, recent) in facts.kev.items():
+        by_cpe = next((owners[c] for c in sorted(cpes) if c in owners), None)
+        by_name = any(of_suite(p, {"desc": desc}) or any(_names_product(p, names, {"vendor": v, "product": n}) for v, n in rows) for p, names in named)
+        ours = sorted(r for r in rows if _norm(r[0])[:1] in vendors)
+        if by_cpe is None and not by_name:
+            for name in sorted(c for c in cpes if c.split(":")[1] in cpe_vendors) or [f"{v} / {n}" for v, n in ours]:
+                lost[name].add(cid)
+        elif not by_name and recent:
+            for v, n in ours:
+                late[(by_cpe or "kev", f"{v} / {n}")].add(cid)
+    for name, cves in sorted(lost.items()):
+        yield Finding("kev", "kev", name, f"exploited (KEV), no product: {', '.join(sorted(cves, reverse=True)[:5])}")
+    for (key, name), cves in sorted(late.items()):
+        yield Finding(key, "kev-name", name, f"exploited (KEV), not linked before the NVD's analysis: {', '.join(sorted(cves, reverse=True)[:5])}")
+
+
 def reviewed(path: Path = REVIEWED) -> list[dict]:
     rows = yaml.safe_load(path.read_text(encoding="utf-8")) or []
     for r in rows:
@@ -295,7 +328,8 @@ def main(argv: list[str] | None = None, fetch=_fetch, pause: float = PAUSE_S) ->
         print(f"no answer from the NVD's feeds – nothing was checked: {e}", file=sys.stderr)
         return 2
     products = [p for p in catalog.load()["products"] if not args.product or p["key"] in args.product]
-    left, stale = split(check(products, facts), reviewed())
+    found = [*check(products, facts), *(check_kev(products, facts) if not args.product else ())]
+    left, stale = split(found, reviewed())
     for f in left:
         print(f"{f.product:34} {f.check:11} {f.value}  –  {f.text}")
     if not args.product:

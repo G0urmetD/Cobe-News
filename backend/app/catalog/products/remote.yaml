@@ -8,14 +8,14 @@
   label: Ivanti Endpoint Manager
   vendor: Ivanti
   cpes: [a:ivanti:endpoint_manager]
-  cna: [[Ivanti, Endpoint Manager]]
+  cna: [[Ivanti, Endpoint Manager], [Ivanti, EPM]]
   kw: [Ivanti Endpoint Manager]
   example: 2024 SU1
 - key: ivanti-csa
   label: Ivanti Cloud Services Appliance
   vendor: Ivanti
   cpes: [a:ivanti:cloud_services_appliance, a:ivanti:endpoint_manager_cloud_services_appliance]
-  cna: [[Ivanti, Cloud Services Application]]
+  cna: [[Ivanti, Cloud Services Application], [Ivanti, CSA (Cloud Services Appliance)]]
   kw: [Cloud Services Appliance]
   example: 5.0.2
 
@@ -24,7 +24,7 @@
   label: TeamViewer
   vendor: TeamViewer
   cpes: [a:teamviewer:teamviewer]
-  cna: [[TeamViewer, Remote], [TeamViewer, Full Client]]
+  cna: [[TeamViewer, Remote], [TeamViewer, Full Client], [TeamViewer, Host], [TeamViewer, Remote Full Client], [TeamViewer, Remote Host], [TeamViewer, Remote (Full Client)], [TeamViewer, Remote (Host)]]
   kw: [TeamViewer]
   example: 15.61.3
 - key: anydesk
@@ -77,7 +77,7 @@
 - key: kaseya-vsa
   label: Kaseya VSA
   vendor: Kaseya
-  cpes: [a:kaseya:vsa]
+  cpes: [a:kaseya:vsa, a:kaseya:vsa_server, a:kaseya:virtual_system_administrator]
   kw: [Kaseya]
   example: 9.5.20
 - key: citrix-sharefile

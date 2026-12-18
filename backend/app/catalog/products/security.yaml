@@ -89,14 +89,14 @@
   vendor: Ivanti
   cpes: [a:ivanti:policy_secure]
   scheme: ivanti
-  cna: [[Ivanti, Policy Secure]]
+  cna: [[Ivanti, Policy Secure], [Ivanti, IPS]]
   kw: [Ivanti Policy Secure]
   example: 22.7R1.2
 - key: ivanti-epmm
   label: Ivanti Endpoint Manager Mobile (EPMM)
   vendor: Ivanti
   cpes: [a:ivanti:endpoint_manager_mobile]
-  cna: [[Ivanti, Endpoint Manager Mobile]]
+  cna: [[Ivanti, Endpoint Manager Mobile], [Ivanti, EPMM]]
   kw: [Endpoint Manager Mobile, EPMM, MobileIron]
   example: 12.5.0.0
 
@@ -140,6 +140,15 @@
   kw: [Microsoft Defender]
   aliases: [Windows Defender, Defender Antivirus, Malware Protection Engine]
   example: 1.1.24090.11
+# the platform has versions of its own (4.18.x) next to the engine's (1.1.x)
+- key: defender-platform
+  label: Microsoft Defender Antimalware Platform
+  vendor: Microsoft
+  cpes: [a:microsoft:defender_antimalware_platform, a:microsoft:windows_defender_platform]
+  cna: [[Microsoft, Microsoft Defender Antimalware Platform], [Microsoft, Windows Defender Antimalware Platform], [Microsoft, Microsoft Malware Protection Platform]]
+  kw: [Defender Antimalware Platform]
+  aliases: [Windows Defender Platform, MsMpEng]
+  example: 4.18.26040.7
 - key: defender-endpoint
   label: Microsoft Defender for Endpoint
   vendor: Microsoft

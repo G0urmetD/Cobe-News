@@ -254,11 +254,18 @@ def name_matches(name: str, wanted: str, vendor: str = "") -> bool:
     return not rest or bool(re.match(r"^(?:lts)?\d", rest[0])) or rest[0] in ("cumulative", "update", "for", "sp", "cu", "lts", "x64", "server", "(chromium-based)", "chromium")
 
 
+_SAP_PART = re.compile(r"^((?!SAP NetWeaver\s*\()[^()]*[^()\s])\s*\([^()]*\)?$")
+
+
 def cna_named(vendor: str, prod: str, wv: str, want: str) -> bool:
     """The product name of a CNA row is the one of the catalogue's pair. "*" there: every product of exactly that vendor –
-    Go names each package of its standard library as a product ("Go standard library / net/http")."""
+    Go names each package of its standard library as a product ("Go standard library / net/http"). SAP writes the part
+    in brackets behind the product: "SAP NetWeaver AS Java (Web Services)" – but "SAP NetWeaver (…)" alone may be either
+    stack, that the catalogue lists."""
     if want == "*":
         return bool(_norm(wv)) and _norm(vendor) == _norm(wv)
+    if vendor == "SAP_SE" and (m := _SAP_PART.match(prod)) and name_matches(m[1], want, vendor):
+        return True
     return name_matches(prod, want, vendor)
 
 
@@ -923,6 +930,10 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                 if cv not in ("*", "-", ""):
                     exact, any_upd = from_cpe(scheme, cv, cu)
                     if exact is None:
+                        base = from_cpe(scheme, cv, "-")[0]
+                        if base is not None and base.depth > 2 and v.key[: base.depth] != base.key:
+                            listed.append(base)  # "2.4.2:ext-1" (Adobe Commerce) for an installed 2.4.7: another release
+                            continue
                         results.append(Verdict("possible", "unparsed_data"))
                         continue
                     listed.append(exact)
@@ -1042,7 +1053,8 @@ def _cna_version(scheme: str, text) -> V | None:
 _OPEN = ("", "0", "*", "n/a", "unspecified")
 _FIX_BUILD = re.compile(r"(?i)\+security-\d+$")
 _ESXI_BUILD = re.compile(r"(?i)^ESXi(\d)(\d)U(\d+)([a-z]?)-\d+$")
-_VERSION_LIST = re.compile(r"^\d+(?:\.\d+)+(?:\s*,\s*\d+(?:\.\d+)+)+$")
+_LISTED = r"\d+(?:\.\d+)+(?:-(?:(?:p|alpha|beta|rc)\d+|20\d\d-[a-z]{3}))?"  # "2.4.8-p4", "2.4.9-2026-oct"
+_VERSION_LIST = re.compile(rf"(?i)^{_LISTED}(?:\s*,\s*{_LISTED})+$")
 
 
 def _split_list(rows: list[dict]) -> list[dict]:
@@ -1105,6 +1117,7 @@ _W_LINE = re.compile(r"(?i)(\d+(?:\.\d+)+)(?:\.x)?\s+all\s+versions?")
 _W_ALL_BEFORE = re.compile(r"(?i)^(?:all\s+)?(?:versions?\s+)?(?:(?:prior\s+to|before|below)\b.*|(?:older|previous|earlier|prior)(?:\s+(?:versions?|releases?))?|all\s+versions?\s+prior\s+to)$")
 
 
+_W_OLDER = re.compile(r"(?i)older,?\s+unsupported\s+versions?(?:\s+(?:are|is))?(?:\s+also)?(?:\s+affected)?")  # Spring, after its ranges
 _W_OTHERS = re.compile(r"(?i)all\s+other\s+versions?")
 
 
@@ -1137,7 +1150,7 @@ def _worded(x: dict) -> list[dict]:
         # the end stands in its own field: only where the range begins is asked ("19.8 through 19.10", "prior to 9.10")
         if m := _W_SPAN.fullmatch(t):
             return [{**x, "version": m[1]}]
-        return [{**x, "version": "0"}] if _W_ALL_BEFORE.match(t) else [x]
+        return [{**x, "version": "0", "worded": True}] if _W_ALL_BEFORE.match(t) else [x]
     rest = {k: v for k, v in x.items() if k not in ("version", "changes")} | {"worded": True}
     if fixed:  # "Fixed in 18.0.1, 17.0.4, and 16.0.9", called "affected": the fix of each line
         ends = _W_SPLIT.split(t[fixed.end() :].rstrip(". "))
@@ -1156,6 +1169,7 @@ def _worded(x: dict) -> list[dict]:
         # or an end and single versions: such a version itself stays open
         k = _until_key(m[1])
         return [{**rest, "version": "0", k: e} for e in (m[2], *parts[1:])] + [{**rest, "version": e, "status": "unknown"} for e in parts[1:] if k == "lessThan"]
+    older = _W_OLDER.fullmatch(parts[-1]) and parts.pop()
     for part in parts:
         if m := _W_SPAN.fullmatch(part):
             lo, hi = bound_v("generic", m[1]), bound_v("generic", m[2])
@@ -1174,12 +1188,35 @@ def _worded(x: dict) -> list[dict]:
             out += [{**rest, "version": part}] if not (d := _span(part)) else [{**rest, "version": d["from"], "lessThanOrEqual": d["to"]}]
         else:
             return [{**x, "unread": True}]
+    if older:
+        lows = [(k, y["version"]) for y in out if (k := bound_v("generic", y["version"])) is not None]
+        if not lows:
+            return [{**x, "unread": True}]
+        out.append({**rest, "version": "0", "lessThan": min(lows)[1]})
     return out or [{**x, "unread": True}]
 
 
 def _rows(raw) -> list[dict]:
     """A CVE record's "versions" as the matching reads them: one range or one version a row."""
     return _split_list([_with_patch(_range_row(y)) for x in raw or [] if isinstance(x, dict) and not _is_commit(x) for y in _worded(x)])
+
+
+ROWS_READ = "_rows"
+
+
+def _read_once(product: dict, data: dict) -> dict:
+    """The record with the rows of its CNA about this product as _rows reads them: a short version is judged up to PROBES
+    times, the fix once more each."""
+    if ROWS_READ in data or not data.get("cna"):
+        return data
+    names = _cna_names(product)
+    blocks = []
+    for src in data["cna"]:
+        if isinstance(src, dict):
+            named = [isinstance(a, dict) and _names_product(product, names, a) for a in src.get("affectedData") or []]
+            src = {**src, "affectedData": [{**a, ROWS_READ: _rows(a.get("versions"))} if yes else a for a, yes in zip(src.get("affectedData") or [], named, strict=True)]}
+        blocks.append(src)
+    return {**data, "cna": blocks, ROWS_READ: True}
 
 
 def _range_row(x: dict) -> dict:
@@ -1316,6 +1353,12 @@ def _pan_end(x: dict, v: V) -> dict | None:
     return {k: val for k, val in x.items() if k != "changes"} | {"lessThan": end.text, "whole_line": True}
 
 
+@functools.lru_cache(maxsize=16384)
+def _listed_ends(scheme: str, text: str) -> tuple[tuple[V, str], ...]:
+    """The fixed releases an upper bound lists, in order – the same text is asked for every version and probe."""
+    return tuple(sorted((e, p) for p in (_row_end({"lessThan": t}) for t in text.split(",")) if p and (e := _cna_version(scheme, p)) is not None))
+
+
 def _own_ends(scheme: str, rows: list[dict], v: V) -> list[dict]:
     """Rows whose upper bound lists several fixed releases: of those in the installed version's line the first
     (Juniper "24.2R1-S2, 24.2R2" – the second is a later one of the line), else the next one above it, else the highest
@@ -1328,8 +1371,13 @@ def _own_ends(scheme: str, rows: list[dict], v: V) -> list[dict]:
         k = "lessThan" if x.get("lessThan") else "lessThanOrEqual"
         text = x.get(k)
         if isinstance(text, str) and "," in text:
-            ends = sorted((e, p) for p in (_row_end({k: t}) for t in text.split(",")) if p and (e := _cna_version(scheme, p)) is not None)
-            mine = [p for e, p in ends if e.key[:2] == v.key[:2]] or [p for e, p in ends if e > v] or [p for _, p in ends[-1:]]
+            ends = _listed_ends(scheme, text)
+            mine = [(e, p) for e, p in ends if e.key[:2] == v.key[:2]]
+            if scheme != "junos" and len({e.key[:3] for e, _ in mine}) > 1:
+                # several fixed releases of one line (Adobe Commerce "2.4.9-p1, 2.4.8-p3, 2.4.7-p8"): that of the installed
+                # one, else the next one above it
+                mine = [(e, p) for e, p in mine if e.key[:3] >= v.key[:3]] or mine[-1:]
+            mine = [p for _, p in mine] or [p for e, p in ends if e > v] or [p for _, p in ends[-1:]]
             x = {**x, k: mine[0] if mine else text.split(",")[0].strip()}
         out.append(x)
     return out
@@ -1390,7 +1438,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
             # commit ranges (the Linux kernel's versionType "git": "6fa01ccd… < 8dbed691…") say nothing about a release –
             # read as versions they were an "affected, fix 8dbed691…" for every kernel; the semver rows decide
             # (but many CNAs write "git" next to plain versions: Zabbix "7.0.0 – 7.0.13", Symfony, wolfSSL – those count)
-            versions = _rows(raw)
+            versions = a[ROWS_READ] if ROWS_READ in a else _rows(raw)
             if raw and not versions:
                 continue
             if not any(x.get("status") == "affected" for x in versions) and a.get("defaultStatus") != "affected":
@@ -1569,6 +1617,10 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                         note.add("other_end")  # it ends in a later line
                     if incl and end is not None and v > end:
                         note.add("by_prefix")  # Veeam "≤ 12.3" for 12.3.1.1139: the record does not name the build
+                    if incl and end is not None and v == end:
+                        note.add("last")
+                    if start is None and end is not None and end.key[:3] != v.key[:3]:
+                        note.add("later_end")
                     if x.get("worded"):
                         note.add("worded")
                         if end is None:
@@ -1651,7 +1703,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
     if best is None:
         best = _cna_undecided(v, depth, lines_named, tops, edition_skipped, spoke)
         if best.reason == "newer_than_listed" and not any(x.get("status") == "affected" for _, versions in blocks for x in versions):
-            best = Verdict("possible", "not_listed")  # no row says what is affected ("unknown: consult Xen advisory XSA-467")
+            best = Verdict("possible", "not_listed", note=frozenset({"unsaid"}))  # no row says what is affected ("unknown: consult Xen advisory XSA-467")
         if unsaid and best.reason == "newer_than_listed" and (top := max(tops)) not in fix_tops and (by != BY_VENDOR or any(t.key[:2] == v.key[:2] for t in tops)):
             # every version the record does not name is "unknown": above the last affected one it knows nobody says where
             # it ends (Cisco ISE CVE-2025-20286 lists 3.4 Patch 1, the fix is Patch 3 – Patch 2 came later). The
@@ -1663,8 +1715,12 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
         best = Verdict("possible", "line_fixed", best.fixed, best.detail)  # WatchGuard: 12.5.15 (T15/T35) and 12.11.6 (the rest)
     if best.status == "affected":
         hits = [r.note for r in results if r.status == "affected"]
-        every = frozenset.intersection(*hits) & {"worded", "no_end", "lines"} if hits else frozenset()
-        best.note = (best.note - {"worded", "no_end", "lines"}) | every | {"own_start" for n in hits if "own_start" in n}
+        shared = {"worded", "no_end", "lines", "later_end"}
+        every = frozenset.intersection(*hits) if hits else frozenset()
+        if "last" in every and any(r.reason == "line_none" for r in results):
+            # the last affected version and the fix are the same one (Adobe CVE-2026-71362: 2.4.8-2026-aug is both)
+            return Verdict("possible", "unparsed_data", note=frozenset({"contradicts"}))
+        best.note = (best.note - shared) | (every & shared) | {"own_start" for n in hits if "own_start" in n}
     if cut and best.status == "not_affected":
         return Verdict("possible", "list_cut")
     return best
@@ -1704,7 +1760,8 @@ def _fixed_only(scheme: str, versions: list[dict], v: V, default, by: str) -> Ve
     fix = _pick_fix(v, [k for k, _ in fixed])
     if fix is None:
         near = any(not x.get("lessThanOrEqual") and not x.get("lessThan") and k <= v and _same_line(v, k) for k, x in fixed)
-        return Verdict("not_affected", "fixed") if near else Verdict("possible", "not_listed")
+        # (above every fix it names: the NVD decides, _nvd_verdict)
+        return Verdict("not_affected", "fixed") if near else Verdict("possible", "not_listed", note=frozenset({"unsaid", "above_fixes"}))
     open_top = any(str(x.get("lessThanOrEqual") or x.get("lessThan") or "").strip() == "*" for _, x in fixed)
     return Verdict("affected" if open_top and by == BY_VENDOR and default != "unaffected" else "possible", "in_range" if open_top else "not_listed", fix.text)
 
@@ -1944,6 +2001,13 @@ def eval_nvd(product: dict, data: dict, v: V | None) -> Verdict | None:
     return _with_build_fix(product, data, got, v, a, b)
 
 
+def of_suite(product: dict, data: dict) -> bool:
+    """A CVE record of a suite whose vendor names the single module as the product (`suite`; Oracle: "Vulnerability in the
+    Oracle Concurrent Processing product of Oracle E-Business Suite (component: …)") – there are about 300 of them."""
+    suite = product.get("suite")
+    return bool(suite) and f"product of {suite}".lower() in re.sub(r"\s+", " ", str(data.get("desc") or "")).lower()
+
+
 def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None, Verdict | None, Verdict | None]:
     """The verdict of an NVD record – and the two it was made of (NVD's analysis, the CNA's or CISA's rows)."""
     a = _from(eval_configs(product, data.get("configs") or [], v), "nvd")
@@ -1974,6 +2038,8 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
         return Verdict(a.status, a.reason, b.fixed, a.detail), a, b  # the cumulative update, which every machine gets
     if a.status == "affected" and b.status == "affected" and not a.fixed and b.fixed:
         return Verdict(a.status, a.reason, b.fixed, a.detail), a, b  # NVD lists the affected releases only, the CNA names the fix (Junos)
+    if a.status == "not_affected" and "contradicts" in b.note:
+        return b, a, b
     own_line = a.status == "not_affected" and "own_line" in a.note
     patched = a.reason == "fixed" or (a.reason == "newer_than_listed" and "patch_list" in a.note)
     if a.status == "not_affected" and patched and b.status in ("affected", "possible") and ("past_end" in b.note or (own_line and "by_prefix" in b.note)):
@@ -1985,11 +2051,16 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
         # above the last affected version the CNA knows everything is "unknown" (MITRE, Fedora for Moodle), or it names
         # only a beginning ("Samba 4.1 and newer") – the NVD names the fix, and the version is past all of them
         return a, a, b
+    if a.status == "not_affected" and a.reason == "newer_than_listed" and "above_fixes" in b.note:
+        return a, a, b  # newer than all the NVD lists, and than the fix the CNA names (Keycloak CVE-2023-4918: 22.0.3)
     if (own_line or "own_major" in a.note) and b.status == "affected" and "worded" in b.note:
         # words against the NVD's analysis of the installed line: where they name no release of it ("8.0.19 and prior",
         # "v9.6 to v14", "4.1 and newer") the analysis counts, else nobody says which of the two is right (Apache
         # CVE-2020-11984 "2.4.32 to 2.4.44", fixed in 2.4.44; Joomla "1.5.0-5.4.8", the NVD's "< 5.4.8")
-        return (a if b.note & {"lines", "no_end"} else _like(b, "possible", "line_fixed_nvd")), a, b
+        # – and the fix of exactly the installed release counts against "all previous versions" below a later one (LoadMaster
+        # CVE-2026-59686: 7.2.54.19 for the long-term line, 7.2.63.3 else)
+        own = "own_fix" in a.note and "later_end" in b.note
+        return (a if own or b.note & {"lines", "no_end"} else _like(b, "possible", "line_fixed_nvd")), a, b
     if own_line and b.status == "affected" and "line_unnamed" in b.note:
         # no row of the CNA is about the installed line, only its word about every other version. Where it names nothing
         # but a fix (Ivanti EPMM CVE-2025-4428: 12.5.0.1), the NVD's fix of exactly this release (12.4.0.2) counts; next
@@ -2470,6 +2541,8 @@ NOT_NAMED = frozenset({"out_of_range", "line_none", "newer_line", "newer_than_li
 def evaluate(product: dict, source: str, data: dict, version: str | None) -> Verdict | None:
     """The verdict of one advisory for one product and (optional) version. None: the advisory does not concern it. The
     fix it names is one the same record does not call affected (_checked_fix)."""
+    if version and source in ("nvd", "cvelist"):
+        data = _read_once(product, data)
     got = _checked_fix(product, source, data, _judge(product, source, data, version), version)
     if got is not None and got.status == "not_affected" and data.get("old_limit") and (got.reason in NOT_NAMED or (got.detail.get("by") == "nvd" and "own_line" not in got.note)):
         # stored by a parser before 0.1.62, which cut the lists at 200 versions (migration 0054): until it is read again
@@ -2566,8 +2639,47 @@ def _judge(product: dict, source: str, data: dict, version: str | None) -> Verdi
     return _evaluate(product, source, data, v)
 
 
+_COMPONENT = re.compile(r"^\s*[<=>]*\s*([A-Za-z][\w-]*(?: [A-Za-z][\w-]*)*)[ _]+(?=\d)")
+
+
+def _other_components(product: dict, data: dict) -> tuple[dict, bool]:
+    """A record whose rows name components (SAP: "SAP_BASIS 758", "KERNEL 7.93", a bare "9.16" belongs to the one before)
+    without the rows of those the installed version is not about – and whether there were any. 7.93 of the kernel said
+    "not affected" for SAP_BASIS 7.58."""
+    own = {c.upper() for c in product.get("components") or []}
+    names = _cna_names(product)
+    other = False
+    blocks = []
+    for src in data.get("cna") or []:
+        rows = []
+        for a in (src.get("affectedData") or []) if isinstance(src, dict) else []:
+            if isinstance(a, dict) and _names_product(product, names, a):
+                cur, keep = "", []
+                for x in a.get("versions") or []:
+                    if isinstance(x, dict) and (m := _COMPONENT.match(str(x.get("version") or ""))):
+                        cur = m[1].replace(" ", "_").upper()
+                    if not cur or cur in own:
+                        keep.append(x)
+                if len(keep) < len(a.get("versions") or []):
+                    other = True
+                    a = {k: w for k, w in a.items() if k != ROWS_READ} | {"versions": keep}
+            rows.append(a)
+        blocks.append({**src, "affectedData": rows} if isinstance(src, dict) else src)
+    return ({**data, "cna": blocks} if other else data), other
+
+
 def _evaluate(product: dict, source: str, data: dict, v: V | None) -> Verdict | None:
     scheme = product.get("scheme") or "generic"
+    if source in ("nvd", "cvelist"):
+        if of_suite(product, data):
+            product = {**product, "cna": [[wv, "*"] for wv in dict.fromkeys(wv for wv, _ in product.get("cna") or [])]}
+        if v is not None and product.get("components"):
+            mine, other = _other_components(product, data)
+            if other:
+                got = _evaluate({**product, "components": None}, source, data, v)
+                if got is None or (got.status == "affected" and (said := eval_cna(product, mine.get("cna") or [], v)) is not None and said.status == "affected"):
+                    return got
+                return _like(got, "possible", "unparsed_data")  # (the NVD's CPEs name the component's number as the product's)
     if source == "veeam":
         return _from(eval_veeam(product, data, v), BY_VENDOR)
     if source == "paloalto":

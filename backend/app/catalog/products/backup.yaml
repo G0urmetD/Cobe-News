@@ -42,7 +42,7 @@
   example: 8.6.0.5011
   where: veeam_console
 - key: commvault
-  cna: [[Commvault, Commvault Cloud], [Commvault, Command Center], [Commvault, Command Center Innovation Release], [Commvault, CommCell], [Commvault, Commvault]]
+  cna: [[Commvault, Commvault Cloud], [Commvault, Command Center], [Commvault, Command Center Innovation Release], [Commvault, CommCell], [Commvault, Commvault], [Commvault, Web Server], [Commvault, WebConsole]]
 - key: veritas-netbackup
   label: Veritas NetBackup
   vendor: Cohesity (Veritas)

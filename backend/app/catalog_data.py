@@ -171,6 +171,13 @@ class Product(_Strict):
     editions: list[Edition] | None = Field(None, max_length=12, description="Editions sharing version numbers – a record's row for one edition decides only for its builds.")
     line_depth: int | None = Field(None, ge=2, le=6, description="Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15).")
     older_unsaid: bool = Field(False, description="The vendor's CVE records do not mention end-of-life lines although they are vulnerable (Citrix): versions below every named line stay 'possibly'.")
+    components: list[Text] | None = Field(
+        None, max_length=6, description="The components whose release the installed version is, where the CVE records name components (SAP: SAP_BASIS 758) – rows about others (KERNEL 7.93) decide nothing: 'possibly'."
+    )
+    suite: Text | None = Field(
+        None,
+        description="A suite whose vendor names the single module as the product of a CVE: the suite's name as the CVE's description writes it after 'product of' (Oracle E-Business Suite). With cna: [[vendor, …]] (whose word it is) and kw (the NVD search that brings them).",
+    )
     excluded_names: list[Text] | None = Field(
         None,
         max_length=8,

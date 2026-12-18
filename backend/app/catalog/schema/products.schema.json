@@ -216,6 +216,25 @@
           "description": "[vendor, product] in the CNA data of CVE records.",
           "title": "Cna"
         },
+        "components": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 6,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The components whose release the installed version is, where the CVE records name components (SAP: SAP_BASIS 758) – rows about others (KERNEL 7.93) decide nothing: 'possibly'.",
+          "title": "Components"
+        },
         "cpe_editions": {
           "anyOf": [
             {
@@ -612,6 +631,21 @@
           "default": null,
           "description": "Version scheme (app/vendor_versions.py); default generic.",
           "title": "Scheme"
+        },
+        "suite": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A suite whose vendor names the single module as the product of a CVE: the suite's name as the CVE's description writes it after 'product of' (Oracle E-Business Suite). With cna: [[vendor, …]] (whose word it is) and kw (the NVD search that brings them).",
+          "title": "Suite"
         },
         "vendor": {
           "anyOf": [

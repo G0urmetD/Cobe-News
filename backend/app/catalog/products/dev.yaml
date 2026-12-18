@@ -18,7 +18,7 @@
   osv: [[Packagist, laravel/framework]]
 - key: rails
   vendor: Ruby on Rails
-  cna: [[rails, rails], [rails, actionpack], [rails, actionview], [rails, activerecord], [rails, activestorage], [rails, activesupport], [rails, actiontext]]
+  cna: [[rails, rails], [Rails, "https://github.com/rails/rails"], [rails, actionpack], [rails, actionview], [rails, activerecord], [rails, activestorage], [rails, activesupport], [rails, actiontext]]
   osv: [[RubyGems, actionpack], [RubyGems, activerecord], [RubyGems, rails]]
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)

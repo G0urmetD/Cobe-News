@@ -72,7 +72,7 @@
   cpes: [a:bmc:control-m/server]
 - key: craft-cms
   vendor: Craft CMS
-  cna: [[craftcms, cms], [craftcms, craft cms]]
+  cna: [[craftcms, cms], [craftcms, craft cms], [Craft, CMS]]
 - key: dependency-track
   vendor: OWASP
 - key: flux
@@ -93,7 +93,13 @@
 - key: longhorn
   vendor: The Linux Foundation
 - key: magento
+  label: Adobe Commerce / Magento
   vendor: Adobe
+  cpes: [a:adobe:commerce, a:adobe:magento, a:adobe:magento_open_source, a:magento:magento]
+  cna: [[Adobe, Adobe Commerce], [Adobe, Magento Open Source], [Adobe, Magento Commerce]]
+  kw: [Adobe Commerce, Magento]
+  aliases: [Magento, Magento Open Source]
+  example: 2.4.8-p3
 - key: mastodon
   vendor: Mastodon
   cna: [[mastodon, mastodon], [joinmastodon, mastodon]]

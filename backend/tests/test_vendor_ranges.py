@@ -268,3 +268,88 @@ def test_a_short_version_is_still_decided_where_all_agree():
     assert _status("cisco-ios-xe", whole, "17.12") == ["affected"]
     many = _data("Cisco", "Cisco IOS XE Software", [*whole["cna"][0]["affectedData"][0]["versions"], *({"version": f"17.12.{i}", "status": "affected"} for i in range(300))], "unaffected")
     assert _status("cisco-ios-xe", many, "17.12") == ["possible"]  # more than are asked one by one
+
+
+def test_a_list_of_fixes_in_every_row_is_read_once(monkeypatch):
+    """1,000 rows with a list of releases each as their end: 10,000 took more than four seconds for every evaluation."""
+    ends = ", ".join(f"17.{m}.5" for m in range(1, 9))
+    data = _data("Cisco", "Cisco IOS XE Software", [{"version": f"17.12.{i}", "lessThan": f"{ends}, 18.{i}.1", "status": "affected"} for i in range(1000)], "unknown")
+    seen = [0, 0]
+    rows, version = vm._rows, vm._cna_version
+    monkeypatch.setattr(vm, "_rows", lambda raw: (seen.__setitem__(0, seen[0] + 1), rows(raw))[1])
+    monkeypatch.setattr(vm, "_cna_version", lambda s, t: (seen.__setitem__(1, seen[1] + 1), version(s, t))[1])
+    vm._listed_ends.cache_clear()
+    evaluate(catalog.product("cisco-ios-xe"), "cvelist", data, "17.12")  # up to PROBES evaluations, and the fix
+    assert seen[0] == 1
+    once = [0]
+    monkeypatch.setattr(vm, "_cna_version", lambda s, t: (once.__setitem__(0, once[0] + 1), version(s, t))[1])
+    vm._listed_ends.cache_clear()
+    evaluate(catalog.product("cisco-ios-xe"), "cvelist", data, "17.12.3")
+    again, once[0] = once[0], 0
+    evaluate(catalog.product("cisco-ios-xe"), "cvelist", data, "17.12.4")
+    assert again - once[0] >= 8 * 1000 + 900  # the lists are not parsed a second time
+    assert once[0] <= 13 * 1000
+
+
+# ---------------------------------------------------------------- KEV entries no product was linked to
+
+
+def test_the_release_of_a_sap_component():
+    """SAP's rows name components: SAP_BASIS is what is entered for NetWeaver, the kernel has numbers of its own."""
+    rows = [{"version": t, "status": "affected"} for t in ("KRNL64UC 7.53", "KERNEL 7.53", "7.54", "9.16")]
+    kernel = _data("SAP_SE", "SAP NetWeaver Application Server for ABAP", rows, "unaffected")
+    assert _status("sap-netweaver-abap", kernel, "7.58", "7.53", "SAP_BASIS 758") == ["possible"] * 3
+    basis = _data("SAP_SE", "SAP NetWeaver AS ABAP and ABAP Platform (SAML2 Service Provider)", [{"version": "SAP_BASIS 750", "status": "affected"}, {"version": "751", "status": "affected"}], "unaffected")
+    assert _status("sap-netweaver-abap", basis, "7.50", "7.51", "7.58") == ["affected", "affected", "not_affected"]
+    both = _data("SAP_SE", "ABAP Platform", [*rows, {"version": "SAP_BASIS 758", "status": "affected"}], "unaffected")
+    assert _status("sap-netweaver-abap", both, "7.58", "7.50") == ["affected", "possible"]
+    java = _data("SAP_SE", "SAP NetWeaver AS Java (Deploy Web Service)", [{"version": "J2EE-APPS 7.50", "status": "affected"}], "unaffected")
+    assert _status("sap-netweaver-java", java, "7.50", "7.40") == ["affected", "not_affected"]  # (was read as 2.7.50)
+    assert evaluate(catalog.product("sap-netweaver-abap"), "cvelist", java, "7.50") is None
+
+
+def test_a_module_of_a_suite():
+    """CVE-2025-61882: the product of Oracle's record is "Oracle Concurrent Processing"."""
+    rows = [{"version": "12.2.3", "lessThanOrEqual": "12.2.14", "status": "affected"}]
+    data = _data("Oracle Corporation", "Oracle Concurrent Processing", rows, None)
+    p = catalog.product("oracle-ebs")
+    assert evaluate(p, "cvelist", data, "12.2.9") is None
+    data["desc"] = "Vulnerability in the Oracle Concurrent Processing product of Oracle E-Business\nSuite (component: BI Publisher Integration)."
+    assert _status("oracle-ebs", data, "12.2.3", "12.2.14", "12.2.15") == ["affected", "affected", "not_affected"]
+
+
+def test_the_monthly_patches_of_adobe_commerce():
+    """CVE-2026-92922: since July 2026 the patches are named by their month, and one field lists the last of every release."""
+    last, fix = (", ".join(f"2.4.{n}-2026-{m}" for n in (9, 8, 7)) for m in ("sep", "oct"))
+    rows = [{"version": "0", "lessThanOrEqual": last, "status": "affected"}, {"version": f"2.4.10-alpha1,{fix}", "status": "unaffected"}]
+    data = _data("Adobe", "Adobe Commerce", rows, "unaffected")
+    assert _status("magento", data, "2.4.8-p4", "2.4.8", "2.4.8-2026-sep", "2.4.9-2026-aug", "2.4.6-p13") == ["affected"] * 5
+    assert _status("magento", data, "2.4.8-2026-oct", "2.4.7-2026-nov", "2.4.9-2026-oct") == ["not_affected"] * 3
+    # CVE-2026-71362 calls the same patch the last affected and the first fixed one
+    data["cna"][0]["affectedData"][0]["versions"] = [{"version": "0", "lessThanOrEqual": last, "status": "affected"}, {"version": last, "status": "unaffected"}]
+    assert _status("magento", data, "2.4.8-2026-aug", "2.4.8-2026-sep", "2.4.8-2026-oct") == ["affected", "possible", "not_affected"]
+
+
+# ---------------------------------------------------------------- words next to the NVD's analysis
+
+
+def test_the_fix_of_the_long_term_line_next_to_all_previous_versions():
+    """Kemp LoadMaster CVE-2026-59686: "All Previous Versions" below 7.2.63.3 – the NVD also ends 7.2.54.x at 7.2.54.19."""
+    rows = [{"version": "All Previous Versions", "lessThan": "7.2.63.3", "status": "affected"}]
+    cfg = _configs("a:progress:loadmaster", ("7.2.49.0", "7.2.54.19", "*"), ("7.2.55.0", "7.2.63.3", "*"))
+    data = {**_data("Progress", "LoadMaster", rows, "unaffected"), "configs": cfg}
+    key = next(p["key"] for p in catalog.load()["products"] if "a:progress:loadmaster" in (p.get("cpes") or []))
+    assert _status(key, data, "7.2.54.18", "7.2.54.19", "7.2.63.2", "7.2.63.3") == ["affected", "not_affected", "affected", "not_affected"]
+
+
+def test_a_record_that_names_only_a_fix_and_the_nvd():
+    """Keycloak CVE-2023-4918 (Red Hat: "unaffected 22.0.3" and nothing else)."""
+    data = {**_data("redhat", "keycloak", [{"version": "22.0.3", "status": "unaffected"}], None), "configs": _configs("a:redhat:keycloak", (None, "22.0.3", "*"))}
+    assert _status("keycloak", data, "22.0.2", "22.0.3", "24.0.1") == ["affected", "not_affected", "not_affected"]
+
+
+def test_older_unsupported_versions_after_the_ranges():
+    """Spring: "6.3.0 - 6.3.4, 6.2.0 - 6.2.7, Older unsupported versions are also affected"."""
+    rows = [{"version": "6.3.0 - 6.3.4, 6.2.0 - 6.2.7, Older unsupported versions are also affected", "status": "affected"}]
+    data = _data("Spring", "Spring Security", rows, "unaffected")
+    assert _status("spring-security", data, "6.3.4", "6.2.1", "5.8.1", "6.3.5") == ["affected", "affected", "affected", "not_affected"]

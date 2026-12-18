@@ -130,6 +130,10 @@ def strict_problem(text: str) -> bool:
     return False
 
 
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_MONTHLY = re.compile(rf"^(\d+(?:\.\d+)+)-(20\d\d)-({'|'.join(_MONTHS)})$")
+
+
 def _generic_key(text: str) -> tuple[int, ...] | None:
     s = strip_platform(text.strip().lower())
     if not s or len(s) > MAX_LEN or not re.search(r"\d", s) or ":" in s:
@@ -140,6 +144,8 @@ def _generic_key(text: str) -> tuple[int, ...] | None:
     s = re.sub(r"^(\d+\.\d+)(?=[\s_-]+(?:patch[\s_-]*|p)\d+$)", r"\1.0", s)
     # "7.2-64570 Update 4" (Synology) is 7.2.0 build 64570 – not a release 7.2.64570 above 7.2.1-69057
     s = re.sub(r"^(\d+\.\d+)(?=-\d{4,6}(?:$|[-\s]))", r"\1.0", s)
+    # "2.4.9-2026-oct" (Adobe Commerce, since July 2026): the month's patch – after every -p1 … -p18
+    s = _MONTHLY.sub(lambda m: f"{m[1]}.{m[2]}.{_MONTHS.index(m[3]) + 1}", s)
     spans = [(m.group(0), m.start(), m.end()) for m in re.finditer(r"\d+|[a-z]+", s)]
     out: list[int] = []
     for i, (tok, at, end) in enumerate(spans):
@@ -208,7 +214,7 @@ _JAVA_OLD = (
     re.compile(r"^1\.(\d{1,2})\.(\d)\s+update\s*_?\s*(\d{1,4})$", re.I),
 )
 _SAP = re.compile(
-    r"^(?:sap[_ ]?)?(?:[a-z][a-z0-9_]{1,15}\s*[_ ]\s*)?(?:(\d)\.(\d{1,2})|(\d{3}))(?:\s*[,;]?\s*(?:sp|support\s+package)\s*(\d{1,4}))?$", re.I
+    r"^(?:sap[_ ]?)?(?:[a-z][a-z0-9_-]{1,15}\s*[_ ]\s*)?(?:(\d)\.(\d{1,2})|(\d{3}))(?:\s*[,;]?\s*(?:sp|support\s+package)\s*(\d{1,4}))?$", re.I
 )
 # build scheme: "14.6 Build 14600", "14.6 (Build 14600)", "Version 14.6, Build 14600", NVD's "11.1 build_11101" /
 # "12.3 build123001" / "14.9 14910", "Build 14600", "14600"; OpManager's three-part "12.8.329" (= build 128329)

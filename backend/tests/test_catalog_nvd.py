@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 from app import catalog_nvd, vendor_catalog
-from app.catalog_nvd import Facts, Finding, add_cves, add_dictionary, check, split
+from app.catalog_nvd import Facts, Finding, add_cves, add_dictionary, check, check_kev, split
 
 TODAY = date(2026, 12, 18)
 
@@ -107,6 +107,40 @@ def test_a_product_without_any_name():
     assert _found(_p(scheme="cloud"), facts) == set()
 
 
+def _kev(n: int, *cpes: str, names: tuple = (), published: str = "2026-11-01", text: str = "") -> dict:
+    c = _cve(n, *cpes, names=names, published=published)
+    c["cve"] |= {"cisaExploitAdd": "2026-11-02", "descriptions": [{"lang": "en", "value": text}]}
+    return c
+
+
+def _kev_found(products: list[dict], *cves: dict) -> list[tuple[str, str, str]]:
+    return [(f.product, f.check, f.value) for f in check_kev(products, _facts(list(cves)))]
+
+
+def test_an_exploited_cve_without_a_product():
+    """CVE-2025-31324 (SAP NetWeaver Java): neither its CPE nor the name in SAP's record was in the catalogue."""
+    ours = _p(cpes=["a:acme:shield"], cna=[["Acme", "Shield"]])
+    lost = _kev(1, "a:acme:sword", names=(("Acme", "Sword"),))
+    assert _kev_found([ours], lost) == [("kev", "kev", "a:acme:sword")]
+    assert _kev_found([ours], _kev(2, names=(("Acme", "Sword (Blade)"),))) == [("kev", "kev", "Acme / Sword (Blade)")]  # before the NVD's analysis
+    assert _kev_found([ours], _kev(3, "a:other:thing", names=(("Other", "Thing"),)), _cve(4, "a:acme:sword")) == []  # no vendor of ours; not exploited
+    assert _kev_found([ours, _p(key="sword", label="Acme Sword", cpes=["a:acme:sword"], cna=[["Acme", "Sword"]])], lost) == []
+
+
+def test_an_exploited_cve_linked_only_by_the_nvds_analysis():
+    ours = _p(cpes=["a:acme:shield"], cna=[["Acme", "Shield"]])
+    late = {"cpes": ("a:acme:shield",), "names": (("Acme", "Shield Web Server"),)}
+    assert _kev_found([ours], _kev(1, *late["cpes"], names=late["names"])) == [("shield", "kev-name", "Acme / Shield Web Server")]
+    assert _kev_found([ours], _kev(1, *late["cpes"], names=late["names"], published="2023-01-01")) == []  # old: analysed long ago
+
+
+def test_an_exploited_cve_of_a_suite_is_found_by_its_description():
+    suite = _p(cna=[["Acme", "Suite"]], suite="Acme Business Suite")
+    text = "Vulnerability in the Acme Ledger product of Acme Business Suite (component: Ink)."
+    assert _kev_found([suite], _kev(1, "a:acme:ledger", names=(("Acme", "Acme Ledger"),), text=text)) == []
+    assert _kev_found([suite], _kev(1, "a:acme:ledger", names=(("Acme", "Acme Ledger"),), text="Vulnerability in Acme Ledger")) == [("kev", "kev", "Acme / Acme Ledger")]
+
+
 def test_rejected_records_do_not_count():
     assert _found(_p(cpes=["a:acme:shield"]), _facts([_cve(1, "a:acme:shield", status="Rejected")], [_entry("a:acme:shield")])) == {("none", "*")}
 
@@ -123,7 +157,7 @@ def test_the_reviewed_file_has_a_reason_for_products_that_exist():
     keys = {p["key"] for p in vendor_catalog.load()["products"]}
     rows = catalog_nvd.reviewed()
     assert rows
-    assert [r["product"] for r in rows if "*" not in r["product"] and r["product"] not in keys] == []
+    assert [r["product"] for r in rows if "*" not in r["product"] and r["product"] not in keys | {"kev"}] == []
 
 
 def test_a_reviewed_entry_without_a_reason_is_refused(tmp_path):
