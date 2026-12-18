@@ -21,7 +21,9 @@ callback, Cobe News is not reachable from outside; so no delivery receipts eithe
   gets "key_changed" instead of a message encrypted to a key nobody confirmed. Only a lookup's 404 means "unknown ID";
   a send's 400/404 is "refused" (the sender or the request) – no reason to pause anybody.
 - **Maybe sent.** A send whose request was written but whose answer is missing or unreadable may have gone out
-  (ThreemaError.maybe / SendResult.maybe): the callers count it as sent instead of repeating it.
+  (ThreemaError.maybe / SendResult.maybe): the callers count it as sent instead of repeating it. Whether it was written
+  is watched on the connection (netaddr.Wire), not guessed from the error: a proxy that refuses the CONNECT ("proxy"), a
+  name server or a TLS handshake that hangs delivered nothing.
 - **The secret** goes in the POST body for send_e2e; the lookups (pubkeys, capabilities, credits) and send_e2e_bulk only
   take `from`/`secret` as query parameters – those URLs hold the secret, so they are never logged: our log lines name only
   the code, exceptions are re-raised without their text (an httpx error may quote the URL), and a filter on the
@@ -91,7 +93,7 @@ LOOKUP_CODES = {**STATUS_CODES, 404: "unknown_id"}
 
 class ThreemaError(Exception):
     """code: not_configured | invalid_id | unknown_id | refused | no_credits | rate_limited | too_long | auth | http |
-    key_changed | timeout | connection | forbidden_target | bad_response. `detail` is a short word for the admin (an
+    key_changed | timeout | connection | proxy | forbidden_target | bad_response. `detail` is a short word for the admin (an
     exception's class name, the HTTP status) – never a URL or a secret. `maybe`: the request was written and its answer
     is missing or unreadable (a read timeout, a broken connection, a 200 without a message id) – a send may have gone
     out and must not be repeated; without it the message certainly did not go out."""
@@ -109,6 +111,7 @@ class SendResult:
     detail: str = ""
     status: int | None = None
     maybe: bool = False  # not confirmed, but it may have gone out (ThreemaError.maybe) – never sent again
+    own: bool = False  # the Gateway answered for this recipient alone (its errorCode, its key lookup) – not for the request
 
 
 class _NoSecret(logging.Filter):
@@ -238,8 +241,9 @@ def complete(cfg: dict) -> bool:
 
 def ready(cfg: dict) -> bool:
     """Set up and switched on – the channels and the personal way send only then. A replaced private key holds every
-    send until "Prüfen" saw it match the key registered at Threema (key_replaced)."""
-    return bool(cfg.get("enabled")) and complete(cfg) and not cfg.get("key_replaced")
+    send until "Prüfen" ran (key_replaced), a key "Prüfen" saw not to belong to the Gateway ID until it is the right one
+    (key_mismatch): nobody could read the messages, and each costs a credit. A key Threema does not name holds nothing."""
+    return bool(cfg.get("enabled")) and complete(cfg) and not cfg.get("key_replaced") and not key_mismatch(cfg)
 
 
 def key_tag(cfg: dict) -> str:
@@ -250,6 +254,25 @@ def key_tag(cfg: dict) -> str:
 def key_confirmed(cfg: dict) -> bool:
     """"Prüfen" saw the stored key match the key registered at Threema for the Gateway ID set now."""
     return bool(cfg.get("public_key")) and cfg.get("key_confirmed") == key_tag(cfg)
+
+
+def key_mismatch(cfg: dict) -> bool:
+    """"Prüfen" saw another key registered at Threema for the Gateway ID set now than the one that belongs to the stored
+    private key – proven, not just not answered. Another key or Gateway ID: the note no longer counts."""
+    return bool(cfg.get("public_key")) and cfg.get("key_mismatch") == key_tag(cfg)
+
+
+def readable(enc: object) -> bool:
+    """A stored secret can be decrypted (not after a change of the master key)."""
+    try:
+        return bool(decrypt_str(str(enc or "")))
+    except Exception:  # noqa: BLE001 - whatever is wrong with it: unusable
+        return False
+
+
+def unreadable(cfg: dict) -> bool:
+    """The secret or the private key is stored, but not readable with this server's key: the admin enters both again."""
+    return any(cfg.get(k) and not readable(cfg[k]) for k in ("secret_enc", "private_key_enc"))
 
 
 def key_in_use(cfg: dict) -> bool:
@@ -283,7 +306,8 @@ class Gateway:
 def gateway_of(cfg: dict, *, enabled_only: bool = True) -> Gateway:
     gw = gateway_id_ok(cfg.get("gateway_id") or "")
     if (enabled_only and not ready(cfg)) or gw is None or not cfg.get("secret_enc") or not cfg.get("private_key_enc"):
-        raise ThreemaError("not_configured", "key_unconfirmed" if enabled_only and cfg.get("key_replaced") and complete(cfg) else "")
+        held = enabled_only and complete(cfg)
+        raise ThreemaError("not_configured", "key_mismatch" if held and key_mismatch(cfg) else "key_unconfirmed" if held and cfg.get("key_replaced") else "")
     try:
         secret, priv = decrypt_str(cfg["secret_enc"]), parse_private_key(decrypt_str(cfg["private_key_enc"]))
     except Exception:  # noqa: BLE001 - another master key (or a broken value): the admin enters them again
@@ -302,8 +326,9 @@ def _error(status: int, *, lookup: bool = False) -> ThreemaError:
     return ThreemaError((LOOKUP_CODES if lookup else STATUS_CODES).get(status, "http"), f"HTTP {status}", status)
 
 
-async def _request(gw: Gateway, method: str, path: str, *, form: dict | None = None, body: Any = None, auth_in_query: bool = False) -> tuple[int, bytes]:
-    """One API call: (status, body). `auth_in_query`: from/secret as query parameters (the lookups, bulk) – that URL is
+async def _request(gw: Gateway, method: str, path: str, *, form: dict | None = None, body: Any = None, auth_in_query: bool = False, wire: netaddr.Wire | None = None) -> tuple[int, bytes]:
+    """One API call: (status, body). `wire` (for a caller that may be cancelled): whether the request went out.
+    `auth_in_query`: from/secret as query parameters (the lookups, bulk) – that URL is
     never logged or put into an exception. No redirects; without a proxy the name is resolved once, checked (public
     addresses only) and exactly that address connected to (netaddr)."""
     url = API + path
@@ -320,6 +345,8 @@ async def _request(gw: Gateway, method: str, path: str, *, form: dict | None = N
         kw["content"] = json.dumps(body, separators=(",", ":")).encode()
         kw["headers"]["Content-Type"] = "application/json"
     verify = tls_verify()
+    wire = wire if wire is not None else netaddr.Wire()
+    wire.written = transport is not None  # a test's transport reports nothing
     try:
         async with (
             asyncio.timeout(DEADLINE_S),
@@ -331,7 +358,7 @@ async def _request(gw: Gateway, method: str, path: str, *, form: dict | None = N
                 trust_env=False,
                 verify=verify,
             ) as c,
-            c.stream(method, url, **kw) as resp,
+            c.stream(method, url, extensions={"trace": wire.trace}, **kw) as resp,
         ):
             status = resp.status_code
             try:
@@ -343,7 +370,10 @@ async def _request(gw: Gateway, method: str, path: str, *, form: dict | None = N
     except httpx.WriteTimeout:
         raise ThreemaError("timeout", "write") from None  # the request not even written out: not taken
     except (TimeoutError, httpx.TimeoutException):
-        raise ThreemaError("timeout", maybe=True) from None  # written, the answer missing: it may have gone out
+        # written, the answer missing: it may have gone out – before that (a hanging proxy, TLS handshake): not sent
+        raise ThreemaError("timeout", "" if wire.written else "connect", maybe=wire.written) from None
+    except httpx.ProxyError as exc:  # the proxy did not let us through (403, 407, 502 …) – Threema was never asked
+        raise ThreemaError("proxy", netaddr.proxy_status(exc)) from None
     except httpx.ConnectError as exc:
         # nothing reached the Gateway: a refused name, address or TLS handshake – the message certainly did not go out
         text = str(exc).lower()
@@ -353,7 +383,7 @@ async def _request(gw: Gateway, method: str, path: str, *, form: dict | None = N
     except httpx.WriteError:
         raise ThreemaError("connection", "WriteError") from None
     except Exception as exc:  # noqa: BLE001 - the class name only: an httpx error's text may quote the URL (and the secret)
-        raise ThreemaError("connection", type(exc).__name__, maybe=True) from None  # e.g. a connection broken while reading
+        raise ThreemaError("connection", type(exc).__name__, maybe=wire.written) from None  # e.g. a connection broken while reading
     return status, data
 
 
@@ -368,8 +398,10 @@ _pubkeys: dict[str, tuple[bytes, float]] = {}  # Threema ID → (public key, whe
 
 
 def reset() -> None:
-    """Tests: the key cache of the previous test's Gateway."""
+    """Tests: the key cache (and the last failed credits check) of the previous test's Gateway."""
+    global _credits_failed  # noqa: PLW0603
     _pubkeys.clear()
+    _credits_failed = None
 
 
 async def public_key(gw: Gateway, threema_id: str, *, fresh: bool = False, max_age: float = PUBKEY_TTL) -> bytes:
@@ -417,15 +449,18 @@ async def credits(gw: Gateway) -> int:
 
 async def check(gw: Gateway) -> dict:
     """The admin's test: the credentials (via /credits) and whether our private key belongs to the public key registered
-    for the Gateway ID (/pubkeys/<gateway id>). Raises ThreemaError for the credentials."""
+    for the Gateway ID (/pubkeys/<gateway id>): True, False – or None when Threema does not say (its documentation does
+    not tell whether a Gateway ID can be looked up). Raises ThreemaError for the credentials, and when the lookup got no
+    proper answer (no connection, throttled, HTTP 5xx): asked again later, not "cannot be checked"."""
     n = await credits(gw)
     try:
         registered = await public_key(gw, gw.gateway_id, fresh=True)
         match: bool | None = hmac.compare_digest(registered, public_of(gw.private_key))
     except ThreemaError as exc:
-        if exc.code not in ("unknown_id", "invalid_id", "refused"):
+        # the credentials just worked: any other 4xx or an unreadable answer is about this lookup, not about them
+        if not (exc.code == "bad_response" or (exc.status is not None and 400 <= exc.status < 500 and exc.status != 429)):
             raise
-        match = None  # the ID has no key registered (yet) at Threema
+        match = None
     return {"credits": n, "key_match": match}
 
 
@@ -447,9 +482,14 @@ def low(cfg: dict, st: dict) -> bool:
     return isinstance(n, int) and n < credit_warn(cfg)
 
 
+_credits_failed: datetime | None = None  # the last time /credits gave no answer – asked again after CREDITS_ZERO_EVERY
+
+
 async def check_credits(db: AsyncSession, *, now: datetime | None = None) -> int | None:
-    """Background loop (hourly step): every CREDITS_EVERY, while the Gateway is on, the credits asked and kept; below
-    the threshold a warning in the log (the admins see it on the Gateway's card). Returns the credits asked, or None."""
+    """Background loop (every round): every CREDITS_EVERY – after a 402 or a failed try every CREDITS_ZERO_EVERY –, while
+    the Gateway is on, the credits asked and kept; below the threshold a warning in the log (the admins see it on the
+    Gateway's card). Returns the credits asked, or None."""
+    global _credits_failed  # noqa: PLW0603 - one Gateway, one process
     cfg = await config(db)
     if not ready(cfg):
         return None
@@ -460,11 +500,13 @@ async def check_credits(db: AsyncSession, *, now: datetime | None = None) -> int
     except (TypeError, ValueError):
         last = None
     every = CREDITS_ZERO_EVERY if st.get("credits") == 0 else CREDITS_EVERY  # after a 402: soon again
-    if last is not None and now - last < every:
+    if last is not None and now - last < every or _credits_failed is not None and now - _credits_failed < CREDITS_ZERO_EVERY:
         return None
     try:
         n = await credits(gateway_of(cfg))
+        _credits_failed = None
     except ThreemaError as exc:
+        _credits_failed = now
         log.info("threema credits: %s %s", exc.code, exc.detail)
         return None
     await remember_credits(db, n)
@@ -554,7 +596,7 @@ async def send_bulk(
         try:
             tid, nonce, box = await _prepare(gw, threema_id, cut_text(text), pinned.get(valid_id(threema_id) or ""))
         except ThreemaError as exc:
-            out[i] = SendResult(False, None, exc.code, exc.detail, exc.status)  # only a lookup: nothing sent
+            out[i] = SendResult(False, None, exc.code, exc.detail, exc.status, own=exc.status is not None)  # only a lookup: nothing sent
             if progress is not None:
                 progress[i] = out[i]
             continue
@@ -571,8 +613,9 @@ async def send_bulk(
             continue
         if progress is not None:
             progress.update((i, None) for i, _ in chunk)  # out: may arrive from here on
+        wire = netaddr.Wire()
         try:
-            status, data = await _request(gw, "POST", "/send_e2e_bulk", body=[e for _, e in chunk], auth_in_query=True)
+            status, data = await _request(gw, "POST", "/send_e2e_bulk", body=[e for _, e in chunk], auth_in_query=True, wire=wire)
             if status != 200:
                 raise _error(status)  # 400/404: the request as a whole (sender, a parameter) – "refused", no recipient's fault
             try:
@@ -586,9 +629,13 @@ async def send_bulk(
                     out[i] = SendResult(True, a["messageId"].lower())
                 elif isinstance(a, dict) and (ec := _error_code(a.get("errorCode"))) is not None:
                     e = _error(ec)
-                    out[i] = SendResult(False, None, e.code, e.detail, e.status)
+                    out[i] = SendResult(False, None, e.code, e.detail, e.status, own=True)
                 else:
                     out[i] = SendResult(False, None, "bad_response", "answer format", status, True)
+        except asyncio.CancelledError:
+            if progress is not None and not wire.written:  # cut off while still connecting: certainly not sent
+                progress.update((i, SendResult(False, None, "timeout", "deadline")) for i, _ in chunk)
+            raise
         except ThreemaError as exc:
             log.info("threema bulk: %s %s%s", exc.code, exc.detail, " (maybe sent)" if exc.maybe else "")
             for i, _ in chunk:

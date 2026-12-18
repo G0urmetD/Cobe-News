@@ -377,8 +377,9 @@ class NotifyThreemaRecipient(Base):
     """One Threema ID of a "threema" channel (app/threema_channel.py, 0.1.61). It gets nothing until it is verified: a
     one-time code sent to the ID (only its hash kept, `code_key` the public key it went to) and entered by an admin –
     then that key is pinned (`public_key`, with the Gateway ID it was confirmed for). A changed key, an ID Threema no
-    longer knows or another Gateway ID pause it (`pause_reason`) until it is verified again. `sent`: hashes of the last
-    messages it got – a channel's retry after a partial failure does not send them to it twice."""
+    longer knows or another Gateway ID pause it (`pause_reason`) until it is verified again; a recipient the sending keeps
+    failing for, alone (`failures` in a row since `failing_since`), is paused until an admin resumes it. `sent`: hashes of
+    the last stories it got – a channel's retry after a partial failure does not send them to it twice."""
 
     __tablename__ = "notify_threema_recipients"
     __table_args__ = (Index("uq_notify_threema_recipient", "channel_id", "threema_id", unique=True),)
@@ -388,11 +389,12 @@ class NotifyThreemaRecipient(Base):
     threema_id: Mapped[str] = mapped_column(Text)
     label: Mapped[str] = mapped_column(Text, default="", server_default="")
     state: Mapped[str] = mapped_column(Text, default="new", server_default="new")  # new | verified | paused
-    pause_reason: Mapped[str | None] = mapped_column(Text)  # key_changed | unknown_id | gateway_changed
+    pause_reason: Mapped[str | None] = mapped_column(Text)  # key_changed | unknown_id | gateway_changed | failing
     public_key: Mapped[str | None] = mapped_column(Text)
     gateway_id: Mapped[str | None] = mapped_column(Text)
     code_hash: Mapped[str | None] = mapped_column(Text)
     code_key: Mapped[str | None] = mapped_column(Text)
+    code_gateway: Mapped[str | None] = mapped_column(Text)  # the Gateway ID the code came from (0.1.62)
     code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     code_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     code_tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
@@ -401,6 +403,8 @@ class NotifyThreemaRecipient(Base):
     last_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     last_error: Mapped[str | None] = mapped_column(Text)
     last_error_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    failures: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    failing_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
     sent: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, server_default=text("now()"))
 

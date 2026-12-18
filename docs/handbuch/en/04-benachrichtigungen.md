@@ -554,6 +554,9 @@ Good to know:
   whoever). The message says when it works again.
 - If sending fails, the reason is in the notice (e.g. “the channel rejected the message”) – an admin should then check
   the channel. You can try again right away.
+- If a Threema channel reached only **some** of its recipients, the notice names who has the message and who misses it
+  (by the recipient's label, otherwise a shortened Threema ID). Click "Forward" again within the next 10 minutes and it
+  goes only to those who miss it.
 - Cobe News does not store who forwarded what.
 - If *Teams* is off or you are in no team, there is no button.
 
@@ -833,7 +836,13 @@ text. The gateway is off by default; every message costs credits (bought from Th
    for the ID **for good**.
 4. Enter the **Gateway ID** (`*XXXXXXX`) and the **API secret** and save.
 5. "Check": Cobe News asks for the credits and compares the key with the one Threema has for the ID. With your own
-   Threema ID in the field "Test message to" a test message comes as well.
+   Threema ID in the field "Test message to" a test message comes as well. There are three answers about the key:
+   - **It matches.** All fine.
+   - **It does not belong to this Gateway ID.** Another one is registered at Threema; nobody could read the messages. So
+     Cobe News sends nothing (the line shows "held – the key does not match"), no test message either, until the right
+     private key is entered and checked.
+   - **Cannot be checked.** Threema names no key for the Gateway ID. That holds nothing back. Send yourself a test
+     message: if you can read it in Threema, the key matches.
 6. **Switch on** and save.
 
 - **Credits**: Cobe News asks for them on "Check" and then every six hours (only while the gateway is on). Below
@@ -845,11 +854,15 @@ text. The gateway is off by default; every message costs credits (bought from Th
   you entered) separately; Cobe News' [backup](/docs/sicherung) holds it only encrypted with the master key.
 - **Replacing the key** only makes sense while the Gateway ID has not been requested yet (or for a new Gateway ID). Once
   "Check" has confirmed the key of the switched-on gateway at Threema, Cobe News refuses to replace it – switch the
-  gateway off first. After a replacement Cobe News sends nothing until "Check" shows the new key matches the one at
-  Threema (the line shows "held – check the key").
+  gateway off first. After a replacement Cobe News sends nothing until you run "Check" (the line shows "held – run
+  "Check"") – and still nothing if the key does not match.
+- **Secrets not readable** (e.g. after a restore with another `SECRET_KEY`): the line shows "held – secrets not
+  readable". Enter the API secret and the **same** private key as before again – this works with the gateway switched on.
 - **Changing the Gateway ID**: that is a new sender. All recipients of the Threema channels are paused and have to be
   confirmed again, all personal links end. The API secret has to be entered again.
-- **Proxy**: if `HTTPS_PROXY` is set on the server, the requests go through it by default ("Through the proxy").
+- **Proxy**: if `HTTPS_PROXY` is set on the server, the requests go through it by default ("Through the proxy"). The
+  proxy has to allow `msgapi.threema.ch` (gateway) and `broadcast.threema.ch` (only for Threema Broadcast), port 443
+  each. If it refuses, nothing went out: Cobe News shows it as an error and tries again later.
 - Connections go only to `https://msgapi.threema.ch` (TLS verified, public addresses only, timeouts) – never to a
   configurable address. Cobe News needs no callback and is not reachable from outside; so there are no read receipts.
 
@@ -875,16 +888,21 @@ send a new code. Threema reports such messages as sent – Cobe News cannot see 
 - **Format**: plain text, Threema's own bold only for the headings. Nothing from feeds can trigger Threema formatting
   (`*`, `_`, `~`) or a mention (`@[…]`). At most 3500 bytes per message, a digest for many stories.
 - If delivery certainly fails for single recipients (e.g. throttled, no connection), Cobe News retries later only for
-  them – whoever already has the story does not get it twice. If the answer is missing or unreadable after sending (a
-  timeout, a broken connection), the message may have arrived: Cobe News counts it as sent and does not send it again
-  (the server log notes it) – rather a lost message than a duplicate.
+  them. It remembers **every story** per recipient, also those of a digest: whoever has it does not get it again on its
+  own.
+- If Threema keeps refusing messages to **one** recipient while the others get them (at least five attempts over at
+  least an hour), it is **paused** ("paused – delivery fails", with the last error) and no longer holds up the channel.
+  "Resume" takes it back without a new code; stories of the pause are not sent later.
+- If the answer is missing or unreadable after sending (a timeout, a broken connection), the message may have arrived:
+  Cobe News counts it as sent and does not send it again (the server log notes it) – rather a lost message than a
+  duplicate.
 
 ### Threema Broadcast {#threema-broadcast}
 
 With **Threema Broadcast** (part of Threema Work) a "Threema Broadcast" channel sends to a **distribution list** or a
 **group** of a broadcast ID. Who is in it you manage in Threema Broadcast – Cobe News needs no gateway for it.
 
-1. In Threema Broadcast, create an **API key** under *API*.
+1. In Threema Broadcast, create an **API key** under *Settings → Your profile → API Keys*.
 2. In Cobe News create a "Threema Broadcast" channel, enter the key and click "Load".
 3. Pick the **broadcast ID** and the **distribution list or group** from the lists, save and test.
 
@@ -916,6 +934,7 @@ the next round. Changing the target also resets error and pause.
 | No answer | timeout: check network, proxy and firewall. |
 | TLS error | check the target's certificate; an own CA comes through `CA_FILE`. |
 | Stored secret unreadable | The key changed: enter URL, token or secret again. |
+| The proxy does not let the connection through | Allow the target in the proxy (Threema: `msgapi.threema.ch`, `broadcast.threema.ch`) or check the proxy sign-in. Nothing was sent. |
 | No Threema credits left | Buy credits for the Threema Gateway; Cobe News tries again later. |
 | No confirmed recipient | Confirm at least one ID with a code in the Threema channel. |
 | Threema refused to send | HTTP 400: is the Gateway ID set up in end-to-end mode? The recipients stay confirmed. |

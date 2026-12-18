@@ -15,7 +15,8 @@ export interface ForwardIn {
   lang: "de" | "en"
 }
 
-export const forwardTo = (body: ForwardIn & ForwardThing) => api.post<{ ok: boolean; team: string }>("/api/forward", body)
+/** `reached` / `missing`: a Threema channel's recipients by label – who has it, who does not (a paused one). */
+export const forwardTo = (body: ForwardIn & ForwardThing) => api.post<{ ok: boolean; team: string; reached?: string[]; missing?: string[] }>("/api/forward", body)
 
 /**
  * What the button shows: hidden (Teams off, or in no team – nowhere to forward to), off (no team of the person has a

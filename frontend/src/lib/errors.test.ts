@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next"
 import { describe, expect, it } from "vitest"
 import { ApiError } from "@/lib/api"
-import { errorText } from "@/lib/errors"
+import { errorText, listOf } from "@/lib/errors"
 import de from "@/i18n/de"
 import en from "@/i18n/en"
 
@@ -12,6 +12,21 @@ const tOf =
     const text = texts[key] ?? (opts?.defaultValue as string | undefined) ?? key
     return text.replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(opts?.[k] ?? ""))
   }
+
+describe("errorText for a forward that reached only some", () => {
+  it("names who has it, who does not, and why", () => {
+    const err = new ApiError(502, { code: "forward_partial", detail: "rate_limited", reached: ["Anna"], missing: ["Bert", "CA••••99"] })
+    for (const texts of [de, en]) {
+      const text = errorText(tOf(texts) as unknown as TFunction, err)
+      for (const part of ["Anna", "Bert, CA••••99", texts["forward.err.rate_limited"]]) expect(text).toContain(part)
+      expect(text).not.toContain("{{")
+    }
+  })
+  it("shortens a long list", () => {
+    expect(listOf(["a", "b", "c", "d", "e", "f"])).toBe("a, b, c, d, e, f")
+    expect(listOf(["a", "b", "c", "d", "e", "f", "g", "h"])).toBe("a, b, c, d, e … +3")
+  })
+})
 
 describe("errorText for Web Push", () => {
   // codes the server answers when a browser subscribes or a test push fails (push_api.py, webpush.PushError)

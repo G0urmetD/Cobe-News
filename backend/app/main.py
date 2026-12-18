@@ -177,7 +177,7 @@ class FetchLoop:
                 await _step("prune", self._prune)
                 await _step("sessions", self._sessions)
                 await _step("directory sync", self._directory)
-                await _step("threema credits", self._threema_credits)
+            await _step("threema credits", self._threema_credits)  # it knows itself when they are due (check_credits)
 
     @staticmethod
     async def _audit_seal() -> None:
