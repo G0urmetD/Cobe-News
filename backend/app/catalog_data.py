@@ -68,6 +68,7 @@ VERSION = r"^\d{4}\.\d{2}\.\d{2}-\d{1,3}$"
 Text = Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=False)]
 LongText = Annotated[str, StringConstraints(min_length=1, max_length=2000)]
 Key = Annotated[str, StringConstraints(pattern=KEY)]
+MAX_CPES = 12  # names of one product at NVD (renamed products, one name per release) – each is a query per round
 Cpe = Annotated[str, StringConstraints(pattern=CPE, max_length=200)]
 TextKey = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,40}$")]
 
@@ -97,6 +98,15 @@ class Edition(_Strict):
     start: Text = Field(alias="from", description="First build of the edition, e.g. 16.0.10000.")
     below: Text | None = Field(None, description="First build after the edition (none: open).")
     cpe: Text | None = Field(None, description="The edition in NVD's CPE (version or sw_edition field), e.g. 2019 or subscription.")
+
+
+class CpeLine(_Strict):
+    """An NVD product name that stands for one release of the product (a:microsoft:sql_server_2019, SharePoint-like): its
+    open-ended ranges ("< 15.0.2220.5") say nothing about the builds of another release."""
+
+    cpe: Cpe = Field(description="One of the product's CPEs.")
+    start: Text = Field(alias="from", description="First version of the release, e.g. 15.0.")
+    below: Text | None = Field(None, description="First version after the release (none: open).")
 
 
 HOST = r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
@@ -129,7 +139,7 @@ class Product(_Strict):
         None,
         description="Vendor shown with the product (required with a label). Without a label: the vendor of the endoflife.date product, which names none (else the first word of its label or its CPE's vendor: 'Red', 'Djangoproject').",
     )
-    cpes: list[Cpe] = Field([], max_length=8, description="NVD CPE short form part:vendor:product, e.g. o:fortinet:fortios.")
+    cpes: list[Cpe] = Field([], max_length=MAX_CPES, description="NVD CPE short form part:vendor:product, e.g. o:fortinet:fortios.")
     eol: Key | None = Field(None, description="endoflife.date key for release lines and support dates, if it differs from key.")
     scheme: Literal[SCHEMES] | None = Field(None, description="Version scheme (app/vendor_versions.py); default generic.")  # type: ignore[valid-type]
     adv: Literal[ADVISORY_SOURCES] | None = Field(None, description="The vendor's structured advisories.")  # type: ignore[valid-type]
@@ -171,6 +181,9 @@ class Product(_Strict):
     )
     cpe_editions: list[Annotated[list[Text], Field(min_length=2, max_length=2)]] | None = Field(
         None, max_length=8, description="[cpe, sw_edition]: only NVD CPE matches of these editions count for that CPE (Firefox '-' vs 'esr', Jenkins 'lts')."
+    )
+    cpe_lines: list[CpeLine] | None = Field(
+        None, max_length=MAX_CPES, description="CPEs that stand for one release each: they count only for versions of that release (SQL Server, Configuration Manager)."
     )
     releases: ReleaseSource | None = Field(
         None,
@@ -429,6 +442,8 @@ def load(directory: Path | None = None) -> Catalog:
             row |= {k: v for k, v in given.items() if k not in row}
             if p.editions:
                 row["editions"] = [e.model_dump(by_alias=True, exclude_none=True) for e in p.editions]
+            if p.cpe_lines:
+                row["cpe_lines"] = [c.model_dump(by_alias=True, exclude_none=True) for c in p.cpe_lines]
             if p.belongs:
                 row["belongs"] = [b.model_dump() for b in p.belongs]
             overlay.append(row)
@@ -456,7 +471,7 @@ def load(directory: Path | None = None) -> Catalog:
     )
 
 
-LABELLESS = {"key", "vendor", "cpes", "scheme", "hint", "osv", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "aliases", "replaces", "lines_only"}
+LABELLESS = {"key", "vendor", "cpes", "cna", "scheme", "hint", "osv", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "aliases", "replaces", "lines_only"}
 
 
 def _check_rules(p: Product, where: str, texts: TextsFile) -> None:
@@ -481,6 +496,12 @@ def _check_rules(p: Product, where: str, texts: TextsFile) -> None:
     for cpe, _ed in p.cpe_editions or []:
         if cpe not in p.cpes:
             raise CatalogError(f"{where}: cpe_editions names {cpe!r}, not one of the product's CPEs")
+    for c in p.cpe_lines or []:
+        if c.cpe not in p.cpes:
+            raise CatalogError(f"{where}: cpe_lines names {c.cpe!r}, not one of the product's CPEs")
+        for b in (c.start, c.below):
+            if b is not None and parse(p.scheme or "generic", b) is None:
+                raise CatalogError(f"{where}: cpe_lines {c.cpe!r}: {b!r} is no version")
 
 
 def _check_releases(r: ReleaseSource, where: str) -> None:

@@ -15,7 +15,7 @@
   scheme: veeam
   adv: veeam
   names: [Veeam Backup & Replication, Veeam Backup Enterprise Manager]
-  cna: [[Veeam, Backup and Replication], [Veeam, Veeam Backup & Replication]]
+  cna: [[Veeam, Backup and Replication], [Veeam, "Veeam Backup & Replication"], [Veeam, Backup and Recovery]]
   kw: [Veeam Backup]
   aliases: [VBR, Veeam B&R]
   example: 12.3.2.4934
@@ -42,6 +42,7 @@
   example: 8.6.0.5011
   where: veeam_console
 - key: commvault
+  cna: [[Commvault, Commvault Cloud], [Commvault, CommCell], [Commvault, Commvault]]
 - key: veritas-netbackup
   label: Veritas NetBackup
   vendor: Cohesity (Veritas)
@@ -59,6 +60,7 @@
   label: Veeam Agent for Microsoft Windows
   vendor: Veeam
   cpes: [a:veeam:veeam_agent_for_windows]
+  cna: [[Veeam, Agent for Microsoft Windows], [veeam, veeam agent for windows]]
   scheme: veeam
   adv: veeam
   names: [Veeam Agent for Microsoft Windows, Veeam Agent for Windows]
@@ -83,6 +85,7 @@
   label: Veeam Service Provider Console
   vendor: Veeam
   cpes: [a:veeam:veeam_service_provider_console]
+  cna: [[Veeam, Service Provider Console], [veeam, veeam service provider console]]
   scheme: veeam
   adv: veeam
   names: [Veeam Service Provider Console, Veeam Availability Console]
@@ -164,6 +167,7 @@
   label: Arcserve UDP
   vendor: Arcserve
   cpes: [a:arcserve:udp]
+  cna: [[Arcserve, Unified Data Protection (UDP)], [arcserve, udp]]
   kw: [Arcserve]
   example: "10.0"
 - key: nakivo
@@ -188,7 +192,7 @@
 - key: dell-avamar
   label: Dell Avamar
   vendor: Dell
-  cpes: [a:dell:avamar_server, a:dell:emc_avamar]
+  cpes: [a:dell:avamar_server, a:dell:emc_avamar, a:dell:emc_avamar_server, a:dell:avamar]
   kw: [Avamar]
   example: "19.12"
 - key: dell-networker
@@ -200,7 +204,7 @@
 - key: ibm-storage-protect
   label: IBM Storage Protect (Spectrum Protect, TSM)
   vendor: IBM
-  cpes: [a:ibm:spectrum_protect, a:ibm:tivoli_storage_manager, a:ibm:spectrum_protect_server]
+  cpes: [a:ibm:spectrum_protect, a:ibm:tivoli_storage_manager, a:ibm:spectrum_protect_server, a:ibm:storage_protect, a:ibm:storage_protect_client]
   kw: [Storage Protect, Spectrum Protect]
   aliases: [TSM, Spectrum Protect]
   example: 8.1.25

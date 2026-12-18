@@ -9,7 +9,7 @@
   vendor: Broadcom (VMware)
   cpes: []
   scheme: vmware
-  cna: [[VMware, VMware ESXi], [VMware, ESXi]]
+  cna: [[VMware, VMware ESXi], [VMware, ESXi], [VMware, ESX]]
   kw: [ESXi]
   aliases: [vSphere, vSphere Hypervisor, vSphere ESXi]
   example: 8.0 U3c
@@ -20,7 +20,7 @@
   vendor: Broadcom (VMware)
   cpes: []
   scheme: vmware
-  cna: [[VMware, VMware vCenter Server], [VMware, vCenter Server]]
+  cna: [[VMware, VMware vCenter Server], [VMware, vCenter Server], [VMware, vCenter], [VMware, VMware vCenter]]
   kw: [vCenter]
   aliases: [vSphere, vSphere Client, VCSA, vCenter Server Appliance]
   example: 8.0 U3d
@@ -29,7 +29,7 @@
   label: VMware Cloud Foundation
   vendor: Broadcom (VMware)
   cpes: [a:vmware:cloud_foundation]
-  cna: [[VMware, VMware Cloud Foundation]]
+  cna: [[VMware, VMware Cloud Foundation], [VMware, Cloud Foundation]]
   kw: [Cloud Foundation, VCF]
   aliases: [VCF]
   example: 9.0.2.0
@@ -46,14 +46,14 @@
 - key: vmware-workstation
   label: VMware Workstation
   vendor: Broadcom (VMware)
-  cpes: [a:vmware:workstation]
+  cpes: [a:vmware:workstation, a:vmware:workstation_pro, a:vmware:workstation_player]
   cna: [[VMware, VMware Workstation]]
   kw: [VMware Workstation]
   example: 17.6.2
 - key: vmware-nsx
   label: VMware NSX
   vendor: Broadcom (VMware)
-  cpes: [a:vmware:nsx]
+  cpes: [a:broadcom:vmware_nsx, a:broadcom:vmware_nsx-t_data_center, a:vmware:nsx_data_center]
   cna: [[VMware, VMware NSX]]
   kw: [VMware NSX]
   aliases: [NSX-T, NSX-V, NSX Data Center]
@@ -61,7 +61,7 @@
 - key: vmware-aria-operations
   label: VMware Aria Operations
   vendor: Broadcom (VMware)
-  cpes: [a:vmware:aria_operations]
+  cpes: [a:vmware:aria_operations, a:vmware:vrealize_operations, a:vmware:vrealize_operations_manager]
   cna: [[VMware, VMware Aria Operations]]
   kw: [Aria Operations, vRealize Operations]
   aliases: [vRealize Operations, vROps, Aria Operations]
@@ -108,7 +108,7 @@
 - key: citrix-hypervisor
   label: Citrix Hypervisor (XenServer)
   vendor: Cloud Software Group (Citrix)
-  cpes: [a:citrix:hypervisor, a:xenserver:xenserver]
+  cpes: [a:citrix:xenserver, o:citrix:hypervisor]
   kw: [Citrix Hypervisor, XenServer]
   example: 8.2 CU1
 - key: xcp-ng
@@ -130,7 +130,7 @@
 - key: azure-local
   label: Azure Local (Azure Stack HCI)
   vendor: Microsoft
-  cpes: [a:microsoft:azure_stack_hci]
+  cpes: [a:microsoft:azure_stack_hci, a:microsoft:azure_local]
   scheme: windows
   kw: [Azure Local, Azure Stack HCI]
   aliases: [Azure Stack HCI]
@@ -168,7 +168,7 @@
   aliases: [Acropolis Hypervisor]
   example: 10.0.1
 - key: ovirt
-  cpes: [a:ovirt:ovirt, a:redhat:ovirt-engine]
+  cpes: [a:ovirt:ovirt, a:redhat:ovirt-engine, a:ovirt:ovirt-engine]
 - key: rhv
   label: Red Hat Virtualization
   vendor: Red Hat
@@ -223,6 +223,7 @@
   label: Xen Orchestra
   vendor: Vates
   cpes: [a:xen-orchestra:xen_orchestra_server, a:xen-orchestra:xen_orchestra_web]
+  cna: [[vatesfr, xen-orchestra], [xen-orchestra, xen orchestra server], [xen-orchestra, xen orchestra web]]
   kw: [Xen Orchestra]
   example: 5.108.0
 - key: harvester
@@ -236,7 +237,7 @@
 - key: parallels-desktop
   label: Parallels Desktop
   vendor: Parallels (Alludo)
-  cpes: [a:parallels:parallels_desktop]
+  cpes: [a:parallels:parallels_desktop, a:parallels:parallels]
   kw: [Parallels Desktop]
   example: 20.3.2
 - key: parallels-ras

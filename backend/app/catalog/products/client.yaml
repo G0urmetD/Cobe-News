@@ -50,6 +50,7 @@
   label: 7-Zip
   vendor: Igor Pavlov
   cpes: [a:7-zip:7-zip]
+  cna: [[ipavlov, "7-Zip"], ["7-zip", "7-zip"]]
   kw: [7-Zip]
   example: "24.09"
   releases: {github: ip7z/7zip, lines: 1}  # tags 26.06 – YY.MM, only the newest is maintained: the year is the line (checked 2026-11-25)
@@ -57,6 +58,7 @@
   label: WinRAR
   vendor: RARLAB
   cpes: [a:rarlab:winrar]
+  cna: [[win.rar GmbH, WinRAR], [rarlab, winrar]]
   kw: [WinRAR]
   example: "7.01"
 - key: office
@@ -73,10 +75,12 @@
   pattern_hint: office_build
 - key: libreoffice
   vendor: LibreOffice
+  cna: [[The Document Foundation, LibreOffice], [libreoffice, libreoffice]]
 - key: notepad-plus-plus
   label: Notepad++
   vendor: Notepad++
   cpes: [a:notepad-plus-plus:notepad\+\+]
+  cna: [[notepad-plus-plus, notepad-plus-plus], [notepad-plus-plus, notepad++]]
   kw: [Notepad++]
   example: 8.7.4
 - key: putty
@@ -140,6 +144,7 @@
   vendor: Mondoo
 - key: composer
   vendor: Composer
+  cna: [[composer, composer], [getcomposer, composer]]
 - key: dbt-core
   vendor: dbt Labs
 - key: eslint

@@ -12,6 +12,7 @@
   osv: [[Maven, org.apache.struts:struts2-core]]
 - key: symfony
   vendor: Symfony
+  cna: [[symfony, symfony], [sensiolabs, symfony]]
   osv: [[Packagist, symfony/http-kernel], [Packagist, symfony/symfony]]
 - key: laravel
   osv: [[Packagist, laravel/framework]]
@@ -23,7 +24,10 @@
 - key: artifactory
   vendor: JFrog
 - key: nexus
+  cpes: [a:sonatype:nexus]
+  cna: [[Sonatype, Nexus Repository 3], [Sonatype, Nexus Repository], [sonatype, nexus repository manager]]
 - key: gerrit
+  cna: [[Gerrit, Gerrit], [google, gerrit]]
 - key: forgejo
 - key: gitlab-runner
   vendor: GitLab
@@ -41,6 +45,7 @@
   label: Gitea
   vendor: Gitea
   cpes: [a:gitea:gitea]
+  cna: [[Gitea, Gitea Open Source Git Server], [gitea, gitea]]
   kw: [Gitea]
   example: "1.23.1"
   version_cmd: gitea --version
@@ -65,6 +70,7 @@
   vendor: CKEditor
 - key: electron
   vendor: Electron
+  cna: [[electron, electron], [electronjs, electron]]
 - key: emberjs
   vendor: Ember.js
 - key: express
@@ -81,6 +87,7 @@
   vendor: GStreamer
 - key: guzzle
   vendor: Guzzle
+  cna: [[guzzle, guzzle], [guzzlephp, guzzle]]
 - key: jquery
   vendor: jQuery
 - key: jquery-ui
@@ -113,3 +120,16 @@
   vendor: Symfony
 - key: vuetify
   vendor: Vuetify
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: deno
+  cna: [[denoland, deno], [deno, deno]]
+- key: nuxt
+  cpes: [a:nuxt:nuxt]
+- key: quarkus-framework
+  cna: [[quarkusio, quarkus], [quarkus, quarkus]]
+- key: svelte
+  cna: [[sveltejs, svelte], [svelte, svelte]]
+- key: tarteaucitron
+  cna: [[AmauriC, tarteaucitron.js], [amauri, tarteaucitronjs]]
+- key: wagtail
+  cna: [[wagtail, wagtail], [torchbox, wagtail]]

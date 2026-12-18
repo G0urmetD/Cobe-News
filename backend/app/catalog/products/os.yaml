@@ -10,7 +10,7 @@
 - key: windows
   label: Microsoft Windows (Client)
   vendor: Microsoft
-  cpes: [o:microsoft:windows_10_22h2, o:microsoft:windows_11_23h2, o:microsoft:windows_11_24h2, o:microsoft:windows_11_25h2]
+  cpes: [o:microsoft:windows_10_22h2, o:microsoft:windows_11_23h2, o:microsoft:windows_11_24h2, o:microsoft:windows_11_25h2, o:microsoft:windows_10_1607, o:microsoft:windows_10_1809, o:microsoft:windows_11_26h1]
   scheme: windows
   cna: [[Microsoft, Windows 1]]
   kw: [Windows 10, Windows 11]
@@ -19,7 +19,7 @@
 - key: windows-server
   label: Microsoft Windows Server
   vendor: Microsoft
-  cpes: [o:microsoft:windows_server_2016, o:microsoft:windows_server_2019, o:microsoft:windows_server_2022, o:microsoft:windows_server_2025]
+  cpes: [o:microsoft:windows_server_2016, o:microsoft:windows_server_2019, o:microsoft:windows_server_2022, o:microsoft:windows_server_2025, o:microsoft:windows_server_2022_23h2]
   scheme: windows
   cna: [[Microsoft, Windows Server]]
   kw: [Windows Server]
@@ -47,6 +47,7 @@
   hint: distro
 - key: sles
   vendor: SUSE
+  cpes: [o:suse:linux_enterprise_server, o:suse:suse_linux_enterprise_server]
   scheme: distro
   hint: distro
 - key: almalinux
@@ -55,6 +56,7 @@
   hint: distro
 - key: rocky-linux
   vendor: Rocky Linux
+  cpes: [o:rockylinux:rocky_linux]
   scheme: distro
   hint: distro
 - key: oracle-linux
@@ -85,6 +87,7 @@
   hint: distro
 - key: suse-linux-micro
   vendor: SUSE
+  cpes: [o:suse:linux_micro]
   scheme: distro
   hint: distro
 - key: photon
@@ -114,6 +117,7 @@
   vendor: IBM
 - key: kde-plasma
   vendor: KDE
+  cpes: [a:kde:plasma-workspace]
 - key: lineageos
   vendor: LineageOS
 - key: linuxmint
@@ -134,3 +138,10 @@
   vendor: Tor Project
 - key: yocto
   vendor: The Linux Foundation
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: ios
+  cna: [[Apple, iOS and iPadOS], [apple, iphone os]]
+- key: ipados
+  cna: [[Apple, iOS and iPadOS], [apple, ipados]]
+- key: watchos
+  cpes: [o:apple:watchos]

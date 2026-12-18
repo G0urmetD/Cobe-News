@@ -7,7 +7,8 @@
 - key: prisma-sdwan-ion
   label: Prisma SD-WAN ION
   vendor: Palo Alto Networks
-  cpes: [o:paloaltonetworks:prisma_sd-wan_ion]
+  cpes: [a:paloaltonetworks:prisma_sd-wan]
+  cna: [[Palo Alto Networks, Prisma SD-WAN ION], [paloaltonetworks, prisma sd-wan ion]]
   adv: paloalto
   names: [Prisma SD-WAN ION, Prisma SD-WAN]
   kw: [Prisma SD-WAN]
@@ -28,7 +29,7 @@
 - key: fortiap
   label: FortiAP
   vendor: Fortinet
-  cpes: [o:fortinet:fortiap]
+  cpes: [a:fortinet:fortiap]
   scheme: fortios
   adv: fortinet
   names: [FortiAP, FortiAP-W2, FortiAP-S, FortiAP-U]
@@ -59,7 +60,7 @@
 - key: cisco-ios-xe
   label: Cisco IOS XE
   vendor: Cisco
-  cpes: [o:cisco:ios_xe]
+  cpes: [o:cisco:ios_xe, a:cisco:ios_xe]
   scheme: cisco
   cna: [[Cisco, Cisco IOS XE Software]]
   kw: [IOS XE]
@@ -93,8 +94,8 @@
 - key: aruba-aoscx
   label: HPE Aruba AOS-CX
   vendor: HPE Aruba Networking
-  cpes: [o:hpe:arubaos-cx, o:arubanetworks:arubaos-cx]
-  cna: [[Hewlett Packard Enterprise (HPE), AOS-CX]]
+  cpes: [o:hpe:arubaos-cx, o:arubanetworks:arubaos-cx, o:arubanetworks:aos-cx, o:arubanetworks:aos-cx_firmware]
+  cna: [[Hewlett Packard Enterprise (HPE), AOS-CX], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking AOS-CX]]
   kw: [AOS-CX, ArubaOS-CX]
   aliases: [Aruba CX, HPE Aruba Switch, Aruba 6300, Aruba 8360]
   example: 10.13.1010
@@ -102,14 +103,14 @@
 - key: arubaos
   label: HPE Aruba ArubaOS / AOS-10
   vendor: HPE Aruba Networking
-  cpes: [o:arubanetworks:arubaos, o:hpe:arubaos]
-  cna: [[Hewlett Packard Enterprise (HPE), ArubaOS]]
+  cpes: [o:arubanetworks:arubaos, o:hpe:arubaos, o:hp:arubaos]
+  cna: [[Hewlett Packard Enterprise (HPE), ArubaOS], [Hewlett Packard Enterprise (HPE), ArubaOS (AOS)], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking Wireless Operating System (AOS)], [Hewlett Packard Enterprise (HPE), "HPE Aruba Networking Wireless Operating System (AOS-10 & AOS-8)"], [Hewlett Packard Enterprise (HPE), "HPE Aruba Networking Wireless Operating Systems (AOS-8 & AOS-10)"], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking AOS]]
   kw: [ArubaOS, AOS-8, AOS-10]
   example: 8.12.0.1
 - key: aruba-instant
   label: HPE Aruba Instant (IAP)
   vendor: HPE Aruba Networking
-  cpes: [o:arubanetworks:instant]
+  cpes: [o:arubanetworks:instant, a:arubanetworks:aruba_instant]
   kw: [Aruba Instant]
   example: 8.10.0.12
 - key: junos
@@ -141,19 +142,21 @@
   label: Extreme Networks VOSS / Fabric Engine
   vendor: Extreme Networks
   cpes: [o:extremenetworks:voss]
+  cna: [[Extreme Networks, Fabric Engine (VOSS)], [extremenetworks, voss]]
   kw: [VOSS, Fabric Engine]
   example: 8.10.1.0
 - key: unifi-network
   label: Ubiquiti UniFi Network Application
   vendor: Ubiquiti
   cpes: [a:ui:unifi_network_application, a:ui:unifi_network]
+  cna: [[Ubiquiti Inc, UniFi Network Application], [ui, unifi network application], [ui, unifi network]]
   kw: [UniFi]
   aliases: [UniFi Controller, UniFi Network Server]
   example: 9.0.114
 - key: unifi-os
   label: Ubiquiti UniFi OS (Cloud Gateways)
   vendor: Ubiquiti
-  cpes: [o:ui:unifi_os]
+  cpes: [o:ui:unifi_os, a:ui:unifi_os_server, o:ui:unifi_dream_machine_pro_firmware, o:ui:unifi_cloud_gateway_ultra_firmware]
   kw: [UniFi OS]
   example: 4.1.13
 - key: routeros
@@ -181,7 +184,7 @@
 - key: cisco-wlc
   label: Cisco Wireless LAN Controller (AireOS)
   vendor: Cisco
-  cpes: [o:cisco:wireless_lan_controller_software]
+  cpes: [o:cisco:wireless_lan_controller_software, a:cisco:wireless_lan_controller_software]
   scheme: cisco
   kw: [Wireless LAN Controller, AireOS]
   example: 8.10.190.0
@@ -191,7 +194,7 @@
   label: HPE Aruba AOS-S (ArubaOS-Switch, ProVision)
   vendor: HPE Aruba Networking
   cpes: [o:hpe:arubaos-switch, o:hp:procurve_switch_software]
-  cna: [[Hewlett Packard Enterprise (HPE), ArubaOS-Switch], [Hewlett Packard Enterprise (HPE), AOS-S]]
+  cna: [[Hewlett Packard Enterprise (HPE), ArubaOS-Switch], [Hewlett Packard Enterprise (HPE), AOS-S], [Hewlett Packard Enterprise (HPE), AOS-Switch (AOS-S)]]
   kw: [ArubaOS-Switch, AOS-S, ProCurve]
   aliases: [ProCurve, ProVision, Aruba 2530, Aruba 2930F, Aruba 3810, Aruba 5400R, HPE Switch]
   example: 16.11.0024
@@ -207,7 +210,8 @@
 - key: aruba-edgeconnect
   label: HPE Aruba EdgeConnect SD-WAN (Silver Peak)
   vendor: HPE Aruba Networking
-  cpes: [a:arubanetworks:edgeconnect_sd-wan_orchestrator, o:hpe:edgeconnect_operating_system, a:arubanetworks:edgeconnect_enterprise]
+  cpes: [a:arubanetworks:edgeconnect_sd-wan_orchestrator, o:hpe:edgeconnect_operating_system, a:arubanetworks:edgeconnect_enterprise, a:arubanetworks:aruba_edgeconnect_enterprise_orchestrator]
+  cna: [[Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Gateways], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking EdgeConnect SD-WAN Gateway], [Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Gateway (ECOS)], [Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Orchestrator], [arubanetworks, edgeconnect sd-wan orchestrator], [hpe, edgeconnect operating system], [arubanetworks, edgeconnect enterprise]]
   kw: [EdgeConnect, Silver Peak]
   aliases: [Silver Peak, Orchestrator]
   example: 9.4.2.0
@@ -243,12 +247,14 @@
   label: Ubiquiti UniFi Protect
   vendor: Ubiquiti
   cpes: [a:ui:unifi_protect]
+  cna: [[Ubiquiti Inc, UniFi Protect Application], [ui, unifi protect]]
   kw: [UniFi Protect]
   example: 5.3.48
 - key: unifi-access
   label: Ubiquiti UniFi Access
   vendor: Ubiquiti
   cpes: [a:ui:unifi_access]
+  cna: [[Ubiquiti Inc, UniFi Access Application], [ui, unifi access]]
   kw: [UniFi Access]
   example: 3.3.22
 - key: unifi-talk
@@ -277,6 +283,7 @@
   label: Cisco Catalyst Center (DNA Center)
   vendor: Cisco
   cpes: [a:cisco:catalyst_center, a:cisco:dna_center, a:cisco:digital_network_architecture_center]
+  cna: [[Cisco, Cisco Digital Network Architecture Center (DNA Center)], [cisco, catalyst center], [cisco, dna center], [cisco, digital network architecture center]]
   kw: [Catalyst Center, DNA Center]
   aliases: [DNA Center, DNAC]
   example: 2.3.7.9
@@ -292,6 +299,7 @@
   label: Dell SmartFabric OS10 (PowerSwitch)
   vendor: Dell
   cpes: [o:dell:networking_os10, o:dell:smartfabric_os10, o:dell:emc_networking_os10]
+  cna: [[Dell, SmartFabric OS10 Software], [dell, networking os10], [dell, smartfabric os10], [dell, emc networking os10]]
   kw: [OS10, PowerSwitch]
   aliases: [PowerSwitch]
   example: 10.5.6.4
@@ -384,7 +392,7 @@
 - key: ruckus-smartzone
   label: RUCKUS SmartZone / Unleashed
   vendor: RUCKUS (CommScope)
-  cpes: [o:ruckuswireless:unleashed_firmware]
+  cpes: [o:ruckuswireless:unleashed_firmware, a:ruckuswireless:ruckus_unleashed, o:ruckuswireless:unleashed, o:ruckuswireless:smartzone_firmware]
   kw: [SmartZone, Unleashed, RUCKUS]
   aliases: [Ruckus Unleashed, vSZ]
   example: 7.1.0

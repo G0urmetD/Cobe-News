@@ -7,7 +7,7 @@
 - key: dell-idrac
   label: Dell iDRAC9
   vendor: Dell
-  cpes: [o:dell:idrac9_firmware]
+  cpes: [o:dell:idrac9_firmware, o:dell:emc_idrac9_firmware, a:dell:idrac9]
   cna: [[Dell, Integrated Dell Remote Access Controller 9], [Dell, iDRAC9]]  # Dell's newer records: "iDRAC9" (CVE-2026-23855)
   kw: [iDRAC]
   aliases: [iDRAC 9, Integrated Dell Remote Access Controller 9]
@@ -16,7 +16,8 @@
 - key: hpe-ilo
   label: HPE iLO 6
   vendor: HPE
-  cpes: [o:hpe:integrated_lights-out_6_firmware]
+  cpes: [o:hpe:integrated_lights-out_6_firmware, o:hp:integrated_lights-out_6]
+  cna: [[Hewlett Packard Enterprise (HPE), HPE Integrated Lights-Out 6 (iLO 6)], [hpe, integrated lights-out 6 firmware]]
   kw: [iLO 6]
   aliases: [Integrated Lights-Out 6]
   example: "1.62"
@@ -26,7 +27,7 @@
 - key: hpe-ilo5
   label: HPE iLO 5
   vendor: HPE
-  cpes: [o:hpe:integrated_lights-out_5_firmware, o:hp:integrated_lights-out_5_firmware]
+  cpes: [o:hpe:integrated_lights-out_5_firmware, o:hp:integrated_lights-out_5_firmware, o:hp:integrated_lights-out_5]
   kw: [iLO 5]
   aliases: [Integrated Lights-Out 5]
   example: "3.10"
@@ -132,3 +133,6 @@
 # (endoflife.date names none – the catalogue would show the first word of the label or the CPE's vendor)
 - key: raspberry-pi
   vendor: Raspberry Pi
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: chromecast
+  cpes: [o:google:chromecast_firmware]

@@ -14,6 +14,7 @@
   label: Tenable Nessus Agent
   vendor: Tenable
   cpes: [a:tenable:nessus_agent]
+  cna: [[Tenable, Agent], [tenable, nessus agent]]
   kw: [Nessus Agent]
   example: 10.8.2
 - key: greenbone

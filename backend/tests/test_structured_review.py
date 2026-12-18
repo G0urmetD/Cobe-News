@@ -340,7 +340,8 @@ async def test_M7_a_fresh_document_of_the_first_fill_is_notified(net, structured
         f.baseline_at = now - timedelta(days=100)
         for v in (await vendor.versions_of(s, [f.id]))[f.id]:
             v.baseline_at = now - timedelta(days=100)
-        s.add(VendorFetch(key="nvd:a:cisco:adaptive_security_appliance_software", failures=0, items=0, last_ok_at=now))
+        for c in ("o:cisco:adaptive_security_appliance_software", "a:cisco:adaptive_security_appliance_software", "a:cisco:adaptive_security_appliance"):
+            s.add(VendorFetch(key=f"nvd:{c}", failures=0, items=0, last_ok_at=now))
         await s.commit()
     _cisco_routes(net, csv_=f"2026/cisco-sa-asaftd-tunnel-dos-s6mgkb75.json,{_ts(now - timedelta(days=1))}\n", doc=asa_recent())
     await _csaf_round()

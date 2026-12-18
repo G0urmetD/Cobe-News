@@ -25,7 +25,7 @@
 - key: forticlientems
   label: FortiClient EMS
   vendor: Fortinet
-  cpes: [a:fortinet:forticlient_enterprise_management_server]
+  cpes: [a:fortinet:forticlient_enterprise_management_server, a:fortinet:forticlientems, a:fortinet:forticlient_endpoint_management_server]
   scheme: fortios
   adv: fortinet
   names: [FortiClientEMS, FortiClient EMS]
@@ -39,7 +39,7 @@
   scheme: fortios
   adv: fortinet
   names: [FortiClientWindows, FortiClientMac, FortiClientLinux, FortiClient]
-  cna: [[Fortinet, FortiClient]]
+  cna: [[Fortinet, FortiClient], [Fortinet, FortiClientWindows], [Fortinet, FortiClientMac], [Fortinet, FortiClientLinux]]
   kw: [FortiClient]
   example: 7.4.2
 - key: fortisandbox
@@ -67,7 +67,7 @@
 - key: cisco-ise
   label: Cisco Identity Services Engine (ISE)
   vendor: Cisco
-  cpes: [a:cisco:identity_services_engine]
+  cpes: [a:cisco:identity_services_engine, a:cisco:identity_services_engine_software]
   scheme: generic
   cna: [[Cisco, Cisco Identity Services Engine Software]]
   kw: [Identity Services Engine, Cisco ISE]
@@ -103,8 +103,8 @@
 - key: aruba-clearpass
   label: HPE Aruba ClearPass Policy Manager
   vendor: HPE Aruba Networking
-  cpes: [a:arubanetworks:clearpass_policy_manager]
-  cna: [[Hewlett Packard Enterprise (HPE), ClearPass Policy Manager]]
+  cpes: [a:arubanetworks:clearpass_policy_manager, a:arubanetworks:clearpass]
+  cna: [[Hewlett Packard Enterprise (HPE), ClearPass Policy Manager], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking ClearPass Policy Manager]]
   kw: [ClearPass]
   example: 6.12.2
 
@@ -114,7 +114,7 @@
   vendor: Trend Micro
   cpes: [a:trendmicro:apex_one]
   cpe_editions: [[a:trendmicro:apex_one, "-"], [a:trendmicro:apex_one, "*"]]  # on-prem 14.0.0.N; "saas" counts 14.0.N
-  cna: [["Trend Micro, Inc.", Trend Micro Apex One]]
+  cna: [["Trend Micro, Inc.", Trend Micro Apex One], ["Trend Micro, Inc.", TrendAI Apex One]]
   kw: [Apex One]
   aliases: [OfficeScan, Trend Micro OfficeScan]
   example: 14.0.0.13030
@@ -127,14 +127,15 @@
 - key: trendmicro-deep-security
   label: Trend Micro Deep Security Agent
   vendor: Trend Micro
-  cpes: [a:trendmicro:deep_security_agent]
+  cpes: [a:trendmicro:deep_security_agent, a:trendmicro:deep_security]
+  cna: [["Trend Micro, Inc.", Trend Micro Deep Security], [trendmicro, deep security agent]]
   kw: [Deep Security]
   aliases: [Server & Workload Protection, Deep Security Agent, Cloud One Workload Security]
   example: 20.0.1-21510
 - key: defender
   label: Microsoft Defender (Antimalware)
   vendor: Microsoft
-  cpes: [a:microsoft:malware_protection_engine, a:microsoft:defender]
+  cpes: [a:microsoft:malware_protection_engine, a:microsoft:windows_defender_engine]
   kw: [Microsoft Defender]
   aliases: [Windows Defender, Defender Antivirus, Malware Protection Engine]
   example: 1.1.24090.11
@@ -166,7 +167,7 @@
 - key: symantec-endpoint
   label: Symantec Endpoint Protection
   vendor: Broadcom (Symantec)
-  cpes: [a:broadcom:symantec_endpoint_protection, a:symantec:endpoint_protection]
+  cpes: [a:broadcom:symantec_endpoint_protection, a:symantec:endpoint_protection, a:symantec:endpoint_protection_manager]
   kw: [Symantec Endpoint]
   aliases: [SEP, Symantec Endpoint Security]
   example: 14.3 RU9
@@ -194,7 +195,7 @@
 - key: checkpoint-harmony-endpoint
   label: Check Point Harmony Endpoint
   vendor: Check Point
-  cpes: [a:checkpoint:endpoint_security, a:checkpoint:harmony_endpoint]
+  cpes: [a:checkpoint:endpoint_security, a:checkpoint:harmony_endpoint, a:checkpoint:endpoint_security_clients]
   kw: [Harmony Endpoint]
   example: E88.70
 - key: fortiedr

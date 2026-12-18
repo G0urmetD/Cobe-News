@@ -5,9 +5,11 @@
 
 # ---------------------------------------------------------------- open-source server software: their packages in OSV
 - key: drupal
+  cna: [[Drupal, Drupal core], [drupal, drupal]]
   osv: [[Packagist, drupal/core]]
 - key: typo3
   vendor: TYPO3
+  cna: [[TYPO3, TYPO3 CMS], [typo3, typo3]]
   osv: [[Packagist, typo3/cms-core]]
 - key: consul
   vendor: HashiCorp
@@ -21,7 +23,7 @@
   label: PaperCut NG / MF
   vendor: PaperCut
   cpes: [a:papercut:papercut_ng, a:papercut:papercut_mf]
-  cna: [[PaperCut, NG], [PaperCut, MF], [PaperCut, PaperCut NG], [PaperCut, PaperCut MF]]
+  cna: [[PaperCut, NG], [PaperCut, MF], [PaperCut, PaperCut NG], [PaperCut, PaperCut MF], [PaperCut, PaperCut NG/MF], [PaperCut, PaperCut MF/NG]]
   kw: [PaperCut]
   aliases: [PaperCut NG, PaperCut MF]
   example: "22.0.5 (Build 63914)"
@@ -49,18 +51,24 @@
   vendor: Apache Software Foundation
 - key: backdrop
   vendor: Backdrop CMS
+  cpes: [a:backdropcms:backdrop]
 - key: calico
   vendor: Project Calico
+  cpes: [a:tigera:calico]
+  cpe_editions: [["a:tigera:calico", open_source], ["a:tigera:calico", "*"]]
 - key: chef-infra-server
   vendor: Progress (Chef)
 - key: chef-supermarket
   vendor: Progress (Chef)
 - key: concrete-cms
   vendor: Concrete CMS
+  cna: [[Concrete CMS, Concrete CMS], [concretecms, concrete cms]]
 - key: controlm
   vendor: BMC Software
+  cpes: [a:bmc:control-m/server]
 - key: craft-cms
   vendor: Craft CMS
+  cna: [[craftcms, cms], [craftcms, craft cms]]
 - key: dependency-track
   vendor: OWASP
 - key: flux
@@ -73,6 +81,7 @@
   vendor: HashiCorp
 - key: ibm-mq
   vendor: IBM
+  cpes: [a:ibm:websphere_mq]
 - key: jfrog-xray
   vendor: JFrog
 - key: kirby
@@ -83,8 +92,10 @@
   vendor: Adobe
 - key: mastodon
   vendor: Mastodon
+  cna: [[mastodon, mastodon], [joinmastodon, mastodon]]
 - key: mediawiki
   vendor: Wikimedia Foundation
+  cna: [[Wikimedia Foundation, MediaWiki], [mediawiki, mediawiki]]
 - key: mulesoft-runtime
   vendor: MuleSoft
 - key: otobo
@@ -97,6 +108,7 @@
   vendor: ProFTPD
 - key: rabbitmq
   vendor: Broadcom (RabbitMQ)
+  cpes: [a:broadcom:rabbitmq_server]
 - key: red-hat-ansible-automation-platform
   vendor: Red Hat
 - key: redhat-satellite
@@ -117,3 +129,12 @@
   vendor: JetBrains
 - key: zookeeper
   vendor: Apache Software Foundation
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: bamboo
+  cna: [[Atlassian, Bamboo Data Center], [atlassian, bamboo]]
+- key: contao
+  cpes: [a:contao:contao_cms]
+- key: joomla
+  cna: [["Joomla! Project", "Joomla! CMS"], [joomla, "joomla!"]]
+- key: statamic
+  cna: [[statamic, cms], [statamic, statamic]]

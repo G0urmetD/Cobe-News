@@ -7,17 +7,22 @@
 - key: kubernetes
   osv: [[Go, k8s.io/kubernetes]]
 - key: docker-engine
+  cna: [[moby, moby], [docker, engine]]
 - key: containerd
   vendor: The Linux Foundation
+  cna: [[containerd, containerd], [linuxfoundation, containerd]]
   osv: [[Go, github.com/containerd/containerd], [Go, github.com/containerd/containerd/v2]]
 - key: podman
   vendor: Podman
+  cna: [[containers, podman], [podman project, podman]]
 - key: red-hat-openshift
   vendor: Red Hat
+  cpes: [a:redhat:openshift_container_platform]
 - key: rancher
   vendor: SUSE
 - key: harbor
   vendor: The Linux Foundation
+  cna: [[Harbor, Harbor], [linuxfoundation, harbor]]
   osv: [[Go, github.com/goharbor/harbor]]
   aliases: [Harbor Registry, VMware Harbor Registry]
   replaces: [vmware-harbor-registry]  # VMware's build of Harbor – the same CVEs (migration 0025 moved follows)

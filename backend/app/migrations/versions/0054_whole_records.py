@@ -1,0 +1,68 @@
+"""Whole CVE records (0.1.62): up to 0.1.61 a stored CVE record kept 200 versions per product, 60 products, 50 configurations
+and 400 CPEs – Cisco lists every affected release (CVE-2024-20481: 8 200 rows), so an affected release behind the 200th was
+"not affected: newer than every version listed".
+
+- The stored records of the NVD and of cvelistV5 that reach one of those limits (and CSAF documents with 400 ranges of one
+  product) are marked `data["old_limit"]`: until they are read again, nothing is "not affected" only because they do not
+  name it (vendor_match.evaluate: "list_cut", "möglicherweise"), and that interim verdict makes no event.
+- NVD: every CPE query is marked for a full fetch and – when not pausing after errors – due at once, as 0036 and 0048 did:
+  the newest 2000 records of the CPE, pages of 500, within the NVD's limit with or without an API key. The full fetch also
+  stores the records of the CPEs the catalogue gained.
+- cvelistV5: the marked records are asked again one by one, a few a round (cvelist.backfill); their note "asked in the last
+  seven days" goes.
+- The first evaluation of every product after the update takes the ratings and verdicts as they are then (the
+  "vendor_rated_primed" marks go, vendor.unprime): no "jetzt höher eingestuft", and a confirmation ("Treffer bestätigen")
+  does not lapse because the same record is read better – only when the CVE is actively exploited or the finding has a new CVE.
+
+Reads vendor_advisories once (60 000 records: a few seconds). The downgrade takes the marks away; the records read again
+stay whole (0.1.61 reads them as well) and the fetch state needs none.
+
+Revision ID: 0054
+Revises: 0050
+Create Date: 2026-12-18
+"""
+
+from collections.abc import Sequence
+
+from alembic import op
+
+revision: str = "0054"
+down_revision: str | None = "0050"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+
+def upgrade() -> None:
+    op.execute(
+        """
+        UPDATE vendor_advisories SET data = data || '{"old_limit": true}'::jsonb
+        WHERE jsonb_typeof(data) = 'object' AND (
+            (source IN ('nvd', 'cvelist') AND (
+                data @? '$.cna[*].affectedData[*].versions.size() ? (@ >= 200)'
+                OR data @? '$.adp[*].affectedData[*].versions.size() ? (@ >= 200)'
+                OR data @? '$.cna[*].affectedData.size() ? (@ >= 60)'
+                OR data @? '$.adp[*].affectedData.size() ? (@ >= 60)'
+            ))
+            OR (source = 'nvd' AND (
+                data @? '$.configs.size() ? (@ >= 50)'
+                OR data @? '$.configs[*].nodes[*].cpeMatch.size() ? (@ >= 400)'
+            ))
+            OR (source = 'cvelist' AND jsonb_array_length(jsonb_path_query_array(data, '$.cna[*].affectedData[*].versions[*]')) >= 1900)
+            OR (source = 'csaf' AND data @? '$.products[*].affected.size() ? (@ >= 400)')
+        )
+        """
+    )
+    op.execute(
+        "DELETE FROM vendor_fetch WHERE key IN "
+        "(SELECT 'cvelistcve:' || ident FROM vendor_advisories WHERE source = 'cvelist' AND data ? 'old_limit')"
+    )
+    op.execute(
+        "UPDATE vendor_fetch SET full_at = NULL, "
+        "next_fetch_at = CASE WHEN COALESCE(failures, 0) = 0 THEN NULL ELSE next_fetch_at END "
+        "WHERE key LIKE 'nvd:%'"
+    )
+    op.execute("DELETE FROM counters WHERE name LIKE 'vendor_rated_primed:%'")
+
+
+def downgrade() -> None:
+    op.execute("UPDATE vendor_advisories SET data = data - 'old_limit' WHERE jsonb_typeof(data) = 'object' AND data ? 'old_limit'")

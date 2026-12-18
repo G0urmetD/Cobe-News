@@ -56,7 +56,7 @@
 - key: dotnet
   label: Microsoft .NET
   vendor: Microsoft
-  cpes: []
+  cpes: [a:microsoft:.net_core]
   cna: [[Microsoft, .NET]]
   kw: [.NET]
   example: 8.0.11
@@ -114,10 +114,12 @@
 - key: log4j
   vendor: Apache Software Foundation
   cpes: [a:apache:log4j]
+  cna: [[Apache Software Foundation, Apache Log4j Core], [apache, log4j]]
   osv: [[Maven, org.apache.logging.log4j:log4j-core]]
 - key: spring-framework
   vendor: Broadcom (Spring)
   cpes: [a:vmware:spring_framework]
+  cna: [[Spring, Spring Framework], [vmware, spring framework]]
   osv: [[Maven, org.springframework:spring-core], [Maven, org.springframework:spring-web], [Maven, org.springframework:spring-webmvc]]
 - key: ruby
   vendor: Ruby
@@ -160,7 +162,13 @@
   vendor: Scala
 - key: vinyl-cache
   vendor: Varnish Cache Project
+  cpes: [a:vinyl-cache:vinyl_cache]
 - key: visual-cobol
   vendor: Rocket Software
 - key: weakforced
   vendor: PowerDNS
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: erlang
+  cna: [[Erlang, OTP], [erlang, erlang/otp]]
+- key: oracle-graalvm
+  cpes: [a:oracle:graalvm_for_jdk]

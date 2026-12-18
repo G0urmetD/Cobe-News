@@ -14,7 +14,7 @@
 - key: ivanti-csa
   label: Ivanti Cloud Services Appliance
   vendor: Ivanti
-  cpes: [a:ivanti:cloud_services_appliance]
+  cpes: [a:ivanti:cloud_services_appliance, a:ivanti:endpoint_manager_cloud_services_appliance]
   cna: [[Ivanti, Cloud Services Application]]
   kw: [Cloud Services Appliance]
   example: 5.0.2
@@ -50,13 +50,14 @@
 - key: solarwinds-servu
   label: SolarWinds Serv-U
   vendor: SolarWinds
-  cpes: [a:solarwinds:serv-u]
+  cpes: [a:solarwinds:serv-u, a:solarwinds:serv-u_ftp_server]
   kw: [Serv-U]
   example: 15.5.0
 - key: manageengine-endpoint-central
   label: ManageEngine Endpoint Central
   vendor: Zoho ManageEngine
-  cpes: [a:zohocorp:manageengine_endpoint_central]
+  cpes: [a:zohocorp:manageengine_endpoint_central, a:zohocorp:manageengine_desktop_central]
+  cna: [[Zohocorp, Endpoint Central], [zohocorp, manageengine endpoint central]]
   kw: [Endpoint Central]
   example: 11.3.2416.10
 - key: moveit-transfer
@@ -70,6 +71,7 @@
   label: Fortra GoAnywhere MFT
   vendor: Fortra
   cpes: [a:fortra:goanywhere_managed_file_transfer]
+  cna: [[Fortra, GoAnywhere MFT], [fortra, goanywhere managed file transfer]]
   kw: [GoAnywhere]
   example: 7.7.0
 - key: kaseya-vsa
@@ -81,7 +83,7 @@
 - key: citrix-sharefile
   label: Citrix ShareFile Storage Zones Controller
   vendor: Progress
-  cpes: [a:citrix:sharefile_storage_zones_controller]
+  cpes: [a:citrix:sharefile_storage_zones_controller, a:citrix:sharefile_storagezones_controller]
   kw: [ShareFile]
   example: 5.12.4
 
@@ -111,7 +113,7 @@
   label: "BeyondTrust Remote Support (Bomgar)"
   vendor: BeyondTrust
   cpes: [a:beyondtrust:remote_support, a:bomgar:remote_support]
-  cna: [[BeyondTrust, Remote Support]]
+  cna: [[BeyondTrust, Remote Support], [BeyondTrust, "Remote Support(RS) & Privileged Remote Access(PRA)"], [BeyondTrust, "Remote support & Privileged Remote Access"]]
   kw: [BeyondTrust Remote Support, Bomgar]
   aliases: [Bomgar, BeyondTrust RS]
   example: "24.3.1"
@@ -120,7 +122,7 @@
   label: "BeyondTrust Privileged Remote Access (PRA)"
   vendor: BeyondTrust
   cpes: [a:beyondtrust:privileged_remote_access]
-  cna: [[BeyondTrust, Privileged Remote Access]]
+  cna: [[BeyondTrust, Privileged Remote Access], [BeyondTrust, "Remote Support(RS) & Privileged Remote Access(PRA)"], [BeyondTrust, "Remote support & Privileged Remote Access"], [BeyondTrust, Privilege Remote Access]]
   kw: [Privileged Remote Access, BeyondTrust PRA]
   aliases: [PRA, BeyondTrust PRA]
   example: "24.3.1"
@@ -188,6 +190,7 @@
   label: SimpleHelp
   vendor: SimpleHelp
   cpes: [a:simple-help:simplehelp]
+  cna: [[Simplehelp, Simplehelp], [simple-help, simplehelp]]
   kw: [SimpleHelp]
   example: "5.5.8"
   where: web_about
@@ -249,6 +252,7 @@
   label: Gladinet CentreStack / Triofox
   vendor: Gladinet
   cpes: [a:gladinet:centrestack, a:gladinet:triofox]  # one code base, the same builds
+  cna: [[Gladinet, CentreStack and TrioFox], [TrioFox, TrioFox], [gladinet, centrestack], [gladinet, triofox]]
   kw: [CentreStack, Triofox, Gladinet]
   aliases: [Triofox, CentreStack]
   example: 16.12.10420.56791

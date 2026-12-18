@@ -55,7 +55,7 @@ from app.config import get_config, tls_verify
 from app.crypto import decrypt_str
 from app.models import Counter, NewsItem, NewsItemSource, NewsSource, VendorAdvisory, VendorAdvisoryProduct, VendorAdvisoryState, VendorEvent, VendorFetch, VendorFollow, VendorKev, VendorVersion
 from app.news import NewsError
-from app.vendor_match import BY_VENDOR, ORDER, THIRD_PARTY, Verdict, csaf_by, evaluate, name_matches, name_words, with_third_party
+from app.vendor_match import BY_VENDOR, ORDER, THIRD_PARTY, Verdict, csaf_by, evaluate, holding_fix, name_matches, name_words, with_third_party
 from app.vendor_match import _cna_names as cna_names
 from app.vendor_versions import BUILD_DEPTH, VEEAM_BUILD_DEPTH, V, parse
 
@@ -493,7 +493,8 @@ def _change_plans(links: list[tuple[dict, set[str]]], prev: dict[str, tuple], li
         merged = new if silent else changes_svc.merge(before, new)  # silent: as the source says now, nothing kept
         facts = _stamped(merged, source)
         plan = {"facts": facts, "revision": state[1] if state is not None else 1, "change": None, "write": stored != facts}
-        if changes_svc.rerated(source, data, a.get("data")) and (sev, cvss) != (a.get("severity"), a.get("cvss")):
+        whole = isinstance(data, dict) and bool(data.get("old_limit"))  # stored cut before 0.1.62, read again
+        if whole or (changes_svc.rerated(source, data, a.get("data")) and (sev, cvss) != (a.get("severity"), a.get("cvss"))):
             # rated anew by a parser fix: its products' next evaluation takes their findings' ratings as they are then
             # (unprime: no "jetzt höher eingestuft", a confirmation stays – finding_confirm.check)
             plan["rerated"] = sorted((linked.get(a["id"]) or set()) | keys)
@@ -637,7 +638,9 @@ async def relink_catalog(db: AsyncSession) -> int | None:
     added = 0
     for k in todo[:RELINK_PRODUCTS]:
         if (p := catalog.product(k)) is not None:
-            added += await relink(db, p, quiet=True)
+            if n := await relink(db, p, quiet=True):
+                await unprime(db, [k])  # the NVD's record may lead a finding now: its confirmation moves along
+            added += n
         done.add(k)
     state = {"version": version, "done": sorted(done & set(keys)), "complete": len(todo) <= RELINK_PRODUCTS}
     await settings_store.put(db, RELINK_STATE, state)
@@ -1060,9 +1063,16 @@ async def sync_nvd_cpe(db: AsyncSession, cpe: str, every: timedelta, ix: Index, 
     changed = 0
     meter = source_health.start()
 
+    short: list[str] = []  # pages with fewer records than announced: what is missing must not be passed over
+
     async def page(start: int, window: dict, rejected: list[str]) -> tuple[int, list[dict]]:
         body = await get(src.nvd_url(virtualMatchString=match, resultsPerPage=src.NVD_PAGE, startIndex=start, **window), db=db, headers=headers, limit=NVD_LIMIT, has_key=has_key, conditional=False)
-        return await asyncio.to_thread(src.parse_nvd, body or b'{"vulnerabilities": []}', rejected)
+        came: list[int] = []
+        total, advs = await asyncio.to_thread(src.parse_nvd, body or b'{"vulnerabilities": []}', rejected, came)
+        want = min(src.NVD_PAGE, max(0, total - start))
+        if came and came[0] < want:
+            short.append(f"{came[0]} of {want} records")
+        return total, advs
 
     try:
         since = datetime.fromisoformat(st.cursor) if st.cursor else None
@@ -1101,7 +1111,14 @@ async def sync_nvd_cpe(db: AsyncSession, cpe: str, every: timedelta, ix: Index, 
         known = set(await db.scalars(select(VendorAdvisory.id).where(VendorAdvisory.id.in_([a["id"] for a in advs])))) if window and advs else set()
         skipped: list[str] = []
         changed = await store(db, advs, ix, skipped)
+        if st.last_ok_at is None:
+            # a CPE asked for the first time – for a product followed before it is one the catalogue gained: the NVD's
+            # records lead findings a cvelistV5 record led so far, their confirmations move along (finding_confirm.check)
+            await unprime(db, [p["key"] for p in ix.products if cpe in (p.get("cpes") or [])])
         await drop_advisories(db, rejected)
+        if short:
+            # an incomplete answer: what came is stored, the cursor stays – the next run asks for the same time again
+            raise NewsError("format", f"incomplete answer: {short[0]}")
         if full and st.full_at is not None:
             await _unlisted(db, cpe, ix, listed, complete)  # not on the very first fetch: nothing stored to compare yet
         st = await _state(db, f"nvd:{cpe}")
@@ -1706,6 +1723,8 @@ def findings(
             verdict = group_verdict(product, g, text)
             if verdict is None:
                 continue
+            if others:  # several records: the fix one of them names must hold for the finding (one alone: evaluate did)
+                verdict = holding_fix(verdict, lambda fixed, g=g: group_verdict(product, g, fixed))
             if verdict.status == "possible" and verdict.reason in UNCLEAR and not exploited and text and first_pub is not None:
                 line = lines.get(text)
                 released = _day(line.get("releaseDate")) if line else None
@@ -1744,6 +1763,8 @@ def findings(
                 # FIRST EPSS: the CVE of the group most likely to be exploited in the next 30 days (epss.py)
                 "epss": {"cve": top["cve"], "score": top["score"], "percentile": top["percentile"], "date": top["date"]} if top else None,
                 "ssvc": ssvc,  # CISA's SSVC decision points (cvelistV5 ADP): exploitation, automatable, technical impact
+                # a record stored cut by a version before 0.1.62 and not read again yet (evaluate: "list_cut")
+                "unread": any((x.data or {}).get("old_limit") for x in all_advs),
                 # an advisory a CSAF provider brought with its first fill: shown, never notified (csaf_providers) –
                 # as a finding only links of the relink after a catalogue change make (relink_catalog)
                 "quiet": bool(data.get("initial")) or all(getattr(x, "quiet", False) for x in all_advs),
@@ -2963,6 +2984,8 @@ async def _evaluate_product(db: AsyncSession, f: VendorFollow, p: dict, vs: list
             row = next((r for r in fd["versions"] if r["version"] == (None if text == "*" else text)), None)
             if row is None or row["status"] not in ("affected", "possible", "unversioned", "service"):
                 continue
+            if row["reason"] == "list_cut" and fd.get("unread"):
+                continue  # decided once the whole record was read again (a matter of rounds) – no "possibly" in between
             cves = set(fd["cves"]) or {_no_cve(fd["id"])}
             data = {
                 "product": p.get("label"),

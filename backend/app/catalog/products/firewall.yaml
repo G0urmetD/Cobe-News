@@ -41,7 +41,7 @@
 - key: expedition
   label: Expedition
   vendor: Palo Alto Networks
-  cpes: [a:paloaltonetworks:expedition]
+  cpes: [a:paloaltonetworks:expedition, a:paloaltonetworks:expedition_migration_tool]
   adv: paloalto
   names: [Expedition]
   kw: [Expedition]
@@ -105,7 +105,7 @@
 - key: cisco-asa
   label: Cisco ASA Software
   vendor: Cisco
-  cpes: [a:cisco:adaptive_security_appliance_software]
+  cpes: [a:cisco:adaptive_security_appliance_software, o:cisco:adaptive_security_appliance_software, a:cisco:adaptive_security_appliance]
   scheme: cisco
   cna: [[Cisco, Cisco Adaptive Security Appliance (ASA) Software], [Cisco, Cisco Secure Firewall Adaptive Security Appliance (ASA) Software]]
   kw: [Cisco ASA, Adaptive Security Appliance]
@@ -115,7 +115,7 @@
 - key: cisco-ftd
   label: Cisco Secure Firewall Threat Defense (FTD)
   vendor: Cisco
-  cpes: [a:cisco:firepower_threat_defense]
+  cpes: [a:cisco:firepower_threat_defense, a:cisco:secure_firewall_threat_defense, o:cisco:firepower_threat_defense]
   scheme: cisco
   cna: [[Cisco, Cisco Firepower Threat Defense Software], [Cisco, Cisco Secure Firewall Threat Defense (FTD) Software]]
   kw: [Firepower Threat Defense, Cisco FTD, Secure Firewall Threat Defense]
@@ -125,9 +125,9 @@
 - key: cisco-fmc
   label: Cisco Secure Firewall Management Center (FMC)
   vendor: Cisco
-  cpes: [a:cisco:firepower_management_center]
+  cpes: [a:cisco:firepower_management_center, a:cisco:secure_firewall_management_center, a:cisco:firepower_management_center_virtual_appliance]
   scheme: cisco
-  cna: [[Cisco, Cisco Firepower Management Center]]
+  cna: [[Cisco, Cisco Firepower Management Center], [Cisco, Cisco Secure Firewall Management Center (FMC)]]
   kw: [Firepower Management Center, Secure Firewall Management Center]
   example: 7.4.2
   where: cisco_asa
@@ -137,7 +137,7 @@
   label: Check Point Quantum / Gaia
   vendor: Check Point
   cpes: [o:checkpoint:gaia_os, o:checkpoint:quantum_security_gateway_firmware]
-  cna: [[Check Point, Quantum Security Gateways]]
+  cna: [[Check Point, Quantum Security Gateways], [checkpoint, Quantum Security Gateway]]
   kw: [Check Point]
   aliases: [Quantum, Gaia]
   example: R81.20 Take 99
@@ -147,7 +147,7 @@
 - key: sophos-firewall
   label: Sophos Firewall (SFOS)
   vendor: Sophos
-  cpes: [o:sophos:sfos, a:sophos:firewall]
+  cpes: [o:sophos:sfos, a:sophos:firewall, o:sophos:firewall_firmware, o:sophos:xg_firewall_firmware]
   cna: [[Sophos, Sophos Firewall]]
   kw: [Sophos Firewall, SFOS]
   aliases: [XG, XGS, XG Firewall, Sophos XGS, Sophos Firewall OS]
@@ -171,14 +171,27 @@
 - key: sonicwall-sma
   label: SonicWall SMA 100 / 1000
   vendor: SonicWall
-  cpes: [o:sonicwall:sma_100_firmware, a:sonicwall:sma1000_firmware]
-  cna: [[SonicWall, SMA100], [SonicWall, SMA1000]]
+  cpes: [o:sonicwall:sma_100_firmware, o:sonicwall:sma_210_firmware, o:sonicwall:sma_500v_firmware, o:sonicwall:sma_200_firmware, o:sonicwall:sma100_firmware, o:sonicwall:sma6210_firmware, o:sonicwall:sma_6210_firmware, o:sonicwall:sma1000_firmware]
+  cna: [[SonicWall, SMA100], [SonicWall, SMA1000], [SonicWall, SMA 100 Series]]
   kw: [SonicWall SMA, SMA 100, SMA1000]
   example: 10.2.1.15-81sv
+  cpe_lines:  # NVD names one product per release
+    - {cpe: "o:sonicwall:sma6210_firmware", from: "11.0"}
+    - {cpe: "o:sonicwall:sma_6210_firmware", from: "11.0"}
+    - {cpe: "o:sonicwall:sma1000_firmware", from: "11.0"}
+    - {cpe: "o:sonicwall:sma_100_firmware", from: "5.0", below: "11.0"}
+    - {cpe: "o:sonicwall:sma_200_firmware", from: "5.0", below: "11.0"}
+    - {cpe: "o:sonicwall:sma_210_firmware", from: "5.0", below: "11.0"}
+    - {cpe: "o:sonicwall:sma_500v_firmware", from: "5.0", below: "11.0"}
+    - {cpe: "o:sonicwall:sma100_firmware", from: "5.0", below: "11.0"}
+  editions:  # two product lines in one: the SMA 100 series (10.x) and the SMA 1000 (12.x) – a record of one says nothing about the other
+    - {name: SMA100, from: "5.0", below: "11.0"}
+    - {name: SMA 100, from: "5.0", below: "11.0"}
+    - {name: SMA1000, from: "11.0"}
 - key: pfsense
   label: pfSense CE
   vendor: Netgate
-  cpes: [a:pfsense:pfsense]
+  cpes: [a:pfsense:pfsense, a:netgate:pfsense]
   cna: [[Netgate, pfSense CE], [Netgate, pfSense]]
   kw: [pfSense CE, pfSense Community Edition]
   example: 2.8.0
@@ -196,6 +209,7 @@
   label: OPNsense
   vendor: Deciso
   cpes: [a:opnsense:opnsense]
+  cna: [[opnsense, core], [Deciso, OPNsense], [opnsense, opnsense]]
   kw: [OPNsense]
   example: 26.7.7
   where: web_about
@@ -212,8 +226,8 @@
 - key: netscaler-gateway
   label: NetScaler Gateway (Citrix Gateway)
   vendor: Cloud Software Group (Citrix)
-  cpes: [a:citrix:netscaler_gateway, a:citrix:gateway]
-  cna: [[Citrix, NetScaler Gateway], [NetScaler, NetScaler Gateway]]
+  cpes: [a:citrix:netscaler_gateway, a:citrix:gateway, o:citrix:netscaler_gateway_firmware, o:citrix:gateway_firmware]
+  cna: [[Citrix, NetScaler Gateway], [NetScaler, NetScaler Gateway], [NetScaler, Gateway], [Citrix NetScaler, Gateway]]
   kw: [NetScaler Gateway, Citrix Gateway]
   example: 14.1-29.72
   hint: citrix
@@ -223,7 +237,7 @@
   label: Zyxel Firewalls (ATP/USG FLEX)
   vendor: Zyxel
   # NVD names the firmware per model (checked 2026-11-02): the common ones; Zyxel is a CNA and names the series
-  cpes: [o:zyxel:usg_flex_100_firmware, o:zyxel:usg_flex_200_firmware, o:zyxel:usg_flex_500_firmware, o:zyxel:usg_flex_700_firmware, o:zyxel:atp100_firmware, o:zyxel:atp200_firmware, o:zyxel:atp500_firmware, o:zyxel:atp800_firmware]
+  cpes: [o:zyxel:usg_flex_100_firmware, o:zyxel:usg_flex_200_firmware, o:zyxel:usg_flex_500_firmware, o:zyxel:usg_flex_700_firmware, o:zyxel:atp100_firmware, o:zyxel:atp200_firmware, o:zyxel:atp500_firmware, o:zyxel:atp800_firmware, o:zyxel:zld]
   cna: [[Zyxel, ATP series firmware], [Zyxel, USG FLEX series firmware], [Zyxel, USG FLEX 50(W) series firmware], [Zyxel, "USG20(W)-VPN series firmware"], [Zyxel, USG FLEX H series firmware]]
   kw: [Zyxel ATP, USG FLEX, Zyxel]
   aliases: [USG FLEX, ZyWALL ATP, Zyxel ATP, ZLD]
@@ -312,6 +326,7 @@
   label: Forcepoint NGFW
   vendor: Forcepoint
   cpes: [a:forcepoint:next_generation_firewall, a:forcepoint:next_generation_firewall_security_management_center]
+  cna: [[Forcepoint, NGFW Engine], [forcepoint, next generation firewall], [forcepoint, next generation firewall security management center]]
   kw: [Forcepoint NGFW, Forcepoint]
   example: 7.2.2
 - key: hillstone
@@ -338,6 +353,7 @@
   label: Check Point Security Management / Smart-1
   vendor: Check Point
   cpes: [a:checkpoint:quantum_security_management, a:checkpoint:multi-domain_security_management]
+  cna: [[checkpoint, Quantum Security Management], [checkpoint, multi-domain security management]]
   kw: [Security Management, Smart-1, SmartConsole]
   aliases: [Smart-1, SmartCenter, MDS]
   example: R81.20
@@ -361,6 +377,7 @@
   label: IPFire
   vendor: IPFire Project
   cpes: [a:ipfire:ipfire]
+  cna: [[IPFire.org, IPFire], [ipfire, ipfire]]
   kw: [IPFire]
   normalize: [ipfire_core]  # "2.27 - Core Update 174" (web UI) → 2.27 Core 174
   example: 2.29 Core 195
@@ -368,6 +385,7 @@
   label: Arista NG Firewall (Untangle)
   vendor: Arista Networks
   cpes: [a:untangle:ng_firewall, a:arista:ng_firewall, a:untangle:untangle_firewall_ng]
+  cna: [[Arista Networks, Arista Edge Threat Management - Arista Next Generation Firewall (NGFW)], [untangle, ng firewall], [arista, ng firewall], [untangle, untangle firewall ng]]
   kw: [NG Firewall, Untangle]
   aliases: [Untangle]
   example: "17.3"
