@@ -19,7 +19,7 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Einstellungen**: Bereichsliste links ab 1280 px, darunter eine Bereichsauswahl; alle Bereiche ohne getönte Kästen und Großbuchstaben-Beschriftungen, Listen bis an den Rand ihrer Karte, Tastaturfokus überall sichtbar, auf dem Telefon nichts mehr seitlich zu scrollen (u. a. TLS, Sicherung).
 - **Fehler der Quellen lesbar**: statt Codes wie „http_5xx:503“ ein Text wie „Serverfehler bei der Quelle (HTTP 503) – meist vorübergehend“.
 - **Protokoll**: Änderungen zeigen den alten Wert durchgestrichen und den neuen daneben statt rot/grün.
-- **Kanäle**: Eine einzelne abgelehnte Nachricht oder ein nicht erreichbarer Threema-Empfänger hält den Kanal nicht mehr auf; Cobe News versucht sie für sich erneut und gibt nach einigen Versuchen auf, von Hand lässt sie sich weiter senden. `Retry-After` gilt auch als Datum und bei HTTP 503.
+- **Kanäle**: Eine einzelne abgelehnte Nachricht oder ein nicht erreichbarer Threema-Empfänger hält den Kanal nicht mehr auf; Cobe News versucht sie für sich erneut und gibt nach einigen Versuchen auf, von Hand lässt sie sich weiter senden. Eine abgelehnte Sammelnachricht wird geteilt, bis nur die betroffene Meldung übrig bleibt. `Retry-After` gilt auch als Datum und bei HTTP 503.
 - **Abgelehnte E-Mail-Empfänger** stehen mit der Antwort des Mailservers am Kanal und im Zustellprotokoll („Teilweise zugestellt“), auch beim Testen und beim Weiterleiten; die übrigen bekommen die Mail genau einmal.
 - **Threema**: Ein Empfänger, dessen Zustellung dauerhaft scheitert, wird pausiert; „Fortsetzen“ nimmt ihn ohne neuen Code wieder auf. „Prüfen“ unterscheidet „passt“, „gehört nicht zu dieser Gateway-ID“ (es wird nichts gesendet) und „nicht prüfbar“ (hält nichts an). Nicht mehr lesbare Geheimnisse werden angezeigt und lassen sich mit demselben Schlüssel reparieren.
 - **Weiterleiten**: Erreicht ein Threema-Kanal nur einen Teil, steht da, wer die Nachricht hat und wem sie fehlt; ein erneuter Klick innerhalb von 10 Minuten geht nur an diese.
@@ -29,7 +29,8 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 ### Fixes
 - **Abwesenheit**: Eine Meldung, die der Filter der Vertretung nicht durchließ, kam bei niemandem an. Was die Vertretung schon hat, kommt nicht noch einmal an die abwesende Person; was bei ihr sicher nicht ankommt, geht an die abwesende Person. Nach dem Update kommen solche Meldungen der letzten 7 Tage einmal gesammelt. Eine spätere Abwesenheit ersetzt keine laufende mehr.
 - **Nachrichten, die nicht ankamen und doch als gesendet galten**: Lehnt der Proxy die Verbindung ab oder kommt keine zustande (auch DNS), versucht Cobe News es erneut – bei Threema, Teams, Desktop-Push und E-Mail.
-- **Doppelte Nachrichten** nach einem Teilfehler (Threema, Desktop-Push), wenn eine Gegenstelle mit 200 antwortet und dann abbricht und wenn „Erneut senden“ auf den automatischen Versuch trifft.
+- **Vorübergehende Absagen des Mailservers** (z. B. Greylisting) kosteten persönliche Meldungen, Wochenrückblick und Willkommens-Mail; jetzt folgt ein neuer Versuch.
+- **Doppelte Nachrichten** nach einem Teilfehler (Threema, Desktop-Push), wenn eine Gegenstelle mit 200 antwortet und dann abbricht und wenn „Erneut senden“, „Testen“ oder eine Weiterleitung auf den automatischen Versuch trifft.
 - **„Treffer bestätigen“** hielt nicht, wenn dieselbe Version zweimal eingetragen war (zwei Standorte, HA-Paar).
 - **Wartende persönliche Meldungen** gingen verloren, wenn jemand seine Auswahl erweiterte, das Team wechselte oder das Threema Gateway kurz aus war. Wieder aktivierte Konten bekommen nichts aus der Zeit, in der sie deaktiviert waren.
 - Ein neues Advisory, das eine bekannte CVE mitnennt, meldete seine neuen CVEs nicht.
