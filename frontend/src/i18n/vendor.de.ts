@@ -153,6 +153,7 @@ const vendorDe: Record<string, string> = {
   "vendor.reason.all_versions": "Version nicht eindeutig – die NVD nennt keine Versionsgrenze",
   "vendor.reason.not_listed": "Daten nicht eindeutig – die Quelle listet einzelne betroffene Versionen, eure ist nicht dabei",
   "vendor.reason.older_than_listed": "Version nicht eindeutig – älter als alle bewerteten Versionen",
+  "vendor.reason.list_cut": "Daten nicht eindeutig – der Eintrag nennt mehr Versionen, als gespeichert werden",
   "vendor.reason.newer_than_listed": "neuer als alle genannten betroffenen Versionen",
   "vendor.reason.unknown_build": "Version nicht eindeutig – Build gehört zu keiner bekannten Windows-Version",
   "vendor.reason.unparsed_version": "Version nicht eindeutig – eingetragene Version nicht vergleichbar",
@@ -173,6 +174,7 @@ const vendorDe: Record<string, string> = {
   "vendor.reason.default_affected_by": "laut {{src}} alle anderen Versionen betroffen",
   "vendor.reason.all_listed_by": "laut {{src}} alle Versionen betroffen",
   "vendor.reason.all_listed_disputed": "Version nicht eindeutig – laut {{src}} alle Versionen betroffen (ohne Versionsangabe), laut den CVE-Daten nicht betroffen",
+  "vendor.reason.line_fixed_nvd": "Version nicht eindeutig – das NVD nennt den Fix deiner Release-Linie, der CVE-Eintrag nur einen Bereich über alle Linien",
   "vendor.reason.vendor_unaffected": "Version nicht eindeutig – laut Hersteller nicht betroffen, laut NVD im betroffenen Bereich",
   "vendor.reason.prerelease_only":
     "Version nicht eindeutig – nur ein Dritter (nicht der Hersteller) nennt alle Versionen vor einer Vorabversion als betroffen; NVD und Beschreibung nennen nur Vorabversionen",

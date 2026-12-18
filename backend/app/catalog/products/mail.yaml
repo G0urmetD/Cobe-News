@@ -31,7 +31,8 @@
 - key: zimbra
   label: Zimbra Collaboration
   vendor: Synacor
-  cpes: [a:zimbra:collaboration, a:synacor:zimbra_collaboration_suite]
+  cpes: [a:zimbra:collaboration, a:synacor:zimbra_collaboration_suite, a:zimbra:collaboration_server, a:zimbra:zimbra]
+  cna: [[Zimbra, Zimbra Collaboration Suite], [Synacor, Zimbra Collaboration], [zimbra, collaboration], [synacor, zimbra collaboration suite]]
   kw: [Zimbra]
   example: 10.1.4
 - key: roundcube
@@ -61,10 +62,13 @@
 - key: exim
   cpes: [a:exim:exim]
 - key: proxmox-mail-gateway
+  cpes: [a:proxmox:proxmox_mail_gateway]
+  cna: [[Proxmox, Proxmox Mail Gateway]]
 - key: seppmail
   label: SEPPmail Secure E-Mail Gateway
   vendor: SEPPmail
-  cpes: [a:seppmail:seppmail]
+  cpes: [a:seppmail:seppmail, a:seppmail:secure_email_gateway]
+  cna: [[SEPPmail, Secure Email Gateway], [seppmail, seppmail]]
   kw: [SEPPmail]
   example: 14.0.6
 - key: nospamproxy
@@ -115,7 +119,7 @@
 - key: open-xchange
   label: "Open-Xchange App Suite (OX)"
   vendor: Open-Xchange
-  cpes: [a:open-xchange:ox_app_suite, a:open-xchange:open-xchange_appsuite_frontend, a:open-xchange:app_suite]
+  cpes: [a:open-xchange:ox_app_suite, a:open-xchange:open-xchange_appsuite_frontend, a:open-xchange:app_suite, a:open-xchange:open-xchange_appsuite, a:open-xchange:open-xchange_appsuite_backend]
   cna: [[Open-Xchange GmbH, OX App Suite]]
   kw: [OX App Suite, Open-Xchange]
   aliases: [OX, OX App Suite]
@@ -146,6 +150,7 @@
   label: "Kiteworks (Accellion)"
   vendor: Kiteworks
   cpes: [a:accellion:kiteworks, a:accellion:kiteworks_managed_file_transfer, a:accellion:kiteworks_appliance]
+  cna: [[Kiteworks, Core], [Kiteworks, Secure Data Forms], [Kiteworks, Email Protection Gateway], [accellion, kiteworks], [accellion, kiteworks managed file transfer], [accellion, kiteworks appliance]]
   kw: [Kiteworks]
   aliases: [Accellion Kiteworks]
   example: "8.5.0"
@@ -161,6 +166,7 @@
   label: "Barracuda Email Security Gateway (ESG)"
   vendor: Barracuda
   cpes: [o:barracuda:email_security_gateway_300_firmware, o:barracuda:email_security_gateway_400_firmware, o:barracuda:email_security_gateway_600_firmware, o:barracuda:email_security_gateway_800_firmware, o:barracuda:email_security_gateway_900_firmware]
+  cna: [[Barracuda Networks, Barracuda Email Security Gateway (ESG)], [barracuda, email security gateway 300 firmware], [barracuda, email security gateway 400 firmware], [barracuda, email security gateway 600 firmware], [barracuda, email security gateway 800 firmware], [barracuda, email security gateway 900 firmware]]
   kw: [Barracuda Email Security Gateway, Barracuda ESG]
   aliases: [Barracuda ESG, Barracuda Spam Firewall]
   example: "9.2.0.007"
@@ -169,7 +175,7 @@
 - key: sonicwall-email-security
   label: SonicWall Email Security
   vendor: SonicWall
-  cpes: [a:sonicwall:email_security, a:sonicwall:email_security_appliance, a:sonicwall:email_security_virtual_appliance, a:sonicwall:hosted_email_security]
+  cpes: [a:sonicwall:email_security, a:sonicwall:email_security_appliance, a:sonicwall:email_security_virtual_appliance, a:sonicwall:hosted_email_security, o:sonicwall:email_security_appliance_5000_firmware]
   cna: [[SonicWall, Email Security]]
   kw: [SonicWall Email Security]
   example: "10.0.19"

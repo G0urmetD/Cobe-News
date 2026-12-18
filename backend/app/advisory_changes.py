@@ -232,6 +232,8 @@ def reparsed(source: str, stored: dict | None, old: dict | None, new: dict | Non
     """The record comes from another parser of its source than the stored facts (PARSER_V): its facts are set anew,
     silently. Without stored facts (a record stored once only has no state row) only the record can tell: an NVD record
     that gains its CNA (data["assigner"], parser 2) was stored by parser 1 – its first refetch is no change either."""
+    if isinstance(old, dict) and old.get("old_limit") and not (isinstance(new, dict) and new.get("old_limit")):
+        return True  # cut at the limits before 0.1.62 (migration 0054), whole now: the same record, no change
     if stored:
         return stored.get("p", 1) != PARSER_V.get(source, 1)
     return source == "nvd" and isinstance(new, dict) and "assigner" in new and not (isinstance(old, dict) and "assigner" in old)

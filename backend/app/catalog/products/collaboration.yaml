@@ -19,7 +19,7 @@
 - key: cisco-webex
   label: Cisco Webex App / Meetings
   vendor: Cisco
-  cpes: [a:cisco:webex_app, a:cisco:webex_meetings]
+  cpes: [a:cisco:webex_app, a:cisco:webex_meetings, a:cisco:webex_teams]
   cna: [[Cisco, Cisco Webex Meetings], [Cisco, Cisco Webex App]]
   kw: [Webex]
   example: 45.6.1
@@ -52,7 +52,8 @@
   vendor: GitLab
 - key: nextcloud
 - key: mattermost
-  cpes: [a:mattermost:mattermost_server]
+  cpes: [a:mattermost:mattermost_server, a:mattermost:mattermost]
+  cna: [[Mattermost, Mattermost], [mattermost, mattermost server]]
   osv: [[Go, github.com/mattermost/mattermost/server/v8], [Go, github.com/mattermost/mattermost-server/v6]]
 - key: jenkins
   label: Jenkins LTS
@@ -79,6 +80,8 @@
   belongs: [{pattern: '^\s*v?2\.\d+\.\d+\s*$', to: jenkins}]  # 2.492.2: an LTS release
 - key: sonarqube-server
   vendor: SonarSource
+  cpes: [a:sonarsource:sonarqube]
+  cna: [[SonarSource, SonarQube]]
 - key: teams
   label: Microsoft Teams
   vendor: Microsoft
@@ -88,7 +91,8 @@
 - key: zoom
   label: Zoom Workplace
   vendor: Zoom
-  cpes: [a:zoom:workplace, a:zoom:meetings]
+  cpes: [a:zoom:workplace, a:zoom:meetings, a:zoom:workplace_desktop]
+  cna: [["Zoom Communications, Inc", Zoom Workplace Clients], [zoom, workplace], [zoom, meetings]]
   kw: [Zoom]
   example: 6.3.5
 
@@ -98,6 +102,8 @@
 - key: greenlight
   vendor: BigBlueButton
 - key: rocket-chat
+  cpes: [a:rocket.chat:rocket.chat]
+  cna: [[RocketChat, Rocket.Chat], [Rocket.Chat, Rocket.Chat]]
 
 # ---------------------------------------------------------------- added 0.1.45 (Katalog-Erweiterung)
 - key: "3cx"
@@ -140,7 +146,7 @@
 - key: unify-openscape
   label: "Unify OpenScape (Voice, Branch, SBC)"
   vendor: Mitel
-  cpes: [a:unify:openscape_voice, a:atos:unify_openscape_session_border_controller, a:atos:unify_openscape_branch, a:atos:unify_openscape_bcf, a:atos:unify_openscape_4000, a:siemens:openscape_session_border_controller]
+  cpes: [a:unify:openscape_voice, a:atos:unify_openscape_session_border_controller, a:atos:unify_openscape_branch, a:atos:unify_openscape_bcf, a:atos:unify_openscape_4000, a:siemens:openscape_session_border_controller, a:atos:unify_openscape_4000_manager, a:atos:unify_openscape_4000_assistant]
   kw: [OpenScape, Unify]
   aliases: [Atos Unify, OpenScape Voice, OpenScape SBC]
   example: "10.3.6"

@@ -443,7 +443,12 @@ Typische Gründe für **„möglicherweise“**:
 - nur einzelne Hotfix-Stände sind betroffen, eurer wird nicht genannt,
 - ein PAN-OS-Hinweis ohne Angabe zu Panorama,
 - die Quellen widersprechen sich: laut Hersteller nicht betroffen, laut NVD im betroffenen Bereich – oder laut BSI
-  „alle Versionen“ ohne Versionsangabe, laut den CVE-Daten nicht betroffen.
+  „alle Versionen“ ohne Versionsangabe, laut den CVE-Daten nicht betroffen,
+- die Angaben der Quelle sind lückenhaft, unlesbar oder widersprüchlich (Bereich mit vertauschtem Anfang und Ende, Text
+  statt einer Version, gekürzte Versionsliste),
+- Windows: euer Build liegt zwischen dem Hotpatch und dem kumulativen Update desselben Monats.
+
+Im Zweifel steht immer „möglicherweise“, nie „nicht betroffen“.
 
 Jeder Grund nennt seine Quelle: „laut Hersteller“ steht nur, wo das Urteil vom Hersteller selbst kommt (sein Hinweis
 oder seine Angaben im CVE-Eintrag); sonst „laut NVD“, „laut CISA (ADP)“, „laut BSI“, „laut OSV“ oder „Quelle: …“.
@@ -475,6 +480,21 @@ Dieser erste Abruf reicht 90 Tage zurück; was dabei älter als 7 Tage ist, wird
 - Neuere Hinweise desselben Anbieters werden ganz normal gemeldet.
 
 Wie der Abruf funktioniert: [CSAF-Anbieter](/docs/integrationen#erstabruf) (Admins).
+
+### Nach einem Update von Cobe News {#nach-update}
+
+Wird der Abgleich mit einem Update besser – mehr Namen eines Produkts, vollständigere CVE-Einträge, korrigierte
+Bewertungen –, können bei schon gefolgten Produkten Schwachstellen erscheinen, die es länger gibt.
+
+- Sie **stehen sofort auf der Seite** und zählen wie jeder andere Befund. Schaut nach dem Update einmal durch die
+  Produkte mit „Handlungsbedarf“.
+- Sie werden **nicht einzeln verschickt** – weder an Kanäle noch persönlich.
+- **Ausnahme:** Eine CVE, die eure Version betrifft und deren aktive Ausnutzung erst in den letzten 30 Tagen bekannt
+  wurde, wird gemeldet, wenn eure Installation davon noch nichts wusste.
+- **Wirklich Neues** – nach dem Update veröffentlicht oder vom Hersteller geändert – kommt wie gewohnt, genau einmal.
+
+Das Nachholen dauert je nach Zahl der gefolgten Produkte einige Stunden (die NVD erlaubt nur wenige Anfragen), höchstens
+sieben Tage; danach gilt für alles wieder die normale Regel.
 
 ## Aktiv ausgenutzt {#aktiv-ausgenutzt}
 

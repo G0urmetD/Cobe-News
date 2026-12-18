@@ -1,0 +1,198 @@
+"""The catalogue against the NVD's data feeds (python -m app.catalog_nvd) – with a tiny NVD of its own."""
+
+import gzip
+import hashlib
+import io
+import json
+import tarfile
+from datetime import UTC, date, datetime
+
+import pytest
+
+from app import catalog_nvd, vendor_catalog
+from app.catalog_nvd import Facts, Finding, add_cves, add_dictionary, check, split
+
+TODAY = date(2026, 12, 18)
+
+
+def _cve(n: int, *cpes: str, names: tuple = (), published: str = "2026-11-01", status: str = "Analyzed") -> dict:
+    match = [{"vulnerable": True, "criteria": f"cpe:2.3:{c}:1.0:*:*:*:*:*:*:*"} for c in cpes]
+    return {"cve": {
+        "id": f"CVE-2026-{n}", "published": published, "vulnStatus": status,
+        "configurations": [{"nodes": [{"cpeMatch": match}]}] if cpes else [],
+        "affected": [{"source": "cna@example.com", "affectedData": [{"vendor": v, "product": p} for v, p in names]}],
+    }}  # fmt: skip
+
+
+def _entry(cpe: str, by: str | None = None) -> dict:
+    return {"cpe": {"cpeName": f"cpe:2.3:{cpe}:1.0:*:*:*:*:*:*:*", "deprecated": by is not None, "deprecatedBy": [{"cpeName": f"cpe:2.3:{by}:1.0:*:*:*:*:*:*:*"}] if by else []}}
+
+
+def _facts(cves: list[dict], entries: list[dict] = ()) -> Facts:
+    f = Facts()
+    add_cves(f, {"vulnerabilities": cves}, "2025-06-01")
+    add_dictionary(f, {"products": list(entries)})
+    return f
+
+
+def _p(**kw) -> dict:
+    return {"key": "shield", "label": "Acme Shield", "vendor": "Acme", "scheme": "generic", **kw}
+
+
+def _found(product: dict | list, facts: Facts) -> set[tuple[str, str]]:
+    return {(f.check, f.value) for f in check(product if isinstance(product, list) else [product], facts)}
+
+
+OWN = [_cve(n, "a:acme:shield", names=(("Acme", "Shield"),)) for n in (1, 2)]
+
+
+def test_a_product_in_order_says_nothing():
+    assert _found(_p(cpes=["a:acme:shield"]), _facts(OWN, [_entry("a:acme:shield")])) == set()
+
+
+def test_an_unknown_name():
+    assert _found(_p(cpes=["a:acme:shield", "a:acme:sheild"]), _facts(OWN)) == {("unknown", "a:acme:sheild")}
+
+
+def test_a_name_the_dictionary_knows_is_not_unknown_but_without_cves():
+    assert _found(_p(cpes=["a:acme:shield"]), _facts([], [_entry("a:acme:shield")])) == {("none", "*")}
+
+
+def test_a_deprecated_name_whose_successor_is_missing():
+    facts = _facts([_cve(1, "o:acme:shield_os")], [_entry("a:acme:shield", "o:acme:shield_os")])
+    assert ("deprecated", "o:acme:shield_os") in _found(_p(cpes=["a:acme:shield"]), facts)
+    assert _found(_p(cpes=["a:acme:shield", "o:acme:shield_os"]), facts) == set()
+
+
+def test_a_few_deprecated_entries_matter_only_when_their_successor_has_cves_of_its_own():
+    entries = [_entry("a:acme:shield"), _entry("a:acme:shield", "a:acme:shield_2")]
+    assert _found(_p(cpes=["a:acme:shield"]), _facts(OWN, entries)) == set()
+    assert _found(_p(cpes=["a:acme:shield"]), _facts([*OWN, _cve(9, "a:acme:shield_2")], entries)) == {("deprecated", "a:acme:shield_2")}
+
+
+def test_the_sibling_that_gets_the_cves():
+    # Cisco ASA: the catalogue had the a: name, the CVEs stand under the o: name
+    facts = _facts([*OWN, *(_cve(n, "o:acme:shield_software") for n in range(10, 17))])
+    assert _found(_p(cpes=["a:acme:shield"]), facts) == {("sibling", "o:acme:shield_software")}
+    # the same CVEs under both names, or a name another product has: nothing to do
+    both = _facts([_cve(n, "a:acme:shield", "o:acme:shield_software") for n in range(10, 17)])
+    assert _found(_p(cpes=["a:acme:shield"]), both) == set()
+    assert _found([_p(cpes=["a:acme:shield"]), _p(key="other", label="Other", cpes=["o:acme:shield_software"])], facts) == set()
+
+
+def test_old_cves_of_a_sibling_do_not_count():
+    facts = _facts([*OWN, *(_cve(n, "o:acme:shield_software", published="2020-01-01") for n in range(10, 17))])
+    assert _found(_p(cpes=["a:acme:shield"]), facts) == set()
+
+
+def test_a_cna_name_that_is_not_linked():
+    cves = [_cve(n, "a:acme:shield", names=(("Acme Networks, Inc.", "Acme Shield Adaptive Security"),)) for n in (1, 2, 3)]
+    p = _p(cpes=["a:acme:shield"], cna=[["Acme", "Wall"]])
+    assert _found(p, _facts(cves)) == {("name", "Acme Networks, Inc. / Acme Shield Adaptive Security")}
+    assert _found({**p, "cna": [["Acme Networks, Inc.", "Acme Shield Adaptive Security"]]}, _facts(cves)) == set()
+    assert _found({**p, "scheme": "distro"}, _facts(cves)) == set()  # judged by the distribution's data
+
+
+def test_a_name_that_reads_differently_counts_where_the_record_is_about_nothing_else():
+    # "Cisco Secure Firewall Adaptive Security Appliance (ASA) Software" in the records of a:cisco:adaptive_…
+    p = _p(cpes=["a:acme:shield"], cna=[["Acme", "Wall"]])
+    names = (("Acme", "Guardian X"),)
+    assert _found(p, _facts([_cve(n, "a:acme:shield", names=names) for n in (1, 2, 3)])) == {("name", "Acme / Guardian X")}
+    assert _found(p, _facts([_cve(n, "a:acme:shield", "a:acme:guardian_x", names=names) for n in (1, 2, 3)])) == set()
+
+
+def test_a_product_without_any_name():
+    facts = _facts([_cve(n, "a:acme:shield") for n in (1, 2, 3)])
+    assert _found(_p(), facts) == {("uncovered", "a:acme:shield")}
+    assert _found(_p(scheme="cloud"), facts) == set()
+
+
+def test_rejected_records_do_not_count():
+    assert _found(_p(cpes=["a:acme:shield"]), _facts([_cve(1, "a:acme:shield", status="Rejected")], [_entry("a:acme:shield")])) == {("none", "*")}
+
+
+def test_reviewed_entries_and_those_nobody_needs_any_more():
+    found = [Finding("shield", "name", "Acme / Shield 4", ""), Finding("shield", "none", "*", ""), Finding("wall", "unknown", "a:acme:wall", "")]
+    known = [{"product": "*", "value": "Acme / *", "reason": "x"}, {"product": "shield", "value": "none", "reason": "x"}, {"product": "gone", "value": "none", "reason": "x"}]
+    left, stale = split(found, known)
+    assert left == [found[2]]
+    assert stale == [known[2]]
+
+
+def test_the_reviewed_file_has_a_reason_for_products_that_exist():
+    keys = {p["key"] for p in vendor_catalog.load()["products"]}
+    rows = catalog_nvd.reviewed()
+    assert rows
+    assert [r["product"] for r in rows if "*" not in r["product"] and r["product"] not in keys] == []
+
+
+def test_a_reviewed_entry_without_a_reason_is_refused(tmp_path):
+    f = tmp_path / "r.yaml"
+    f.write_text("- {product: a, value: none}\n")
+    with pytest.raises(ValueError, match="reason"):
+        catalog_nvd.reviewed(f)
+
+
+# ---------------------------------------------------------------- the files
+
+
+def _nvd(cves: list[dict], entries: list[dict]) -> tuple[dict[str, bytes], list[str]]:
+    """Everything the script asks for: address → answer; and what was asked."""
+    year = datetime.now(UTC).year
+    files = {}
+    for y in range(catalog_nvd.FIRST_YEAR, year + 1):
+        raw = json.dumps({"vulnerabilities": cves if y == year else []}).encode()
+        files[f"cve/2.0/nvdcve-2.0-{y}.json.gz"] = gzip.compress(raw)
+        files[f"cve/2.0/nvdcve-2.0-{y}.meta"] = f"size:{len(raw)}\r\nsha256:{hashlib.sha256(raw).hexdigest().upper()}\r\n".encode()
+    buf, raw = io.BytesIO(), json.dumps({"products": entries}).encode()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        info = tarfile.TarInfo("nvdcpe-2.0-chunks/nvdcpe-2.0-chunk-00001.json")
+        info.size = len(raw)
+        tar.addfile(info, io.BytesIO(raw))
+    files["cpe/2.0/nvdcpe-2.0.tar.gz"], files["cpe/2.0/nvdcpe-2.0.meta"] = buf.getvalue(), b"sha256:" + b"0" * 64
+    return files, []
+
+
+@pytest.fixture
+def shield(monkeypatch):
+    monkeypatch.setattr(catalog_nvd.catalog, "load", lambda: {"products": [_p(cpes=["a:acme:shield"])]})
+    monkeypatch.setattr(catalog_nvd, "reviewed", lambda: [])
+
+
+def _run(files, asked, cache) -> int:
+    def fetch(url: str) -> bytes:
+        asked.append(url.removeprefix(catalog_nvd.FEEDS + "/"))
+        return files[asked[-1]]
+
+    return catalog_nvd.main(["--cache", str(cache)], fetch=fetch, pause=0)
+
+
+def test_exit_codes_and_the_cache(shield, tmp_path, capsys):
+    now = datetime.now(UTC).date().isoformat()
+    files, asked = _nvd([_cve(1, "a:acme:shield", published=now)], [_entry("a:acme:shield")])
+    assert _run(files, asked, tmp_path) == 0
+    assert any(a.endswith(".json.gz") for a in asked)
+    asked.clear()
+    assert _run(files, asked, tmp_path) == 0  # nothing new at the NVD: only the small .meta files
+    assert asked
+    assert all(a.endswith(".meta") for a in asked)
+    files, asked = _nvd([_cve(n, "o:acme:shield", published=now) for n in range(1, 8)], [_entry("o:acme:shield")])
+    assert _run(files, asked, tmp_path) == 1
+    assert "sibling" in capsys.readouterr().out
+
+
+def test_no_answer_is_no_all_clear(shield, tmp_path, capsys):
+    def down(url: str) -> bytes:
+        raise OSError("503")
+
+    assert catalog_nvd.main(["--cache", str(tmp_path)], fetch=down, pause=0) == 2
+    assert "nothing was checked" in capsys.readouterr().err
+    files, asked = _nvd([], [])  # an answer without any record is none either
+    assert _run(files, asked, tmp_path) == 2
+
+
+def test_a_file_that_is_not_what_its_meta_names(shield, tmp_path):
+    files, asked = _nvd([_cve(1, "a:acme:shield")], [_entry("a:acme:shield")])
+    name = f"cve/2.0/nvdcve-2.0-{catalog_nvd.FIRST_YEAR}.json.gz"
+    files[name] = gzip.compress(b'{"vulnerabilities": [], "x": 1}')
+    assert _run(files, asked, tmp_path) == 2

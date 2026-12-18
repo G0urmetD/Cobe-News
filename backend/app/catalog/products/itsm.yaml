@@ -52,7 +52,7 @@
 - key: glpi
   label: GLPI
   vendor: Teclib
-  cpes: [a:glpi-project:glpi]
+  cpes: [a:glpi-project:glpi, a:teclib-edition:glpi]
   kw: [GLPI]
   example: 10.0.18
   osv: [[Packagist, glpi/glpi]]

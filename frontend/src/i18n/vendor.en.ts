@@ -152,6 +152,7 @@ const vendorEn: Record<string, string> = {
   "vendor.reason.all_versions": "version not decidable – NVD gives no version bound",
   "vendor.reason.not_listed": "data not conclusive – the source lists single affected versions, yours is not among them",
   "vendor.reason.older_than_listed": "version not decidable – older than every assessed version",
+  "vendor.reason.list_cut": "data not conclusive – the record names more versions than are stored",
   "vendor.reason.newer_than_listed": "newer than every affected version named",
   "vendor.reason.unknown_build": "version not decidable – build belongs to no known Windows release",
   "vendor.reason.unparsed_version": "version not decidable – the entered version cannot be compared",
@@ -172,6 +173,7 @@ const vendorEn: Record<string, string> = {
   "vendor.reason.default_affected_by": "every other version affected according to {{src}}",
   "vendor.reason.all_listed_by": "every version affected according to {{src}}",
   "vendor.reason.all_listed_disputed": "version not decisive – every version affected according to {{src}} (no version given), not affected according to the CVE data",
+  "vendor.reason.line_fixed_nvd": "version not decisive – the NVD names the fix of your release line, the CVE record only one range across all lines",
   "vendor.reason.vendor_unaffected": "version not decisive – not affected according to the vendor, in the affected range according to the NVD",
   "vendor.reason.prerelease_only":
     "Version not decidable – only a third party (not the vendor) names every version before a pre-release as affected; NVD and the description name pre-releases only",

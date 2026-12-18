@@ -7,7 +7,7 @@
 - key: msexchange
   label: Microsoft Exchange Server
   vendor: Microsoft
-  cpes: []
+  cpes: [a:microsoft:exchange_server_subscription_edition]
   cna: [[Microsoft, Microsoft Exchange Server], [Microsoft, Microsoft Exchange Server Subscription Edition RTM], [Microsoft, Microsoft Exchange Server Subscription Edition]]
   kw: [Exchange Server, Exchange]
   example: 15.2.1748.24
@@ -19,6 +19,8 @@
   pattern_hint: exchange_names
   line_depth: 3  # Microsoft's records have one row per CU (15.2.1748 = 2019 CU15), each from 15.02.0 on
   normalize: [leading_zeros]  # ExSetup's FileVersion 15.02.1748.024 → 15.2.1748.24 (the build table's form)
+  cpe_lines:  # NVD names one product per release
+    - {cpe: "a:microsoft:exchange_server_subscription_edition", from: "15.2.2562"}
 - key: sharepoint
   label: Microsoft SharePoint Server
   vendor: Microsoft
@@ -37,7 +39,7 @@
 - key: mssqlserver
   label: Microsoft SQL Server
   vendor: Microsoft
-  cpes: []
+  cpes: [a:microsoft:sql_server_2016, a:microsoft:sql_server_2017, a:microsoft:sql_server_2019, a:microsoft:sql_server_2022, a:microsoft:sql_server_2025]
   cna: [[Microsoft, Microsoft SQL Server]]
   kw: [SQL Server]
   example: 16.0.4155.4
@@ -54,6 +56,12 @@
     - {name: 2019 CU, from: "15.0.4000", below: "16"}
     - {name: 2017 GDR, from: "14.0.1000", below: "14.0.3000"}
     - {name: 2017 CU, from: "14.0.3000", below: "15"}
+  cpe_lines:  # NVD names one product per release
+    - {cpe: "a:microsoft:sql_server_2016", from: "13.0", below: "14"}
+    - {cpe: "a:microsoft:sql_server_2017", from: "14.0", below: "15"}
+    - {cpe: "a:microsoft:sql_server_2019", from: "15.0", below: "16"}
+    - {cpe: "a:microsoft:sql_server_2022", from: "16.0", below: "17"}
+    - {cpe: "a:microsoft:sql_server_2025", from: "17.0", below: "18"}
 - key: iis
   label: Microsoft IIS
   vendor: Microsoft
@@ -62,6 +70,7 @@
   example: "10.0"
   hint: windows_component
 - key: azure-devops-server
+  cpes: [a:microsoft:azure_devops_server]
 - key: skype-business-server
   label: Skype for Business Server
   vendor: Microsoft
@@ -73,10 +82,17 @@
 - key: configmgr
   label: Microsoft Configuration Manager (SCCM)
   vendor: Microsoft
-  cpes: [a:microsoft:configuration_manager, a:microsoft:system_center_configuration_manager]
+  cpes: [a:microsoft:configuration_manager_2403, a:microsoft:configuration_manager_2409, a:microsoft:configuration_manager_2503, a:microsoft:configuration_manager_2509, a:microsoft:configuration_manager_2603]
+  cna: [[Microsoft, Microsoft Configuration Manager], [microsoft, configuration manager], [microsoft, system center configuration manager]]
   kw: [Configuration Manager, SCCM, ConfigMgr, MECM]
   aliases: [MECM, ConfigMgr, SCCM, Endpoint Configuration Manager, System Center Configuration Manager]
   example: "2409"
+  cpe_lines:  # NVD names one product per release
+    - {cpe: "a:microsoft:configuration_manager_2403", from: "5.0.9128", below: "5.0.9132"}
+    - {cpe: "a:microsoft:configuration_manager_2409", from: "5.0.9132", below: "5.0.9135"}
+    - {cpe: "a:microsoft:configuration_manager_2503", from: "5.0.9135", below: "5.0.9141"}
+    - {cpe: "a:microsoft:configuration_manager_2509", from: "5.0.9141", below: "5.0.9146"}
+    - {cpe: "a:microsoft:configuration_manager_2603", from: "5.0.9146"}
 
 # ---------------------------------------------------------------- Windows Server roles (0.1.45) – the Windows Server CPEs, a filter word picks the role
 - key: windows-wsus

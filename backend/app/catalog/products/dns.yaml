@@ -17,6 +17,7 @@
   label: Unbound
   vendor: NLnet Labs
   cpes: [a:nlnetlabs:unbound]
+  cna: [[NLnet Labs, Unbound], [nlnetlabs, unbound]]
   kw: [Unbound]
   example: 1.23.0
   version_cmd: unbound -V

@@ -8,6 +8,7 @@
   label: Cortex XSOAR
   vendor: Palo Alto Networks
   cpes: [a:paloaltonetworks:cortex_xsoar]
+  cna: [[Palo Alto Networks, Cortex XSOAR], [paloaltonetworks, cortex xsoar]]
   adv: paloalto
   names: [Cortex XSOAR]
   kw: [Cortex XSOAR]
@@ -43,7 +44,7 @@
   label: Wazuh Manager (Server)
   vendor: Wazuh
   cpes: [a:wazuh:wazuh]
-  cna: [[wazuh, wazuh]]
+  cna: [[wazuh, wazuh], [Wazuh, wazuh-manager]]
   kw: [Wazuh]
   aliases: [Wazuh Server, Wazuh Indexer, Wazuh Dashboard]
   example: 4.12.0
@@ -52,7 +53,7 @@
   label: Wazuh Agent
   vendor: Wazuh
   cpes: [a:wazuh:wazuh]
-  cna: [[wazuh, wazuh]]
+  cna: [[wazuh, wazuh], [Wazuh, wazuh-agent]]
   kw: [Wazuh]
   example: 4.12.0
   version_cmd: /var/ossec/bin/wazuh-control info
@@ -72,6 +73,7 @@
   releases: {github: elastic/elastic-agent}  # tags v9.5.7, v8.19.26 (checked 2026-11-25)
 - key: opensearch
   cpes: [a:amazon:opensearch]
+  cna: [[OpenSearch, OpenSearch], [amazon, opensearch]]
 - key: splunk
   label: Splunk Enterprise
   vendor: Splunk (Cisco)
@@ -96,11 +98,12 @@
   example: 6.4.1
 - key: graylog
   cpes: [a:graylog:graylog]
+  cna: [[Graylog, Graylog Web Interface], [Graylog2, graylog2-server], [graylog, graylog]]
 - key: ibm-qradar
   label: IBM QRadar SIEM
   vendor: IBM
   cpes: [a:ibm:qradar_security_information_and_event_manager]
-  cna: [[IBM, QRadar SIEM]]
+  cna: [[IBM, QRadar SIEM], [IBM, QRadar], [IBM, QRadar Security Information and Event Management]]
   kw: [QRadar]
   example: 7.5.0 UP12
 - key: ms-sentinel
@@ -164,6 +167,7 @@
   label: Fluentd
   vendor: Fluentd Project
   cpes: [a:fluentd:fluentd]
+  cna: [[fluent, fluentd], [fluentd, fluentd]]
   kw: [Fluentd]
   example: 1.18.0
   version_cmd: fluentd --version
@@ -171,6 +175,7 @@
 - key: fluent-bit
   vendor: Fluentd Project
   cpes: [a:treasuredata:fluent_bit]
+  cna: [[FluentBit, Fluent Bit], [treasuredata, fluent bit]]
 - key: security-onion
   label: Security Onion
   vendor: Security Onion Solutions
@@ -181,7 +186,7 @@
 - key: trend-vision-one
   label: Trend Vision One (platform)
   vendor: Trend Micro
-  cpes: []
+  cpes: [a:trendmicro:trend_vision_one]
   scheme: cloud
   cloud: true
   kw: [Vision One]
@@ -202,7 +207,7 @@
   scheme: fortios
   adv: fortinet
   names: [FortiSOAR]
-  cna: [[Fortinet, FortiSOAR]]
+  cna: [[Fortinet, FortiSOAR], [Fortinet, FortiSOAR PaaS], [Fortinet, FortiSOAR on-premise]]
   kw: [FortiSOAR]
   example: "7.6.1"
   where: web_about

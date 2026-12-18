@@ -1,0 +1,219 @@
+# Reference set (tests/test_reference.py explains the format): firewalls, network and remote access.
+
+- cve: CVE-2025-20333
+  products: [cisco-asa]
+  source: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-webvpn-z5xP8EUB
+  basis: record  # the page gives the fixed releases only through Cisco's Software Checker; Cisco is the CNA, its record lists every affected release
+  why: Cisco lists each affected release (more than 200) – the newest stand behind the 200th
+  versions:
+    9.16.4.84: affected
+    9.20.3: affected
+    9.20.3.4: affected
+    9.22.1.1: affected
+    9.22.1.2: affected
+
+- cve: CVE-2025-20333
+  products: [cisco-ftd]
+  source: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asaftd-webvpn-z5xP8EUB
+  basis: record
+  why: the NVD files the FTD under secure_firewall_threat_defense, Cisco calls it "Cisco Firepower Threat Defense Software"
+  versions:
+    7.0.8: affected
+    7.4.2: affected
+
+- cve: CVE-2025-20352
+  products: [cisco-ios-xe]
+  source: https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-snmp-x4LPhte
+  basis: record
+  why: 468 releases listed, among them letter releases (17.9.4a)
+  versions:
+    17.9.4a: affected
+    17.12.4: affected
+    17.15.3: affected
+    17.18.1: affected
+
+- cve: CVE-2026-20146
+  products: [cisco-ise]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2026-20146
+  basis: record
+  why: patches – Cisco writes "3.3 Patch 5", the NVD 3.3.0:patch5
+  versions:
+    3.3 Patch 5: affected
+    3.2 Patch 4: affected
+
+- cve: CVE-2024-3400
+  products: [panos]
+  source: https://security.paloaltonetworks.com/CVE-2024-3400
+  basis: vendor
+  why: hotfixes – each maintenance release has its own fixed hotfix
+  versions:
+    11.1.2-h1: {is: affected, fix: 11.1.2-h3}
+    11.1.2-h3: not affected
+    10.2.9: {is: affected, fix: 10.2.9-h1}
+    10.2.9-h1: not affected
+    10.2.8-h2: {is: affected, fix: 10.2.8-h3}
+    11.0.4-h1: not affected
+    10.1.12: not affected
+    9.1.17: not affected
+
+- cve: CVE-2025-0120
+  products: [pangp]
+  source: https://security.paloaltonetworks.com/CVE-2025-0120
+  basis: vendor
+  why: '"6.1.0: affected" next to the default "unaffected" means the whole line – the page says "All" for 6.1 on Windows'
+  versions:
+    6.3.2: affected
+    6.3.3: not affected
+    6.2.6: affected
+    6.2.8: not affected
+    6.1.5: affected
+
+- cve: CVE-2024-55591
+  products: [fortios]
+  source: https://www.fortiguard.com/psirt/FG-IR-24-535
+  basis: vendor
+  why: one line affected, the ones beside it not
+  versions:
+    7.0.16: {is: affected, fix: 7.0.17}
+    7.0.17: not affected
+    7.0.0: affected
+    7.2.9: not affected
+    7.4.5: not affected
+
+- cve: CVE-2025-24477
+  products: [fortios]
+  source: https://www.fortiguard.com/psirt/FG-IR-25-026
+  basis: vendor
+  why: Fortinet corrected the fix from 7.2.12 to 7.2.13 – the fix shown must not be a release the same record lists
+  versions:
+    7.6.2: {is: affected, fix: 7.6.3}
+    7.6.3: not affected
+    7.4.7: {is: affected, fix: 7.4.8}
+    7.4.8: not affected
+    7.2.11: affected
+    7.2.12: affected
+    7.2.13: not affected
+    7.2.3: not affected
+    7.0.17: not affected
+
+- cve: CVE-2025-25257
+  products: [fortiweb]
+  source: https://www.fortiguard.com/psirt/FG-IR-25-151
+  basis: vendor
+  why: four lines, each with its fix
+  versions:
+    7.6.3: {is: affected, fix: 7.6.4}
+    7.6.4: not affected
+    7.4.7: {is: affected, fix: 7.4.8}
+    7.4.8: not affected
+    7.2.10: {is: affected, fix: 7.2.11}
+    7.2.11: not affected
+
+- cve: CVE-2024-47575
+  products: [fortimanager]
+  source: https://www.fortiguard.com/psirt/FG-IR-24-423
+  basis: vendor
+  why: six lines, each with its fix
+  versions:
+    7.6.0: affected  # its fix stands only on the vendor's page
+    7.6.1: not affected
+    7.4.4: {is: affected, fix: 7.4.5}
+    7.4.5: not affected
+    7.2.7: {is: affected, fix: 7.2.8}
+    7.2.8: not affected
+    7.0.12: {is: affected, fix: 7.0.13}
+    7.0.13: not affected
+    6.4.14: affected
+    6.4.15: not affected
+    6.2.13: not affected
+
+- cve: CVE-2025-5777
+  products: [netscaler-adc, netscaler-gateway]
+  source: https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX693420
+  basis: record  # the page needs a browser
+  why: Citrix names the product "ADC" / "Gateway" under the vendor NetScaler
+  versions:
+    14.1-43.50: {is: affected, fix: 14.1-43.56}
+    14.1-43.56: not affected
+    13.1-58.28: affected
+    13.1-58.32: not affected
+    13.0-92.31: {is: affected, shown: possibly, why: 'end of life and vulnerable, but the record only says "unaffected" for every line it does not name'}
+
+- cve: CVE-2026-88771
+  products: [netscaler-adc]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2026-88771
+  basis: record
+  why: the FIPS / NDcPP builds have their own fix, a lower build than the standard one
+  versions:
+    14.1-73.37: not affected
+    13.1-37.279 FIPS: not affected
+
+- cve: CVE-2025-21590
+  products: [junos]
+  source: https://supportportal.juniper.net/s/article/2025-03-Out-of-Cycle-Security-Bulletin-Junos-OS-A-local-attacker-with-shell-access-can-execute-arbitrary-code-CVE-2025-21590
+  basis: record
+  why: two fixed releases in one bound ("24.2R1-S2, 24.2R2")
+  versions:
+    24.2R1: {is: affected, fix: 24.2R1-S2}
+    24.2R1-S2: not affected
+    24.2R2: {is: not affected, shown: possibly, why: the NVD lists 24.2R2 as affected}
+
+- cve: CVE-2025-52946
+  products: [junos]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2025-52946
+  basis: record
+  why: the next fix in the record (21.2) is itself listed up to 21.2R3-S8
+  versions:
+    20.4R3: {is: affected, fix: 21.2R3-S9}
+
+- cve: CVE-2025-22457
+  products: [ivanti-connect-secure]
+  source: https://www.ivanti.com/blog/security-update-ivanti-connect-secure-policy-secure-and-neurons-for-zta-gateways
+  basis: record
+  why: the default is "affected", the fixed release the only exception (22.7R2.6) – a later one must not be "affected"
+  versions:
+    22.7R2.5: affected
+    22.7R2.6: not affected
+    22.7R2.8: {is: not affected, shown: possibly, why: the record names one release as fixed and says nothing about later ones}
+
+- cve: CVE-2025-46405
+  products: [big-ip]
+  source: https://my.f5.com/manage/s/article/K000151546
+  basis: record  # the page needs a browser
+  why: F5 names the fixed line "17.5.0 < *" as unaffected next to an older open row
+  versions:
+    17.5.0: not affected
+    17.5.1: not affected
+    17.1.2.2: not affected
+    16.1.6: not affected
+
+- cve: CVE-2023-46747
+  products: [big-ip]
+  source: https://my.f5.com/manage/s/article/K000137353
+  basis: record
+  why: the fix is the file name of a hotfix ("Hotfix-BIGIP-17.1.0.3.0.75.4-ENG.iso") – it cannot be compared
+  versions:
+    17.1.0: affected
+    17.5.0: not affected
+
+- cve: CVE-2025-0108
+  products: [panos]
+  source: https://security.paloaltonetworks.com/CVE-2025-0108
+  basis: vendor
+  why: hotfixes in four lines
+  versions:
+    11.2.4-h3: {is: affected, fix: 11.2.4-h4}
+    11.2.4-h4: not affected
+    11.1.6: {is: affected, fix: 11.1.6-h1}
+    11.1.6-h1: not affected
+
+- cve: CVE-2025-37136
+  products: [arubaos]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2025-37136
+  basis: record
+  why: 'the default "affected" next to "up to and including 10.4.1.8"'
+  versions:
+    10.4.1.8: affected
+    10.4.1.9: {is: not affected, early: 'the record calls every version it does not name affected'}
+    10.5.0.0: affected
+    8.10.0.19: {is: not affected, early: 'the record calls every version it does not name affected'}

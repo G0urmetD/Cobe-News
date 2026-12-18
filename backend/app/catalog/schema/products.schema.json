@@ -26,6 +26,47 @@
       "title": "Belongs",
       "type": "object"
     },
+    "CpeLine": {
+      "additionalProperties": false,
+      "description": "An NVD product name that stands for one release of the product (a:microsoft:sql_server_2019, SharePoint-like): its\nopen-ended ranges (\"< 15.0.2220.5\") say nothing about the builds of another release.",
+      "properties": {
+        "below": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "First version after the release (none: open).",
+          "title": "Below"
+        },
+        "cpe": {
+          "description": "One of the product's CPEs.",
+          "maxLength": 200,
+          "pattern": "^[aoh]:(?:[^:\\s*?\\\\]|\\\\.)+:(?:[^:\\s*?\\\\]|\\\\.)+$",
+          "title": "Cpe",
+          "type": "string"
+        },
+        "from": {
+          "description": "First version of the release, e.g. 15.0.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "From",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cpe",
+        "from"
+      ],
+      "title": "CpeLine",
+      "type": "object"
+    },
     "Edition": {
       "additionalProperties": false,
       "description": "One edition of a product whose editions share version numbers (SharePoint 2016/2019/SE are all 16.0.x): a CVE\nrecord's row for an edition – its product name contains all words of `name` – only speaks for builds in its range.",
@@ -199,6 +240,23 @@
           "description": "[cpe, sw_edition]: only NVD CPE matches of these editions count for that CPE (Firefox '-' vs 'esr', Jenkins 'lts').",
           "title": "Cpe Editions"
         },
+        "cpe_lines": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/CpeLine"
+              },
+              "maxItems": 12,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CPEs that stand for one release each: they count only for versions of that release (SQL Server, Configuration Manager).",
+          "title": "Cpe Lines"
+        },
         "cpes": {
           "default": [],
           "description": "NVD CPE short form part:vendor:product, e.g. o:fortinet:fortios.",
@@ -207,7 +265,7 @@
             "pattern": "^[aoh]:(?:[^:\\s*?\\\\]|\\\\.)+:(?:[^:\\s*?\\\\]|\\\\.)+$",
             "type": "string"
           },
-          "maxItems": 8,
+          "maxItems": 12,
           "title": "Cpes",
           "type": "array"
         },
@@ -435,6 +493,12 @@
           "default": null,
           "description": "Rules that turn display forms into the compared form (app/version_input.py).",
           "title": "Normalize"
+        },
+        "older_unsaid": {
+          "default": false,
+          "description": "The vendor's CVE records do not mention end-of-life lines although they are vulnerable (Citrix): versions below every named line stay 'possibly'.",
+          "title": "Older Unsaid",
+          "type": "boolean"
         },
         "osv": {
           "anyOf": [

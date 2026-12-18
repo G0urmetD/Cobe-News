@@ -50,6 +50,7 @@
   label: 7-Zip
   vendor: Igor Pavlov
   cpes: [a:7-zip:7-zip]
+  cna: [[ipavlov, "7-Zip"], [mcmilk, "7-Zip"], ["7-zip", "7-zip"]]
   kw: [7-Zip]
   example: "24.09"
   releases: {github: ip7z/7zip, lines: 1}  # tags 26.06 – YY.MM, only the newest is maintained: the year is the line (checked 2026-11-25)
@@ -57,6 +58,7 @@
   label: WinRAR
   vendor: RARLAB
   cpes: [a:rarlab:winrar]
+  cna: [[win.rar GmbH, WinRAR], [rarlab, winrar]]
   kw: [WinRAR]
   example: "7.01"
 - key: office
@@ -73,10 +75,12 @@
   pattern_hint: office_build
 - key: libreoffice
   vendor: LibreOffice
+  cna: [[The Document Foundation, LibreOffice], [libreoffice, libreoffice]]
 - key: notepad-plus-plus
   label: Notepad++
   vendor: Notepad++
   cpes: [a:notepad-plus-plus:notepad\+\+]
+  cna: [[notepad-plus-plus, notepad-plus-plus], [notepad-plus-plus, notepad++]]
   kw: [Notepad++]
   example: 8.7.4
 - key: putty
@@ -128,6 +132,7 @@
   vendor: Apache Software Foundation
 - key: cfengine
   vendor: Northern.tech
+  cpes: [a:northern.tech:cfengine, a:northern:cfengine]
 - key: chef-infra-client
   vendor: Progress (Chef)
 - key: chef-inspec
@@ -140,12 +145,15 @@
   vendor: Mondoo
 - key: composer
   vendor: Composer
+  cna: [[composer, composer], [getcomposer, composer]]
 - key: dbt-core
   vendor: dbt Labs
 - key: eslint
   vendor: OpenJS Foundation
 - key: filemaker
   vendor: Claris
+  cpes: [a:claris:filemaker_server, a:claris:filemaker_pro]
+  cna: [[Claris, FileMaker Server], [Claris, FileMaker Pro]]
 - key: git
   vendor: Git
 - key: godot
@@ -154,12 +162,15 @@
   vendor: Grunt
 - key: internet-explorer
   vendor: Microsoft
+  cpes: [a:microsoft:internet_explorer]
 - key: jekyll
   vendor: Jekyll
 - key: jhipster
   vendor: JHipster
 - key: nix
   vendor: NixOS
+  cpes: [a:nixos:nix]
+  cna: [[NixOS, Nix]]
 - key: pnpm
   vendor: pnpm
 - key: terraform
@@ -172,3 +183,20 @@
   vendor: Wireshark Foundation
 - key: yarn
   vendor: Yarn
+- key: openvpn
+  cpes: [a:openvpn:openvpn]
+  cna: [[OpenVPN, OpenVPN]]
+- key: opentofu
+  cna: [[opentofu, opentofu]]
+- key: goaccess
+  cna: [[allinurl, goaccess]]
+- key: renovate
+  cna: [[renovatebot, renovate]]
+- key: visual-studio
+  cpes: [a:microsoft:visual_studio_2017, a:microsoft:visual_studio_2019, a:microsoft:visual_studio_2022, a:microsoft:visual_studio_2026]
+  cna: [[Microsoft, Visual Studio]]
+  cpe_lines:  # NVD names one product per release
+    - {cpe: "a:microsoft:visual_studio_2017", from: "15.0", below: "16"}
+    - {cpe: "a:microsoft:visual_studio_2019", from: "16.0", below: "17"}
+    - {cpe: "a:microsoft:visual_studio_2022", from: "17.0", below: "18"}
+    - {cpe: "a:microsoft:visual_studio_2026", from: "18.0", below: "19"}

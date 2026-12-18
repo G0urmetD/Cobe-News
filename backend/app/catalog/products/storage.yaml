@@ -5,11 +5,11 @@
 
 # ---------------------------------------------------------------- storage, backup
 - key: netapp-ontap
-  cpes: [o:netapp:ontap, a:netapp:ontap]
+  cpes: [a:netapp:ontap]
 - key: synology-dsm
   label: Synology DiskStation Manager (DSM)
   vendor: Synology
-  cpes: [o:synology:diskstation_manager]
+  cpes: [o:synology:diskstation_manager, a:synology:diskstation_manager]
   cna: [[Synology, DiskStation Manager (DSM)]]
   kw: [Synology, DiskStation]
   example: 7.2.2-72806
@@ -32,22 +32,26 @@
 - key: dell-powerscale
   label: Dell PowerScale OneFS
   vendor: Dell
-  cpes: [o:dell:powerscale_onefs]
+  cpes: [o:dell:powerscale_onefs, a:dell:powerscale_onefs, o:dell:emc_powerscale_onefs]
   cna: [[Dell, PowerScale OneFS]]
   kw: [PowerScale, OneFS]
   example: 9.7.1.0
 - key: dell-unity
   label: Dell Unity
   vendor: Dell
-  cpes: [o:dell:unity_operating_environment]
-  cna: [[Dell, Dell Unity]]
+  cpes: [a:dell:unity_operating_environment, a:dell:emc_unity_operating_environment]
+  cna: [[Dell, Dell Unity], [Dell, Unity]]
   kw: [Dell Unity]
   example: 5.4.0
 - key: truenas
   vendor: iXsystems
+  cpes: [o:ixsystems:truenas_firmware]
+  cna: [[iXsystems, TrueNAS], [TrueNAS, TrueNAS]]
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: samba
+  cpes: [a:samba:samba]
+  cna: [[Samba, Samba]]
 - key: openzfs
   vendor: OpenZFS
 
@@ -56,6 +60,7 @@
   label: HPE StoreOnce
   vendor: HPE
   cpes: [a:hpe:storeonce_system, o:hpe:storeonce_3620_firmware, o:hpe:storeonce_3640_firmware, o:hpe:storeonce_5200_firmware, o:hpe:storeonce_5250_firmware, o:hpe:storeonce_5650_firmware, o:hpe:storeonce_vsa_4tb_firmware, a:hp:storeonce_d2d]
+  cna: [[Hewlett Packard Enterprise (HPE), HPE StoreOnce Software], [hpe, storeonce system], [hpe, storeonce 3620 firmware], [hpe, storeonce 3640 firmware], [hpe, storeonce 5200 firmware], [hpe, storeonce 5250 firmware], [hpe, storeonce 5650 firmware], [hpe, storeonce vsa 4tb firmware], [hp, storeonce d2d]]
   kw: [StoreOnce]
   example: "4.3.6"
   hint: per_model
@@ -89,7 +94,7 @@
 - key: brocade-fos
   label: Brocade Fabric OS (SAN Switches)
   vendor: Broadcom
-  cpes: [o:broadcom:fabric_operating_system]
+  cpes: [o:broadcom:fabric_operating_system, o:broadcom:brocade_fabric_operating_system]
   cna: [[Brocade, Fabric OS]]  # Broadcom's Brocade PSIRT is its own CNA ("brocade", sirt@brocade.com)
   kw: [Brocade Fabric OS, Brocade FOS, Brocade]
   aliases: [FOS, Brocade FOS, Fabric OS]

@@ -135,6 +135,11 @@ def _generic_key(text: str) -> tuple[int, ...] | None:
     if not s or len(s) > MAX_LEN or not re.search(r"\d", s) or ":" in s:
         return None  # "1:2.3" is a Debian epoch, not the version 1.2.3
     s = re.sub(r"^(?:v(?=\d)|version\s+)", "", s)
+    s = re.sub(r"^(\d+\.\d+)-release(?=-p\d+$)", r"\1", s)  # FreeBSD "13.0-RELEASE-p4": NVD's "13.0:p4"
+    # "3.3 Patch 5" is 3.3.0 Patch 5 (Cisco ISE: its records write both, NVD "3.3.0:patch5") – not a release 3.3.5
+    s = re.sub(r"^(\d+\.\d+)(?=[\s_-]+(?:patch[\s_-]*|p)\d+$)", r"\1.0", s)
+    # "7.2-64570 Update 4" (Synology) is 7.2.0 build 64570 – not a release 7.2.64570 above 7.2.1-69057
+    s = re.sub(r"^(\d+\.\d+)(?=-\d{4,6}(?:$|[-\s]))", r"\1.0", s)
     spans = [(m.group(0), m.start(), m.end()) for m in re.finditer(r"\d+|[a-z]+", s)]
     out: list[int] = []
     for i, (tok, at, end) in enumerate(spans):
@@ -157,6 +162,8 @@ def _generic_key(text: str) -> tuple[int, ...] | None:
             out.append(PRE[tok])  # 1.2.0-beta
         elif before_number:
             continue  # a separator word: 11.2.4-h23, 8.0 U3, 22.7R2.3, 9.8p1, SP3, CU14, build 2573
+        elif len(tok) == 2 and tok[0] == "z" and nxt is None and follows_number and prev[2] == at:
+            out += [26, ord(tok[1]) - 96]  # OpenSSL 1.0.2zm: after z come za, zb …
         elif len(tok) == 1 and follows_number and prev[2] == at:
             out.append(ord(tok) - 96)  # 17.9.4a, 1.0.2u, 8.0 U3c: one more part (glued to its number)
         elif tok in TRAILING_IGNORED or tok in SEPARATORS:
@@ -495,6 +502,7 @@ WINDOWS_CLIENT = {
     22631: "windows_11_23h2",
     26100: "windows_11_24h2",
     26200: "windows_11_25h2",
+    28000: "windows_11_26h1",
 }
 
 

@@ -15,7 +15,7 @@
 - key: siemens-s7-1200
   label: Siemens SIMATIC S7-1200 (CPU-Firmware)
   vendor: Siemens
-  cpes: [o:siemens:simatic_s7-1200_cpu_firmware]
+  cpes: [o:siemens:simatic_s7-1200_cpu_firmware, o:siemens:simatic_s7-1200_cpu_1214c_firmware, o:siemens:simatic_s7-1200_cpu_1214fc_firmware, o:siemens:simatic_s7-1200_firmware]
   cna: [[Siemens, SIMATIC S7-1200 CPU family (incl. SIPLUS variants)]]
   kw: [S7-1200]
   example: "4.7"
@@ -83,7 +83,7 @@
 - key: phoenix-plcnext
   label: Phoenix Contact PLCnext
   vendor: Phoenix Contact
-  cpes: [o:phoenixcontact:axc_f_2152_firmware, a:phoenixcontact:plcnext_engineer, a:codesys:control_for_plcnext, o:phoenixcontact:plcnext_technology_starterkit_firmware]
+  cpes: [o:phoenixcontact:axc_f_2152_firmware, a:phoenixcontact:plcnext_engineer, a:codesys:control_for_plcnext, o:phoenixcontact:plcnext_technology_starterkit_firmware, o:phoenixcontact:plcnext_firmware]
   kw: [PLCnext]
   example: 2025.0.2
   hint: ot
@@ -182,6 +182,7 @@
   label: MB connect line mbCONNECT24
   vendor: MB connect line
   cpes: [a:mbconnectline:mbconnect24]
+  cna: [[MB connect line, mbCONNECT24], [mbconnectline, mbconnect24]]
   kw: [mbCONNECT24, MB connect line]
   aliases: [mbNET, mymbCONNECT24]
   example: "2.16.2"

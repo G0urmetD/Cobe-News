@@ -497,8 +497,8 @@ async def test_nvd_fetch_with_a_refused_record_moves_the_cursor_and_shows_the_er
     monkeypatch.setattr(vendor, "transport", httpx.MockTransport(handler))
     real = vendor.src.parse_nvd
 
-    def parse(body, rejected=None):  # noqa: ANN001
-        total, advs = real(body, rejected)
+    def parse(body, rejected=None, came=None):  # noqa: ANN001
+        total, advs = real(body, rejected, came)
         advs[1]["cvss"] = "refused"
         return total, advs
 

@@ -19,14 +19,15 @@
 - key: netscaler-adc
   label: NetScaler ADC (Citrix ADC)
   vendor: Cloud Software Group (Citrix)
-  cpes: [a:citrix:netscaler_application_delivery_controller, a:citrix:application_delivery_controller]
-  cna: [[Citrix, NetScaler ADC], [NetScaler, NetScaler ADC]]
+  cpes: [a:citrix:netscaler_application_delivery_controller, a:citrix:application_delivery_controller, o:citrix:application_delivery_controller_firmware, o:citrix:netscaler_application_delivery_controller_firmware]
+  cna: [[Citrix, NetScaler ADC], [NetScaler, NetScaler ADC], [NetScaler, ADC], [Citrix NetScaler, ADC]]
   kw: [NetScaler, Citrix ADC]
   aliases: [Citrix ADC]
   example: 14.1-29.72
   hint: citrix
   normalize: [netscaler]
   where: netscaler
+  older_unsaid: true
 - key: big-ip
   label: F5 BIG-IP
   vendor: F5
@@ -56,6 +57,7 @@
 - key: haproxy
   vendor: HAProxy
   cpes: [a:haproxy:haproxy]
+  cna: [[HAProxy Technologies, HAProxy Community Edition], [haproxy, haproxy]]
 
 # ---------------------------------------------------------------- load balancers, reverse proxies
 - key: traefik

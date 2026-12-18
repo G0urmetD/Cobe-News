@@ -7,19 +7,22 @@
 - key: oracle-database
   label: Oracle Database
   vendor: Oracle
-  cpes: [a:oracle:database_server]
+  cpes: [a:oracle:database_server, a:oracle:database]
   cna: [[Oracle Corporation, Oracle Database Server]]
   kw: [Oracle Database]
   example: "19.25"
   depth: 2  # a Release Update (19.25) is how versions are named; endoflife.date gives no latest release
 - key: postgresql
   vendor: PostgreSQL
+  cna: [[n/a, PostgreSQL], [postgresql, postgresql]]
 - key: mysql
   cpes: [a:oracle:mysql_server]
 - key: mariadb
   vendor: MariaDB
+  cna: [[MariaDB, server], [mariadb, mariadb]]
 - key: mongodb
   vendor: MongoDB
+  cna: [[MongoDB Inc., Server], [mongodb, mongodb], [mongodb-org-server, mongodb-org-server]]
 - key: redis
 - key: sqlite
   vendor: SQLite
@@ -27,16 +30,18 @@
   label: IBM Db2
   vendor: IBM
   cpes: [a:ibm:db2]
-  cna: [[IBM, "Db2 for Linux, UNIX and Windows"]]
+  cna: [[IBM, "Db2 for Linux, UNIX and Windows"], [IBM, Db2], [IBM, IBM Db2]]
   kw: [Db2]
   aliases: [Db2, DB2 LUW]
   example: 11.5.9
   version_cmd: db2level
   replaces: [db2]  # the curated entry had its own key next to endoflife.date's ibm-db2 (migration 0025 moved follows)
+  excluded_names: [Db2 for i, Db2 for z/OS, Db2 Mirror for i]
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: pgadmin
   vendor: pgAdmin
+  cna: [[pgadmin.org, pgAdmin 4], [pgadmin, pgadmin 4]]
 - key: phpmyadmin
   vendor: phpMyAdmin
   osv: [[Packagist, phpmyadmin/phpmyadmin]]
@@ -76,5 +81,16 @@
   vendor: InfluxData
 - key: valkey
   vendor: The Linux Foundation
+  cna: [[valkey-io, valkey], [lfprojects, valkey]]
 - key: vitess
   vendor: The Linux Foundation
+  cna: [[vitessio, vitess], [linuxfoundation, vitess]]
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: neo4j
+  cna: [[neo4j, Enterprise Edition], [neo4j, Community Edition], [neo4j, neo4j]]
+- key: etcd
+  cpes: [a:etcd:etcd]
+  cna: [[etcd-io, etcd]]
+- key: clickhouse
+  cpes: [a:clickhouse:clickhouse]
+  cna: [[ClickHouse, ClickHouse], [ClickHouse, ClickHouse OSS]]

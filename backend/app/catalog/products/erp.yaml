@@ -7,8 +7,8 @@
 - key: sap-netweaver-abap
   label: SAP NetWeaver AS ABAP
   vendor: SAP
-  cpes: [a:sap:netweaver_application_server_abap, a:sap:netweaver_as_abap]
-  cna: [[SAP_SE, SAP NetWeaver]]
+  cpes: [a:sap:netweaver_application_server_abap, a:sap:netweaver_as_abap, a:sap:netweaver_abap]
+  cna: [[SAP_SE, SAP NetWeaver], [SAP_SE, SAP NetWeaver Application Server for ABAP], [SAP_SE, SAP NetWeaver Application Server ABAP]]
   kw: [SAP NetWeaver]
   example: "7.58"
   hint: sap
@@ -18,7 +18,7 @@
 - key: sap-netweaver-java
   label: SAP NetWeaver AS Java
   vendor: SAP
-  cpes: [a:sap:netweaver_application_server_java, a:sap:netweaver_as_java]
+  cpes: [a:sap:netweaver_application_server_java, a:sap:netweaver_application_server_for_java]
   cna: [[SAP_SE, SAP NetWeaver Application Server Java]]
   kw: [SAP NetWeaver, Visual Composer]
   example: "7.50"
@@ -40,8 +40,8 @@
 - key: sap-businessobjects
   label: SAP BusinessObjects BI Platform
   vendor: SAP
-  cpes: [a:sap:businessobjects_business_intelligence_platform]
-  cna: [[SAP_SE, SAP BusinessObjects Business Intelligence Platform]]
+  cpes: [a:sap:businessobjects_business_intelligence_platform, a:sap:businessobjects_business_intelligence, a:sap:businessobjects]
+  cna: [[SAP_SE, SAP BusinessObjects Business Intelligence Platform], [SAP_SE, SAP BusinessObjects BI Platform], [SAP_SE, SAP Business Objects Business Intelligence Platform]]
   kw: [BusinessObjects]
   example: "4.3"
   hint: sap
@@ -59,13 +59,21 @@
   cna: [[Microsoft, Microsoft Dynamics 365 (on-premises)]]
   kw: [Dynamics 365]
   example: "9.1"
+  editions:  # Microsoft's row for 9.1 begins at 9.0 ("version 9.1": "9.0 < 9.1.16.20") – it is about 9.1 only
+    - {name: version 9.0, from: "9.0", below: "9.1"}
+    - {name: version 9.1, from: "9.1", below: "9.2"}
 - key: dynamics-bc
   label: Microsoft Dynamics 365 Business Central
   vendor: Microsoft
-  cpes: [a:microsoft:dynamics_365_business_central]
+  cpes: [a:microsoft:dynamics_365_business_central, a:microsoft:dynamics_365_business_central_2023, a:microsoft:dynamics_365_business_central_2024, a:microsoft:dynamics_365_business_central_2025, a:microsoft:dynamics_365_business_central_2026]
   cna: [[Microsoft, Microsoft Dynamics 365 Business Central]]
   kw: [Business Central]
   example: "25.0"
+  cpe_lines:  # NVD names one product per release
+    - {cpe: "a:microsoft:dynamics_365_business_central_2023", from: "22.0", below: "24.0"}
+    - {cpe: "a:microsoft:dynamics_365_business_central_2024", from: "24.0", below: "26.0"}
+    - {cpe: "a:microsoft:dynamics_365_business_central_2025", from: "26.0", below: "28.0"}
+    - {cpe: "a:microsoft:dynamics_365_business_central_2026", from: "28.0"}
 - key: oracle-ebs
   label: Oracle E-Business Suite
   vendor: Oracle
@@ -76,8 +84,8 @@
 - key: oracle-peoplesoft
   label: Oracle PeopleSoft
   vendor: Oracle
-  cpes: [a:oracle:peoplesoft_enterprise_peopletools]
-  cna: [[Oracle Corporation, PeopleSoft Enterprise PeopleTools]]
+  cpes: [a:oracle:peoplesoft_enterprise_peopletools, a:oracle:peoplesoft_enterprise_pt_peopletools]
+  cna: [[Oracle Corporation, PeopleSoft Enterprise PeopleTools], [Oracle Corporation, PeopleSoft Enterprise PT PeopleTools]]
   kw: [PeopleSoft]
   example: "8.61"
 - key: odoo

@@ -7,17 +7,22 @@
 - key: kubernetes
   osv: [[Go, k8s.io/kubernetes]]
 - key: docker-engine
+  cna: [[moby, moby], [docker, engine]]
 - key: containerd
   vendor: The Linux Foundation
+  cna: [[containerd, containerd], [linuxfoundation, containerd]]
   osv: [[Go, github.com/containerd/containerd], [Go, github.com/containerd/containerd/v2]]
 - key: podman
   vendor: Podman
+  cna: [[containers, podman], [podman project, podman]]
 - key: red-hat-openshift
   vendor: Red Hat
+  cpes: [a:redhat:openshift_container_platform]
 - key: rancher
   vendor: SUSE
 - key: harbor
   vendor: The Linux Foundation
+  cna: [[Harbor, Harbor], [linuxfoundation, harbor]]
   osv: [[Go, github.com/goharbor/harbor]]
   aliases: [Harbor Registry, VMware Harbor Registry]
   replaces: [vmware-harbor-registry]  # VMware's build of Harbor – the same CVEs (migration 0025 moved follows)
@@ -33,12 +38,18 @@
 - key: kubernetes-csi-node-driver-registrar
 - key: kubernetes-node-feature-discovery
 - key: kyverno
+  cpes: [a:kyverno:kyverno]
+  cna: [[kyverno, kyverno]]
 - key: metallb
 - key: argo-cd
   vendor: Argo Project
   osv: [[Go, github.com/argoproj/argo-cd/v2], [Go, github.com/argoproj/argo-cd/v3]]
+  cpes: [a:argoproj:argo_cd]
+  cna: [[argoproj, argo-cd], [Argo Project, Argo CD]]
 - key: argo-workflows
   vendor: Argo Project
+  cpes: [a:argoproj:argo_workflows]
+  cna: [[argoproj, argo-workflows]]
 - key: istio
 - key: helm
   label: Helm
@@ -67,6 +78,8 @@
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: cert-manager
+  cpes: [a:cert-manager:cert-manager, a:linuxfoundation:cert-manager]
+  cna: [[cert-manager, cert-manager]]
 
 # ---------------------------------------------------------------- added 0.1.47
 - key: dockge

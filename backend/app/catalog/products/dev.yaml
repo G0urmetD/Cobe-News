@@ -12,18 +12,23 @@
   osv: [[Maven, org.apache.struts:struts2-core]]
 - key: symfony
   vendor: Symfony
+  cna: [[symfony, symfony], [sensiolabs, symfony]]
   osv: [[Packagist, symfony/http-kernel], [Packagist, symfony/symfony]]
 - key: laravel
   osv: [[Packagist, laravel/framework]]
 - key: rails
   vendor: Ruby on Rails
+  cna: [[rails, rails], [rails, actionpack], [rails, actionview], [rails, activerecord], [rails, activestorage], [rails, activesupport], [rails, actiontext]]
   osv: [[RubyGems, actionpack], [RubyGems, activerecord], [RubyGems, rails]]
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: artifactory
   vendor: JFrog
 - key: nexus
+  cpes: [a:sonatype:nexus]
+  cna: [[Sonatype, Nexus Repository 3], [Sonatype, Nexus Repository], [sonatype, nexus repository manager]]
 - key: gerrit
+  cna: [[Gerrit, Gerrit], [google, gerrit]]
 - key: forgejo
 - key: gitlab-runner
   vendor: GitLab
@@ -41,6 +46,7 @@
   label: Gitea
   vendor: Gitea
   cpes: [a:gitea:gitea]
+  cna: [[Gitea, Gitea Open Source Git Server], [gitea, gitea]]
   kw: [Gitea]
   example: "1.23.1"
   version_cmd: gitea --version
@@ -57,6 +63,7 @@
   vendor: Apache Software Foundation
 - key: apache-lucene
   vendor: Apache Software Foundation
+  cpes: [a:apache:lucene, a:apache:lucene_replicator]
 - key: api-platform
   vendor: API Platform
 - key: cakephp
@@ -65,6 +72,7 @@
   vendor: CKEditor
 - key: electron
   vendor: Electron
+  cna: [[electron, electron], [electronjs, electron]]
 - key: emberjs
   vendor: Ember.js
 - key: express
@@ -81,20 +89,28 @@
   vendor: GStreamer
 - key: guzzle
   vendor: Guzzle
+  cna: [[guzzle, guzzle], [guzzlephp, guzzle]]
 - key: jquery
   vendor: jQuery
 - key: jquery-ui
   vendor: jQuery
+  cpes: [a:jqueryui:jquery_ui]
+  cna: [[jquery, jquery-ui]]
 - key: nextjs
   vendor: Vercel
+  cpes: [a:vercel:next.js]
+  cna: [[vercel, next.js]]
 - key: numpy
   vendor: NumPy
 - key: oniguruma
   vendor: Oniguruma
 - key: phoenix-framework
   vendor: Phoenix Framework
+  cpes: [a:phoenixframework:phoenix]
+  cna: [[phoenixframework, phoenix]]
 - key: react
   vendor: Meta
+  cna: [[Meta, react-server-dom-webpack], [Meta, react-server-dom-turbopack], [Meta, react-server-dom-parcel], [react, react-server-dom-webpack], [Meta, react], [facebook, react]]
 - key: react-native
   vendor: Meta
 - key: ros
@@ -103,13 +119,54 @@
   vendor: Open Robotics
 - key: spring-boot
   vendor: Broadcom (Spring)
+  cpes: [a:vmware:spring_boot]
+  cna: [[Spring, Spring Boot]]
 - key: spring-cloud
   vendor: Broadcom (Spring)
 - key: spring-security
   vendor: Broadcom (Spring)
+  cpes: [a:vmware:spring_security]
+  cna: [[Spring, Spring Security], [VMware, Spring Security]]
 - key: tailwind-css
   vendor: Tailwind Labs
 - key: twig
   vendor: Symfony
+  cpes: [a:symfony:twig]
+  cna: [[twigphp, Twig], [Twig, twig/twig]]
 - key: vuetify
   vendor: Vuetify
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: deno
+  cna: [[denoland, deno], [deno, deno]]
+- key: nuxt
+  cpes: [a:nuxt:nuxt]
+- key: quarkus-framework
+  cna: [[quarkusio, quarkus], [quarkus, quarkus]]
+- key: svelte
+  cna: [[sveltejs, svelte], [svelte, svelte]]
+- key: tarteaucitron
+  cna: [[AmauriC, tarteaucitron.js], [amauri, tarteaucitronjs]]
+- key: wagtail
+  cna: [[wagtail, wagtail], [torchbox, wagtail]]
+- key: strapi
+  cpes: [a:strapi:strapi]
+  cna: [[strapi, strapi]]
+- key: oracle-apex
+  cpes: [a:oracle:application_express, a:oracle:apex]
+  cna: [[Oracle Corporation, Oracle APEX], [Oracle Corporation, Oracle Application Express]]
+- key: livewire
+  cpes: [a:laravel:livewire]
+  cna: [[livewire, livewire]]
+- key: micronaut
+  cpes: [a:objectcomputing:micronaut]
+  cna: [[micronaut-projects, micronaut-core]]
+- key: angularjs
+  cpes: [a:angularjs:angularjs]
+  cna: [[Google, AngularJS]]
+- key: bun
+  cna: [[Bun, Bun]]
+- key: bootstrap
+  cpes: [a:getbootstrap:bootstrap]
+  cna: [[twbs, bootstrap]]
+- key: quasar
+  cna: [[quasarframework, quasar]]

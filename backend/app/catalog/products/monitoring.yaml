@@ -17,14 +17,17 @@
   kw: [PRTG]
   example: 24.4.102.1351
 - key: zabbix
+  cpes: [a:zabbix:frontend]
 - key: checkmk
   cpes: [a:checkmk:checkmk]
   aliases: [Check_MK, Check MK]
 - key: icinga
+  cna: [[Icinga, icinga2], [icinga, icinga]]
 - key: nagios-xi
   label: Nagios XI
   vendor: Nagios Enterprises
   cpes: [a:nagios:nagios_xi]
+  cna: [[Nagios, XI], [nagios, nagios xi]]
   kw: [Nagios XI]
   example: 2024R1.3
 
@@ -32,7 +35,8 @@
 - key: nagios
   label: Nagios Core
   vendor: Nagios Enterprises
-  cpes: [a:nagios:nagios]
+  cpes: [a:nagios:nagios, a:nagios:nagios_core]
+  cna: [["Nagios Enterprises, LLC.", Nagios Core], [nagios, nagios]]
   kw: [Nagios]
   example: 4.5.9
   version_cmd: nagios --version
@@ -41,6 +45,7 @@
 - key: grafana
   vendor: Grafana Labs
   cpes: [a:grafana:grafana]
+  cna: [[Grafana, Grafana OSS], [Grafana, Grafana Enterprise], [Grafana, grafana/grafana], [Grafana, grafana/grafana-enterprise], [grafana, grafana]]
   osv: [[Go, github.com/grafana/grafana]]
 - key: prometheus
   cpes: [a:prometheus:prometheus]
@@ -52,16 +57,20 @@
   example: 7.66.1
   version_cmd: datadog-agent version
   hint: nocpe
+  cna: [[DataDog, datadog-agent]]
 - key: uptime-kuma
   label: Uptime Kuma
   vendor: Louis Lam
   cpes: [a:uptime.kuma:uptime_kuma]
+  cna: [[louislam, uptime-kuma], [uptime.kuma, uptime kuma]]
   kw: [Uptime Kuma]
   example: 1.23.16
   releases: {github: louislam/uptime-kuma}  # tags 2.5.9 (checked 2026-11-11)
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: centreon
+  cpes: [a:centreon:centreon_web]
+  cna: [[Centreon, Centreon], [Centreon, Centreon Web], [Centreon, Infra Monitoring]]
 - key: telegraf
   vendor: InfluxData
 - key: jaeger

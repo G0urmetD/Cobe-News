@@ -194,7 +194,7 @@ def apply_overlay(eol_products: list[dict], releases: dict[str, list[dict]], eol
             if o.get("vendor"):  # endoflife.date names no vendor: the label's first word or the CPE's ("Red", "Djangoproject")
                 base["vendor"] = o["vendor"]
             base["cpes"] = list(dict.fromkeys([*base["cpes"], *(_cpe_short(_cpe(c)) or c for c in o.get("cpes", []))]))
-            for k in ("scheme", "hint", "depth", "osv", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "replaces", "lines_only"):
+            for k in ("cna", "scheme", "hint", "depth", "osv", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "replaces", "lines_only"):
                 if o.get(k):
                     base[k] = o[k]
             if o.get("aliases"):
@@ -205,7 +205,7 @@ def apply_overlay(eol_products: list[dict], releases: dict[str, list[dict]], eol
         entry |= {k: v for k, v in o.items() if k not in ("cpes",) and v is not None}
         if o.get("version_cmd"):
             entry["version_cmd_from"] = "catalog"
-        entry["cpes"] = list(dict.fromkeys([*own, *((base or {}).get("cpes") or [])]))[:8]
+        entry["cpes"] = list(dict.fromkeys([*own, *((base or {}).get("cpes") or [])]))[: catalog_data.MAX_CPES]
         entry["aliases"] = list(dict.fromkeys([*(o.get("aliases") or []), *((base or {}).get("aliases") or [])]))[:12]
         if base is not None:
             entry["source"] = "eol+overlay"
