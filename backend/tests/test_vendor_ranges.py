@@ -9,6 +9,7 @@ import pytest
 from app import vendor_catalog as catalog
 from app import vendor_match as vm
 from app.vendor_match import evaluate, holding_fix
+from app.vendor_versions import parse
 
 
 def _data(vendor: str, product: str, rows: list[dict], default: str | None = None, **kw) -> dict:
@@ -192,8 +193,11 @@ def test_the_portable_release_without_its_p1():
 
 
 def _configs(cpe: str, *ranges: tuple) -> list:
+    """(start, end, edition) – or ("=9.3", None, "p1"): the single CPE 9.3:p1."""
+    ones = [{"vulnerable": True, "criteria": f"cpe:2.3:{cpe}:{lo[1:]}:{up}:*:*:*:*:*:*"} for lo, _hi, up in ranges if (lo or "")[:1] == "="]
+    ranges = tuple(r for r in ranges if (r[0] or "")[:1] != "=")
     ms = [{"vulnerable": True, "criteria": f"cpe:2.3:{cpe}:*:*:*:*:{ed}:*:*:*", **({"versionStartIncluding": lo} if lo else {}), "versionEndExcluding": hi} for lo, hi, ed in ranges]
-    return [{"nodes": [{"cpeMatch": ms}]}]
+    return [{"nodes": [{"cpeMatch": ms + ones}]}]
 
 
 def test_a_fips_build_gets_the_fix_of_its_kind():
@@ -415,3 +419,91 @@ def test_a_complete_record_keeps_its_word_against_the_nvd():
     rows = [{"version": "6.9", "status": "affected"}, {"version": "0", "lessThan": "6.9", "status": "unaffected"}, {"version": "6.9.8", "lessThanOrEqual": "6.9.*", "status": "unaffected"}]
     data = _data("Linux", "Linux", rows, "affected") | {"configs": [{"nodes": [{"cpeMatch": match}]}]}
     assert [evaluate(catalog.product("linux"), "nvd", data, v).status for v in ("6.9", "6.9.7", "6.9.8")] == ["affected", "affected", "not_affected"]
+
+
+# ---------------------------------------------------------------- 0.1.62, second review: what a record calls affected
+
+
+def _row(start: str, *, below: str | None = None, upto: str | None = None, status: str = "affected") -> dict:
+    return {"version": start, "status": status, "versionType": "custom", **({"lessThan": below} if below else {}), **({"lessThanOrEqual": upto} if upto else {})}
+
+
+@pytest.mark.parametrize("default", [None, "unknown", "unaffected"])
+def test_a_range_that_ends_where_it_begins_names_the_last_release(default):
+    """Ivanti "9.1R18 ≤ 9.1R18" (CVE-2023-46805, exploited): 9.x and 22.x are affected, the row only names the last
+    release – nothing below it is "not affected"."""
+    data = _data("Ivanti", "ICS", [_row("9.1R18", upto="9.1R18"), _row("22.6R2", upto="22.6R2")], default)
+    assert _status("ivanti-connect-secure", data, "9.1R14.3", "9.1R18.1", "22.5R2.1") == ["possible"] * 3
+    assert _status("ivanti-connect-secure", data, "9.1R18", "22.6R2") == ["affected"] * 2
+    data = _data("Ivanti", "EPM", [_row("2022 SU5", upto="2022 SU5")], default)
+    assert _status("ivanti-epm", data, "2022 SU4", "2021.1 SU5") == ["possible"] * 2
+    data = _data("Ivanti", "EPMM", [_row("12.1.0.0", below="12.1.0.0")], default)
+    assert _status("ivanti-epmm", data, "11.12.0.0", "12.0.0.0") == ["possible"] * 2
+
+
+def test_next_to_real_ranges_it_speaks_for_its_own_line_only():
+    """Fortinet "7.6.0 ≤ 7.6.0" next to "7.4.0 ≤ 7.4.5": the patched 7.4.6 and the lines without a row stay as they are."""
+    data = _data("Fortinet", "FortiOS", [_row("7.6.0", upto="7.6.0"), _row("7.4.0", upto="7.4.5")], "unaffected")
+    assert _status("fortios", data, "7.6.0", "7.4.5", "7.4.6", "7.2.11", "7.6.1") == ["affected", "affected", "not_affected", "not_affected", "not_affected"]
+
+
+@pytest.mark.parametrize(
+    ("typed", "same"),
+    [
+        ("9.3p1", "9.3 p1"), ("9.3p1", "9.3-p1"), ("9.3p1", "9.3_p1"), ("8.4p1", "8.4 Patch 1"), ("5.36patch1", "5.36 Patch 1"), ("2.4patch_1", "2.4 Patch 1"),
+        ("11.2p4", "11.2-RELEASE-p4"), ("5.36(ABFW.1)", "5.36 Patch 1"), ("V5.36(ABFW.1)C0", "5.36 Patch 1"), ("V5.36(ABFW.0)", "5.36"), ("2.80(AAHL.0)C0", "2.80"),
+    ],
+)  # fmt: skip
+def test_a_glued_patch_level_is_the_same(typed, same):
+    assert parse("generic", typed) == parse("generic", same)
+
+
+def test_a_beta_of_zyxels_firmware_lies_before_it():
+    assert parse("generic", "V5.36(ABFW.0)") < parse("generic", "V5.36(ABFW.1)b2") < parse("generic", "V5.36(ABFW.1)C0") < parse("generic", "5.37")
+
+
+def test_glued_patch_levels_meet_the_nvds_and_the_vendors():
+    data = {"configs": _configs("a:openbsd:openssh", (None, "9.3", "*"), ("=9.3", None, "p1")), "cna": [], "desc": ""}
+    assert _status("openssh", data, "9.2p1", "9.3p1", "9.3 p1") == ["affected"] * 3
+    data = _data("Zyxel", "ATP series firmware", [{"version": "4.60 through 5.36 Patch 1", "status": "affected"}], "unaffected")
+    assert _status("zyxel-firewall", data, "5.36(ABFW.1)", "V5.36(ABFW.1)C0", "5.36p1", "5.36patch1", "5.35") == ["affected"] * 5
+    assert _status("zyxel-firewall", data, "5.36 Patch 2", "V5.36(ABFW.2)C0", "5.37") == ["not_affected"] * 3
+
+
+def test_a_before_b_is_a_range():
+    """FreeBSD CVE-2018-17154 "11.2 before 11.2-RELEASE-p4" – where the NVD lists p4 itself and everything below 11.2."""
+    data = _data("FreeBSD", "FreeBSD", [{"version": "11.2 before 11.2-RELEASE-p4", "status": "affected"}, {"version": "11.1 before 11.1-RELEASE-p15", "status": "affected"}])
+    data["configs"] = _configs("o:freebsd:freebsd", (None, "11.2", "*"), ("=11.1", None, "p15"), ("=11.2", None, "p4"))
+    assert _status("freebsd", data, "11.2", "11.2-RELEASE-p3", "11.1-RELEASE-p14", "11.2-RELEASE-p5", "12.0") == ["affected", "affected", "affected", "not_affected", "not_affected"]
+
+
+def test_words_that_name_the_installed_release_are_not_overruled():
+    """Cortex XDR CVE-2021-3042 "6.1.* without content update 181", SonicWall "SonicOSv - 6.5.4.4-44v-21-955": unread, but
+    they name the installed release – the NVD's "not affected" does not settle it. Prose about another line does not count."""
+    data = _data("Palo Alto Networks", "Cortex XDR Agent", [{"version": "6.1.* without content update 181 or later", "status": "affected"}, {"version": "6.1.* with content update 181 or later", "status": "unaffected"}])
+    data["configs"] = _configs("a:paloaltonetworks:cortex_xdr_agent", ("=6.1", None, "-"), ("=7.2", None, "-"))
+    assert _status("cortex-xdr", data, "6.1.1", "7.9.0") == ["possible", "not_affected"]
+    data = _data("SonicWall", "SonicOS", [{"version": "SonicOSv - 6.5.4.4-44v-21-955", "status": "affected"}, {"version": "SonicOS - 7.0.1-R1036 and earlier", "status": "affected"}, {"version": "SonicOS - 7.0.0.375 and earlier", "status": "affected"}])
+    data["configs"] = _configs("o:sonicwall:sonicos", ("7.0.0", "7.0.0.376", "*"), ("=6.5.4.7-83n", None, "*"))
+    assert _status("sonicwall-sonicos", data, "6.5.4.4-44v-21-955", "6.5.4.15-117n", "7.0.0.376", "7.1.1-7040") == ["possible", "not_affected", "not_affected", "not_affected"]
+
+
+def test_a_fix_counts_for_its_own_prefix_only():
+    """AMD CVE-2025-0033: Milan is fixed in 1.0.0.H, Turin in 1.0.0.6."""
+    milan = {"vendor": "AMD", "product": "AMD EPYC™ 7003 Series Processors", "defaultStatus": "affected", "versions": [{"version": "MilanPI 1.0.0.H", "status": "unaffected"}]}
+    turin = {"vendor": "AMD", "product": "AMD EPYC™ 9005 Series Processors", "defaultStatus": "affected", "versions": [{"version": "TurinPI 1.0.0.6", "status": "unaffected"}]}
+    data = {"configs": [], "desc": "", "cna": [{"source": "cna", "affectedData": [milan, turin]}]}
+    assert _status("amd-epyc", data, "MilanPI 1.0.0.6", "MilanPI 1.0.0.H", "TurinPI 1.0.0.5", "TurinPI 1.0.0.6", "1.0.0.6", "RomePI 1.0.0.J") == ["affected", "not_affected", "affected", "not_affected", "possible", "possible"]
+
+
+def test_an_end_named_none_is_no_row():
+    """Adobe CVE-2023-26360 "unspecified ≤ CF2018U15", "≤ CF2021U5", "≤ None": Update 6 is the fix."""
+    data = _data("Adobe", "ColdFusion", [_row("unspecified", upto=e) for e in ("CF2018U15", "CF2021U5", "None")])
+    data["configs"] = _configs("a:adobe:coldfusion", *[("=2021", None, f"update{n}") for n in range(1, 6)], ("=2018", None, "update15"))
+    assert _status("coldfusion", data, "2021 Update 5", "2021 Update 6", "2018 Update 15") == ["affected", "not_affected", "affected"]
+
+
+def test_a_beta_in_the_nvds_update_field_is_no_patch():
+    """CVE-2024-34102 (exploited): the NVD lists magento 2.4.7:b1, the beta – read as 2.4.7-p1 the fix was "affected"."""
+    data = {"configs": _configs("a:adobe:commerce", ("=2.4.7", None, "-"), ("=2.4.7", None, "b1"), ("=2.4.6", None, "p5")), "cna": [], "desc": ""}
+    assert _status("magento", data, "2.4.7", "2.4.7-p1", "2.4.7-beta1", "2.4.6-p5") == ["affected", "not_affected", "affected", "affected"]

@@ -53,7 +53,7 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache, total_ordering
 
-SCHEMES = ("panos", "fortios", "cisco", "windows", "vmware", "ivanti", "veeam", "sfos", "java", "sap", "build", "fw_index", "distro", "cloud", "generic")
+SCHEMES = ("panos", "fortios", "cisco", "windows", "vmware", "ivanti", "veeam", "sfos", "java", "sap", "build", "fw_index", "agesa", "distro", "cloud", "generic")
 PRE = {"dev": -4, "alpha": -3, "a": -3, "beta": -2, "b": -2, "pre": -1, "preview": -1, "rc": -1, "cr": -1, "ea": -1}
 # words that only separate parts ("8.0 Update 3", "21.0 MR1", "11.2.4-h23", "22.7R2", "SP3", "CU14", "build 2573")
 MILESTONE = {"m", "milestone"}  # only after "-" or "." and before a number: Maven's 7.0.0-M1
@@ -140,8 +140,11 @@ def _generic_key(text: str) -> tuple[int, ...] | None:
         return None  # "1:2.3" is a Debian epoch, not the version 1.2.3
     s = re.sub(r"^(?:v(?=\d)|version\s+)", "", s)
     s = re.sub(r"^(\d+\.\d+)-release(?=-p\d+$)", r"\1", s)  # FreeBSD "13.0-RELEASE-p4": NVD's "13.0:p4"
-    # "3.3 Patch 5" is 3.3.0 Patch 5 (Cisco ISE: its records write both, NVD "3.3.0:patch5") – not a release 3.3.5
-    s = re.sub(r"^(\d+\.\d+)(?=[\s_-]+(?:patch[\s_-]*|p)\d+$)", r"\1.0", s)
+    # Zyxel's firmware "V5.36(ABFW.1)C0" is the 5.36 Patch 1 its records speak of (ABFW: the model), ".0" the release, "b2" a beta
+    s = re.sub(r"^(\d+\.\d+)\s?\([a-z]{3,5}\.(\d+)\)(?:c\d+|(b\d+)(?:[cs]\d+)?)?$", lambda m: f"{m[1]}.0.{m[2]}" + (f"-beta{m[3][1:]}" if m[3] else ""), s)
+    # "3.3 Patch 5" is 3.3.0 Patch 5 (Cisco ISE: its records write both, NVD "3.3.0:patch5") – not a release 3.3.5; glued
+    # it is the same ("9.3p1", OpenSSH, and the NVD's "9.3:p1")
+    s = re.sub(r"^(\d+\.\d+)(?=[\s_-]*(?:patch|p)[\s_-]*\d+$)", r"\1.0", s)
     # "7.2-64570 Update 4" (Synology) is 7.2.0 build 64570 – not a release 7.2.64570 above 7.2.1-69057
     s = re.sub(r"^(\d+\.\d+)(?=-\d{4,6}(?:$|[-\s]))", r"\1.0", s)
     # "2.4.9-2026-oct" (Adobe Commerce, since July 2026): the month's patch – after every -p1 … -p18
@@ -274,6 +277,32 @@ _JAVA_NEW = re.compile(r"^(\d{1,2}(?:\.\d{1,4}){0,4})(?:[+]\d{1,4})?(?:-perf)?$"
 
 
 @lru_cache(maxsize=65536)
+def _agesa(t: str) -> V | None:
+    """AMD's platform firmware (AGESA): "GenoaPI 1.0.0.E", "MilanPI-SP3_1.0.0.K", "EmbeddedTurinPI_SP5_1005", "ComboAM4v2PI
+    1.2.0.Cb", or the number alone. The last place counts 1 … 9, A … K (Combo: A … F, then 10), a letter after it is a
+    revision. Each processor series counts for itself – `agesa_series` says which one (app/vendor_match.py)."""
+    m = _AGESA.match(t.strip(" \"'"))
+    if m is None or (m["short"] and not m["head"]):
+        return None
+    a, b, c, last, rev = (m["a"], m["b"], m["c"], m["last"], m["rev"]) if m["a"] else (*m["short"], "")
+    key = (int(a), int(b), int(c), int(last, 16) if last == "10" else int(last, 36))
+    return V((*key, ord(rev.lower()) - 96) if rev else key, t)
+
+
+_AGESA = re.compile(r"(?i)^(?P<head>[a-z][\w+ -]*?)?[\s_-]*(?:(?P<a>\d)\.(?P<b>\d)\.(?P<c>\d)\.(?P<last>10|[0-9a-z])(?P<rev>[a-z]?)|(?P<short>\d{3}[0-9a-z]))$")
+_SOCKET = re.compile(r"(?:(?:sp|fp|ft|fl|swrx|strx|tr)\d+(?:r\d)?)+(?:v\d+)?(?=(?:pi)?$)")
+
+
+def agesa_series(text: str) -> str:
+    """The processor series an AGESA version names, however it is written: "MilanPI-SP3_1.0.0.K", "Milan PI 1.0.0.D" → milan,
+    "EmbeddedGenoaPI_1.0.0.E" → embgenoa, "ComboAM4 V2 PI 1.2.0.8" → comboam4v2; "" for a number alone or other software."""
+    m = _AGESA.match(text.strip(" \"'"))
+    if m is None or not m["head"]:
+        return ""
+    s = re.sub(r"[^a-z0-9]", "", m["head"].lower()).replace("embedded", "emb")
+    return re.sub(r"pi$", "", _SOCKET.sub("", s))
+
+
 def parse(scheme: str, text: str) -> V | None:
     """The version in this scheme, or None (not comparable – the caller must not decide on it). Cached: the matching
     parses the same bounds of the same records for every version and candidate (V is immutable)."""
@@ -303,6 +332,8 @@ def parse(scheme: str, text: str) -> V | None:
         return _build(t)
     if scheme == "fw_index":
         return _fw_index(t)
+    if scheme == "agesa":
+        return _agesa(t)
     if scheme == "java":
         return _java(t)
     if scheme == "sap":
@@ -417,14 +448,17 @@ def _java(t: str) -> V | None:
     return None
 
 
-def from_cpe(scheme: str, version: str, update: str = "*") -> tuple[V | None, bool]:
+def from_cpe(scheme: str, version: str, update: str = "*", b_is_build: bool = False) -> tuple[V | None, bool]:
     """A version of a CPE (version + update field) in this scheme – and whether the update field was "any" (*): then
-    the CPE stands for every hotfix/update of that version (less precise than an installed 11.2.4-h23)."""
+    the CPE stands for every hotfix/update of that version (less precise than an installed 11.2.4-h23). The NVD writes a
+    beta as "b1" (Adobe Commerce "2.4.7:b1", Checkmk, BIND) – only Palo Alto's SD-WAN means a build by it."""
     version = (version or "").replace("\\", "")
     update = (update or "*").replace("\\", "").lower()
     if version in ("*", "-", ""):
         return None, True
     any_update = update in ("*", "")
+    if scheme == "generic" and not b_is_build and (m := re.fullmatch(r"b(\d+)(?:-p\d+)?", update)):
+        update = f"beta{m[1]}"
     if update in ("*", "-", "", "na"):
         text = version
     elif scheme == "panos" and re.fullmatch(r"h\d+", update):
@@ -480,6 +514,7 @@ EXAMPLES = {
     "sap": "S4CORE 108 · SAP_BASIS 758",
     "build": "14.6 Build 14600",
     "fw_index": "04.06.03(28)",
+    "agesa": "GenoaPI 1.0.0.E",
     "distro": "12 · 9.4 · 24.04",
     "cloud": "",
     "generic": "8.3.14",

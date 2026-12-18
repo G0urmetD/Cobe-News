@@ -30,7 +30,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from app import version_input
-from app.vendor_versions import BUILD_DEPTH, VEEAM_BUILD_DEPTH, V, from_cpe, ios_classic, parse, windows_cpe
+from app.vendor_versions import BUILD_DEPTH, VEEAM_BUILD_DEPTH, V, agesa_series, from_cpe, ios_classic, parse, windows_cpe
 
 # The only reasons that may say "not affected" – each one a statement of the data, never a gap in it. Anything else is
 # "possibly" (Verdict makes sure of it): a new rule has to name its reason here first.
@@ -932,7 +932,7 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                     cv = "*"  # "sharepoint_server:2019": the edition, not a version – its ranges (if any) decide
                 bounds = {k: m.get(k) for k in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding") if m.get(k)}
                 if cv not in ("*", "-", ""):
-                    exact, any_upd = from_cpe(scheme, cv, cu)
+                    exact, any_upd = from_cpe(scheme, cv, cu, product.get("adv") == "paloalto")
                     if exact is None:
                         base, n = from_cpe(scheme, cv, "-")[0], _count_numbers(cv.replace("\\", ""))
                         n = min(n, v.depth)
@@ -1120,6 +1120,7 @@ _W_SPLIT = re.compile(r"(?i)\s*,\s*(?:and\s+|or\s+)?|\s+and\s+(?=(?:(?:before|fr
 _W_SPAN = re.compile(rf"(?i)(?:from\s+)?({_VER})\s*(?:\s(?:to|through|thru|though|until|till|up\s+to)\s|\s-\s|[–—])\s*({_VER})")
 _W_UNTIL = re.compile(rf"(?i)(?:from\s+)?({_VER})\s+(?:and|or)\s+(?:all\s+|any\s+)?(?:below|earlier|older|prior|lower|previous)(?:\s+(?:versions?|releases?|builds?))?")
 _W_BEFORE = re.compile(rf"(?i)(before|prior\s+to|earlier\s+than|older\s+than|lower\s+than|less\s+than|below|up\s+to|through|until)\s+(?:and\s+including\s+)?(?:version\s+)?({_VER})")
+_W_FROM_BEFORE = re.compile(rf"(?i)({_VER})\s+(?:before|prior\s+to)\s+({_VER})")
 _W_SINCE = re.compile(rf"(?i)(?:from\s+)?({_VER})\s+(?:and|or)\s+(?:all\s+)?(?:later|above|higher|newer|up|onwards?)(?:\s+(?:versions?|releases?|builds?))?")
 _W_LINE = re.compile(r"(?i)(\d+(?:\.\d+)+)(?:\.x)?\s+all\s+versions?")
 _W_ALL_BEFORE = re.compile(r"(?i)^(?:all\s+)?(?:versions?\s+)?(?:(?:prior\s+to|before|below)\b.*|(?:older|previous|earlier|prior)(?:\s+(?:versions?|releases?))?|all\s+versions?\s+prior\s+to)$")
@@ -1170,6 +1171,8 @@ def _worded(x: dict) -> list[dict]:
     if x.get("status") == "unaffected" and _W_OTHERS.fullmatch(t):
         return []  # Atlassian's "All other versions" – what defaultStatus says
     t = _W_KIND.sub("", _W_LEAD.sub("", _W_NOTE.sub("", t).rstrip(". "), count=1))
+    if (m := _W_FROM_BEFORE.fullmatch(t)) and (lo := bound_v("generic", m[1])) is not None and (hi := bound_v("generic", m[2])) is not None and lo < hi and hi.startswith(lo):
+        return [{**rest, "version": m[1], "lessThan": m[2]}]  # FreeBSD "11.2 before 11.2-RELEASE-p4"
     out: list[dict] = []
     parts = [_W_KIND.sub("", p.strip()) for p in _W_SPLIT.split(t)]
     if len(parts) > 1 and (m := _W_BEFORE.fullmatch(parts[0])) and all(re.fullmatch(_VER, p) for p in parts[1:]):
@@ -1204,9 +1207,31 @@ def _worded(x: dict) -> list[dict]:
     return out or [{**x, "unread": True}]
 
 
+_W_TOKEN = re.compile(r"(?i)(?<![\w.])v?(\d+(?:\.\d+)+(?:-[\w.]+(?:-[\w.]+)*)?)(\.[*x])?(?![\w*])")
+_W_AND_OLDER = re.compile(r"(?i)\b(?:earlier|prior|below|older|lower|previous|before|up\s+to|through|until)\b")
+
+
+@functools.lru_cache(maxsize=16384)
+def _word_versions(text: str) -> tuple[tuple[V, bool], ...]:
+    return tuple((v, bool(m[2])) for m in _W_TOKEN.finditer(text[:VTEXT_MAX]) if (v := bound_v("generic", m[1])) is not None)
+
+
+def _words_name(texts: list[str], v: V) -> bool:
+    """Words that could not be read name the installed release: exactly it ("SonicOSv - 6.5.4.4-44v-21-955"), its line
+    ("6.1.* without content update 181 or later"), or a later one of its line and the earlier ones ("7.0.1-R1036 and
+    earlier" – but not where others end the installed maintenance release already: "7.0.0.375 and earlier" for 7.0.0.376)."""
+    named = [(at, line, bool(_W_AND_OLDER.search(t))) for t in texts for at, line in _word_versions(t)]
+    if any(at == v or (line and v.startswith(at)) for at, line, _ in named):
+        return True
+    over = any(older and at < v and at.key[:3] == v.key[:3] for at, _, older in named)
+    return not over and any(older and v < at and v.key[:2] == at.key[:2] for at, _, older in named)
+
+
 def _rows(raw) -> list[dict]:
     """A CVE record's "versions" as the matching reads them: one range or one version a row."""
-    return _split_list([_with_patch(_range_row(y)) for x in raw or [] if isinstance(x, dict) and not _is_commit(x) for y in _worded(x)])
+    rows = _split_list([_with_patch(_range_row(y)) for x in raw or [] if isinstance(x, dict) and not _is_commit(x) for y in _worded(x)])
+    real = [x for x in rows if _row_end(x).lower() not in ("none", "null")]  # Adobe's "unspecified ≤ None" next to "≤ CF2021U5"
+    return real if any(x.get("status") == "affected" for x in real) else rows
 
 
 ROWS_READ = "_rows"
@@ -1426,6 +1451,14 @@ def _open_line(v: V, ends: list[tuple[V, int]]) -> _Open | None:
     return _Open(end, any(e > v and e.key[:1] == v.key[:1] and i not in blocks for e, i in ends))
 
 
+def _own_series(rows: list[dict], v: V) -> list[dict]:
+    """AMD numbers the firmware of each processor series for itself: 1.0.0.6 is Turin's fix, Milan's is 1.0.0.H (CVE-2025-0033).
+    Only the rows of the installed version's series count – none for a number alone."""
+    mine = agesa_series(v.text)
+    own = [x for x in rows if mine and mine in (agesa_series(str(x.get("version") or "")), agesa_series(_row_end(x)))]
+    return [{**x, "version": "0"} if _row_end(x) and _cna_version("agesa", x.get("version")) is None else x for x in own]  # "various < MilanPI 1.0.0.D"
+
+
 def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -> Verdict | None:
     scheme = product.get("scheme") or "generic"
     names = _cna_names(product)
@@ -1469,15 +1502,20 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                 edition_skipped = True
                 continue  # SharePoint 2019's row for an installed 2016 build
             cut = cut or bool(a.get("cut") or src.get("cut"))
+            if scheme == "agesa" and not (versions := _own_series(versions, v)):
+                continue
             blocks.append((a, _own_ends(scheme, versions, v)))
     if not relevant:
         return None
+    if scheme == "agesa" and v is not None and not blocks:
+        return Verdict("possible", "not_listed")  # the series is not said, or the record does not name it
     if v is None:
         return Verdict("unversioned", "unversioned")
     # what the rows say together: a row alone may be open where another one of the same product is not
     starts: list[V] = []  # where the affected ranges with an end begin
     own_lines: set[tuple[int, ...]] = set()  # the release lines a (sound) range begins or ends in
     ends: list[tuple[V, int]] = []  # the ends of those without a beginning
+    sound = False  # a range that begins below its end
     vmw: set[V] = set()  # ESXi: the fix of the installed update ("8.0 U2d" next to "8.0 U3d")
     special: set[tuple[int, ...]] = set()  # the lines with rows for the installed FIPS/NDcPP build
     mine_flav = _flavours(v.text)
@@ -1494,6 +1532,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                 continue
             start = _cna_version(scheme, x.get("version"))
             if start is None or end > start:
+                sound = True
                 own_lines |= {at.key[:2] for at in (start, end) if at is not None}
             if start is not None:
                 starts.append(start)
@@ -1508,6 +1547,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
     named_above = any(
         k is not None and k.key[:2] == v.key[:2] and k > v for _, versions in blocks for x in versions for k in (_cna_version(scheme, x.get("version")), _cna_version(scheme, _row_end(x)))
     )
+    words: list[str] = []  # the affected rows in words nobody could read
     fix_tops: set[V] = set()  # those of `tops` that are a fix ("< 5.0"), not the last affected version known
     line_fixed = False  # past the fix of the installed release line – which another range may still take in
     flavoured = v.key[:2] in special  # a FIPS build: its own rows decide, not the standard ones
@@ -1517,6 +1557,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
         past_end = at_fix = False
         alone: bool | None = None  # one release of the line listed, no range – asked for once
         up_to = False  # … of one row that says "everything up to X"
+        last_named = False  # below the one release a row names as beginning and end ("9.1R18 ≤ 9.1R18")
         above_fix = False  # above the end of an affected range of the installed version's line: fixed there
         # NetScaler writes FIPS/NDcPP builds as lines of their own ("13.1-FIPS"): for a standard build they count
         # only where the record has no standard row for that line (12.1 – then they stay "possibly")
@@ -1532,7 +1573,10 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
             start_text = x.get("version")
             end_text = x.get("lessThan") or x.get("lessThanOrEqual")
             if x.get("unread"):
-                results.append(Verdict("possible", "unparsed_data"))  # a range in words nobody could read
+                # a range in words nobody could read – which may name the installed release all the same (_nvd_verdict)
+                if status == "affected":
+                    words.append(str(start_text or ""))
+                results.append(Verdict("possible", "unparsed_data"))
                 continue
             incl = "lessThanOrEqual" in x and "lessThan" not in x
             flavour = _flavours(f"{start_text} {end_text}")
@@ -1583,6 +1627,10 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                     matched = True
                     results.append(Verdict("possible", "unparsed_data"))
                     continue
+                if status == "affected" and end is not None and end == start and v < end and (not sound or v.key[:2] == end.key[:2]):
+                    # Ivanti, HackerOne: the last affected release, or the first fixed one ("12.1.0.0 < 12.1.0.0") – of the
+                    # older ones the row says nothing (next to ranges it is only its line's: Fortinet "7.6.0 ≤ 7.6.0")
+                    last_named = True
                 if status == "affected" and start is not None and end is not None and not line and (end < start or (end == start and not incl)):
                     # an empty range ("4.22.0 < 4.21.5", Samba): a slip – for that release line, and for what lies between
                     # its two ends and has no row of its own, the record decides nothing
@@ -1720,11 +1768,13 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                 results.append(got)
             elif d == "unaffected":
                 # Citrix: the rows name the supported lines only, the bulletin calls the older ones end of life and vulnerable
-                older = product.get("older_unsaid") and tops and v.key[:2] < min(k.key[:2] for k in tops)
+                older = last_named or (product.get("older_unsaid") and tops and v.key[:2] < min(k.key[:2] for k in tops))
                 results.append(Verdict("possible", "older_than_listed") if older else Verdict("not_affected", "out_of_range"))
     best: Verdict | None = None
     for r in sorted(results, key=lambda r: r.reason != "other_scale"):  # of several doubts the one NVD's data does not settle
         best = worst(best, r)
+    if best is not None and best.status == "possible" and words and _words_name(words, v):
+        best.note |= {"named"}
     if best is None:
         best = _cna_undecided(v, depth, lines_named, tops, edition_skipped, spoke)
         if best.reason == "newer_than_listed" and not any(x.get("status") == "affected" for _, versions in blocks for x in versions):
@@ -1798,7 +1848,7 @@ def _default_affected(scheme: str, versions: list[dict], v: V) -> Verdict:
     single = [x for x in versions if not x.get("lessThan") and not x.get("lessThanOrEqual") and not x.get("changes")]
     if versions and len(single) == len(versions) and all(x.get("status") == "unaffected" for x in versions):
         fixed = [k for x in versions if (k := _cna_version(scheme, x.get("version"))) is not None]
-        if any(k < v and len(k.key) > 2 and k.key[:-1] == (v.key + (0,) * len(k.key))[: len(k.key) - 1] for k in fixed):
+        if any(k < v and len(k.key) > 2 and (k.key[:-1] == (v.key + (0,) * len(k.key))[: len(k.key) - 1] or (scheme == "agesa" and k.key[:3] == v.key[:3])) for k in fixed):
             return Verdict("not_affected", "fixed")
         if fixed and (v > max(fixed) or any(k < v and k.key[:2] == v.key[:2] for k in fixed)):
             return Verdict("possible", "not_listed")
@@ -2106,8 +2156,9 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
         return a, a, b  # the CNA lists some releases one by one, NVD names the end of the installed line (MySQL 8.0.x)
     if b.status == "not_affected" and a.status in ("possible", "not_affected"):
         return b, a, b  # the CNA (mostly the vendor itself) decides where NVD's CPEs are less precise
-    if a.status == "not_affected" and "patch_list" not in a.note and b.status == "possible" and b.reason == "unparsed_data":
-        # (a list of releases is no range: Check Point's takes stand in it only as far as the NVD knows them)
+    if a.status == "not_affected" and "patch_list" not in a.note and "named" not in b.note and b.status == "possible" and b.reason == "unparsed_data":
+        # (a list of releases is no range: Check Point's takes stand in it only as far as the NVD knows them; and words
+        # that name the installed release itself are a statement about it: Cortex XDR "6.1.* without content update 181")
         return a, a, b  # the CNA wrote prose ("versions prior to v22.09"): NVD's analysed ranges decide (BookStack CVE-2022-40690)
     return worst(a, b), a, b
 

@@ -114,19 +114,23 @@
 - key: amd-epyc
   label: AMD EPYC Processors (Firmware, SEV)
   vendor: AMD
+  scheme: agesa
   cpes: []
   cna: [[AMD, AMD EPYC], [AMD, AMD EPYC Embedded], [AMD, 1st Gen AMD EPYC Processors], [AMD, 2nd Gen AMD EPYC Processors], [AMD, 3rd Gen AMD EPYC Processors], [AMD, 4th Gen AMD EPYC Processors], [AMD, 5th Gen AMD EPYC Processors]]
   kw: [AMD EPYC, EPYC, SEV-SNP]
   aliases: [EPYC, AMD SEV, AMD SEV-SNP]
+  example: GenoaPI 1.0.0.E
   hint: amd_firmware
   where: amd_firmware
 - key: amd-ryzen
   label: AMD Ryzen Processors (Firmware)
   vendor: AMD
+  scheme: agesa
   cpes: []
   cna: [[AMD, AMD Ryzen], [AMD, Ryzen], [AMD, AMD Ryzen Threadripper], [AMD, AMD Ryzen Threadripper PRO], [AMD, AMD Ryzen Embedded], [AMD, AMD Ryzen AI], [AMD, AMD Ryzen AI Max]]
   kw: [AMD Ryzen, Ryzen, Threadripper]
   aliases: [Ryzen, Threadripper, Ryzen Embedded]
+  example: ComboAM5PI 1.2.0.3d
   hint: amd_firmware
   where: amd_firmware
 
