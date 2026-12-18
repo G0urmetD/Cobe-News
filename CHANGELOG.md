@@ -9,6 +9,8 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Neues Logo**: eine Kachel mit Viertelkreis-Ausschnitt und Punkt – in der Kopfzeile, bei der Anmeldung, als Favicon (hell und dunkel nach dem System) und im App-Symbol für Benachrichtigungen.
 - **Kontomenü** oben rechts: Profil, Sprache, Darstellung, Handbuch, Version und Abmelden; die Einstellungen über das Zahnrad (Admins). Auf dem Telefon stehen Sprache, Darstellung, die Einstellungen und der Hinweis auf eine neue Version direkt im Menü.
 - **Vorabversionen auf GitHub**: Ein Tag `v0.1.62-rc.1` baut, prüft und signiert wie ein Release, die Images heißen aber nur `…:0.1.62-rc.1` (nie `:0.1.62`, nie `:latest`) und der GitHub-Release ist als Pre-release markiert – zum Testen von Dingen, die sich vorab nicht selbst prüfen lassen (BETRIEB.md, Release).
+- **Abwesenheit: Schalter „Filter der Vertretung nicht anwenden“** (ab Werk an, auch für bestehende Abwesenheiten): Was die Vertretung für die abwesende Person bekommt, entscheidet deren Filter. Ausgeschaltet zählt der Filter der Vertretung, und was er nicht durchlässt, geht an die abwesende Person. Dazu ein Hinweis, wenn die Vertretung keinen nutzbaren Weg hat.
+- **Regeln: Schalter „Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden“** (ab Werk an, auch bei bestehenden Regeln): Nimmt CISA oder ENISA eine Schwachstelle neu auf, kommt auch die ältere Meldung dazu, höchstens einmal je Kanal. Persönliche Security-Meldungen verhalten sich ebenso. Das Update löst nichts nachträglich aus.
 
 ### Verbessert
 - **Anmeldung und Einrichtung ohne Sprach- und Darstellungsumschalter**: Vor der Anmeldung gilt eine im Browser getroffene Wahl, sonst die Browsersprache (Englisch für „en…“, sonst Deutsch); die Darstellung folgt dem System. Geändert wird beides angemeldet im Kontomenü oder im Profil – erst dann wird es gespeichert.
@@ -17,8 +19,25 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Einstellungen**: Bereichsliste links ab 1280 px, darunter eine Bereichsauswahl; alle Bereiche ohne getönte Kästen und Großbuchstaben-Beschriftungen, Listen bis an den Rand ihrer Karte, Tastaturfokus überall sichtbar, auf dem Telefon nichts mehr seitlich zu scrollen (u. a. TLS, Sicherung).
 - **Fehler der Quellen lesbar**: statt Codes wie „http_5xx:503“ ein Text wie „Serverfehler bei der Quelle (HTTP 503) – meist vorübergehend“.
 - **Protokoll**: Änderungen zeigen den alten Wert durchgestrichen und den neuen daneben statt rot/grün.
+- **Kanäle**: Eine einzelne abgelehnte Nachricht oder ein nicht erreichbarer Threema-Empfänger hält den Kanal nicht mehr auf; Cobe News versucht sie für sich erneut und gibt nach einigen Versuchen auf, von Hand lässt sie sich weiter senden. `Retry-After` gilt auch als Datum und bei HTTP 503.
+- **Abgelehnte E-Mail-Empfänger** stehen mit der Antwort des Mailservers am Kanal und im Zustellprotokoll („Teilweise zugestellt“), auch beim Testen und beim Weiterleiten; die übrigen bekommen die Mail genau einmal.
+- **Threema**: Ein Empfänger, dessen Zustellung dauerhaft scheitert, wird pausiert; „Fortsetzen“ nimmt ihn ohne neuen Code wieder auf. „Prüfen“ unterscheidet „passt“, „gehört nicht zu dieser Gateway-ID“ (es wird nichts gesendet) und „nicht prüfbar“ (hält nichts an). Nicht mehr lesbare Geheimnisse werden angezeigt und lassen sich mit demselben Schlüssel reparieren.
+- **Weiterleiten**: Erreicht ein Threema-Kanal nur einen Teil, steht da, wer die Nachricht hat und wem sie fehlt; ein erneuter Klick innerhalb von 10 Minuten geht nur an diese.
+- **Schlagwörter, Ausschlüsse und Suche** finden auch typografische Striche und Apostrophe („PAN‑OS“, „Let’s Encrypt“).
+- **Wochenrückblick**: beginnt beim vorigen Rückblick (höchstens 14 Tage zurück) und nennt den tatsächlichen Zeitraum.
 
 ### Fixes
+- **Abwesenheit**: Eine Meldung, die der Filter der Vertretung nicht durchließ, kam bei niemandem an. Was die Vertretung schon hat, kommt nicht noch einmal an die abwesende Person; was bei ihr sicher nicht ankommt, geht an die abwesende Person. Eine spätere Abwesenheit ersetzt keine laufende mehr.
+- **Nachrichten, die nicht ankamen und doch als gesendet galten**: Lehnt der Proxy die Verbindung ab oder kommt keine zustande (auch DNS), versucht Cobe News es erneut – bei Threema, Teams, Desktop-Push und E-Mail.
+- **Doppelte Nachrichten** nach einem Teilfehler (Threema, Desktop-Push), wenn eine Gegenstelle mit 200 antwortet und dann abbricht und wenn „Erneut senden“ auf den automatischen Versuch trifft.
+- **„Treffer bestätigen“** hielt nicht, wenn dieselbe Version zweimal eingetragen war (zwei Standorte, HA-Paar).
+- **Wartende persönliche Meldungen** gingen verloren, wenn jemand seine Auswahl erweiterte, das Team wechselte oder das Threema Gateway kurz aus war. Wieder aktivierte Konten bekommen nichts aus der Zeit, in der sie deaktiviert waren.
+- Ein neues Advisory, das eine bekannte CVE mitnennt, meldete seine neuen CVEs nicht.
+- Ein Datenbankfehler bei den Regeln eines Kanals ließ auch die folgenden Kanäle stumm; er betrifft nur noch diesen und steht dort.
+- Links in Sammelnachrichten (Discord, Mattermost, Teams) brachen bei gekürzten Titeln, Mattermost zählte weggelassene Meldungen nicht mit, ntfy-Nachrichten konnten das Größenlimit überschreiten.
+- Ein korrigierter E-Mail-Server wird sofort verwendet; Formulare lehnen E-Mail-Adressen und Header-Werte ab, die sich nicht senden lassen.
+- „Regel bearbeiten“ aus einer Nachricht wartet auf Kanäle und Quellen; nicht gespeicherte Eingaben bleiben nach „Test senden“ erhalten.
+- **Threema Gateway**: Ein Code der alten Gateway-ID gilt nach einem Wechsel nicht mehr; eine geleerte Gateway-ID löscht auch ihr Secret; ohne Credits wird wirklich alle 15 Minuten neu abgefragt. Gelöschte Broadcast-Listen stehen nicht mehr zur Auswahl, der Ort des API-Schlüssels ist richtig beschrieben (*Settings › Your profile › API Keys*).
 - Das Sicherheitsfenster eines anderen Benutzers hieß „Meine Sitzungen“.
 - Eine im Profil gewählte Sprache wurde nicht gespeichert.
 - Im Änderungsverlauf (Info-Seite) erschienen Sternchen statt kursiver Menüpfade.
@@ -29,7 +48,8 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Befristete Ausnahme in der Image-Prüfung**: CVE-2026-38754 (busybox im Proxy-Image) blockiert den Release bis zum 31.01.2027 nicht – die Korrektur 1.37.0-r33 ist für Alpine 3.24 noch nicht veröffentlicht, und die Shell läuft im Proxy nur beim Start mit Werten aus der `.env`. Danach blockiert der Befund wieder; Ausnahmen gelten je Befund und Image, mit Enddatum, und stehen im Scan-Bericht (SICHERHEIT-SCANS.md, Befristete Ausnahmen).
 
 ### Betrieb
-- Keine Migration, keine neue Variable. **Zurück auf 0.1.61** wie bei jedem Update (Images der Vorversion).
+- **Migrationen 0051 bis 0053** laufen beim Start von selbst; keine neue Variable. **Vor dem Update sichern** – auch beim Wechsel von 0.1.62-rc.1. Zurück: die Images der Vorversion und die Datenbank aus der Sicherung vor dem Update.
+- Threema hinter einem Proxy: Er muss `msgapi.threema.ch` und `broadcast.threema.ch` erlauben (BETRIEB.md).
 
 ## 0.1.61 – Threema als Benachrichtigungskanal
 
