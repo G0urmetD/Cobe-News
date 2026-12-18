@@ -1,4 +1,4 @@
-"""Whose filter decides for a deputy, and what waits when a personal filter is widened (0.1.63).
+"""Whose filter decides for a deputy, and what waits when a personal filter is widened (0.1.62).
 
 - person_absences.ignore_deputy_filter: on (the default, also for every absence there is) – the absent person's filter
   decides what the deputy gets for them; off – the deputy's own, and what it refuses stays with the person.
