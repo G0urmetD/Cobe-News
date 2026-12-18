@@ -21,6 +21,7 @@
 - key: checkmk
   cpes: [a:checkmk:checkmk]
   aliases: [Check_MK, Check MK]
+  normalize: [dash_beta]
 - key: icinga
   cna: [[Icinga, icinga2], [icinga, icinga]]
 - key: nagios-xi

@@ -79,7 +79,7 @@ class _Strict(BaseModel):
 
 
 # app/version_input.py: product rules for typed versions (a display form → the form advisories use)
-NORMALIZERS = ("two_digit_year", "netscaler", "ise_patch", "office_build", "nginx_plus", "checkpoint", "horizon_yymm", "leading_zeros", "ipfire_core")
+NORMALIZERS = ("two_digit_year", "netscaler", "ise_patch", "office_build", "nginx_plus", "checkpoint", "horizon_yymm", "leading_zeros", "ipfire_core", "dash_beta")
 Regex = Annotated[str, StringConstraints(min_length=1, max_length=300)]
 
 

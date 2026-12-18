@@ -13,6 +13,7 @@
 - key: bind-9
   vendor: ISC
   cpes: [a:isc:bind]
+  normalize: [dash_beta]
 - key: unbound
   label: Unbound
   vendor: NLnet Labs

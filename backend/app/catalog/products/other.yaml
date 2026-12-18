@@ -100,6 +100,7 @@
   kw: [Adobe Commerce, Magento]
   aliases: [Magento, Magento Open Source]
   example: 2.4.8-p3
+  normalize: [dash_beta]
 - key: mastodon
   vendor: Mastodon
   cna: [[mastodon, mastodon], [joinmastodon, mastodon]]

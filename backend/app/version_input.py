@@ -7,7 +7,7 @@ Plus 24.11 typed for pfSense CE) and which release lines exist at all. `check` a
 
 1. ``belongs``   a typed form of another product (catalogue `belongs`) → refused: other_product (+ that product)
 2. its name      the product's label, aliases and vendor in front of the version are dropped
-3. ``normalize`` the product's display-form rules (two_digit_year, netscaler, ise_patch, office_build, nginx_plus, horizon_yymm …)
+3. ``normalize`` the product's display-form rules (two_digit_year, netscaler, ise_patch, office_build, nginx_plus, horizon_yymm, dash_beta …)
 4. build table   a name or build looked up (vCenter/ESXi, Exchange, SQL Server, VMware Tools, GlobalProtect)
 5. the scheme    vendor_versions.validate – strict about words of their own before numbers
 6. ``pattern``   the catalogue's regular expression for the product (Exchange: builds only)
@@ -174,6 +174,12 @@ def _ipfire_core(t: str) -> str:
     return f"{m.group(1)} Core {m.group(2)}" if m else t
 
 
+def _dash_beta(t: str) -> str:
+    """"2.5.0-b1" for a beta the vendor calls 2.5.0b1 (Checkmk, BIND, Django) or 2.4.7-beta1 (Adobe Commerce) – with a
+    dash the generic rule reads a build, which it is elsewhere (WatchGuard "12.11.6-B728352", Palo Alto's SD-WAN)."""
+    return re.sub(r"(?i)^(v?\d+(?:\.\d+)+)-b(\d+)$", r"\1-beta\2", t)
+
+
 NORMALIZE = {
     "two_digit_year": _two_digit_year,
     "netscaler": _netscaler,
@@ -184,6 +190,7 @@ NORMALIZE = {
     "horizon_yymm": _horizon_yymm,
     "leading_zeros": _leading_zeros,
     "ipfire_core": _ipfire_core,
+    "dash_beta": _dash_beta,
 }
 
 
@@ -297,12 +304,8 @@ def plausible(product: dict, value: str) -> tuple[bool, tuple[str, ...]]:
 # ---------------------------------------------------------------- the check
 
 
-_DASH_BETA = re.compile(r"(?i)^(v?\d+(?:\.\d+)+)-b(\d+)$")
-
-
 def _prepare(product: dict, t: str) -> str:
-    """Steps 2 and 3: the product's name dropped ("iLO 6 v1.62" → "1.62"), its display-form rules applied, "2.5.0-b1"
-    read as the beta it is (Checkmk, BIND, Django, Adobe Commerce – Palo Alto's SD-WAN means a build by it)."""
+    """Steps 2 and 3: the product's name dropped ("iLO 6 v1.62" → "1.62"), its display-form rules applied."""
     scheme = product.get("scheme") or "generic"
     s = t
     if scheme not in ("vmware", "cloud"):
@@ -312,7 +315,7 @@ def _prepare(product: dict, t: str) -> str:
     for rule in product.get("normalize") or []:
         if (fn := NORMALIZE.get(rule)) is not None:
             s = _clean(fn(s))
-    return _DASH_BETA.sub(r"\1-beta\2", s) if scheme == "generic" and product.get("adv") != "paloalto" else s
+    return s
 
 
 def check(product: dict, text: str) -> Checked:
@@ -361,7 +364,7 @@ def _effective(scheme: str, rules_json: str, text: str) -> str | None:
     return _prepare(product, _clean(text))
 
 
-RULE_FIELDS = ("key", "label", "vendor", "scheme", "eol", "source", "aliases", "kw", "belongs", "normalize", "pattern", "pattern_hint", "lines_only", "adv")
+RULE_FIELDS = ("key", "label", "vendor", "scheme", "eol", "source", "aliases", "kw", "belongs", "normalize", "pattern", "pattern_hint", "lines_only")
 
 
 def effective(product: dict, text: str | None) -> str | None:

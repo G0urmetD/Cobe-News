@@ -499,7 +499,8 @@
                   "checkpoint",
                   "horizon_yymm",
                   "leading_zeros",
-                  "ipfire_core"
+                  "ipfire_core",
+                  "dash_beta"
                 ],
                 "type": "string"
               },

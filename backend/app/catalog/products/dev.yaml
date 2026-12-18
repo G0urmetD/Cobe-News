@@ -7,6 +7,7 @@
 - key: django
   vendor: Django Software Foundation
   osv: [[PyPI, django]]
+  normalize: [dash_beta]
 - key: apache-struts
   vendor: Apache Software Foundation
   osv: [[Maven, org.apache.struts:struts2-core]]
