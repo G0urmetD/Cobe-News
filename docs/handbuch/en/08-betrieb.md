@@ -59,10 +59,11 @@ Everything about the installation itself (address, certificate, network, databas
 | `ALLOW_PRIVATE_FEEDS` | `1` allows own feeds at private addresses (company network) | `0` |
 
 **Threema** needs no variable – an admin sets up the gateway and the channels in the app
-([Threema Gateway](/docs/benachrichtigungen#threema-gateway)). Outbound there are then only https requests (port 443)
-to `msgapi.threema.ch` (gateway, credits check every six hours while it is on) and `broadcast.threema.ch` (Threema
+([Threema Gateway](/docs/benachrichtigungen#threema-gateway)). Outbound there are then only https requests (port 443) to
+`msgapi.threema.ch` (gateway, credits check every six hours while it is on) and `broadcast.threema.ch` (Threema
 Broadcast), to public addresses only – `WEBHOOK_PRIVATE_NETS` does not apply. With `HTTPS_PROXY` they go through the
-proxy by default (switch "Through the proxy" at the gateway or the channel). Threema needs nothing inbound.
+proxy by default (switch "Through the proxy" at the gateway or the channel) – it has to allow both addresses. Threema
+needs nothing inbound.
 
 ### Web Push {#env-push}
 

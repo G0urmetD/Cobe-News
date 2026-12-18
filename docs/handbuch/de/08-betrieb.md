@@ -60,9 +60,10 @@ Alles, was die Installation selbst betrifft (Adresse, Zertifikat, Netz, Datenban
 
 **Threema** braucht keine Variable – Gateway und Kanäle richtet ein Admin in der App ein
 ([Threema Gateway](/docs/benachrichtigungen#threema-gateway)). Ausgehend gehen dann nur https-Anfragen (Port 443) an
-`msgapi.threema.ch` (Gateway, Credits-Abfrage alle sechs Stunden, solange es an ist) und `broadcast.threema.ch`
-(Threema Broadcast), nur an öffentliche Adressen – `WEBHOOK_PRIVATE_NETS` gilt dafür nicht. Mit `HTTPS_PROXY` gehen
-sie ab Werk über den Proxy (Schalter „Über den Proxy“ am Gateway bzw. am Kanal). Eingehend braucht Threema nichts.
+`msgapi.threema.ch` (Gateway, Credits-Abfrage alle sechs Stunden, solange es an ist) und `broadcast.threema.ch` (Threema
+Broadcast), nur an öffentliche Adressen – `WEBHOOK_PRIVATE_NETS` gilt dafür nicht. Mit `HTTPS_PROXY` gehen sie ab Werk
+über den Proxy (Schalter „Über den Proxy“ am Gateway bzw. am Kanal) – er muss beide Adressen erlauben. Eingehend braucht
+Threema nichts.
 
 ### Web Push {#env-push}
 
