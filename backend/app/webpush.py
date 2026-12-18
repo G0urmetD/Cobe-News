@@ -352,11 +352,21 @@ def _failed(sub: PushSubscription, exc: notify.NotifyError) -> dict:
     return {"failures": failures, "last_error": (f"{exc.category}: {exc.detail}" if exc.detail else exc.category)[:200], "last_error_at": now, "next_try_at": now + min(wait, BACKOFF_MAX)}
 
 
+def _unsent(exc: notify.NotifyError) -> notify.NotifyError:
+    """A timeout or a broken connection before the request was written: "refused" (nothing delivered, certainly)."""
+    if exc.maybe is False and exc.category in ("timeout", "connection"):
+        return notify.NotifyError("refused", f"{exc.category} {exc.detail}".strip(), maybe=False)
+    return exc
+
+
 async def send_all(sub: PushSubscription, payloads: list[dict], key: Vapid, done: list[dict] | None = None) -> notify.NotifyError | PushError | None:
     """Sends the messages in order – without touching the database (runs in parallel for many browsers), within
     SUB_DEADLINE: a slow push service answer holds up this browser, never the others. None: all went out. `done` gets
     what went out, also when the sending breaks off (cancelled as well): the rest is what this browser still has to get.
-    A message that was written and got no answer may be on its way: it counts as sent – never a second time."""
+    A message that was written and got no answer may be on its way: it counts as sent – never a second time. One that
+    certainly never reached the push service fails as "refused" (no connection, or a proxy that hangs or hangs up before
+    the request was written) or "proxy" (it said no) – the categories a caller may try again (app/personal.py); "timeout"
+    and "connection" stay for what may have arrived. The given list is left as it is: what went out is in `done`."""
     done = done if done is not None else []
     wire = netaddr.Wire()
     try:
@@ -371,11 +381,11 @@ async def send_all(sub: PushSubscription, payloads: list[dict], key: Vapid, done
     except notify.NotifyError as exc:
         if exc.maybe:
             done.append(payload)
-        return exc
+        return _unsent(exc)
     except TimeoutError:
         if wire.written:
             done.append(payload)
-        return notify.NotifyError("timeout", maybe=wire.written)
+        return _unsent(notify.NotifyError("timeout", maybe=wire.written))
     except asyncio.CancelledError:  # the round's deadline
         if wire.written:
             done.append(payload)

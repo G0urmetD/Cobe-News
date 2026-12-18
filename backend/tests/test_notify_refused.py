@@ -11,15 +11,19 @@ import socket
 import uuid
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
+from types import SimpleNamespace
 
 import httpx
 import pytest
 from aiosmtpd.controller import Controller
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from sqlalchemy import select, update
 from test_threema_egress import _proxy, only_proxy  # noqa: F401 - fixture
 from test_notify import HOOK, SLACK, Hooks, _channel, _channels, _code, _dispatch, _rule, _source, _stories, _unpause
+from test_push import FCM, Browser
 
-from app import db, netaddr, notify
+from app import db, netaddr, notify, webpush
 from app.config import get_config
 from app.models import DeliveryLog, NewsItem, NotifyChannel, NotifyDelivery
 
@@ -416,3 +420,32 @@ async def test_an_error_says_whether_the_request_was_written(monkeypatch, only_p
     assert (err.category, err.maybe) == ("timeout", True)
     monkeypatch.setattr(notify, "transport", httpx.MockTransport(lambda _r: httpx.Response(500)))
     assert (await failing(SLACK)).maybe is None  # answered: the category says it
+
+
+async def test_a_push_the_proxy_never_let_through_is_named_as_unsent(monkeypatch, only_proxy):  # noqa: F811
+    """"proxy" and "refused": nothing reached the push service – what a caller may try again (app/personal.py); "timeout"
+    only when the request was written."""
+    sub = SimpleNamespace(endpoint=FCM, **Browser().keys(), lang="de")
+    private = ec.generate_private_key(ec.SECP256R1())
+    key = webpush.Vapid(private, webpush.b64u(private.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)))
+    payloads = [webpush.test_payload("de")]
+    for where in ("REQUEST_DEADLINE", "SUB_DEADLINE"):  # the request's own deadline, or the browser's
+        monkeypatch.setattr(notify, "REQUEST_DEADLINE", 5)
+        monkeypatch.setattr(webpush, "SUB_DEADLINE", 5)
+        monkeypatch.setattr(notify if where == "REQUEST_DEADLINE" else webpush, where, 0.3)
+        for answer, want in ((b"403 Forbidden", "proxy"), (b"", "refused"), (None, "refused")):
+            async with _proxy(answer) as (url, seen):
+                _via(monkeypatch, url)
+                done: list = []
+                out = await webpush.send_all(sub, payloads, key, done)
+            assert (out.category, out.maybe, done, len(seen)) == (want, False, [], 1), (where, answer)
+    assert len(payloads) == 1
+
+    async def written(url, body, headers, *, use_proxy=True, describe=None, policy=None, wire=None):  # noqa: ANN001, ANN003
+        wire.written = True
+        await asyncio.sleep(5)
+
+    monkeypatch.setattr(notify, "post", written)
+    done = []
+    out = await webpush.send_all(sub, payloads, key, done)
+    assert (out.category, out.maybe, done) == ("timeout", True, payloads)
