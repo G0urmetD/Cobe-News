@@ -347,7 +347,7 @@ def other_scale(text: str, v: V | None, scheme: str = "generic") -> bool:
     # "< 2203" (YYMM) for 8.2412 – a year ("2019": Apex One's product line as the start of a range) is left as it was
     if scheme == "build":
         return False
-    if v.depth < 2:
+    if v.depth < 2 and not _ALT.match(v.text):  # ("16 (build 39938)" against a bare build: below)
         # the other way round: a release named by year and month ("2409", Configuration Manager) against builds
         # ("< 5.00.9132.1031") – read as a version 2409 it was above every one of them, so "not affected"
         return v.key[0] >= 1000 and bool(_DOTTED.match(t)) and int(t.split(".", 1)[0]) * BARE_FACTOR <= v.key[0]
@@ -1826,9 +1826,10 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                         matched = True
                         results.append(Verdict("possible", "line_not_listed", end.text if end > v and not incl else None))
                         continue
-                if status == "affected" and scheme == "ivanti" and incl and end is not None and v > end and v.key[:3] == end.key[:3] and not any(end.key[3:]):
+                if status == "affected" and scheme == "ivanti" and incl and end is not None and v > end and v.key[: 2 if start == end else 3] == end.key[: 2 if start == end else 3] and not any(end.key[3:]):
                     # "≤ 22.6R2" for an installed 22.6R2.1 (CVE-2023-46805, exploited, fixed in 22.6R2.3): whether the
-                    # sub-releases are meant, the record does not say
+                    # sub-releases are meant, the record does not say – nor, where it only names the last affected release
+                    # of a line ("22.6R1 ≤ 22.6R1" for Policy Secure), whether a later one of it is fixed
                     matched = True
                     results.append(Verdict("possible", "imprecise"))
                     continue

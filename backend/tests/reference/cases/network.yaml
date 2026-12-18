@@ -361,6 +361,7 @@
   versions:
     9.1R14.3: {is: affected, shown: possibly, why: the record names the last affected release of a line only}
     9.1R18.1: {is: affected, shown: possibly, why: the record names the last affected release of a line only}
+    22.6R2.1: {is: affected, shown: possibly, why: 'a later release of the line whose last affected one the record knew was 22.6R1'}
 
 - cve: CVE-2023-33009
   products: [zyxel-firewall]
