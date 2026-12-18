@@ -480,6 +480,9 @@ def test_what_the_old_oracle_did_not_ask_for():
     assert "12.0.0.0" in {c.version for c in epmm}
     milan = [{"source": "cna", "affectedData": [{"vendor": "AMD", "product": f"AMD EPYC™ {n} Series Processors", "versions": [_row(v, status="unaffected")], "defaultStatus": "affected"} for n, v in (("7003", "MilanPI 1.0.0.H"), ("9005", "TurinPI 1.0.0.6"))]}]
     assert {"1.0.0.6", "MilanPI 1.0.0.G"} <= {c.version for c in catalog_oracle.claims(catalog.product("amd-epyc"), {"cna": milan})}
+    generic = {**catalog.product("amd-epyc"), "scheme": "generic"}  # as it was: one scale for every series
+    assert "1.0.0.6" in {m.version for m in catalog_oracle.check(generic, "CVE-2025-0033", {"cna": milan, "configs": []})[1]}
+    assert not catalog_oracle.check(catalog.product("amd-epyc"), "CVE-2025-0033", {"cna": milan, "configs": []})[1]
     words = _cna("Palo Alto Networks", "Cortex XDR Agent", [_row("6.1.* without content update 181 or later")])
     assert "6.1.1" in {c.version for c in catalog_oracle.claims(catalog.product("cortex-xdr"), {"cna": words})}
 

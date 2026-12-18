@@ -341,7 +341,7 @@ def check(product: dict, cve: str, data: dict) -> tuple[int, list[Miss]]:
                 seen[key] = "none" if q is None else f"{q.status}/{q.reason}"
             if part == "nvd" and seen[key] == "none" and data.get("cna"):
                 continue  # its CPE names another edition of the product – whether the CVE is lost, both together tell
-            if (seen[key] == "none" or seen[key].startswith("not_affected")) and not (c.part == "cna" and denied(product, data.get("cna"), v)):
+            if (seen[key] == "none" or seen[key].startswith("not_affected")) and not (c.part == "cna" and c.kind != "series" and denied(product, data.get("cna"), v)):
                 out.append(Miss(cve, product["key"], part, c.kind, c.version, seen[key]))
     return asked, out
 
