@@ -17,9 +17,10 @@ and 400 CPEs – Cisco lists every affected release (CVE-2024-20481: 8 200 rows)
 - Every followed product catches up from now on (settings "vendor_catch_up", app/catch_up.py): the findings it gains only
   because the matching got better – more names, whole records, corrected verdicts, an advisory of several CVEs no longer
   taken for a known one – are shown, not sent. `vendor_advisories.stored_at` (new; the records there are: now) tells the
-  advisories that really are new from them.
+  advisories that really are new from them, `vendor_fetch.first_ok_at` (new; the queries answered before: their last
+  answer) the ones a new query brings with its first answer from those that come to a query asked all along.
 
-Reads vendor_advisories once (60 000 records: a few seconds). The downgrade takes the marks and the column away; the
+Reads vendor_advisories once (60 000 records: a few seconds). The downgrade takes the marks and the columns away; the
 records read again stay whole (0.1.61 reads them as well) and the fetch state needs none.
 
 Revision ID: 0054
@@ -41,6 +42,8 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     # the default fills the existing rows with this transaction's time – the same one the marks get below
     op.add_column("vendor_advisories", sa.Column("stored_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False))
+    op.add_column("vendor_fetch", sa.Column("first_ok_at", sa.DateTime(timezone=True), nullable=True))
+    op.execute("UPDATE vendor_fetch SET first_ok_at = LEAST(last_ok_at, now()) WHERE last_ok_at IS NOT NULL")
     op.execute(
         """
         INSERT INTO settings (key, value)
@@ -86,4 +89,5 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.execute("UPDATE vendor_advisories SET data = data - 'old_limit' WHERE jsonb_typeof(data) = 'object' AND data ? 'old_limit'")
     op.execute("DELETE FROM settings WHERE key = 'vendor_catch_up'")
+    op.drop_column("vendor_fetch", "first_ok_at")
     op.drop_column("vendor_advisories", "stored_at")

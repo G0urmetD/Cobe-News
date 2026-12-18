@@ -104,6 +104,7 @@ COLUMNS_NOT_IN_SQLITE = frozenset(
         ("notify_rules", "keywords"),
         ("notify_rules", "exclude"),
         ("vendor_advisories", "stored_at"),  # 0.1.62: the time of the import (catch_up: known before)
+        ("vendor_fetch", "first_ok_at"),  # 0.1.62: NULL – set by the first answer after the import
         ("vendor_follows", "enabled_at"),  # 0.1.56: NULL – "Unsere Produkte" counts the follow from its created_at
         ("news_items", "exploited_seq"),  # 0.1.62: NULL – only what a catalogue lists from now on is news (rules: older_exploited)
         ("news_items", "exploited_at"),

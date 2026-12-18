@@ -55,7 +55,7 @@ from app.config import get_config, tls_verify
 from app.crypto import decrypt_str
 from app.models import Counter, NewsItem, NewsItemSource, NewsSource, VendorAdvisory, VendorAdvisoryProduct, VendorAdvisoryState, VendorEvent, VendorFetch, VendorFollow, VendorKev, VendorVersion
 from app.news import NewsError
-from app.vendor_match import BY_VENDOR, ORDER, THIRD_PARTY, Verdict, cna_named, csaf_by, evaluate, holding_fix, name_words, with_third_party
+from app.vendor_match import BY_VENDOR, ORDER, THIRD_PARTY, Verdict, as_installed, cna_named, csaf_by, evaluate, holding_fix, name_words, with_third_party
 from app.vendor_match import _cna_names as cna_names
 from app.vendor_versions import BUILD_DEPTH, VEEAM_BUILD_DEPTH, V, parse
 
@@ -728,6 +728,7 @@ def _ok(st: VendorFetch, every: timedelta, items: int | None = None, *, complete
     feed itself changed (bug hunt 0.1.16 M8)."""
     now = datetime.now(UTC)
     st.failures, st.error, st.last_ok_at, st.next_fetch_at = 0, None, now, now + every
+    st.first_ok_at = st.first_ok_at or now
     if items is not None:
         st.items = items
     pending = st.__dict__.pop("_validators", None)
@@ -1731,7 +1732,7 @@ def findings(
             if verdict is None:
                 continue
             if others:  # several records: the fix one of them names must hold for the finding (one alone: evaluate did)
-                verdict = holding_fix(verdict, lambda fixed, g=g: group_verdict(product, g, fixed))
+                verdict = holding_fix(verdict, lambda fixed, g=g: group_verdict(product, g, fixed), text)
             if verdict.status == "possible" and verdict.reason in UNCLEAR and not exploited and text and first_pub is not None:
                 line = lines.get(text)
                 released = _day(line.get("releaseDate")) if line else None
@@ -2019,7 +2020,7 @@ def target_versions(product: dict, groups: list[dict], found: list[dict], versio
             got = fixed_by.setdefault(c, set())
             for fid in want - got - checked.setdefault(c, set()):
                 checked[c].add(fid)
-                vd = group_verdict(product, by_id[fid], c.text)
+                vd = group_verdict(product, by_id[fid], as_installed(c.text, ver.version))
                 if vd is None or vd.status == "not_affected":
                     got.add(fid)
             return got & want
@@ -2036,7 +2037,7 @@ def target_versions(product: dict, groups: list[dict], found: list[dict], versio
                 if fid in checked.setdefault(c, set()):
                     return False
                 checked[c].add(fid)
-                vd = group_verdict(product, by_id[fid], c.text)
+                vd = group_verdict(product, by_id[fid], as_installed(c.text, ver.version))
                 if vd is None or vd.status == "not_affected":
                     got.add(fid)
                 else:
@@ -2078,7 +2079,7 @@ def target_versions(product: dict, groups: list[dict], found: list[dict], versio
         def introduced(c: V) -> dict[str, Verdict]:
             # vulnerabilities that do not affect the installed version but the candidate (a regression of a later
             # release): a target must not trade the known holes for new ones
-            return {gid: vd for gid in others if (vd := group_verdict(product, by_id[gid], c.text)) is not None and vd.status == "affected"}
+            return {gid: vd for gid in others if (vd := group_verdict(product, by_id[gid], as_installed(c.text, ver.version))) is not None and vd.status == "affected"}
 
         def settle(c: V) -> tuple[V, int]:
             """`c`, or a later release of its line that fixes what `c` fixes and is not affected by anything new – found
@@ -2745,23 +2746,28 @@ class _Said:
     cves: dict[str, set[str]]  # per scope: the CVEs notified there (once per CVE, whichever record brought it)
     exploited: dict[str, set[str]]  # per scope: the CVEs said to be exploited
     rank: dict[str, dict[str, int]]  # per scope and CVE: the highest severity (SEV_RANK) an event of it was stored with
+    held: dict[str, set[str]]  # per scope: shown as "possibly" without a message while catching up, exploited then already
 
 
 async def _known(db: AsyncSession, scopes: list[str]) -> _Said:
     """The vulnerability events of these scopes (product + version): their keys, the CVEs notified per scope, the CVEs
     already said to be exploited and the highest severity said of each – read by the scope's index, not the whole
     table. Baseline events count: what was shown is known, a later rise is news (when it is fresh)."""
-    said = _Said(set(), {s: set() for s in scopes}, {s: set() for s in scopes}, {s: {} for s in scopes})
+    said = _Said(set(), {s: set() for s in scopes}, {s: set() for s in scopes}, {s: {} for s in scopes}, {s: set() for s in scopes})
     if not scopes:
         return said
-    stmt = select(VendorEvent.key, VendorEvent.scope, VendorEvent.severity, VendorEvent.data["cves"], VendorEvent.data["exploited"].as_boolean()).where(VendorEvent.scope.in_(scopes))
-    for key, scope, sev, raw, expl in (await db.execute(stmt)).all():
+    stmt = select(VendorEvent.key, VendorEvent.scope, VendorEvent.severity, VendorEvent.data["cves"], VendorEvent.data["exploited"].as_boolean(), VendorEvent.data["exploited_untold"].as_boolean()).where(
+        VendorEvent.scope.in_(scopes)
+    )
+    for key, scope, sev, raw, expl, untold in (await db.execute(stmt)).all():
         said.keys.add(key)
         got = {str(c) for c in raw} if isinstance(raw, list) else set()
         if not got and scope and (rest := event_rest(key)).startswith(scope + ":"):
             got = {_no_cve(rest[len(scope) + 1 :])}  # a finding without CVE: known by its record
         said.cves.setdefault(scope, set()).update(got)
-        if expl:
+        if untold:
+            said.held.setdefault(scope, set()).update(got)
+        elif expl:
             said.exploited.setdefault(scope, set()).update(got)
         ranks = said.rank.setdefault(scope, {})
         for c in got:
@@ -2902,6 +2908,7 @@ async def evaluate_events(db: AsyncSession, *, full: bool = False) -> int:
             mark = catching.get(key)
             linked = bool(f.custom) or (relinked.get("version") == catalog.catalog_version() and (bool(relinked.get("complete")) or key in (relinked.get("done") or [])))
             settled = mark is not None and await catch_up.settled(db, p, mark, linked, now)
+            cut_waits = mark is not None and not settled and not catch_up.late(mark, now)
             view = await product_view(db, f, vs, kev=kev, euvd=euvd)
             sig = (view["stamp"], f.baseline_at is None, tuple((v.id, v.version, v.baseline_at is None) for v in vs))
             quiet = key not in primed
@@ -2910,7 +2917,7 @@ async def evaluate_events(db: AsyncSession, *, full: bool = False) -> int:
                     await catch_up.end(db, key)  # evaluated like this already
                 _eval_recovered(key)
                 continue  # nothing new for this product
-            n = await _evaluate_product(db, f, p, vs, view, now, rated_quiet=quiet, catch=mark)
+            n = await _evaluate_product(db, f, p, vs, view, now, rated_quiet=quiet, catch=mark, cut_waits=cut_waits)
             created += n
             if settled:
                 await catch_up.end(db, key)
@@ -2964,11 +2971,12 @@ def _sev_name(rank: int) -> str:
     return next((k for k, v in SEV_RANK.items() if v == rank), "info")
 
 
-async def _evaluate_product(db: AsyncSession, f: VendorFollow, p: dict, vs: list[VendorVersion], view: dict, now: datetime, *, rated_quiet: bool = False, catch: dict | None = None) -> int:
+async def _evaluate_product(db: AsyncSession, f: VendorFollow, p: dict, vs: list[VendorVersion], view: dict, now: datetime, *, rated_quiet: bool = False, catch: dict | None = None, cut_waits: bool = False) -> int:
     """One product's events (evaluate_events). `rated_quiet`: "now rated higher" only noted, never sent (the first
     evaluation that knows it – the ratings of before are no news). `catch`: the product catches up after an update that
     made the matching better (app/catch_up.py) – only what is really new is sent, and an affected version whose CVE
-    became known as exploited lately and not to this installation."""
+    became known as exploited lately and not to this installation. `cut_waits`: a record that was cut is being read again –
+    no interim "possibly" of it (unless it is exploited)."""
     from app import finding_confirm
 
     created = 0
@@ -2980,7 +2988,7 @@ async def _evaluate_product(db: AsyncSession, f: VendorFollow, p: dict, vs: list
     said = await _known(db, scopes)
     known, known_cves, known_exploited, known_rank = said.keys, said.cves, said.exploited, said.rank
     made: list[VendorEvent] = []  # the events of this evaluation – stamped when they are committed (see below)
-    told = await catch_up.news(db, view["findings"], catch) if catch is not None else None
+    told = await catch_up.news(db, p, view["findings"], catch, now) if catch is not None else None
     first: dict[tuple[str, str], VendorEvent] = {}  # (scope, CVE) → the first event of it, made in this evaluation
     other_keys: list[str] = []
     for text, ver in targets:
@@ -3003,7 +3011,7 @@ async def _evaluate_product(db: AsyncSession, f: VendorFollow, p: dict, vs: list
             row = next((r for r in fd["versions"] if r["version"] == (None if text == "*" else text)), None)
             if row is None or row["status"] not in ("affected", "possible", "unversioned", "service"):
                 continue
-            if row["reason"] == "list_cut" and fd.get("unread"):
+            if row["reason"] == "list_cut" and fd.get("unread") and cut_waits and not fd["exploited"]:
                 continue  # decided once the whole record was read again (a matter of rounds) – no "possibly" in between
             cves = set(fd["cves"]) or {_no_cve(fd["id"])}
             data = {
@@ -3037,12 +3045,18 @@ async def _evaluate_product(db: AsyncSession, f: VendorFollow, p: dict, vs: list
                     silent = silent or fd["id"] not in told
                     if row["status"] in ("affected", "unversioned") and fd["exploited"] and _fresh_exploit(fd, now) and not (cves & known_exploited[scope]):
                         silent = False
+                # shown as "possibly" only, without a message: that it is exploited is still untold – for the moment it
+                # turns out to be affected (_known: `held`)
+                untold = fd["exploited"] and silent and not base and row["status"] == "possible"
+                if untold:
+                    data |= {"exploited_untold": True}
+                    said.held.setdefault(scope, set()).update(cves)
                 ev = VendorEvent(key=key, kind="vuln", product=f.product, severity=fd["severity"], data=data, baseline=silent, created_at=now, scope=scope)
                 db.add(ev)
                 made.append(ev)
                 known.add(key)
                 known_cves[scope] |= cves
-                if fd["exploited"]:
+                if fd["exploited"] and not untold:
                     known_exploited[scope] |= cves
                 for c in cves:
                     ranks[c] = max(ranks.get(c, -1), rank)
@@ -3051,7 +3065,7 @@ async def _evaluate_product(db: AsyncSession, f: VendorFollow, p: dict, vs: list
                 continue
             # notified before (by this record or another one of the same CVE) – but not as exploited: now it is
             ekey = f"exploited:{scope}:{fd['id']}"[:400]
-            if fd["exploited"] and cves and not (cves & known_exploited[scope]) and ekey not in known:
+            if fd["exploited"] and cves and not (cves & known_exploited[scope]) and ekey not in known and not (row["status"] == "possible" and cves & said.held.get(scope, set())):
                 silent = base or not _fresh_exploit(fd, now)
                 sev = fd["severity"] if SEV_RANK.get(fd["severity"], 0) >= SEV_RANK["high"] else "high"
                 ev = VendorEvent(key=ekey, kind="vuln", product=f.product, severity=sev, data=data | {"now_exploited": True, "kev": fd.get("kev")}, baseline=silent, created_at=now, scope=scope)

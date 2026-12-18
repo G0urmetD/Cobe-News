@@ -9,13 +9,17 @@ in the settings (row NAME), so neither a restart nor a product evaluated late lo
 While a product is catching up, an event is sent only for
 
 - what is really new (`news`): a record stored after the update and published after the version before last looked
-  (`seen`), or one whose content the vendor changed after the update (advisory_changes: a revision – a record only read
-  better is none);
+  (`seen`), one that came to a query of the NVD that had been answered before (the NVD analyses a CVE days after it is
+  published – the 30 days of every new finding count then), or one whose content the vendor changed after the update
+  (advisory_changes: a revision – a record only read better is none);
 - an affected version with an active exploitation that became known in the last 30 days and that this installation did
-  not know of (vendor._evaluate_product, `catch`).
+  not know of (vendor._evaluate_product). One shown as "possibly" keeps it for later: it is told when the version turns
+  out to be affected.
 
 It ends with the first evaluation after everything the update set off is done (`settled`): the product linked again to the
-stored records, each of its NVD queries answered, no record left that was cut – at the latest after MAX."""
+stored records, each of its NVD queries answered, no record left that was cut – after MAX the records are no longer waited
+for, and only what came with the first answer of a new query is held back (`late`). A query that has never answered is
+waited for as long as it takes: its first answer brings the records of years."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -26,7 +30,7 @@ from app import settings as settings_store
 from app.models import VendorAdvisory, VendorAdvisoryProduct, VendorAdvisoryState, VendorFetch
 
 NAME = "vendor_catch_up"  # settings row: {product key: {"at": the update, "seen": what was published before is not new}}
-MAX = timedelta(days=7)  # a query that keeps failing, a record nobody delivers any more: normal again after this long
+MAX = timedelta(days=7)  # a record nobody delivers any more, a relink that does not come to an end: not waited for longer
 # what was published this long before the last look may have been missed by it: a query runs every few hours (at most
 # daily), a vendor's page gives only the day, the NVD publishes a little after the CNA
 MARGIN = timedelta(days=1)
@@ -61,9 +65,7 @@ async def settled(db: AsyncSession, product: dict, mark: dict, linked: bool, now
     from app import vendor
 
     at = datetime.fromisoformat(mark["at"])
-    if now - at >= MAX:
-        return True
-    if not linked:
+    if not linked and not late(mark, now):
         return False
     keys = [k for k in vendor.fetch_keys(product) if k.startswith("nvd:")]
     if vendor._keyword_search(product):
@@ -73,33 +75,62 @@ async def settled(db: AsyncSession, product: dict, mark: dict, linked: bool, now
         done = set(await db.scalars(select(VendorFetch.key).where(VendorFetch.key.in_(keys), VendorFetch.last_ok_at >= at)))
         if not set(keys) <= done:
             return False
+    if late(mark, now):
+        return True
+    # (a cut record of cvelistV5 is read again only while that source is switched on)
+    sources = ("nvd", "cvelist") if (await vendor.config(db)).get("cvelist", True) else ("nvd",)
     cut = (
         select(VendorAdvisory.id)
         .join(VendorAdvisoryProduct, VendorAdvisoryProduct.advisory_id == VendorAdvisory.id)
-        .where(VendorAdvisoryProduct.product == product["key"], VendorAdvisory.source.in_(("nvd", "cvelist")), VendorAdvisory.data["old_limit"].as_boolean().is_(True))
+        .where(VendorAdvisoryProduct.product == product["key"], VendorAdvisory.source.in_(sources), VendorAdvisory.data["old_limit"].as_boolean().is_(True))
         .limit(1)
     )
     return await db.scalar(cut) is None
 
 
-async def news(db: AsyncSession, findings: list[dict], mark: dict) -> set[str]:
-    """The ids of the findings that are really new, not only to us."""
+def late(mark: dict, now: datetime) -> bool:
+    """Catching up for longer than MAX – because a query has not answered yet."""
+    return now - datetime.fromisoformat(mark["at"]) >= MAX
+
+
+def _cpes(data: object) -> set[str]:
+    """The CPEs (part:vendor:product) an NVD record's configurations name as vulnerable."""
+    from app.vendor_match import cpe_fields
+
+    out: set[str] = set()
+    for cfg in (data.get("configs") or []) if isinstance(data, dict) else []:
+        for node in (cfg.get("nodes") or []) if isinstance(cfg, dict) else []:
+            for m in node.get("cpeMatch") or []:
+                if isinstance(m, dict) and m.get("vulnerable", True):
+                    out.add(":".join(cpe_fields(str(m.get("criteria") or ""))[:3]).replace("\\", ""))
+    return out
+
+
+async def news(db: AsyncSession, product: dict, findings: list[dict], mark: dict, now: datetime) -> set[str]:
+    """The ids of the findings that are really new, not only to us – after MAX: all but those that came with the first
+    answer of a query."""
     at, seen = datetime.fromisoformat(mark["at"]), datetime.fromisoformat(mark["seen"])
     of: dict[str, set[str]] = {}  # record → the findings it is part of
     for f in findings:
         for rid in (f["id"], *(f"{x['source']}:{x['ident']}" for x in f.get("also") or [])):
             of.setdefault(rid, set()).add(f["id"])
+    # when each of the product's CPEs was first answered: what came later than that came to a query asked all along
+    cpes = {f"nvd:{c}"[:300]: str(c).replace("\\", "") for c in product.get("cpes") or []}
+    first = {cpes[k]: t for k, t in (await db.execute(select(VendorFetch.key, VendorFetch.first_ok_at).where(VendorFetch.key.in_(cpes), VendorFetch.first_ok_at.is_not(None)))).all()}
+    is_late = late(mark, now)
     out: set[str] = set()
     ids = sorted(of)
     for i in range(0, len(ids), 1000):
-        stmt = (
-            select(VendorAdvisory.id)
-            .outerjoin(VendorAdvisoryState, VendorAdvisoryState.advisory_id == VendorAdvisory.id)
-            .where(
-                VendorAdvisory.id.in_(ids[i : i + 1000]),
-                or_((VendorAdvisory.stored_at > at) & (VendorAdvisory.published_at >= seen), VendorAdvisoryState.changed_at > at),
-            )
-        )
-        for rid in await db.scalars(stmt):
-            out |= of[rid]
+        A, S = VendorAdvisory, VendorAdvisoryState  # noqa: N806
+        stmt = select(A.id, A.stored_at, A.published_at, S.changed_at).outerjoin(S, S.advisory_id == A.id).where(A.id.in_(ids[i : i + 1000]))
+        ask: dict[str, datetime] = {}
+        for rid, stored, published, changed in await db.execute(stmt):
+            if (is_late and stored <= at) or (stored > at and published is not None and published >= seen) or (changed is not None and changed > at):
+                out |= of[rid]
+            elif stored > at and rid.startswith("nvd:"):
+                ask[rid] = stored
+        if ask and first:
+            for rid, data in await db.execute(select(A.id, A.data).where(A.id.in_(ask))):
+                if any(first[c] < ask[rid] for c in _cpes(data) if c in first):
+                    out |= of[rid]
     return out

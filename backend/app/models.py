@@ -610,6 +610,8 @@ class VendorFetch(Base):
     cursor: Mapped[str | None] = mapped_column(Text)
     last_fetch_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     last_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # the first answer ever (migration 0054): what it brought was there before the query was asked (app/catch_up.py)
+    first_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     next_fetch_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     failures: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(Text)

@@ -17,7 +17,7 @@ from test_vendor_service import _dispatch, _follow, _webhook_rule, hooks, vendor
 
 from app import catalog_data, catch_up, db, vendor
 from app import settings as settings_store
-from app.models import VendorAdvisory, VendorAdvisoryState, VendorEvent, VendorFetch, VendorKev
+from app.models import VendorAdvisory, VendorAdvisoryProduct, VendorAdvisoryState, VendorEvent, VendorFetch, VendorKev
 
 ASA_O, ASA_A = "o:cisco:adaptive_security_appliance_software", "a:cisco:adaptive_security_appliance_software"
 
@@ -136,6 +136,7 @@ async def _kev(cve: str, days: int) -> None:
     async with db.session() as s:
         s.add(VendorKev(cve=cve, vendor="Cisco", product="ASA", name=cve, date_added=(datetime.now(UTC) - timedelta(days=days)).date().isoformat()))
         await s.commit()
+    vendor.kev_changed()  # as the round that stores the catalogue does
 
 
 async def test_a_follower_of_asa_sees_the_missing_cves_and_gets_no_flood(admin_client, nvd, hooks, mails):
@@ -191,17 +192,88 @@ async def test_the_first_fetch_of_the_new_name_fails_and_the_server_restarts(adm
     assert await _marks() == set()
 
 
-async def test_a_name_that_never_answers_ends_after_a_week(admin_client, nvd, hooks, mails):
+async def _age(product: str = "cisco-asa", days: float = 7.01) -> None:
+    """The update was this long ago."""
+    async with db.session() as s:
+        if product in (have := await catch_up.marks(s)):
+            ago = (datetime.now(UTC) - timedelta(days=days)).isoformat()
+            await settings_store.put(s, catch_up.NAME, {**have, product: {"at": ago, "seen": ago}})
+            await s.commit()
+
+
+async def test_a_query_that_answers_after_more_than_a_week_is_no_flood(admin_client, nvd, hooks, mails):
+    """The new name is asked for eight days without an answer – its first one brings the CVEs of the last weeks."""
     await _before_asa(admin_client, nvd)
+    nvd.by_cpe[ASA_O] = [_rec(f"CVE-2026-2{n:04}", ASA_O, "9.18.4.40", 8 + n % 20) for n in range(25)]
     nvd.down.add(ASA_O)
     await _update()
-    await _rounds(vendor.READY_AFTER_FAILURES + 1)
-    async with db.session() as s:
-        long_ago = (datetime.now(UTC) - catch_up.MAX).isoformat()
-        await settings_store.put(s, catch_up.NAME, {"cisco-asa": {"at": long_ago, "seen": long_ago}})
-        await s.commit()
+    await _rounds(vendor.READY_AFTER_FAILURES)
+    await _age()
     await _rounds()
+    assert await _marks() == {"cisco-asa"}  # as long as it takes
+    # … but everything else is as always by then: a CVE the NVD analysed now is told
+    nvd.by_cpe[ASA_A] = [*nvd.by_cpe[ASA_A], _rec("CVE-2026-31111", ASA_A, "9.18.4.40", 9, changed=0)]
+    await _rounds()
+    assert _sent(hooks, mails) == (["CVE-2026-31111"], ["CVE-2026-31111"])
+    nvd.down.clear()
+    await _rounds(3)
+    assert len([c for c in await _status(admin_client, "cisco-asa") if c.startswith("CVE-2026-2")]) == 25
+    assert _sent(hooks, mails) == ([], [])
     assert await _marks() == set()
+
+
+async def test_a_cve_the_nvd_analyses_while_catching_up_is_told(admin_client, nvd, hooks, mails):
+    """Published four days ago, analysed right after the update: it came to a name that was asked before – news, as
+    without the update. The same age under the new name is what the old version did not see."""
+    await _before_asa(admin_client, nvd)
+    await _update()
+    nvd.by_cpe[ASA_A] = [*nvd.by_cpe[ASA_A], _rec("CVE-2026-31111", ASA_A, "9.18.4.40", 4, changed=0), _rec("CVE-2026-31112", ASA_A, "9.18.4.40", 40, changed=0)]
+    nvd.by_cpe[ASA_O] = [_rec("CVE-2026-31113", ASA_O, "9.18.4.40", 4, changed=0)]
+    await _rounds(3)
+    assert set(await _status(admin_client, "cisco-asa")) >= {"CVE-2026-31111", "CVE-2026-31112", "CVE-2026-31113"}
+    assert _sent(hooks, mails) == (["CVE-2026-31111"], ["CVE-2026-31111"])
+
+
+async def test_a_name_that_answered_once_is_like_any_other(admin_client, nvd, hooks, mails):
+    """The new name has answered, another one has not: what comes to the first from then on is news."""
+    await _before_asa(admin_client, nvd)
+    nvd.down.add("a:cisco:asa_software")
+    other = next(c for c in vendor.catalog.product("cisco-asa")["cpes"] if c not in (ASA_O, ASA_A))
+    nvd.down.add(other)
+    await _update()
+    await _rounds(2)
+    nvd.by_cpe[ASA_O] = [_rec("CVE-2026-31114", ASA_O, "9.18.4.40", 4, changed=0)]
+    await _rounds(2)
+    assert await _marks() == {"cisco-asa"}
+    assert _sent(hooks, mails) == (["CVE-2026-31114"], ["CVE-2026-31114"])
+
+
+def _named(cve: str, days: float) -> dict:
+    """Not analysed yet, and Cisco's own words say nothing a version could be compared with."""
+    r = _rec(cve, ASA_A, "9.18.4.40", days, changed=0)
+    r["cve"] |= {"configurations": [], "vulnStatus": "Awaiting Analysis"}
+    r["cve"]["affected"] = [{"source": "psirt@cisco.com", "affectedData": [{"vendor": "Cisco", "product": "Cisco Secure Firewall Adaptive Security Appliance (ASA) Software", "versions": [{"version": "see advisory", "status": "affected"}]}]}]
+    return r
+
+
+async def test_possibly_and_exploited_is_told_when_it_is_affected(admin_client, nvd, hooks, mails):
+    await _before_asa(admin_client, nvd)
+    await _update()
+    nvd.by_word = [_named("CVE-2026-31112", 4)]
+    nvd.by_cpe[ASA_A] = [*nvd.by_cpe[ASA_A], _named("CVE-2026-31112", 4)]
+    await _kev("CVE-2026-31112", 0)
+    await _rounds(3)
+    assert (await _status(admin_client, "cisco-asa"))["CVE-2026-31112"] == "possible"
+    assert _sent(hooks, mails) == ([], []) and await _marks() == set()
+    await _rounds(2)
+    assert _sent(hooks, mails) == ([], [])  # shown only – also after the end
+    nvd.by_word = []
+    nvd.by_cpe[ASA_A] = [nvd.by_cpe[ASA_A][0], _rec("CVE-2026-31112", ASA_A, "9.18.4.40", 4, changed=0)]
+    await _rounds(2)
+    assert (await _status(admin_client, "cisco-asa"))["CVE-2026-31112"] == "affected"
+    assert _sent(hooks, mails) == (["CVE-2026-31112"], ["CVE-2026-31112"])
+    await _rounds(2)
+    assert _sent(hooks, mails) == ([], [])
 
 
 def _pan(ident: str, cves: list[str], days: float = 5) -> dict:
@@ -289,6 +361,63 @@ async def test_records_cut_before_the_update(admin_client, nvd, hooks, mails):
     assert (await _status(admin_client, "cisco-ios-xe"))["CVE-2026-20100"] == "affected"
     assert _sent(hooks, mails) == ([], [])
     assert await _marks() == set()
+
+
+async def _cut(record: str) -> None:
+    """The stored record as 0.1.61 kept it: 200 versions; no event of it."""
+    async with db.session() as s:
+        a = await s.get(VendorAdvisory, record)
+        cut = json.loads(json.dumps(a.data))
+        cut["cna"][0]["affectedData"][0]["versions"] = cut["cna"][0]["affectedData"][0]["versions"][:200]
+        await s.execute(update(VendorAdvisory).where(VendorAdvisory.id == a.id).values(data=cut))
+        await s.execute(delete(VendorEvent))
+        await s.commit()
+
+
+@pytest.mark.parametrize("when", ["meanwhile", "afterwards"])
+async def test_a_cut_record_nobody_delivers_again_becomes_exploited(admin_client, nvd, hooks, mails, when):
+    """Beyond the newest 2000 records of its CPE, so it is never read again: it stays "possibly", without a message – but
+    the KEV listing it is one, during the catching up and after it."""
+    listed = [{"version": f"17.{a}.{b}", "status": "affected"} for a in range(1, 13) for b in range(1, 30)]
+    nvd.by_cpe["o:cisco:ios_xe"] = [_rec("CVE-2026-20100", "o:cisco:ios", "12.2", 8, names=("Cisco", "Cisco IOS XE Software"), versions=listed)]
+    await _followed(admin_client, "cisco-ios-xe", "17.12.4")
+    await _cut("nvd:CVE-2026-20100")
+    nvd.by_cpe["o:cisco:ios_xe"] = []
+    hooks.clear()
+    mails.sent.clear()
+    await _update()
+    await _rounds(3)
+    if when == "afterwards":
+        await _age("cisco-ios-xe")
+        await _rounds(3)
+        assert await _marks() == set()
+    assert (await _status(admin_client, "cisco-ios-xe"))["CVE-2026-20100"] == "possible"
+    assert _sent(hooks, mails) == ([], [])
+    await _kev("CVE-2026-20100", 0)
+    await _rounds(3)
+    if when == "afterwards":
+        assert _sent(hooks, mails) == (["CVE-2026-20100"], ["CVE-2026-20100"])
+    else:  # possibly and exploited, found by the better matching: shown – told when it is affected
+        assert _sent(hooks, mails) == ([], [])
+        async with db.session() as s:
+            assert [e.data.get("exploited_untold") for e in await s.scalars(select(VendorEvent))] == [True]
+
+
+async def test_a_cut_record_of_a_source_switched_off_is_not_waited_for(admin_client, nvd, hooks, mails):
+    """cvelistV5 switched off: its cut record is never read again."""
+    await _before_asa(admin_client, nvd)
+    now = datetime.now(UTC)
+    rows = [{"version": f"9.8.{i}", "status": "affected"} for i in range(200)]
+    async with db.session() as s:
+        s.add(VendorAdvisory(id="cvelist:CVE-2024-11111", source="cvelist", ident="CVE-2024-11111", title="t", summary="", url="", cves=["CVE-2024-11111"], severity="high", published_at=now - timedelta(days=400), fetched_at=now,
+                             data={"cna": [{"affectedData": [{"vendor": "Cisco", "product": "Cisco Adaptive Security Appliance (ASA) Software", "defaultStatus": "unknown", "versions": rows}]}]}))  # fmt: skip
+        await s.flush()
+        s.add(VendorAdvisoryProduct(product="cisco-asa", advisory_id="cvelist:CVE-2024-11111"))
+        await s.commit()
+    await _update()
+    await _rounds(4)
+    assert await _marks() == set()
+    assert _sent(hooks, mails) == ([], [])
 
 
 async def test_a_new_catalogue_version_starts_it_too(admin_client, nvd, hooks, mails, monkeypatch):
