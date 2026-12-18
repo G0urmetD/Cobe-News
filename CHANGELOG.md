@@ -35,9 +35,13 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Fälschlich „nicht betroffen“**: Lange Versionslisten (Cisco IOS XE, ASA) wurden nach 200 Einträgen abgeschnitten, neuere Versionen galten dann als nicht betroffen. Auch Versionszweige wie „8.5“, FreeBSD-Patchstände und Check-Point-Takes werden richtig gelesen. Bereits gespeicherte Einträge lädt Cobe News nach dem Update selbst neu.
 - **Im Zweifel „möglicherweise betroffen“**: Unlesbare, widersprüchliche oder unvollständige Angaben führen nicht mehr zu „nicht betroffen“.
 - **Empfohlene Version**: Die angezeigte Fix-Version ist nicht mehr selbst betroffen, keine Vorabversion und möglichst aus dem installierten Versionszweig, bei PAN-OS und Panorama auch der passende Hotfix.
-- **Fälschlich „betroffen“** auf aktualisierten Systemen: u. a. nginx, BIG-IP, Traefik, MySQL, NetScaler (Standard und FIPS getrennt), ESXi, Ivanti und Juniper. Cisco-ISE-Patches und OpenSSL-Versionen wie 1.1.1zb werden richtig verglichen.
+- **Fälschlich „betroffen“** auf aktualisierten Systemen: u. a. nginx, BIG-IP, Traefik, MySQL, NetScaler (Standard und FIPS getrennt), ESXi, Ivanti und Juniper, dazu QNAP ohne Build-Angabe, Grafana-Sicherheitsbuilds („+security“), PAN-OS-Hotfixes, Zabbix, NGINX Plus und Magento-Patches. Cisco-ISE-Patches und OpenSSL-Versionen wie 1.1.1zb werden richtig verglichen.
 - **vCenter 8.0 U3b und 7.0 U3s** galten bei der aktiv ausgenutzten CVE-2024-38812 als behoben, weil der CVE-Eintrag nie berichtigt wurde. Laut VMware reichen erst 8.0 U3d, 8.0 U2e und 7.0 U3t. Solche Fälle stehen jetzt mit Quelle in einer geprüften Korrekturliste (BETRIEB.md).
 - **Nur die letzte betroffene Version genannt** (u. a. Ivanti Connect Secure, Policy Secure, EPM und EPMM): Ältere Versionen gelten nicht mehr als nicht betroffen.
+- **Mehrere Korrekturen in einem Feld** („<4.4.18, <5.2.9, <6.0.7“, u. a. Mautic und Nextcloud): Jede gilt jetzt für ihren eigenen Versionszweig.
+- **Grafana** 11.0.6, 11.1.7 und 11.2.2 galten bei CVE-2024-9264 als behoben. Betroffen sind sie ebenfalls, empfohlen wird der Sicherheitsbuild.
+- **Firmware ohne Build-Angabe**: Zyxel-Switches ohne Klammerzusatz und Dell PowerProtect Data Manager erscheinen als „möglicherweise betroffen“, wenn erst der Build entscheidet. Sonderstände von Brocade Fabric OS („_cbn“) werden richtig verglichen.
+- **Vorabversionen** wie „-b1“, „-next“ (Angular) und „-latest“ (Discourse) gelten als älter als die fertige Version.
 - **Unlesbare Herstellerangaben**: Nennt eine solche Angabe die eingesetzte Version, überstimmt die NVD sie nicht mehr mit „nicht betroffen“ (u. a. FreeBSD, Cortex XDR, SonicOS).
 - **AMD-Firmware**: Versionsnummern werden nur noch innerhalb derselben Prozessorserie verglichen.
 - **VMware und Spring**: Versionen außerhalb des Supports, die ein Eintrag nicht nennt, erscheinen als „möglicherweise betroffen“.
@@ -64,8 +68,8 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Befristete Ausnahme in der Image-Prüfung**: CVE-2026-38754 (busybox im Proxy-Image) blockiert den Release bis zum 31.01.2027 nicht – die Korrektur 1.37.0-r33 ist für Alpine 3.24 noch nicht veröffentlicht, und die Shell läuft im Proxy nur beim Start mit Werten aus der `.env`. Danach blockiert der Befund wieder; Ausnahmen gelten je Befund und Image, mit Enddatum, und stehen im Scan-Bericht (SICHERHEIT-SCANS.md, Befristete Ausnahmen).
 
 ### Betrieb
-- **Referenzsatz**: 127 geprüfte Fälle mit den Angaben der Hersteller laufen bei jedem Build mit, dazu Zufallstests, dass unklare Daten nie „nicht betroffen“ ergeben.
-- **Katalogprüfung vor dem Release**: `python -m app.catalog_nvd` findet veraltete, unbekannte und fehlende Produktnamen und prüft, dass jede aktiv ausgenutzte Schwachstelle eines Herstellers im Katalog ein Produkt erreicht. Was ein CVE-Eintrag selbst als betroffen nennt, darf nie „nicht betroffen“ ergeben, und keine Zuordnung der letzten Version darf verloren gehen (BETRIEB.md, Release).
+- **Referenzsatz**: 144 geprüfte Fälle mit den Angaben der Hersteller laufen bei jedem Build mit, dazu Zufallstests, dass unklare Daten nie „nicht betroffen“ ergeben.
+- **Katalogprüfung vor dem Release**: `python -m app.catalog_nvd` findet veraltete, unbekannte und fehlende Produktnamen und prüft, dass jede aktiv ausgenutzte Schwachstelle eines Herstellers im Katalog ein Produkt erreicht. Was ein CVE-Eintrag selbst als betroffen nennt, darf nie „nicht betroffen“ ergeben, was er als Korrektur nennt, nie „betroffen“. Was die Prüfung nicht fragen konnte, zählt sie auf. Keine Zuordnung der letzten Version darf verloren gehen (BETRIEB.md, Release).
 - **Migrationen 0051 bis 0054** laufen beim Start von selbst; danach lädt Cobe News viele Einträge der NVD neu, bis dahin steht bei manchen Treffern „möglicherweise betroffen“; keine neue Variable. **Vor dem Update sichern** – auch beim Wechsel von 0.1.62-rc.1. Zurück: die Images der Vorversion und die Datenbank aus der Sicherung vor dem Update.
 - Threema hinter einem Proxy: Er muss `msgapi.threema.ch` und `broadcast.threema.ch` erlauben (BETRIEB.md).
 

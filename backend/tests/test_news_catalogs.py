@@ -26,7 +26,7 @@ FIXTURE_DAY = date(2026, 10, 28)
 def _fresh(data: bytes, *days: str) -> bytes:
     """The fixture as if it had been fetched today: the given dates move by the days since the fixture was made –
     the retention (keep_days) counts from the real now."""
-    shift = date.today() - FIXTURE_DAY
+    shift = datetime.now(UTC).date() - FIXTURE_DAY
     for d in days:
         data = data.replace(d.encode(), (date.fromisoformat(d) + shift).isoformat().encode())
     return data
@@ -280,7 +280,7 @@ async def test_admin_list_has_group_and_language(admin_client):
 
 def _big_kev(days: int) -> bytes:
     """A catalog like the real one on its first fetch: one entry per day back from today (the first one added today)."""
-    today = date.today()
+    today = datetime.now(UTC).date()  # the app's day: east of Greenwich the local one is a day ahead after midnight
     vulns = [
         {
             "cveID": f"CVE-2026-{10000 + n}",
