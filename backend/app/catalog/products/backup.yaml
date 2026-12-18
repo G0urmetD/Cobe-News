@@ -186,6 +186,7 @@
   label: Dell PowerProtect DD (Data Domain OS)
   vendor: Dell
   cpes: [o:dell:emc_data_domain_os, o:dell:data_domain_operating_system, a:dell:powerprotect_data_domain, o:emc:data_domain]
+  cna: [[Dell, PowerProtect Data Domain], [Dell, "PowerProtect Data Domain with Data Domain Operating System (DD OS)"], [Dell, "PowerProtect Data Domain with Data Domain Operating System (DD OS) of Feature Release"], [Dell, "PowerProtect Data Domain with Data Domain Operating System (DD OS) Feature Release"], [Dell, PowerProtect Data Domain Feature Release], [Dell, PowerProtect Data Domain Management Center], [Dell, PowerProtect Data Domain Virtual Edition], [Dell, PowerProtect DD]]
   kw: [Data Domain, DD OS]
   aliases: [DD OS, DDOS]
   example: 8.3.0.10

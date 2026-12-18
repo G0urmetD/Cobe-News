@@ -156,7 +156,7 @@
 - key: sophos-endpoint
   label: Sophos Intercept X / Endpoint
   vendor: Sophos
-  cpes: [a:sophos:intercept_x_for_endpoint, a:sophos:endpoint_protection]
+  cpes: [a:sophos:endpoint_protection]
   kw: [Intercept X, Sophos Endpoint]
   example: 2024.3.1
 - key: eset-endpoint
@@ -226,7 +226,7 @@
 - key: trellix-ens
   label: "Trellix Endpoint Security (ENS)"
   vendor: Trellix
-  cpes: [a:mcafee:endpoint_security, a:trellix:endpoint_security]
+  cpes: [a:mcafee:endpoint_security, a:trellix:endpoint_security, a:trellix:endpoint_security_agent]
   kw: [Trellix Endpoint Security, McAfee Endpoint Security]
   aliases: [ENS, McAfee ENS, McAfee Endpoint Security]
   example: "10.7.0"

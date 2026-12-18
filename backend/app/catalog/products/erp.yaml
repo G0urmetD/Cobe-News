@@ -82,7 +82,7 @@
   label: Oracle PeopleSoft
   vendor: Oracle
   cpes: [a:oracle:peoplesoft_enterprise_peopletools, a:oracle:peoplesoft_enterprise_pt_peopletools]
-  cna: [[Oracle Corporation, PeopleSoft Enterprise PeopleTools]]
+  cna: [[Oracle Corporation, PeopleSoft Enterprise PeopleTools], [Oracle Corporation, PeopleSoft Enterprise PT PeopleTools]]
   kw: [PeopleSoft]
   example: "8.61"
 - key: odoo

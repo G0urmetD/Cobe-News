@@ -1,0 +1,67 @@
+# What python -m app.catalog_nvd reports and what is right as it is – each with its reason (docs/BETRIEB.md, "Katalog
+# gegen die NVD prüfen"). product and value may contain *; value is the reported CPE or name, or the name of a check.
+# An entry nothing needs any more is named by the script; take it out then.
+
+# ---------------------------------------------------------------- another product (or another scale of versions)
+- {product: apache-http-server, value: "a:oracle:http_server", reason: "Oracle's own product with its own version numbers (12.2.1.4.0)"}
+- {product: cisco-webex, value: "a:cisco:webex_web_app", reason: "the browser version, patched by Cisco on its side – no version to compare"}
+- {product: codesys, value: "CODESYS / CODESYS Control for * SL", reason: "runtimes for single devices with version numbers of their own (4.x)"}
+- {product: dotnet, value: "a:microsoft:.net_framework", reason: "the .NET Framework is a product of its own"}
+- {product: edge, value: "Microsoft / Microsoft Edge for *", reason: "Android and iOS are apps of their own; the desktop names only ever stand next to 'Microsoft Edge (Chromium-based)'"}
+- {product: "firefox*", value: "a:mozilla:firefox_mobile", reason: "the app for Android"}
+- {product: go, value: "a:golang:net", reason: "a library (golang.org/x/net) with version numbers of its own"}
+- {product: office, value: "a:microsoft:365_copilot", reason: "the mobile app"}
+- {product: office, value: "a:microsoft:office_202?", reason: "every CVE for Windows names the LTSC entry or Microsoft 365 Apps as well; what is left concerns Office for Mac (16.x with another scale)"}
+- {product: openvpn, value: "a:openvpn:openvpn_access_server", reason: "OpenVPN Access Server has version numbers of its own (3.x)"}
+- {product: puppet, value: "a:puppet:puppet_enterprise", reason: "Puppet Enterprise has version numbers of its own (2023.8)"}
+- {product: android, value: "MediaTek, Inc. / *", reason: "chips of single devices – Android's own bulletin takes them up where they matter"}
+- {product: android, value: "Unisoc (Shanghai) Technologies Co., Ltd. / *", reason: "chips of single devices, as MediaTek"}
+- {product: apache-camel, value: "Apache Software Foundation / Apache Camel K", reason: "a product of its own with version numbers of its own (2.x)"}
+- {product: dovecot, value: "Open-Xchange GmbH / OX Dovecot Pro", reason: "the commercial product with version numbers of its own (excluded_names)"}
+- {product: mysql, value: "Oracle Corporation / MySQL Shell", reason: "a tool of its own"}
+- {product: trendmicro-apex-one, value: "Trend Micro, Inc. / TrendAI Apex One (Mac)", reason: "the agent for macOS; its rows name no version"}
+- {product: windows-admin-center, value: "Microsoft / Windows Admin Center in Azure Portal", reason: "the extension in the Azure portal, with version numbers of its own"}
+- {product: windows, value: "o:microsoft:windows_server_2008", reason: "a server – and out of support"}
+
+# ---------------------------------------------------------------- names without versions that could be compared
+- {product: azure-kubernetes-service, value: "a:microsoft:azure_kubernetes_service", reason: "CVEs of the service, patched by Microsoft – none names a version"}
+- {product: dotnetfx, value: "a:microsoft:.net_framework", reason: "the NVD names only the branch (4.8), Microsoft's rows the builds of several branches in one field – a patched system would stay affected for ever"}
+- {product: prisma-access, value: "Palo Alto Networks / Prisma Access", reason: "a cloud service; its rows repeat the PAN-OS versions behind it, which nobody sees"}
+- {product: "*", value: "* / security-advisories", reason: "the repository, not a product – Nextcloud and Kiteworks publish all their apps under it; the NVD's analysis tells them apart"}
+- {product: nagios-xi, value: "Nagios / Host", reason: "three records with a wrong name (2026R1)"}
+- {product: oracle-ebs, value: "Oracle Corporation / *", reason: "Oracle names the single module (about 60 of them) and not the suite – linked by the NVD's analysis"}
+- {product: "*", value: "Red Hat / *", reason: "rows with package versions (RPM), not with the version of the product"}
+
+# ---------------------------------------------------------------- no CVE under any name so far
+- {product: ansible-core, value: "a:ansible:ansible", reason: "from the base data; a:redhat:ansible has the CVEs"}
+- {product: apache-celeborn, value: unknown, reason: "no CVE so far; the name follows Apache's pattern"}
+- {product: apache-celeborn, value: none, reason: "no CVE so far"}
+- {product: bitwarden-secrets-manager, value: none, reason: "no CVE so far"}
+- {product: chef-infra-client, value: none, reason: "no CVE since 2018; the CPE is in the dictionary"}
+- {product: clamav, value: "a:clam_anti-virus:clamav", reason: "from the base data; a:clamav:clamav has the CVEs"}
+- {product: clear-linux, value: unknown, reason: "from the base data, discontinued"}
+- {product: clear-linux, value: none, reason: "discontinued, never had a CVE of its own"}
+- {product: cnspec, value: unknown, reason: "from the base data, no CVE so far"}
+- {product: cnspec, value: none, reason: "no CVE so far"}
+- {product: cos, value: none, reason: "Google lists its fixes in the release notes, without CVE records of its own"}
+- {product: dashlane, value: none, reason: "no CVE since 2018; the CPE is in the dictionary"}
+- {product: datto, value: none, reason: "no CVE since 2018; the CPEs are in the dictionary"}
+- {product: eclipse-temurin, value: none, reason: "the CVEs of OpenJDK stand under Oracle's products; the only record with this name concerns the website"}
+- {product: emberjs, value: none, reason: "no CVE since 2018; the CPE is in the dictionary"}
+- {product: eurolinux, value: none, reason: "no CVE records of its own"}
+- {product: grails, value: "a:apache:grails", reason: "from the base data; a:grails:grails has the CVEs"}
+- {product: iis, value: none, reason: "Microsoft lists CVEs of IIS under Windows since IIS 7"}
+- {product: mageia, value: none, reason: "no CVE records of its own"}
+- {product: mongodb, value: "a:mongodb-org-server:mongodb-org-server", reason: "from the base data; a:mongodb:mongodb has the CVEs"}
+- {product: nutanix-ahv, value: none, reason: "no CVE so far; the CPE is in the dictionary"}
+- {product: nutanix-prism, value: none, reason: "no CVE so far; the CPE is in the dictionary"}
+- {product: roboform, value: none, reason: "the two records so far are older or concern the app for Android"}
+- {product: rspamd, value: none, reason: "no CVE so far; the CPE is in the dictionary"}
+- {product: sentinelone-agent, value: unknown, reason: "no CVE so far, SentinelOne is not in the dictionary"}
+- {product: sentinelone-agent, value: none, reason: "no CVE so far"}
+- {product: steamos, value: none, reason: "no CVE since 2018; the CPE is in the dictionary"}
+- {product: tails, value: none, reason: "no CVE since 2018; the CPE is in the dictionary"}
+- {product: trendmicro-vision-one, value: unknown, reason: "no CVE of the agent so far; a:trendmicro:trend_vision_one is the cloud service"}
+- {product: trendmicro-vision-one, value: none, reason: "no CVE of the agent so far"}
+- {product: vmware-srm, value: unknown, reason: "no CVE since 2018, VMware lists it in its advisories without a CPE"}
+- {product: vmware-srm, value: none, reason: "no CVE since 2018"}

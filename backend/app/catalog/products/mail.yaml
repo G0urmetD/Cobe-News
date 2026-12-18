@@ -150,7 +150,7 @@
   label: "Kiteworks (Accellion)"
   vendor: Kiteworks
   cpes: [a:accellion:kiteworks, a:accellion:kiteworks_managed_file_transfer, a:accellion:kiteworks_appliance]
-  cna: [[Kiteworks, Core], [accellion, kiteworks], [accellion, kiteworks managed file transfer], [accellion, kiteworks appliance]]
+  cna: [[Kiteworks, Core], [Kiteworks, Secure Data Forms], [Kiteworks, Email Protection Gateway], [accellion, kiteworks], [accellion, kiteworks managed file transfer], [accellion, kiteworks appliance]]
   kw: [Kiteworks]
   aliases: [Accellion Kiteworks]
   example: "8.5.0"

@@ -558,9 +558,10 @@ def _relink_candidates(product: dict):  # noqa: ANN202
         words = [w for w in name_words(want) if w != "and"]
         return max(words, key=len) if words else None  # name_matches needs every word of the wanted name: the longest is the rarest
 
-    for _vendor, want in product.get("cna") or []:
-        if word := word_of(want):
-            paths.append(f"$.cna[*].affectedData[*].product ? (@ like_regex {_jp_string(re.escape(word))} flag \"i\")")
+    for vendor, want in product.get("cna") or []:
+        name, field = (vendor, "vendor") if want == "*" else (want, "product")  # every product of the vendor (Go's packages)
+        if word := word_of(name):
+            paths.append(f"$.cna[*].affectedData[*].{field} ? (@ like_regex {_jp_string(re.escape(word))} flag \"i\")")
     conds = [VendorAdvisory.data.op("@?")(cast(literal(pth), JSONPATH)) for pth in paths]
     if not product.get("cna"):
         # cvelistV5 records have no CPE configurations: the CNA's names are judged by the CPE's names (link()) – only

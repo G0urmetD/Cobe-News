@@ -5,7 +5,7 @@
 
 # ---------------------------------------------------------------- storage, backup
 - key: netapp-ontap
-  cpes: [o:netapp:ontap, a:netapp:ontap]
+  cpes: [a:netapp:ontap]
 - key: synology-dsm
   label: Synology DiskStation Manager (DSM)
   vendor: Synology
@@ -40,7 +40,7 @@
   label: Dell Unity
   vendor: Dell
   cpes: [a:dell:unity_operating_environment, a:dell:emc_unity_operating_environment]
-  cna: [[Dell, Dell Unity]]
+  cna: [[Dell, Dell Unity], [Dell, Unity]]
   kw: [Dell Unity]
   example: 5.4.0
 - key: truenas

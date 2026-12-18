@@ -107,7 +107,7 @@
   label: IBM WebSphere Application Server
   vendor: IBM
   cpes: [a:ibm:websphere_application_server]
-  cna: [[IBM, WebSphere Application Server]]
+  cna: [[IBM, WebSphere Application Server], [IBM, WebSphere Application Server - Liberty], [IBM, WebSphere Application Server Liberty]]
   kw: [WebSphere]
   example: 9.0.5.22
 - key: coldfusion
@@ -125,6 +125,7 @@
   vendor: Ruby
 - key: go
   cpes: [a:golang:go]
+  cna: [[Go standard library, "*"], [Go toolchain, "*"]]
   osv: [[Go, stdlib]]
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
@@ -172,7 +173,8 @@
 - key: erlang
   cna: [[Erlang, OTP], [erlang, erlang/otp]]
 - key: oracle-graalvm
-  cpes: [a:oracle:graalvm_for_jdk]
+  cpes: [a:oracle:graalvm_for_jdk, a:oracle:graalvm]
+  cna: [[Oracle Corporation, Oracle GraalVM for JDK], [Oracle Corporation, Oracle GraalVM Enterprise Edition], [Oracle Corporation, Oracle GraalVM]]
 - key: kotlin
   cpes: [a:jetbrains:kotlin]
   cna: [[JetBrains, Kotlin]]

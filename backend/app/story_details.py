@@ -989,7 +989,7 @@ def anchors(product: dict) -> set[str] | None:
         return None
     label = str(product.get("label") or "")
     texts = [str(n) for n in product.get("names") or []]
-    texts += [str(b) for _, b in product.get("cna") or []]
+    texts += [str(a if b == "*" else b) for a, b in product.get("cna") or []]
     texts += [label, re.sub(r"\s*\(.*?\)\s*$", "", label)]
     texts += [str(n) for _, n in product.get("osv") or []]
     for c in product.get("cpes") or []:

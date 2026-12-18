@@ -70,6 +70,7 @@
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: centreon
   cpes: [a:centreon:centreon_web]
+  cna: [[Centreon, Centreon], [Centreon, Centreon Web], [Centreon, Infra Monitoring]]
 - key: telegraf
   vendor: InfluxData
 - key: jaeger

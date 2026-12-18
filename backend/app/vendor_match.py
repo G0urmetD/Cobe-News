@@ -239,7 +239,10 @@ def name_words(s: str) -> list[str]:
 def name_matches(name: str, wanted: str, vendor: str = "") -> bool:
     """A product name in an advisory or CNA record is the wanted one: the same words, maybe after the vendor's name and
     followed by a version or edition number ("Microsoft Exchange Server 2019 Cumulative Update 14" is "Exchange Server";
-    "phpMyAdmin" is not "PHP")."""
+    "phpMyAdmin" is not "PHP"). "*" in the catalogue: every product of that vendor – Go names each package of its standard
+    library as one ("Go standard library / net/http")."""
+    if wanted == "*":
+        return True
     got, want = _norm(name), _norm(wanted)
     if not want:
         return False
@@ -249,7 +252,9 @@ def name_matches(name: str, wanted: str, vendor: str = "") -> bool:
     if got[: len(want)] != want:
         return False
     rest = got[len(want) :]
-    return not rest or bool(re.match(r"^\d", rest[0])) or rest[0] in ("cumulative", "update", "for", "sp", "cu", "lts", "x64", "server", "(chromium-based)", "chromium")
+    if rest[:1] == ("version",):  # "Windows 11 Version 24H2"
+        rest = rest[1:]
+    return not rest or bool(re.match(r"^(?:lts)?\d", rest[0])) or rest[0] in ("cumulative", "update", "for", "sp", "cu", "lts", "x64", "server", "(chromium-based)", "chromium")
 
 
 def _line_of(v: V, n: int = 2) -> tuple[int, ...]:
@@ -1095,6 +1100,8 @@ def _vendor_fits(vendor: str, prod: str, wv: str, want: str) -> bool:
     VMware's "n/a / VMware vCenter Server") count by their product name: with the vendor's name in front, or exactly
     the wanted name where that is a name of its own ("openssh", "Keycloak" – not "Server" or "Core")."""
     got = _norm(vendor)
+    if want == "*":
+        return got == _norm(wv)
     if got not in NO_VENDOR:
         return got[:1] == _norm(wv)[:1] or name_matches(vendor, wv)
     p, w, v = _norm(prod), _norm(want), _norm(wv)

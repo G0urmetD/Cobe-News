@@ -102,9 +102,10 @@
   example: 8.4.1
   version_cmd: pveversion
 - key: nutanix-aos
-  cpes: [a:nutanix:aos]
+  cpes: [o:nutanix:aos]
+  cna: [[Nutanix, "Acropolis Operating System (AOS)"], [Nutanix, AOS]]
 - key: nutanix-prism
-  cpes: [a:nutanix:prism_central]
+  cpes: [a:nutanix:prism]
 - key: citrix-hypervisor
   label: Citrix Hypervisor (XenServer)
   vendor: Cloud Software Group (Citrix)

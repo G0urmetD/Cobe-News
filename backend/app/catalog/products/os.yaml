@@ -12,7 +12,7 @@
   vendor: Microsoft
   cpes: [o:microsoft:windows_10_22h2, o:microsoft:windows_11_23h2, o:microsoft:windows_11_24h2, o:microsoft:windows_11_25h2, o:microsoft:windows_10_1607, o:microsoft:windows_10_1809, o:microsoft:windows_11_26h1]
   scheme: windows
-  cna: [[Microsoft, Windows 1]]
+  cna: [[Microsoft, Windows 10], [Microsoft, Windows 11]]
   kw: [Windows 10, Windows 11]
   example: 10.0.26100.2605
   hint: windows

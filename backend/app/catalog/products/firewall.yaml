@@ -347,7 +347,7 @@
 - key: checkpoint-vpn-client
   label: Check Point Remote Access VPN Client
   vendor: Check Point
-  cpes: [a:checkpoint:endpoint_security_vpn]
+  cpes: [a:checkpoint:endpoint_security_vpn, a:checkpoint:remote_access_clients]
   kw: [Remote Access VPN, Endpoint Security VPN]
   example: E88.70
 - key: checkpoint-management

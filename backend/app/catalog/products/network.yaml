@@ -94,7 +94,7 @@
 - key: aruba-aoscx
   label: HPE Aruba AOS-CX
   vendor: HPE Aruba Networking
-  cpes: [o:hpe:arubaos-cx, o:arubanetworks:arubaos-cx, o:arubanetworks:aos-cx, o:arubanetworks:aos-cx_firmware]
+  cpes: [o:hpe:arubaos-cx, o:arubanetworks:aos-cx, o:arubanetworks:aos-cx_firmware]
   cna: [[Hewlett Packard Enterprise (HPE), AOS-CX], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking AOS-CX]]
   kw: [AOS-CX, ArubaOS-CX]
   aliases: [Aruba CX, HPE Aruba Switch, Aruba 6300, Aruba 8360]
@@ -141,14 +141,14 @@
 - key: extreme-voss
   label: Extreme Networks VOSS / Fabric Engine
   vendor: Extreme Networks
-  cpes: [o:extremenetworks:voss]
+  cpes: []
   cna: [[Extreme Networks, Fabric Engine (VOSS)], [extremenetworks, voss]]
   kw: [VOSS, Fabric Engine]
   example: 8.10.1.0
 - key: unifi-network
   label: Ubiquiti UniFi Network Application
   vendor: Ubiquiti
-  cpes: [a:ui:unifi_network_application, a:ui:unifi_network]
+  cpes: [a:ui:unifi_network_application]
   cna: [[Ubiquiti Inc, UniFi Network Application], [ui, unifi network application], [ui, unifi network]]
   kw: [UniFi]
   aliases: [UniFi Controller, UniFi Network Server]
@@ -157,6 +157,7 @@
   label: Ubiquiti UniFi OS (Cloud Gateways)
   vendor: Ubiquiti
   cpes: [o:ui:unifi_os, a:ui:unifi_os_server, o:ui:unifi_dream_machine_pro_firmware, o:ui:unifi_cloud_gateway_ultra_firmware]
+  cna: [[Ubiquiti Inc, UniFi OS Server], [Ubiquiti Inc, Dream Machines], [Ubiquiti Inc, Cloud Gateways], [Ubiquiti Inc, Dream Routers], [Ubiquiti Inc, UDM], [Ubiquiti Inc, UDM-Pro], [Ubiquiti Inc, UCG-Ultra], [Ubiquiti Inc, UCG-Max]]
   kw: [UniFi OS]
   example: 4.1.13
 - key: routeros
@@ -227,7 +228,7 @@
 - key: hpe-officeconnect
   label: HPE OfficeConnect Switches
   vendor: HPE
-  cpes: [o:hp:officeconnect_1820_24g_switch_j9980a_firmware, o:hp:officeconnect_1820_48g_switch_j9981a_firmware]
+  cpes: [o:hpe:officeconnect_1820_j9980a_firmware, o:hpe:officeconnect_1820_j9981a_firmware, o:hp:officeconnect_1820_24g_switch_j9980a_firmware, o:hp:officeconnect_1820_48g_switch_j9981a_firmware, o:hp:officeconnect_1820_8g_switch_j9979a_firmware, o:hpe:officeconnect_1850_24g_2xgt_firmware]
   kw: [OfficeConnect]
   aliases: [HPE 1920S, HPE 1820]
   example: PD.02.21

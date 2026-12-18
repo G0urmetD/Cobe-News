@@ -18,6 +18,7 @@
   osv: [[Packagist, laravel/framework]]
 - key: rails
   vendor: Ruby on Rails
+  cna: [[rails, rails], [rails, actionpack], [rails, actionview], [rails, activerecord], [rails, activestorage], [rails, activesupport], [rails, actiontext]]
   osv: [[RubyGems, actionpack], [RubyGems, activerecord], [RubyGems, rails]]
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
@@ -62,6 +63,7 @@
   vendor: Apache Software Foundation
 - key: apache-lucene
   vendor: Apache Software Foundation
+  cpes: [a:apache:lucene, a:apache:lucene_replicator]
 - key: api-platform
   vendor: API Platform
 - key: cakephp
@@ -108,6 +110,7 @@
   cna: [[phoenixframework, phoenix]]
 - key: react
   vendor: Meta
+  cna: [[Meta, react-server-dom-webpack], [Meta, react-server-dom-turbopack], [Meta, react-server-dom-parcel], [react, react-server-dom-webpack], [Meta, react], [facebook, react]]
 - key: react-native
   vendor: Meta
 - key: ros

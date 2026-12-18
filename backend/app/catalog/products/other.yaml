@@ -114,10 +114,12 @@
 - key: rabbitmq
   vendor: Broadcom (RabbitMQ)
   cpes: [a:broadcom:rabbitmq_server]
+  cna: [[rabbitmq, rabbitmq-server]]
 - key: red-hat-ansible-automation-platform
   vendor: Red Hat
 - key: redhat-satellite
   vendor: Red Hat
+  cpes: [a:redhat:satellite]
 - key: rtpengine
   vendor: Sipwise
 - key: salt
