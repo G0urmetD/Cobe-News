@@ -96,7 +96,7 @@
   label: Adobe Commerce / Magento
   vendor: Adobe
   cpes: [a:adobe:commerce, a:adobe:magento, a:adobe:magento_open_source, a:magento:magento]
-  cna: [[Adobe, Adobe Commerce], [Adobe, Magento Open Source], [Adobe, Magento Commerce]]
+  cna: [[Adobe, Adobe Commerce], [Adobe, Magento Open Source], [Adobe, Magento Commerce], [Magento, Magento Open Source], [Magento, Magento Commerce]]
   kw: [Adobe Commerce, Magento]
   aliases: [Magento, Magento Open Source]
   example: 2.4.8-p3
@@ -120,7 +120,7 @@
 - key: rabbitmq
   vendor: Broadcom (RabbitMQ)
   cpes: [a:broadcom:rabbitmq_server]
-  cna: [[rabbitmq, rabbitmq-server]]
+  cna: [[rabbitmq, rabbitmq-server], [Pivotal, RabbitMQ], [VMware Tanzu, RabbitMQ]]
 - key: red-hat-ansible-automation-platform
   vendor: Red Hat
 - key: redhat-satellite

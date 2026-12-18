@@ -19,6 +19,11 @@ What it reports, per product:
 And for the CVEs CISA's catalogue of known exploited ones (KEV) lists, whose vendor the catalogue has a product of:
   kev         one no product is linked to (product "kev", the value is its CPE, else the CNA's name)
   kev-name    one linked only by the NVD's analysis – the name of the CNA's recent record is missing
+And the matching over every record (app/catalog_oracle.py; with all processors, several minutes – --names leaves it out):
+  verdict     a version the record itself calls affected is "not affected", or the record does not concern the product
+              (value: CVE, what was judged – cna, nvd or both –, the version)
+  lost        a product the last release linked to the CVE, and this one does not (value: CVE, "rows" where only the
+              CNA's and CISA's rows lost it; --against: another tag or commit)
 Reviewed cases stand in catalog/nvd_reviewed.yaml with their reason (product, value, reason; * stands for
 anything; the name of a check as value covers that check) – so the output is empty
 when all is well. A line there that nothing matches any more is named at the end (it does not change the exit code).
@@ -43,7 +48,7 @@ from pathlib import Path
 
 import yaml
 
-from app import catalog_data
+from app import catalog_data, catalog_oracle
 from app import vendor_catalog as catalog
 from app.vendor_match import _cna_names, _names_product, _norm, cpe_fields, name_matches, of_suite
 
@@ -54,6 +59,7 @@ PAUSE_S = 6.5  # between two downloads, as the NVD asks of its API's users witho
 MAX_FILE = 600 * 1024 * 1024
 AGENT = "Mozilla/5.0 (compatible; catalogue-check)"
 REVIEWED = catalog_data.DIR / "nvd_reviewed.yaml"
+REPO = catalog_data.DIR.parents[2]
 MIN_SIBLING = 5  # recent CVEs a sibling needs
 MIN_NAME = 3  # recent records a CNA name needs
 # words that do not tell two products of a vendor apart
@@ -296,6 +302,21 @@ def check_kev(products: list[dict], facts: Facts) -> Iterator[Finding]:
         yield Finding(key, "kev-name", name, f"exploited (KEV), not linked before the NVD's analysis: {', '.join(sorted(cves, reverse=True)[:5])}")
 
 
+def check_records(files: list[Path], only: frozenset[str] | None, against: str | None) -> Iterator[Finding]:
+    """The verdicts and links of every CVE record (app/catalog_oracle.py)."""
+    if against:
+        with tempfile.TemporaryDirectory(prefix="cobe-news-release-") as d:
+            old = catalog_oracle.links_of(catalog_oracle.unpack(REPO, against, Path(d)), files)
+    got = catalog_oracle.run(files, only)
+    print(f"{sum(len(a) for a, _ in got.links.values())} links, {got.asked} verdicts asked for", file=sys.stderr)
+    for m in got.misses:
+        yield Finding(m.product, "verdict", f"{m.cve} {m.part} {m.version}", f"{m.got}, but the record calls it affected ({m.kind})")
+    if against:
+        for cve, key, rows in sorted(catalog_oracle.lost(old, got.links)):
+            if only is None or key in only:
+                yield Finding(key, "lost", f"{cve} rows" if rows else cve, f"linked by {against}")
+
+
 def reviewed(path: Path = REVIEWED) -> list[dict]:
     rows = yaml.safe_load(path.read_text(encoding="utf-8")) or []
     for r in rows:
@@ -318,10 +339,13 @@ def main(argv: list[str] | None = None, fetch=_fetch, pause: float = PAUSE_S) ->
     ap = argparse.ArgumentParser(prog="python -m app.catalog_nvd", description="Compare the product catalogue with the NVD's data feeds.")
     ap.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "cobe-news-nvd", help="where the NVD's files are kept")
     ap.add_argument("--product", action="append", help="only this product (key); may be repeated")
+    ap.add_argument("--names", action="store_true", help="only the catalogue's names, not the matching over every record")
+    ap.add_argument("--against", metavar="REVISION", help="the release whose links are compared (default: the last release tag before this commit)")
     args = ap.parse_args(argv)
     today = datetime.now(UTC).date()
     try:
-        facts = read(download(feed_names(today), args.cache, fetch, pause), today)
+        files = download(feed_names(today), args.cache, fetch, pause)
+        facts = read(files, today)
         if not facts.recent or not facts.entries:
             raise ValueError("the NVD's files are empty")
     except (OSError, ValueError, EOFError, tarfile.TarError) as e:
@@ -329,11 +353,20 @@ def main(argv: list[str] | None = None, fetch=_fetch, pause: float = PAUSE_S) ->
         return 2
     products = [p for p in catalog.load()["products"] if not args.product or p["key"] in args.product]
     found = [*check(products, facts), *(check_kev(products, facts) if not args.product else ())]
+    if not args.names:
+        against = args.against or catalog_oracle.last_release(REPO)
+        if not against:
+            print("no release tag in this repository – lost links are not checked", file=sys.stderr)
+        try:
+            found += check_records([f for f in files if f.name.endswith(".json.gz")], frozenset(args.product) if args.product else None, against)
+        except ValueError as e:
+            print(f"the records were not checked: {e}", file=sys.stderr)
+            return 2
     left, stale = split(found, reviewed())
     for f in left:
         print(f"{f.product:34} {f.check:11} {f.value}  –  {f.text}")
     if not args.product:
-        for r in stale:
+        for r in stale if not args.names else (r for r in stale if not r["value"].startswith("CVE-")):
             print(f"nvd_reviewed.yaml: {r['product']} / {r['value']} is not needed any more", file=sys.stderr)
     print(f"{len(products)} products, {len(left)} to look at", file=sys.stderr)
     return 1 if left else 0

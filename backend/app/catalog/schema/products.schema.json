@@ -618,6 +618,8 @@
                 "sap",
                 "build",
                 "fw_index",
+                "agesa",
+                "fos",
                 "distro",
                 "cloud",
                 "generic"

@@ -14,15 +14,26 @@ The matching (app/vendor_match.py) knows dozens of ways CNAs write versions, and
 Each also as an admin would type it (9.3p1, 9.3 p1, 9.3-p1, v9.3p1, Zyxel's 5.36(ABFW.1)C0). Judged by the CNA's rows
 alone (the days before the NVD's analysis), by the NVD's analysis alone and by both, none of them may be "not affected"
 or not concern the product at all. What the record contradicts itself – a row of the same part that calls exactly this
-version unaffected – is left out; what is right all the same stands in catalog/oracle_reviewed.yaml with its reason."""
+version unaffected – is left out; what is right all the same stands in catalog/nvd_reviewed.yaml with its reason.
 
+The same run notes which product each record is linked to – with the NVD's analysis and by the CNA's and CISA's rows alone
+–, and links_of() asks an older revision of this code the same: what it found and this one does not is reported as lost."""
+
+import gzip
+import json
+import logging
+import os
 import re
-from collections.abc import Iterator
-from dataclasses import dataclass
+import subprocess
+import sys
+from collections.abc import Iterable, Iterator
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from dataclasses import dataclass, field
 from functools import lru_cache
+from pathlib import Path
 
 from app import catalog_corrections, version_input
-from app.vendor_match import _cna_names, _names_product, cpe_fields, evaluate
+from app.vendor_match import _cna_names, _names_product, _read_once, cpe_fields, evaluate
 from app.vendor_versions import V, parse
 
 PARTS = ("cna", "nvd", "both")
@@ -264,6 +275,7 @@ def check(product: dict, cve: str, data: dict) -> tuple[int, list[Miss]]:
     if scheme in ("cloud", "distro"):
         return 0, []
     data = catalog_corrections.of(product, cve) or data  # the vendor's page instead of its record
+    data = _read_once(product, data)
     halves = {"cna": ("cvelist", {**data, "configs": []}), "nvd": ("nvd", {**data, "cna": [], "adp": []}), "both": ("nvd", data)}
     asked, out = 0, []
     seen: dict[tuple[str, str], str] = {}
@@ -285,3 +297,126 @@ def check(product: dict, cve: str, data: dict) -> tuple[int, list[Miss]]:
             if (seen[key] == "none" or seen[key].startswith("not_affected")) and not (c.part == "cna" and denied(product, data.get("cna"), v)):
                 out.append(Miss(cve, product["key"], part, c.kind, c.version, seen[key]))
     return asked, out
+
+
+# ---------------------------------------------------------------- all records
+
+Links = dict[str, tuple[tuple[str, ...], tuple[str, ...]]]  # CVE → the products: by the whole record, by the CNA's and CISA's rows alone
+SHARD_BYTES = 6_000_000  # of a packed year file: how much one job takes
+
+
+@dataclass
+class Run:
+    links: Links = field(default_factory=dict)
+    asked: int = 0
+    misses: list[Miss] = field(default_factory=list)
+
+
+def linked(file: str, shard: int, shards: int) -> Iterator[tuple[dict, tuple[str, ...], tuple[str, ...]]]:
+    """Each record of a year file (of one shard of it) as the app stores it, with its products."""
+    from app import vendor, vendor_sources
+
+    logging.disable(logging.WARNING)
+    ix = vendor.build_index()
+    with gzip.open(file) as fh:
+        items = json.load(fh).get("vulnerabilities") or []
+    for item in items[shard::shards]:
+        if (a := vendor_sources._nvd_one(item, None)) is not None:
+            rows = {**a, "source": "cvelist", "data": {**a["data"], "configs": []}}
+            yield a, tuple(sorted(vendor.link(a, ix))), tuple(sorted(vendor.link(rows, ix)))
+
+
+def _job(args: tuple[str, int, int, frozenset[str] | None]) -> Run:
+    from app import vendor_catalog
+
+    file, shard, shards, only = args
+    out = Run()
+    for a, whole, rows in linked(file, shard, shards):
+        if whole or rows:
+            out.links[a["ident"]] = (whole, rows)
+        for key in whole:
+            if only is None or key in only:
+                n, misses = check(vendor_catalog.product(key), a["ident"], a["data"])
+                out.asked += n
+                out.misses += misses
+    return out
+
+
+def _shards(files: Iterable[Path]) -> list[tuple[str, int, int]]:
+    jobs = [(str(f), i, n) for f in files for n in [max(1, round(f.stat().st_size / SHARD_BYTES))] for i in range(n)]
+    return sorted(jobs, key=lambda j: j[0], reverse=True)  # the newest years have the most to ask
+
+
+def _workers() -> int:
+    return max(1, (os.cpu_count() or 2) - 2)
+
+
+def run(files: Iterable[Path], only: frozenset[str] | None = None) -> Run:
+    out = Run()
+    with ProcessPoolExecutor(_workers()) as ex:
+        for r in ex.map(_job, [(*j, only) for j in _shards(files)]):
+            out.links |= r.links
+            out.asked += r.asked
+            out.misses += r.misses
+    return out
+
+
+# what an older revision answers: its own code and catalogue, the same records
+_OLD = """
+import gzip, json, logging, sys
+root, file, shard, shards = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+sys.path.insert(0, root)
+from app import vendor, vendor_sources
+logging.disable(logging.CRITICAL)
+ix, out = vendor.build_index(), {}
+for item in json.load(gzip.open(file)).get("vulnerabilities", [])[shard::shards]:
+    a = vendor_sources._nvd_one(item, None)
+    if a is not None:
+        got = tuple(sorted(vendor.link(a, ix))), tuple(sorted(vendor.link({**a, "source": "cvelist", "data": {**a["data"], "configs": []}}, ix)))
+        if any(got):
+            out[a["ident"]] = got
+sys.stdout.write(json.dumps(out))
+"""
+
+
+def links_of(root: Path, files: Iterable[Path]) -> Links:
+    """The links an unpacked older backend/ finds in the same files."""
+
+    def one(job: tuple[str, int, int]) -> Links:
+        done = subprocess.run([sys.executable, "-I", "-B", "-c", _OLD, str(root), *map(str, job)], capture_output=True, check=False, cwd=root)  # noqa: S603 - this repository's own code
+        if done.returncode:
+            raise ValueError(f"the older revision did not answer: {done.stderr.decode(errors='replace').strip().splitlines()[-1:]}")
+        return {cve: (tuple(a), tuple(b)) for cve, (a, b) in json.loads(done.stdout).items()}
+
+    out: Links = {}
+    with ThreadPoolExecutor(_workers()) as ex:
+        for part in ex.map(one, _shards(files)):
+            out |= part
+    return out
+
+
+def last_release(repo: Path) -> str | None:
+    """The newest release tag before this commit (None: no git, no tag)."""
+    done = subprocess.run(["git", "-C", str(repo), "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD^"], capture_output=True, check=False)  # noqa: S603, S607
+    return done.stdout.decode().strip() or None if done.returncode == 0 else None
+
+
+def unpack(repo: Path, rev: str, to: Path) -> Path:
+    """backend/app of a revision (a tag or commit), unpacked below `to`."""
+    tar = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", rev, "backend/app"], capture_output=True, check=False)  # noqa: S603, S607
+    if tar.returncode:
+        raise ValueError(f"no revision {rev!r} in this repository")
+    subprocess.run(["tar", "-x", "-C", str(to)], input=tar.stdout, check=True)  # noqa: S603, S607
+    return to / "backend"
+
+
+def lost(old: Links, new: Links) -> Iterator[tuple[str, str, bool]]:
+    """(CVE, product, whether only the CNA's and CISA's rows lost it) of every link there was and is not."""
+    for cve, (whole, rows) in old.items():
+        now_whole, now_rows = new.get(cve, ((), ()))
+        for key in whole:
+            if key not in now_whole:
+                yield cve, key, False
+        for key in rows:
+            if key not in now_rows and (key in now_whole or key not in whole):
+                yield cve, key, True

@@ -153,6 +153,7 @@
   label: Microsoft Defender for Endpoint
   vendor: Microsoft
   cpes: [a:microsoft:defender_for_endpoint]
+  cna: [[Microsoft, Microsoft Defender for Endpoint], [Microsoft, Microsoft Defender for Endpoint EDR sensor]]
   kw: [Defender for Endpoint]
   aliases: [MDE, MDATP, Defender ATP]
   example: "10.8760"

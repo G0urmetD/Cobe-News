@@ -53,7 +53,7 @@
 - key: vmware-nsx
   label: VMware NSX
   vendor: Broadcom (VMware)
-  cpes: [a:broadcom:vmware_nsx, a:broadcom:vmware_nsx-t_data_center, a:vmware:nsx_data_center]
+  cpes: [a:vmware:nsx, a:broadcom:vmware_nsx, a:broadcom:vmware_nsx-t_data_center, a:vmware:nsx_data_center]
   cna: [[VMware, VMware NSX]]
   kw: [VMware NSX]
   aliases: [NSX-T, NSX-V, NSX Data Center]
@@ -106,6 +106,7 @@
   cna: [[Nutanix, "Acropolis Operating System (AOS)"], [Nutanix, AOS]]
 - key: nutanix-prism
   cpes: [a:nutanix:prism]
+  cna: [[Nutanix, Prism Central], [Nutanix, Prism]]
 - key: citrix-hypervisor
   label: Citrix Hypervisor (XenServer)
   vendor: Cloud Software Group (Citrix)

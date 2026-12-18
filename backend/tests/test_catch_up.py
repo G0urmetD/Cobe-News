@@ -110,8 +110,12 @@ async def _marks() -> set[str]:
 
 
 async def _status(client, product: str) -> dict[str, str]:
-    d = (await client.get(f"/api/vendor/products/{product}")).json()
-    return {c: f["versions"][0]["status"] for f in d["findings"] for c in f["cves"]}
+    found: list[dict] = []
+    while True:  # page by page, at most 500 each
+        d = (await client.get(f"/api/vendor/products/{product}?offset={len(found)}")).json()
+        found += d["findings"]
+        if not d["findings"] or len(found) >= d["shown"]:
+            return {c: f["versions"][0]["status"] for f in found for c in f["cves"]}
 
 
 def _sent(hooks: list, mails) -> tuple[list[str], list[str]]:
@@ -467,3 +471,87 @@ async def test_the_history_of_a_suite_comes_from_a_search_without_dates(admin_cl
     async with db.session() as s:
         assert (await s.scalars(select(VendorAdvisoryProduct.product))).all() == ["oracle-ebs"]
     assert asked[:2] == [False, False] and all(asked[2:])  # then the last days only, weekly again everything
+
+
+# ---------------------------------------------------------------- a suite followed before the update: its first search without dates
+
+
+def _module(n: int, days: float, below: str = "12.2.15") -> dict:
+    """A CVE of one of the suite's modules, as Oracle and the NVD write it."""
+    name = ("Concurrent Processing", "Marketing", "iStore", "Payables", "Web Applications Desktop Integrator")[n % 5]
+    last = f"12.2.{int(below.rsplit('.', 1)[1]) - 1}"
+    r = _rec(f"CVE-2024-{20000 + n}", f"a:oracle:{name.lower().replace(' ', '_')}", below, days, names=("Oracle Corporation", f"Oracle {name}"), versions=[{"version": "12.2.3", "lessThanOrEqual": last, "status": "affected"}])
+    r["cve"]["descriptions"][0]["value"] = f"Vulnerability in the Oracle {name} product of Oracle E-Business Suite (component: Core)."
+    return r
+
+
+@pytest.fixture
+def suite(nvd, monkeypatch):
+    """The keyword search as the NVD answers it: with a window only what was published in it."""
+    asked: list[bool] = []
+    handler = nvd.handler
+
+    def search(req):
+        if not req.url.params.get("keywordSearch"):
+            return handler(req)
+        since = req.url.params.get("pubStartDate")
+        asked.append(since is not None)
+        if "word" in nvd.down:
+            return httpx.Response(500)
+        recs = [r for r in nvd.by_word if since is None or r["cve"]["published"] >= since[:23]]
+        start = int(req.url.params.get("startIndex") or 0)
+        return httpx.Response(200, json={"totalResults": len(recs), "startIndex": start, "vulnerabilities": recs[start : start + 500]})
+
+    monkeypatch.setattr(vendor, "transport", httpx.MockTransport(search))
+    nvd.asked = asked
+    return nvd
+
+
+async def _before_ebs(client, nvd) -> None:
+    """0.1.61 followed the suite by its one CPE; its search had only ever asked for the last days."""
+    nvd.by_cpe["a:oracle:e-business_suite"] = [_rec("CVE-2020-14750", "a:oracle:e-business_suite", "12.2.10", 1500)]
+    await _followed(client, "oracle-ebs", "12.2.9")
+    async with db.session() as s:
+        await s.execute(update(VendorFetch).where(VendorFetch.key == "nvdkw:oracle-ebs").values(full_at=None))
+        await s.commit()
+    nvd.asked.clear()
+
+
+@pytest.mark.parametrize("stuck", [False, True])
+async def test_a_suite_followed_before_the_update_brings_years_at_once(admin_client, suite, hooks, mails, stuck):
+    """600 CVEs of its modules – also some of the last days – and one long exploited: all on the page, none is sent, also
+    after the catch-up and after the weekly search. What Oracle publishes then comes once."""
+    old = [_module(n, 60 + 5 * n) for n in range(590)] + [_module(590 + n, 3 + n) for n in range(10)]
+    await _before_ebs(admin_client, suite)
+    suite.by_word = old
+    await _kev("CVE-2024-20100", 400)
+    hooks.clear()
+    mails.sent.clear()
+    await _update()
+    if stuck:  # the first search fails for two rounds
+        suite.down.add("word")
+        await _rounds(2)
+        assert await _marks() >= {"oracle-ebs"}
+        suite.by_word = [*old, _module(700, 0)]  # … and Oracle publishes one meanwhile
+        suite.down.clear()
+    await _rounds(3)
+    assert False in suite.asked
+    status = await _status(admin_client, "oracle-ebs")
+    assert len([c for c in status if c.startswith("CVE-2024-2")]) == 600 + stuck
+    assert {status[f"CVE-2024-{20000 + n}"] for n in (0, 300, 599)} == {"affected"}
+    assert "oracle-ebs" not in await _marks()
+    assert _sent(hooks, mails) == ((["CVE-2024-20700"],) * 2 if stuck else ([], []))
+
+    suite.by_word = [*suite.by_word, _module(800, 0)]  # a really new one, found by the search of the last days
+    await _rounds(2)
+    assert _sent(hooks, mails) == (["CVE-2024-20800"], ["CVE-2024-20800"])
+
+    async with db.session() as s:  # a week later: the whole search again, with an old one Oracle's record was late for
+        await s.execute(update(VendorFetch).where(VendorFetch.key == "nvdkw:oracle-ebs").values(full_at=datetime.now(UTC) - timedelta(days=8)))
+        await s.commit()
+    suite.asked.clear()
+    suite.by_word = [*suite.by_word, _module(900, 200)]
+    await _rounds(2)
+    assert False in suite.asked
+    assert (await _status(admin_client, "oracle-ebs"))["CVE-2024-20900"] == "affected"
+    assert _sent(hooks, mails) == ([], [])

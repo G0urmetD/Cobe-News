@@ -125,7 +125,7 @@
   vendor: Ruby
 - key: go
   cpes: [a:golang:go]
-  cna: [[Go standard library, "*"], [Go toolchain, "*"]]
+  cna: [[Go standard library, "*"], [Go toolchain, "*"], [Golang, Go]]
   osv: [[Go, stdlib]]
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)

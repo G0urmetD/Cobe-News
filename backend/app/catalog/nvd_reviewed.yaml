@@ -33,16 +33,29 @@
 - {product: "*", value: "Red Hat / *", reason: "rows with package versions (RPM), not with the version of the product"}
 
 # ---------------------------------------------------------------- exploited CVEs (KEV) of vendors in the catalogue that concern no product of it
-- {product: kev, value: "o:dlink:*", reason: "routers, cameras and NAS – the catalogue has D-Link's switches"}
-- {product: kev, value: "o:tp-link:*", reason: "home routers – the catalogue has Omada"}
-- {product: kev, value: "o:zyxel:*", reason: "NAS and DSL routers – the catalogue has the firewalls and switches"}
+- {product: kev, value: "o:dlink:dir-*", reason: "home routers – the catalogue has D-Link's switches"}
+- {product: kev, value: "o:dlink:dhp-*", reason: "a home router"}
+- {product: kev, value: "o:dlink:go-rt-*", reason: "a home router"}
+- {product: kev, value: "o:dlink:dap-1533_firmware", reason: "a home access point"}
+- {product: kev, value: "o:dlink:dwl-2600ap_firmware", reason: "one access point, discontinued"}
+- {product: kev, value: "o:dlink:dcs-*", reason: "cameras"}
+- {product: kev, value: "o:dlink:dn[rs]-*", reason: "NAS and video recorders, discontinued"}
+- {product: kev, value: "o:tp-link:archer_*", reason: "home routers – the catalogue has Omada"}
+- {product: kev, value: "o:tp-link:tl-w[adr]*", reason: "home routers and repeaters"}
+- {product: kev, value: "o:tp-link:tl-mr*", reason: "home routers"}
+- {product: kev, value: "o:tp-link:mr*", reason: "home routers"}
+- {product: kev, value: "o:tp-link:w[adr]*", reason: "home routers and access points"}
+- {product: kev, value: "o:zyxel:nas*", reason: "NAS – the catalogue has the firewalls and switches"}
+- {product: kev, value: "o:zyxel:sbg*", reason: "DSL routers"}
+- {product: kev, value: "o:zyxel:vmg*", reason: "DSL routers"}
 - {product: kev, value: "o:netgear:jgs516pe_firmware", reason: "one ProSAFE Plus switch, not a managed one"}
 - {product: kev, value: "o:cisco:rv*", reason: "the small RV routers, discontinued"}
 - {product: kev, value: "o:cisco:*8831_firmware", reason: "single IP phones"}
 - {product: kev, value: "o:cisco:ip_phone_*", reason: "single IP phones"}
 - {product: kev, value: "o:mitel:69*", reason: "single IP phones"}
 - {product: kev, value: "o:mitel:68*", reason: "single IP phones"}
-- {product: kev, value: "o:netapp:*", reason: "server firmware (AMI MegaRAC) of NetApp's appliances, not ONTAP"}
+- {product: kev, value: "o:netapp:h[0-9]*", reason: "server firmware (AMI MegaRAC) of the HCI nodes, not ONTAP"}
+- {product: kev, value: "o:netapp:sg*", reason: "server firmware (AMI MegaRAC) of the StorageGRID appliances, not StorageGRID itself"}
 - {product: kev, value: "o:dell:wyse_*", reason: "thin clients"}
 - {product: kev, value: "o:ruckuswireless:smartzone_ap", reason: "the firmware of single access points"}
 - {product: kev, value: "a:ruckuswireless:ruckus_wireless_admin", reason: "the firmware of single access points"}
@@ -96,7 +109,12 @@
 - {product: kev, value: "a:microfocus:access_manager", reason: "a product the catalogue does not have"}
 - {product: kev, value: "a:microfocus:operation_bridge_reporter", reason: "a product the catalogue does not have"}
 - {product: kev, value: "a:microsoft:.net_framework", reason: "the NVD names only the branch (4.8) – see dotnetfx"}
-- {product: kev, value: "a:microsoft:azure_*", reason: "services and their agent OMI (2021), patched by Microsoft"}
+- {product: kev, value: "a:microsoft:azure_automation_*", reason: "the agent OMI (2021), patched by Microsoft"}
+- {product: kev, value: "a:microsoft:azure_diagnostics_*", reason: "the agent OMI (2021)"}
+- {product: kev, value: "a:microsoft:azure_security_center", reason: "a service, through its agent OMI (2021)"}
+- {product: kev, value: "a:microsoft:azure_sentinel", reason: "a service, through its agent OMI (2021)"}
+- {product: kev, value: "a:microsoft:azure_stack_hub", reason: "through its agent OMI (2021)"}
+- {product: kev, value: "a:microsoft:azure_api_management", reason: "a service, patched by Microsoft"}
 - {product: kev, value: "a:microsoft:*_management_infrastructure", reason: "the agent OMI (2021), part of Azure's extensions"}
 - {product: kev, value: "a:microsoft:container_monitoring_solution", reason: "the agent OMI (2021)"}
 - {product: kev, value: "a:microsoft:log_analytics_agent", reason: "the agent OMI (2021)"}
@@ -179,7 +197,6 @@
 - {product: mageia, value: none, reason: "no CVE records of its own"}
 - {product: mongodb, value: "a:mongodb-org-server:mongodb-org-server", reason: "from the base data; a:mongodb:mongodb has the CVEs"}
 - {product: nutanix-ahv, value: none, reason: "no CVE so far; the CPE is in the dictionary"}
-- {product: nutanix-prism, value: none, reason: "no CVE so far; the CPE is in the dictionary"}
 - {product: roboform, value: none, reason: "the two records so far are older or concern the app for Android"}
 - {product: rspamd, value: none, reason: "no CVE so far; the CPE is in the dictionary"}
 - {product: sentinelone-agent, value: unknown, reason: "no CVE so far, SentinelOne is not in the dictionary"}

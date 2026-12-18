@@ -276,7 +276,6 @@ def _fw_index(t: str) -> V | None:
 _JAVA_NEW = re.compile(r"^(\d{1,2}(?:\.\d{1,4}){0,4})(?:[+]\d{1,4})?(?:-perf)?$", re.I)  # 21.0.5, 21.0.5+11, 24
 
 
-@lru_cache(maxsize=65536)
 def _agesa(t: str) -> V | None:
     """AMD's platform firmware (AGESA): "GenoaPI 1.0.0.E", "MilanPI-SP3_1.0.0.K", "EmbeddedTurinPI_SP5_1005", "ComboAM4v2PI
     1.2.0.Cb", or the number alone. The last place counts 1 … 9, A … K (Combo: A … F, then 10), a letter after it is a
@@ -316,6 +315,7 @@ def agesa_series(text: str) -> str:
     return re.sub(r"pi$", "", _SOCKET.sub("", s))
 
 
+@lru_cache(maxsize=65536)
 def parse(scheme: str, text: str) -> V | None:
     """The version in this scheme, or None (not comparable – the caller must not decide on it). Cached: the matching
     parses the same bounds of the same records for every version and candidate (V is immutable)."""

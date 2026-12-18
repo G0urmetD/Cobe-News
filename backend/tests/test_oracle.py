@@ -3,6 +3,7 @@ that were judged "not affected". One test a cause; the sample of real records th
 
 import pytest
 
+from app import vendor as news
 from app import vendor_catalog as catalog
 from app import vendor_sources as src
 from app.vendor_match import evaluate
@@ -246,3 +247,32 @@ def test_ises_patch_however_it_is_typed(typed):
 def test_a_beta_with_its_own_patch():
     """FreeBSD's "13.1:b1-p1" is 13.1-BETA1-p1."""
     assert from_cpe("generic", "13.1", "b1-p1")[0] == parse("generic", "13.1-BETA1-p1")
+
+
+# ---------------------------------------------------------------- links the last release had
+
+
+@pytest.mark.parametrize(
+    ("key", "vendor", "product"),
+    [
+        ("nutanix-prism", "Nutanix", "Prism Central"),  # CVE-2024-12223, deferred by the NVD
+        ("defender-endpoint", "Microsoft", "Microsoft Defender for Endpoint EDR sensor"),  # CVE-2026-127994
+        ("rabbitmq", "Pivotal", "RabbitMQ"),  # CVE-2019-11291
+        ("rabbitmq", "VMware Tanzu", "RabbitMQ"),  # CVE-2020-5419
+        ("go", "Golang", "Go"),  # CVE-2020-29509
+        ("magento", "Magento", "Magento Open Source"),  # CVE-2019-7139
+    ],
+)
+def test_a_name_the_last_release_knew(key, vendor, product):
+    data = {"cna": _cna(vendor, product, [_row("1.0", lessThan="1.1")]), "adp": [], "configs": [], "desc": ""}
+    assert key in news.link({"source": "cvelist", "data": data, "names": []}, news.build_index())
+
+
+@pytest.mark.parametrize("source", ["nvd", "cvelist"])
+def test_nsx_by_cisas_cpe(source):
+    """CVE-2024-38815, -38817, -38818: "VMware NSX, VMware Cloud Foundation" without a vendor, deferred by the NVD –
+    only CISA's row names a:vmware:nsx."""
+    rows = [{"vendor": "vmware", "product": "nsx", "cpes": ["cpe:2.3:a:vmware:nsx:*:*:*:*:*:*:*:*"], "versions": [_row("4.0", lessThan="4.2.1")]}]
+    data = {"cna": _cna("n/a", "VMware NSX, VMware Cloud Foundation", [_row("NSX 4.x, 3.x")]), "adp": [{"source": "cisa", "affectedData": rows}], "configs": [], "desc": ""}
+    assert "vmware-nsx" in news.link({"source": source, "data": data, "names": []}, news.build_index())
+    assert evaluate(catalog.product("vmware-nsx"), source, data, "4.1.2").status in ("affected", "possible")
