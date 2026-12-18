@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
+import { ArrowClockwise16Regular } from "@fluentui/react-icons/headless/svg/arrow-clockwise"
 import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
 import { Beaker16Regular } from "@fluentui/react-icons/headless/svg/beaker"
 import { CheckmarkStarburst16Regular } from "@fluentui/react-icons/headless/svg/checkmark-starburst"
@@ -46,8 +47,10 @@ import {
   creditsTone,
   gatewayIdOk,
   gatewaySecretOk,
+  gatewayState,
   keyGroups,
   keyInUse,
+  keyVerdict,
   normalizeId,
   personIdOk,
   privateKeyOk,
@@ -83,19 +86,14 @@ export function ThreemaGatewayLine({ needed, onEdit }: { needed: boolean; onEdit
       </p>
     ) : null
   const tone = creditsTone(g)
+  const st = gatewayState(g)
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b px-5 py-3">
       <LockClosedKey16Regular className="size-4 shrink-0 text-muted-foreground" />
       <span className="text-sm font-medium">{t("threema.gateway.title")}</span>
       {g.gateway_id && <span className="font-mono text-xs text-muted-foreground">{g.gateway_id}</span>}
-      <Tone color={g.ready ? "--success" : needed || (g.enabled && g.key_replaced) ? "--warning" : "--muted-foreground"} dot>
-        {g.ready
-          ? t("threema.gateway.on")
-          : g.enabled && g.complete && g.key_replaced
-            ? t("threema.gateway.held")
-            : g.complete
-              ? t("threema.gateway.off")
-              : t("threema.gateway.notSetUp")}
+      <Tone color={st.tone === "ok" ? "--success" : needed || st.tone === "warn" ? "--warning" : "--muted-foreground"} dot>
+        {t(st.key)}
       </Tone>
       {g.ready && tone !== "unknown" && (
         <Tone color={tone === "low" ? "--warning" : "--muted-foreground"} title={tone === "low" ? t("threema.credits.lowHint", { warn: g.credit_warn }) : undefined}>
@@ -153,7 +151,7 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
   const warn = Number(v.credit_warn)
   const problems = {
     gateway_id: id && !gatewayIdOk(id) ? "threema.check.gatewayId" : undefined,
-    secret: v.secret.trim() ? (gatewaySecretOk(v.secret) ? undefined : "threema.check.secret") : idChanged && initial.secret_set ? "threema.check.secretAgain" : undefined,
+    secret: v.secret.trim() ? (gatewaySecretOk(v.secret) ? undefined : "threema.check.secret") : id && idChanged && initial.secret_set ? "threema.check.secretAgain" : undefined,
     private_key: v.private_key.trim() && !privateKeyOk(v.private_key) ? "threema.check.privateKey" : undefined,
     credit_warn: !/^\d{1,8}$/.test(v.credit_warn.trim()) ? "threema.check.creditWarn" : undefined,
   }
@@ -166,7 +164,8 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
   }
   const save = async () => {
     let replace = false
-    if (v.private_key.trim() && initial.private_key_set) {
+    // an unreadable key is repaired, not replaced: the server asks (threema_key_exists) only when it is another one
+    if (v.private_key.trim() && initial.private_key_set && !initial.unreadable) {
       if (!(await confirmAction({ title: t("threema.key.replaceTitle"), text: t("threema.key.replaceText"), confirm: t("threema.key.replace") }))) return
       replace = true
     }
@@ -187,7 +186,13 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
         credit_warn: warn,
         rev: initial.rev,
       }
-      await api.put<ThreemaGateway>("/api/admin/notify/threema", body)
+      try {
+        await api.put<ThreemaGateway>("/api/admin/notify/threema", body)
+      } catch (e) {
+        if (!(initial.unreadable && e instanceof ApiError && e.code === "threema_key_exists")) throw e
+        if (!(await confirmAction({ title: t("threema.key.replaceTitle"), text: t("threema.key.replaceText"), confirm: t("threema.key.replace") }))) return
+        await api.put<ThreemaGateway>("/api/admin/notify/threema", { ...body, replace_key: true })
+      }
       toast.success(t("common.saved"))
       invalidate()
     } catch (e) {
@@ -225,7 +230,8 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
     try {
       const r = await api.post<GatewayTest>("/api/admin/notify/threema/test", { to: normalizeId(to), lang: uiLang(i18n.language) })
       setChecked(r)
-      if (r.ok) toast.success(r.sent ? t("threema.test.sent", { id: normalizeId(to) }) : t("threema.test.ok"))
+      // a key Threema does not name is no "all fine": the line below says what is known and how to find out
+      if (r.ok) toast.success(r.sent ? t("threema.test.sent", { id: normalizeId(to) }) : t(r.key_match === null ? "threema.test.okKeyUnknown" : "threema.test.ok"))
       else toast.error(gwError(t, r.error, r.detail))
       void qc.invalidateQueries({ queryKey: GATEWAY_KEY })
     } catch (e) {
@@ -236,10 +242,12 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
   }
   const err = (k: keyof typeof problems) => (problems[k] ? <span className="text-destructive">{t(problems[k])}</span> : undefined)
   const tone = creditsTone(initial)
+  const verdict = checked && keyVerdict(checked)
   return (
     <>
       <SheetBody>
         {stale && <StaleNotice onReload={onReload} />}
+        {initial.unreadable && <MessageBar title={t("threema.gateway.unreadableTitle")}>{t("threema.gateway.unreadableHint")}</MessageBar>}
         <section className="space-y-1 text-xs">
           <p className="text-sm font-semibold">{t("channels.setupTitle")}</p>
           <p className="leading-relaxed whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">{t("threema.gateway.setup")}</p>
@@ -300,7 +308,7 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
             <p className="text-xs text-muted-foreground">{t("threema.key.none")}</p>
           )}
           {inUse && <Note>{t("threema.key.inUse")}</Note>}
-          {initial.key_replaced && <MessageBar>{t("threema.key.held")}</MessageBar>}
+          {initial.key_mismatch ? <MessageBar>{t("threema.key.mismatch")}</MessageBar> : initial.key_replaced && <MessageBar>{t("threema.key.held")}</MessageBar>}
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
@@ -326,7 +334,7 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
               className="font-mono text-xs"
             />
           </Field>
-          {v.private_key.trim() && initial.private_key_set && <MessageBar>{t("threema.key.replaceWarn")}</MessageBar>}
+          {v.private_key.trim() && initial.private_key_set && !initial.unreadable && <MessageBar>{t("threema.key.replaceWarn")}</MessageBar>}
         </section>
 
         <ToggleRow
@@ -368,15 +376,9 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
           <Field label={t("threema.test.to")} hint={to && !personIdOk(to) ? <span className="text-destructive">{t("threema.check.id")}</span> : t("threema.test.toHint")}>
             <Input value={to} onChange={(e) => setTo(e.target.value.toUpperCase().trim())} placeholder="ECHOECHO" maxLength={8} autoComplete="off" className="font-mono text-xs" />
           </Field>
-          {checked?.ok && (
-            <p className="text-xs">
-              {checked.key_match === false ? (
-                <span className="text-warning">{t("threema.test.keyMismatch")}</span>
-              ) : checked.key_match === null ? (
-                <span className="text-muted-foreground">{t("threema.test.keyUnknown")}</span>
-              ) : (
-                <span className="text-success">{t("threema.test.keyMatch")}</span>
-              )}
+          {verdict && (
+            <p className={`text-xs leading-relaxed ${verdict.tone === "bad" ? "text-destructive" : verdict.tone === "ok" ? "text-success" : "text-muted-foreground"}`}>
+              {t(verdict.key)}
             </p>
           )}
         </div>
@@ -496,6 +498,7 @@ function Recipients({ channel }: { channel: NotifyChannel }) {
   }
   const sendCode = (rid: string, tid: string) =>
     run(rid, () => api.post<RecipientList>(`${base}/${rid}/code`, { lang: uiLang(i18n.language) }), t("threema.rcpt.codeSent", { id: tid }))
+  const resume = (rid: string) => run(rid, () => api.post<RecipientList>(`${base}/${rid}/resume`), t("threema.rcpt.resumed"))
   const verify = async (rid: string) => {
     if (await run(rid, () => api.post<RecipientList>(`${base}/${rid}/verify`, { code: codeDigits(codes[rid] ?? "") }), t("threema.rcpt.verified")))
       setCodes((c) => ({ ...c, [rid]: "" }))
@@ -552,9 +555,16 @@ function Recipients({ channel }: { channel: NotifyChannel }) {
                     )}
                   </p>
                 )}
-                {r.status === "paused" && <p className="text-xs leading-relaxed text-muted-foreground">{t("threema.rcpt.pausedHint")}</p>}
+                {r.status === "paused" && (
+                  <p className="text-xs leading-relaxed text-muted-foreground">{t(r.pause_reason === "failing" ? "threema.rcpt.failingHint" : "threema.rcpt.pausedHint")}</p>
+                )}
                 {r.status !== "verified" && (
                   <div className="flex flex-wrap items-end gap-2">
+                    {r.status === "paused" && r.pause_reason === "failing" && (
+                      <Button size="sm" disabled={busy !== null} onClick={() => void resume(r.id)}>
+                        {rowBusy ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowClockwise16Regular />} {t("threema.rcpt.resume")}
+                      </Button>
+                    )}
                     {r.code_expires_at && (
                       <>
                         <Field label={t("threema.rcpt.code")} hint={t("threema.rcpt.codeHint")} className="min-w-0 flex-1 basis-40">

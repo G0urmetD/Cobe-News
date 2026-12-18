@@ -11,10 +11,11 @@ const threemaEn: Record<string, string> = {
   "channels.setup.threema":
     "End-to-end encrypted through your organisation's Threema Gateway (set it up above under “Channels”).\n1. Save the channel.\n2. Enter the recipients' Threema IDs (8 characters, shown in the Threema app under “My profile”) – Threema and Threema Work.\n3. Send each recipient a confirmation code; the person tells you the code and you enter it. Only then do they receive notifications.",
   "channels.setup.threema_bc":
-    "For Threema Broadcast (Threema Work): a distribution list or group of a Broadcast ID.\n1. In Threema Broadcast, create an API key under “API”.\n2. Enter the key below and choose “Load”.\n3. Pick the Broadcast ID and the distribution list or group.\nWho receives the messages is managed in Threema Broadcast.",
+    "For Threema Broadcast (Threema Work): a distribution list or group of a Broadcast ID.\n1. In Threema Broadcast, create an API key under Settings › Your profile › API Keys.\n2. Enter the key below and choose “Load”.\n3. Pick the Broadcast ID and the distribution list or group.\nWho receives the messages is managed in Threema Broadcast.",
 
   // new error categories (delivery)
   "notify.err.no_credits": "No Threema credits left – buy more in the Threema Gateway",
+  "notify.err.proxy": "The server's proxy does not let the connection through – allow the target there or check the proxy sign-in",
   "notify.err.key_changed": "The Threema ID's key has changed – confirm it again",
   "notify.err.unknown_id": "Threema does not know this ID (any more)",
   "notify.err.no_recipients": "No confirmed recipient",
@@ -31,8 +32,9 @@ const threemaEn: Record<string, string> = {
   "errors.threema_id_taken": "This Threema ID is already linked to another account.",
   "errors.threema_code_expired": "The code has expired – request a new one.",
   "errors.threema_code_wrong": "The code is not correct.",
-  "errors.threema_no_text": "The message is empty.",
+  "errors.threema_no_text": "This Threema ID cannot receive text messages.",
   "errors.threema_unreachable": "The Threema Gateway cannot be reached right now.",
+  "errors.threema_no_credits": "Your organisation's Threema Gateway has no credits left. Please tell an admin.",
   "errors.threema_refused": "Threema refused to send – the Gateway ID may not be in end-to-end mode. Please tell an admin.",
   "errors.threema_key_in_use": "The key is confirmed at Threema for this Gateway ID and in use – switch the Gateway off first.",
   "errors.not_configured": "The Threema Gateway is not set up, switched off, or its secret cannot be read.",
@@ -49,6 +51,9 @@ const threemaEn: Record<string, string> = {
   // errors of the Gateway, the recipients and Broadcast (threema.err.<code>)
   "threema.err.auth": "Gateway ID or API secret refused",
   "threema.err.no_credits": "No credits left",
+  "threema.err.proxy": "The server's proxy does not let the connection to Threema through",
+  "threema.err.key_mismatch": "The private key does not belong to this Gateway ID",
+  "threema.err.not_failing": "The recipient is not paused because of errors – confirm it again",
   "threema.err.unknown_id": "Threema does not know this ID",
   "threema.err.invalid_id": "Not a valid Threema ID",
   "threema.err.key_changed": "The ID's key has changed",
@@ -75,7 +80,12 @@ const threemaEn: Record<string, string> = {
   "threema.gateway.on": "switched on",
   "threema.gateway.off": "switched off",
   "threema.gateway.notSetUp": "not set up",
-  "threema.gateway.held": "held – check the key",
+  "threema.gateway.held": "held – run “Check”",
+  "threema.gateway.mismatch": "held – the key does not match",
+  "threema.gateway.unreadable": "held – secrets not readable",
+  "threema.gateway.unreadableTitle": "Stored secrets not readable",
+  "threema.gateway.unreadableHint":
+    "The API secret or the private key was stored with another master key (SECRET_KEY). Enter both again – the same private key as before, Threema takes no new one for the Gateway ID.",
   "threema.gateway.setup":
     "1. Choose “Generate key pair” below and keep the private key Cobe News shows once in a safe place (e.g. a password manager).\n2. At gateway.threema.ch, request a Gateway ID in end-to-end mode and enter the public key. Threema keeps this key for the ID for good.\n3. Enter the Gateway ID (*XXXXXXX) and the API secret here and save.\n4. “Check” – with your own Threema ID also as a test message.\n5. Switch it on.",
   "threema.gateway.enable": "Switch the Threema Gateway on",
@@ -115,13 +125,14 @@ const threemaEn: Record<string, string> = {
   "threema.key.replaceWarn": "Saving replaces the stored private key.",
   "threema.key.replaceTitle": "Replace the private key?",
   "threema.key.replaceText":
-    "Another key only makes sense while the Gateway ID has not been requested at Threema yet, or if you gave this key when requesting it. An existing end-to-end ID keeps its key for good – a new key needs a new Gateway ID. Until “Check” shows the new key matches, Cobe News sends nothing.",
+    "Another key only makes sense while the Gateway ID has not been requested at Threema yet, or if you gave this key when requesting it. An existing end-to-end ID keeps its key for good – a new key needs a new Gateway ID. Cobe News sends nothing until you run “Check” afterwards – and still nothing if the key does not match.",
   "threema.key.generateReplaceText":
-    "A new key pair only makes sense while the Gateway ID has not been requested at Threema yet. An existing end-to-end ID keeps its key for good – a new key needs a new Gateway ID. Until “Check” shows the new key matches, Cobe News sends nothing.",
+    "A new key pair only makes sense while the Gateway ID has not been requested at Threema yet. An existing end-to-end ID keeps its key for good – a new key needs a new Gateway ID. Cobe News sends nothing until you run “Check” afterwards – and still nothing if the key does not match.",
   "threema.key.replace": "Replace",
   "threema.key.inUse":
     "This key is confirmed at Threema for the Gateway ID and in use. Threema does not take a new key for an existing ID – replacing it is possible only with the Gateway switched off, and then needs a new Gateway ID.",
-  "threema.key.held": "The key was replaced and is not confirmed yet: Cobe News sends nothing until “Check” shows it matches the key at Threema.",
+  "threema.key.held": "The key was replaced and has not been checked yet: Cobe News sends nothing until you run “Check”.",
+  "threema.key.mismatch": "“Check” showed that another key is registered at Threema for this Gateway ID. Cobe News sends nothing until the matching private key is stored here.",
   "threema.key.onceTitle": "Keep the private key safe now",
   "threema.key.onceText": "Cobe News shows the private key only this once. Keep it in a safe place, e.g. a password manager.",
   "threema.key.onceWarn":
@@ -145,10 +156,13 @@ const threemaEn: Record<string, string> = {
   "threema.test.check": "Check",
   "threema.test.send": "Check and send a test message",
   "threema.test.ok": "Gateway is fine.",
+  "threema.test.okKeyUnknown": "Credentials are fine.",
   "threema.test.sent": "Test message sent to {{id}}.",
   "threema.test.keyMatch": "The private key matches the key registered at Threema.",
-  "threema.test.keyMismatch": "The private key does not match the key registered at Threema – messages cannot be read.",
-  "threema.test.keyUnknown": "No key is registered for this Gateway ID at Threema yet.",
+  "threema.test.keyMismatch":
+    "The private key does not belong to this Gateway ID: another one is registered at Threema. Cobe News sends nothing, because nobody could read the messages.",
+  "threema.test.keyUnknown":
+    "Whether the private key matches could not be checked: Threema names no key for this Gateway ID. Messages are sent all the same – send yourself a test message: if you can read it in Threema, the key matches.",
 
   // input checks
   "threema.check.id": "8 characters, A–Z and 0–9",
@@ -179,6 +193,10 @@ const threemaEn: Record<string, string> = {
   "threema.rcpt.codeSent": "Code sent to {{id}}.",
   "threema.rcpt.verified": "Recipient confirmed.",
   "threema.rcpt.pausedHint": "Paused: receives nothing until confirmed with a new code.",
+  "threema.rcpt.failingHint":
+    "Paused: Threema has repeatedly refused messages to this ID. The other recipients get everything. After “Resume” it gets new stories again – those of the pause are not sent later.",
+  "threema.rcpt.resume": "Resume",
+  "threema.rcpt.resumed": "The recipient gets stories again.",
   "threema.rcpt.removeTitle": "Remove the recipient?",
   "threema.rcpt.removeText": "{{id}} no longer receives this channel's notifications. Adding it again needs a new code.",
   "threema.rcpt.status.new": "not confirmed",
@@ -187,6 +205,7 @@ const threemaEn: Record<string, string> = {
   "threema.rcpt.paused.key_changed": "paused – key changed",
   "threema.rcpt.paused.gateway_changed": "paused – new Gateway ID",
   "threema.rcpt.paused.unknown_id": "paused – ID unknown",
+  "threema.rcpt.paused.failing": "paused – delivery fails",
   "threema.summary.none": "No recipients yet",
   "threema.summary.verified": "{{verified}} of {{total}} confirmed",
   "threema.summary.paused_one": "{{count}} paused",
@@ -194,7 +213,7 @@ const threemaEn: Record<string, string> = {
 
   // Threema Broadcast
   "threema.bc.apiKey": "API key",
-  "threema.bc.apiKeyHint": "From Threema Broadcast under “API”. It only goes to broadcast.threema.ch, is stored encrypted and never shown again.",
+  "threema.bc.apiKeyHint": "From Threema Broadcast: Settings › Your profile › API Keys. It only goes to broadcast.threema.ch, is stored encrypted and never shown again.",
   "threema.bc.load": "Load",
   "threema.bc.proxyHint": "Requests to broadcast.threema.ch through the server's proxy when one is set.",
   "threema.bc.identity": "Broadcast ID",

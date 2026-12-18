@@ -10,6 +10,8 @@ export interface ThreemaGateway {
   enabled: boolean
   /** set up and on: messages can go out */
   ready: boolean
+  /** secret or private key stored, but not readable with the server's key (a restore): both are entered again */
+  unreadable?: boolean
   /** Gateway ID, secret and private key stored */
   complete: boolean
   gateway_id: string
@@ -19,8 +21,10 @@ export interface ThreemaGateway {
   public_key: string
   /** "Check" saw the stored key match the key registered at Threema – while on, it cannot be replaced */
   key_confirmed: boolean
-  /** a replaced key not confirmed yet: nothing is sent until "Check" shows a match */
+  /** a replaced key not checked yet: nothing is sent until "Check" ran */
   key_replaced: boolean
+  /** "Check" saw another key registered at Threema: nothing is sent, nobody could read it */
+  key_mismatch?: boolean
   use_proxy: boolean
   /** HTTPS_PROXY is set on the server */
   proxy_available: boolean
@@ -47,18 +51,41 @@ export interface GatewayIn {
 }
 
 export type GatewayTest =
-  { ok: true; credits: number; key_match: boolean | null; sent: boolean | null; key_replaced?: boolean } | { ok: false; error: string; detail?: string; credits?: number }
+  | { ok: true; credits: number; key_match: boolean | null; sent: boolean | null; key_replaced?: boolean }
+  | { ok: false; error: string; detail?: string; credits?: number; key_match?: boolean | null }
 
 /** The answer to "Generate key pair": the only time the private key leaves the server. */
 export type GeneratedKeypair = ThreemaGateway & { private_key: string }
 
-/** The key of a switched-on Gateway that "Check" confirmed: Threema cannot take a new key for that ID. */
-export const keyInUse = (g: Pick<ThreemaGateway, "enabled" | "key_confirmed">) => g.enabled && g.key_confirmed
+/** The key of a switched-on Gateway that "Check" confirmed: Threema cannot take a new key for that ID. One the server can
+ * no longer read is entered again all the same (the server takes only that key). */
+export const keyInUse = (g: Pick<ThreemaGateway, "enabled" | "key_confirmed" | "unreadable">) => g.enabled && g.key_confirmed && !g.unreadable
+
+/** The Gateway's state in one word: its i18n key (threema.gateway.<…>) and whether it needs somebody's attention. */
+export function gatewayState(g: Pick<ThreemaGateway, "enabled" | "ready" | "complete" | "key_replaced" | "key_mismatch" | "unreadable">): {
+  key: string
+  tone: "ok" | "warn" | "off"
+} {
+  if (g.ready) return { key: "threema.gateway.on", tone: "ok" }
+  if (!g.complete) return { key: "threema.gateway.notSetUp", tone: "off" }
+  if (!g.enabled) return { key: "threema.gateway.off", tone: "off" }
+  if (g.unreadable) return { key: "threema.gateway.unreadable", tone: "warn" }
+  if (g.key_mismatch) return { key: "threema.gateway.mismatch", tone: "warn" }
+  return { key: "threema.gateway.held", tone: "warn" }
+}
+
+/** What "Check" found about the key: proven wrong (nothing is sent), not told by Threema (nothing held back), or right. */
+export function keyVerdict(r: GatewayTest): { key: string; tone: "bad" | "unknown" | "ok" } | null {
+  if (r.key_match === false) return { key: "threema.test.keyMismatch", tone: "bad" }
+  if (!r.ok) return null
+  return r.key_match === null ? { key: "threema.test.keyUnknown", tone: "unknown" } : { key: "threema.test.keyMatch", tone: "ok" }
+}
 
 export const GATEWAY_KEY = ["admin", "threema"] as const
 export const useThreemaGateway = (enabled = true) => useQuery({ queryKey: GATEWAY_KEY, queryFn: () => api.get<ThreemaGateway>("/api/admin/notify/threema"), enabled })
 
-/** "verified" may receive; "paused": the key or the Gateway ID changed – verified again by a new code. */
+/** "verified" may receive; "paused": the key or the Gateway ID changed – verified again by a new code –, or the sending
+ * kept failing for this recipient alone ("failing") – resumed without one. */
 export type RecipientStatus = "new" | "code_sent" | "verified" | "paused"
 
 export interface ThreemaRecipient {
@@ -66,7 +93,7 @@ export interface ThreemaRecipient {
   threema_id: string
   label: string
   status: RecipientStatus
-  pause_reason: "key_changed" | "gateway_changed" | "unknown_id" | null
+  pause_reason: "key_changed" | "gateway_changed" | "unknown_id" | "failing" | null
   code_expires_at: string | null
   verified_at: string | null
   last_ok_at: string | null

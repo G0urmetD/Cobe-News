@@ -14,8 +14,10 @@ import {
   creditsTone,
   gatewayIdOk,
   gatewaySecretOk,
+  gatewayState,
   keyGroups,
   keyInUse,
+  keyVerdict,
   normalizeId,
   personIdOk,
   privateKeyOk,
@@ -77,7 +79,29 @@ describe("Threema states", () => {
     expect(creditsTone({ credits: 12, credits_low: true })).toBe("low")
     expect(creditsTone({ credits: 900, credits_low: false })).toBe("ok")
   })
+  it("says why a Gateway that is set up and on holds its messages", () => {
+    const g = { enabled: true, ready: false, complete: true, key_replaced: false }
+    expect(gatewayState({ ...g, ready: true })).toEqual({ key: "threema.gateway.on", tone: "ok" })
+    expect(gatewayState({ ...g, key_mismatch: true, key_replaced: true })).toEqual({ key: "threema.gateway.mismatch", tone: "warn" })
+    expect(gatewayState({ ...g, unreadable: true, key_mismatch: true })).toEqual({ key: "threema.gateway.unreadable", tone: "warn" })
+    expect(gatewayState({ ...g, key_replaced: true })).toEqual({ key: "threema.gateway.held", tone: "warn" })
+    expect(gatewayState({ ...g, enabled: false, key_mismatch: true })).toEqual({ key: "threema.gateway.off", tone: "off" })
+    expect(gatewayState({ ...g, complete: false })).toEqual({ key: "threema.gateway.notSetUp", tone: "off" })
+  })
+  it("tells a key proven wrong from one Threema says nothing about", () => {
+    const ok = { ok: true as const, credits: 5, sent: null }
+    expect(keyVerdict({ ok: false, error: "key_mismatch", key_match: false })?.tone).toBe("bad")
+    expect(keyVerdict({ ...ok, key_match: null })?.tone).toBe("unknown")
+    expect(keyVerdict({ ...ok, key_match: true })?.tone).toBe("ok")
+    expect(keyVerdict({ ok: false, error: "auth" })).toBeNull() // nothing learned about the key
+    expect(threemaDe["threema.test.keyMismatch"]).not.toBe(threemaDe["threema.test.keyUnknown"])
+  })
+  it("lets an unreadable key be entered again although it is the confirmed one in use", () => {
+    expect(keyInUse({ enabled: true, key_confirmed: true })).toBe(true)
+    expect(keyInUse({ enabled: true, key_confirmed: true, unreadable: true })).toBe(false)
+  })
   it("names a recipient's status, a pause by its reason", () => {
+    expect(recipientPill({ status: "paused", pause_reason: "failing" })).toEqual({ key: "threema.rcpt.paused.failing", color: "--warning" })
     expect(recipientPill({ status: "verified", pause_reason: null }).key).toBe("threema.rcpt.status.verified")
     expect(recipientPill({ status: "paused", pause_reason: "gateway_changed" })).toEqual({ key: "threema.rcpt.paused.gateway_changed", color: "--warning" })
     expect(recipientPill({ status: "code_sent", pause_reason: null }).key).toBe("threema.rcpt.status.code_sent")
