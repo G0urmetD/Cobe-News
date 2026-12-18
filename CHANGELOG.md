@@ -13,7 +13,7 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Regeln: Schalter „Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden“** (ab Werk an, auch bei bestehenden Regeln): Nimmt CISA oder ENISA eine Schwachstelle neu auf, kommt auch die ältere Meldung dazu, höchstens einmal je Kanal. Bei persönlichen Security-Meldungen gilt das immer, aber nur für Meldungen, die die Person noch nicht bekommen hat. Das Update löst dabei nichts nachträglich aus.
 
 ### Verbessert
-- **Nach dem Update keine Nachrichtenflut**: Was nur durch die bessere Erkennung neu erscheint, steht sofort bei den Treffern, wird aber nicht einzeln gemeldet. Ausnahme: betroffene, bisher unbekannte Schwachstellen, die seit höchstens 30 Tagen aktiv ausgenutzt werden.
+- **Nach dem Update keine Nachrichtenflut**: Was nur durch die bessere Erkennung neu erscheint, steht sofort bei den Treffern, wird aber nicht einzeln gemeldet. Ausnahme: betroffene, bisher unbekannte Schwachstellen, die seit höchstens 30 Tagen aktiv ausgenutzt werden. Was die NVD nach dem Update neu auswertet, wird weiterhin gemeldet.
 - **„Treffer bestätigen“** bleibt bestehen, wenn Cobe News denselben Eintrag nur genauer liest.
 - **Anmeldung und Einrichtung ohne Sprach- und Darstellungsumschalter**: Vor der Anmeldung gilt eine im Browser getroffene Wahl, sonst die Browsersprache (Englisch für „en…“, sonst Deutsch); die Darstellung folgt dem System. Geändert wird beides angemeldet im Kontomenü oder im Profil – erst dann wird es gespeichert.
 - **News**: ungelesene Meldungen mit blauem Balken am Rand und fettem Titel statt eines Punkts; kritische Meldungen ohne roten Rahmen.
@@ -29,10 +29,12 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Wochenrückblick**: beginnt beim vorigen Rückblick (höchstens 14 Tage zurück) und nennt den tatsächlichen Zeitraum.
 
 ### Fixes
-- **Fehlende Schwachstellen**: Für viele Produkte fragte Cobe News die NVD unter veralteten oder unvollständigen Produktnamen ab (u. a. Cisco ASA, FTD und FMC, SonicWall SMA 100). Der ganze Katalog ist geprüft, 271 Produkte sind korrigiert oder ergänzt. Windows 10/11, Go, RabbitMQ, vCenter, PostgreSQL, NetScaler und andere erscheinen jetzt schon, bevor die NVD den Eintrag ausgewertet hat.
+- **Fehlende Schwachstellen**: Für viele Produkte fragte Cobe News die NVD unter veralteten oder unvollständigen Produktnamen ab (u. a. Cisco ASA, FTD und FMC, SonicWall SMA 100). Der ganze Katalog ist geprüft, 282 Produkte sind korrigiert oder ergänzt. Windows 10/11, Go, RabbitMQ, vCenter, PostgreSQL, NetScaler und andere erscheinen jetzt schon, bevor die NVD den Eintrag ausgewertet hat.
+- **Aktiv ausgenutzte Schwachstellen ohne Treffer**: SAP NetWeaver, Oracle E-Business Suite, Adobe Commerce/Magento, TeamViewer, Commvault und Barracuda ESG bekamen einzelne CVEs aus der CISA-Liste gar nicht oder erst nach der Auswertung durch die NVD. Neu im Katalog: die Plattform von Microsoft Defender.
+- **Versionsbereiche in Worten** („v1.32.0 - v1.32.5“, „10.4.0 to 10.4.1“) galten als einzelne Version, Versionen dazwischen als nicht betroffen (u. a. Kubernetes, Joomla, Jira, MySQL).
 - **Fälschlich „nicht betroffen“**: Lange Versionslisten (Cisco IOS XE, ASA) wurden nach 200 Einträgen abgeschnitten, neuere Versionen galten dann als nicht betroffen. Auch Versionszweige wie „8.5“, FreeBSD-Patchstände und Check-Point-Takes werden richtig gelesen. Bereits gespeicherte Einträge lädt Cobe News nach dem Update selbst neu.
 - **Im Zweifel „möglicherweise betroffen“**: Unlesbare, widersprüchliche oder unvollständige Angaben führen nicht mehr zu „nicht betroffen“.
-- **Empfohlene Version**: Die angezeigte Fix-Version ist nicht mehr selbst betroffen, keine Vorabversion und möglichst aus dem installierten Versionszweig.
+- **Empfohlene Version**: Die angezeigte Fix-Version ist nicht mehr selbst betroffen, keine Vorabversion und möglichst aus dem installierten Versionszweig, bei PAN-OS und Panorama auch der passende Hotfix.
 - **Fälschlich „betroffen“** auf aktualisierten Systemen: u. a. nginx, BIG-IP, Traefik, MySQL, NetScaler (Standard und FIPS getrennt), ESXi, Ivanti und Juniper. Cisco-ISE-Patches und OpenSSL-Versionen wie 1.1.1zb werden richtig verglichen.
 - **vCenter 8.0 U3b und 7.0 U3s** galten bei der aktiv ausgenutzten CVE-2024-38812 als behoben, weil der CVE-Eintrag nie berichtigt wurde. Laut VMware reichen erst 8.0 U3d, 8.0 U2e und 7.0 U3t. Solche Fälle stehen jetzt mit Quelle in einer geprüften Korrekturliste (BETRIEB.md).
 - Liefert die NVD weniger Einträge als angekündigt, wird die Abfrage wiederholt.
@@ -58,8 +60,8 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - **Befristete Ausnahme in der Image-Prüfung**: CVE-2026-38754 (busybox im Proxy-Image) blockiert den Release bis zum 31.01.2027 nicht – die Korrektur 1.37.0-r33 ist für Alpine 3.24 noch nicht veröffentlicht, und die Shell läuft im Proxy nur beim Start mit Werten aus der `.env`. Danach blockiert der Befund wieder; Ausnahmen gelten je Befund und Image, mit Enddatum, und stehen im Scan-Bericht (SICHERHEIT-SCANS.md, Befristete Ausnahmen).
 
 ### Betrieb
-- **Referenzsatz**: 76 geprüfte Fälle mit den Angaben der Hersteller laufen bei jedem Build mit, dazu Zufallstests, dass unklare Daten nie „nicht betroffen“ ergeben.
-- **Katalogprüfung vor dem Release**: `python -m app.catalog_nvd` findet veraltete, unbekannte und fehlende Produktnamen (BETRIEB.md, Release).
+- **Referenzsatz**: 109 geprüfte Fälle mit den Angaben der Hersteller laufen bei jedem Build mit, dazu Zufallstests, dass unklare Daten nie „nicht betroffen“ ergeben.
+- **Katalogprüfung vor dem Release**: `python -m app.catalog_nvd` findet veraltete, unbekannte und fehlende Produktnamen und prüft, dass jede aktiv ausgenutzte Schwachstelle eines Herstellers im Katalog ein Produkt erreicht (BETRIEB.md, Release).
 - **Migrationen 0051 bis 0054** laufen beim Start von selbst; danach lädt Cobe News viele Einträge der NVD neu, bis dahin steht bei manchen Treffern „möglicherweise betroffen“; keine neue Variable. **Vor dem Update sichern** – auch beim Wechsel von 0.1.62-rc.1. Zurück: die Images der Vorversion und die Datenbank aus der Sicherung vor dem Update.
 - Threema hinter einem Proxy: Er muss `msgapi.threema.ch` und `broadcast.threema.ch` erlauben (BETRIEB.md).
 
