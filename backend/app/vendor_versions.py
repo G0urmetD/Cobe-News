@@ -54,7 +54,7 @@ from dataclasses import dataclass
 from functools import lru_cache, total_ordering
 
 SCHEMES = ("panos", "fortios", "cisco", "windows", "vmware", "ivanti", "veeam", "sfos", "java", "sap", "build", "fw_index", "agesa", "fos", "distro", "cloud", "generic")
-PRE = {"dev": -4, "alpha": -3, "a": -3, "beta": -2, "b": -2, "pre": -1, "preview": -1, "rc": -1, "cr": -1, "ea": -1}
+PRE = {"dev": -4, "alpha": -3, "next": -3, "latest": -3, "a": -3, "beta": -2, "b": -2, "pre": -1, "preview": -1, "rc": -1, "cr": -1, "ea": -1}
 # words that only separate parts ("8.0 Update 3", "21.0 MR1", "11.2.4-h23", "22.7R2", "SP3", "CU14", "build 2573")
 MILESTONE = {"m", "milestone"}  # only after "-" or "." and before a number: Maven's 7.0.0-M1
 SEPARATORS = {"h", "hotfix", "u", "update", "r", "mr", "sp", "cu", "su", "p", "patch", "build", "b", "ga", "release", "fp", "pl", "v", "version"}

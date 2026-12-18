@@ -218,6 +218,11 @@
 - {product: discourse, value: "CVE-2023-36473 both 3.1.0.beta6", reason: "the row names the fixed release ('beta >= 3.1.0.beta6'); the NVD lists the betas up to beta5"}
 - {product: hashicorp-vault, value: "CVE-2024-2048 both *1.15.5", reason: "the row begins at the fixed release; the NVD: 1.15.0 up to, not including 1.15.5"}
 - {product: rocket-chat, value: ["CVE-2023-23917 both *5.2.0", "CVE-2023-23911 both *6.0"], reason: "the rows say 'Fixed Version => 5.2.0' and '=> 6.0'"}
+- {product: papercut, value: ["CVE-2026-5115 cna *25.0.5", "CVE-2026-5115 both *25.0.5"], reason: "the record names a second fix for the devices certified by Konica Minolta, 25.0.9 – which one counts the version does not say"}
+- {product: oracle-ebs, value: ["CVE-2026-10168[4-9] both *12.2.15", "CVE-2026-101690 both *12.2.15", "CVE-2026-101672 both *12.2.15"], reason: "Oracle's own text names 12.2.3-12.2.15 as affected; the NVD's range ends before 12.2.15"}
+- {product: freebsd, value: ["CVE-2018-1715[6-9] both *11.2", "CVE-2018-17160 both *11.2"], reason: "FreeBSD's row: 11.2 before its patch (11.2-RELEASE-p4 and later); the NVD's range ends before 11.2"}
+- {product: cisco-ise, value: "CVE-2019-1941 nvd *2.4.0", reason: "the NVD lists 2.4 itself by its build, 2.4(0.902), next to a range that ends before 2.4.0"}
+- {product: linux, value: "CVE-2024-26608 adp *6.7.2", reason: "CISA's copy of the kernel's rows with broken ends ('6.7.3 ≤ 6.7.0'); the kernel's own rows and the NVD decide"}
 - {product: windows, value: "CVE-2026-65672 nvd 10.0.26100.9105", reason: "the NVD names the builds of one release under the CPE of the next; together with Microsoft's rows it is 'possibly'"}
 
 # ---------------------------------------------------------------- links the last release had and that were wrong

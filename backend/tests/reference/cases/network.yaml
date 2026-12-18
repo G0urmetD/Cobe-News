@@ -405,3 +405,82 @@
   versions:
     9.1.10: {is: affected, shown: possibly, why: up to which release of the line the record does not say}
     10.1.1: {is: affected, shown: possibly, why: up to which release of the line the record does not say}
+
+- cve: CVE-2024-13086
+  products: [qnap-qts]
+  source: https://www.qnap.com/en/security-advisory/qsa-25-03
+  basis: vendor
+  why: 'the fix carries its build ("5.2.0.2851 build 20240808"), the version in the form does not'
+  versions:
+    5.1.9.2954: affected
+    5.2.0.2802: affected
+    5.2.0.2851: {is: not affected, early: "the record gives the build, the version typed does not"}
+    5.2.0.2851 build 20240808: not affected
+    5.2.0.2860: not affected
+
+- cve: CVE-2020-15372
+  products: [brocade-fos]
+  source: https://www.broadcom.com/support/fibre-channel-networking/security-advisories/brocade-security-advisory-2020-1081
+  basis: record
+  why: the special build ("8.2.0_cbn3") lost its suffix, and the range its versions
+  versions:
+    8.2.0: affected
+    8.2.0a: affected
+    8.2.0_cbn1: affected
+    8.2.0_cbn2: {is: affected, fix: 8.2.0_cbn3}
+    8.2.0_cbn3: not affected
+  not_linked:
+    cvelist alone: the record of the CNA names no vendor ("n/a") – until the NVD has analysed it, nobody can tell
+    nvd before its analysis: as above
+
+- cve: CVE-2021-27790
+  products: [brocade-fos]
+  source: https://www.broadcom.com/support/fibre-channel-networking/security-advisories/brocade-security-advisory-2021-1492
+  basis: record
+  why: the next special build ("8.2.0_cbn4") is the fix
+  versions:
+    8.2.0_cbn3: {is: affected, fix: 8.2.0_cbn4}
+    8.2.0_cbn4: not affected
+  not_linked:
+    cvelist alone: the record of the CNA names no vendor ("n/a") – until the NVD has analysed it, nobody can tell
+    nvd before its analysis: as above
+
+- cve: CVE-2022-45853
+  products: [zyxel-switch]
+  source: https://www.zyxel.com/global/en/support/security-advisories/zyxel-security-advisory-for-privilege-escalation-vulnerability-in-gs1900-series-switches
+  basis: vendor
+  why: the same V2.70 is affected (AAHH.3) and fixed (AAHH.5) – without the bracket nobody can tell
+  versions:
+    V2.70(AAHH.3): affected
+    V2.70: {is: affected, shown: possibly, why: the version typed does not name the build of the model}
+
+- cve: CVE-2023-28768
+  products: [zyxel-switch]
+  source: https://www.zyxel.com/global/en/support/security-advisories/zyxel-security-advisory-for-dos-vulnerability-of-xgs2220-xmg1930-and-xs1930-series-switches
+  basis: vendor
+  why: affected V4.80(ABXN.1), fixed V4.80(ABXN.2) – without the bracket nobody can tell
+  versions:
+    V4.80(ABXN.1): affected
+    V4.80: {is: affected, shown: possibly, why: the version typed does not name the build of the model}
+
+- cve: CVE-2024-0008
+  products: [panos]
+  source: https://security.paloaltonetworks.com/CVE-2024-0008
+  basis: vendor
+  why: '"< 10.1.10-h1, < 10.1.11": 10.1.10 is fixed from its hotfix on, the row up to 10.1.11 stands next to it'
+  versions:
+    10.1.9: affected
+    10.1.10: affected
+    10.1.10-h1: not affected
+    10.1.11: not affected
+    10.0.12-h1: not affected
+
+- cve: CVE-2024-53704
+  products: [sonicwall-sonicos]
+  source: https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2025-0003
+  basis: record
+  why: the affected 7.1.2-7019 is listed with its build – 7.1.2 alone was "not affected" (exploited)
+  versions:
+    7.1.1-7058: affected
+    7.1.2-7019: affected
+    7.1.2: {is: affected, shown: possibly, why: the version typed does not name the build}

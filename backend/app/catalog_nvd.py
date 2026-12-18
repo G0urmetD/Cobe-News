@@ -303,7 +303,13 @@ def check_kev(products: list[dict], facts: Facts) -> Iterator[Finding]:
 
 
 def verdict(m: catalog_oracle.Miss) -> Finding:
-    return Finding(m.product, "verdict", f"{m.cve} {m.part} {m.version}", f"{m.got}, but the record calls it affected ({m.kind})")
+    if m.kind == "empty":
+        text = "two versions that read as one – the range is empty"
+    elif m.kind == "fix-shown":
+        text = m.got  # "recommended for 11.0.5, and affected itself"
+    else:
+        text = f"{m.got}, but the record {'names it as fixed' if m.kind.startswith('fix') else 'calls it affected'} ({m.kind})"
+    return Finding(m.product, "verdict", f"{m.cve} {m.part} {m.version}", text)
 
 
 def check_records(files: list[Path], only: frozenset[str] | None, against: str | None) -> Iterator[Finding]:
@@ -313,6 +319,10 @@ def check_records(files: list[Path], only: frozenset[str] | None, against: str |
             old = catalog_oracle.links_of(catalog_oracle.unpack(REPO, against, Path(d)), files)
     got = catalog_oracle.run(files, only)
     print(f"{sum(len(a) for a, _ in got.links.values())} links, {got.asked} verdicts asked for", file=sys.stderr)
+    if got.left:
+        print("not asked (records × products, versions):", file=sys.stderr)
+        for cause, (pairs, versions) in sorted(got.left.items(), key=lambda x: (-x[1][1], x[0])):
+            print(f"  {pairs:8} {versions:8}  {cause}", file=sys.stderr)
     yield from map(verdict, got.misses)
     if against:
         for cve, key, rows in sorted(catalog_oracle.lost(old, got.links)):

@@ -972,6 +972,8 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                             updates.append(exact)
                     if v == exact:
                         results.append(Verdict("affected", "in_list"))
+                    elif _build_unsaid(scheme, cv, v):
+                        results.append(Verdict("possible", "build_number_needed"))  # SonicOS "7.1.2-7019" for a 7.1.2
                     elif any_upd and v.key[:n] == exact.key[:n] and any(x for x in v.key[n:]):
                         # "11.2.4 (any hotfix)" for an installed 11.2.4-h23: NVD does not say which hotfix fixed it
                         results.append(Verdict("possible", "imprecise"))
@@ -1030,7 +1032,8 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                         fixes.append(parsed["versionEndExcluding"])
                     detail = {"after": parsed["versionEndIncluding"].text} if "versionEndIncluding" in parsed else {}
                     other = end is not None and end.key[:2] != v.key[:2] and (start is None or start.key[:2] != v.key[:2])
-                    results.append(Verdict("affected", "in_range", fix, detail, frozenset({"other_end"} if other else ())))
+                    by_prefix = end is not None and "versionEndIncluding" in parsed and v > end
+                    results.append(Verdict("affected", "in_range", fix, detail, frozenset(n for n, on in (("other_end", other), ("by_prefix", by_prefix)) if on)))
                 else:
                     decided_not = True
     if not relevant:
@@ -1050,6 +1053,8 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
             return Verdict("possible", "line_fixed", best.fixed, best.detail)  # fixed in its line – and in the range of a later one
         if best.status == "possible" and any("inside" in r.note for r in results):
             best.note |= {"inside"}
+        if best.status == "affected" and not all("by_prefix" in r.note for r in results if r.status == "affected"):
+            best.note -= {"by_prefix"}
         return best  # affected – or the data does not decide (possible)
     if cut:
         return Verdict("possible", "list_cut")
@@ -1097,6 +1102,7 @@ def _cna_version(scheme: str, text) -> V | None:
 _OPEN = ("", "0", "*", "n/a", "N/A", "unspecified", "Unspecified")
 _TWO = re.compile(r"^\d+\.\d+$")
 _FIX_BUILD = re.compile(r"(?i)\+security-\d+$")
+_HOTFIX = re.compile(r"(?i)-h\d+$")
 # "ESXi70U3sq-23794019": the build of 7.0 U3q with its security fixes only (an s before the letter; "U3s" alone is the update s)
 _ESXI_BUILD = re.compile(r"(?i)^ESXi(\d)(\d)U(\d+)(?:s(?=[a-z]))?([a-z]?)-\d+$")
 # "2.4.8-p4", "2.4.9-2026-oct", "9.2.1.x" – and release lines of one part ("9.6, 10, 11", Android's "13, 12L, 12, 11")
@@ -1355,10 +1361,13 @@ def _line_ends(x: dict) -> list[dict]:
     return [{**x, "version": f"{ends[0][1]} {t}"} for _, t in best.values()]
 
 
+_HF_LIST = re.compile(r"(?i)^(?:hf|hotfix)\s+v?\d+(?:\.\d+)+\s*(?:,|$)")  # Avamar "< HF 19.1, 19.2, 19.3": the hotfix for each of them
+
+
 def _rows(raw) -> list[dict]:
     """A CVE record's "versions" as the matching reads them: one range or one version a row."""
     rows = _split_list([_with_patch(_range_row(z)) for x in raw or [] if isinstance(x, dict) and not _is_commit(x) for y in _worded(x) for z in _line_ends(y)])
-    rows = _halves(rows)
+    rows = [{**x, "unread": True} if _HF_LIST.match(_row_end(x)) else x for x in _halves(rows)]
     real = [x for x in rows if _row_end(x).lower() not in ("none", "null")]  # Adobe's "unspecified ≤ None" next to "≤ CF2021U5"
     return _suffix_fixes(real if any(x.get("status") == "affected" for x in real) else rows)
 
@@ -1476,12 +1485,18 @@ def _range_row(x: dict) -> dict:
 
 def _adp_rows(blocks: list) -> list:
     """CISA's ADP rows for eval_cna: their defaultStatus "affected" sits next to a range and is no statement about every
-    other version (GitLab CVE-2024-4835: 15.11 – < 17.0.1, default affected) – read as "unknown"."""
+    other version (GitLab CVE-2024-4835: 15.11 – < 17.0.1, default affected) – read as "unknown". And they carry the
+    backslashes of the CPE: "9.3\\(10\\)" (NX-OS CVE-2024-20291)."""
+
+    def plain(x: object) -> object:
+        return {k: t.replace("\\", "") if isinstance(t, str) else t for k, t in x.items()} if isinstance(x, dict) else x
+
     out = []
     for b in blocks or []:
         if not isinstance(b, dict):
             continue
         rows = [{**a, "defaultStatus": "unknown"} if isinstance(a, dict) and a.get("defaultStatus") == "affected" else a for a in b.get("affectedData") or []]
+        rows = [{**a, "versions": [plain(x) for x in a["versions"]]} if isinstance(a, dict) and "\\" in str(a.get("versions")) and isinstance(a["versions"], list) else a for a in rows]
         out.append({**b, "affectedData": rows})
     return out
 
@@ -1655,6 +1670,7 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
     results: list[Verdict] = []
     relevant = False
     cut = False  # a list that was cut when it was stored: what it does not name may have been in the rest
+    fix_had = False  # the version is the fix a row names, or a later build of it ("R36 P4", "8.3 P3")
     tops: list[V] = []
     fixes: list[V] = []
     # Windows: a row is about the build its end names – older records begin each at 10.0.0 ("Windows 11 version 21H2":
@@ -1762,6 +1778,8 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
         ranged = [x for x in versions if x.get("status") == "affected" and _row_end(x)]
         line_starts = [k for x in ranged if x.get("line_start") and (k := _cna_version(scheme, x.get("version"))) is not None and (e := _cna_version(scheme, _row_end(x))) is not None and e.startswith(k)]
         fixed_builds = [e for x in ranged if x.get("lessThan") and _FIX_BUILD.search(_row_end(x)) and (e := _cna_version(scheme, _row_end(x))) is not None]
+        named_fixes: list[V] | None = None  # the fixed versions of the rows – asked for once
+        hotfixes = [e for x in ranged if scheme == "panos" and x.get("lessThan") and _HOTFIX.search(_row_end(x)) and (e := _cna_version(scheme, _row_end(x))) is not None and e.key[:3] == v.key[:3]]
         line_over: bool | None = None  # the last affected release of the installed line lies below the version – asked for once
         for x in versions:
             status = x.get("status")
@@ -1878,13 +1896,24 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                     results.append(Verdict("possible", "unparsed_data"))
                     continue
                 inside = (start is None or v >= start) and (end is None or upto(v, end, incl, line))
-                if inside and status == "affected" and incl and end is not None and v > end and any(k.startswith(end) and k.depth > end.depth and v >= k for k in fixed_builds):
-                    inside = False  # Grafana "12.4.0 ≤ 12.4.3" next to "12.4.3 < 12.4.3+security-02": a row of its own says where 12.4.3 is fixed
-                if inside and status == "affected" and end is not None and not incl and _build_unsaid(scheme, end_text, v):
+                if inside and status == "affected" and incl and end is not None and v > end:
+                    # in it only as a build of its end: Grafana's "12.4.0 ≤ 12.4.3" next to "12.4.3 < 12.4.3+security-02",
+                    # Adobe's "≤ 2.4.9" next to "2.4.9-2026-jul", unaffected – a row of its own says where 12.4.3 is fixed
+                    if named_fixes is None:
+                        texts = [_row_end(y) for y in ranged if y.get("lessThan")] + [t for y in versions if y.get("status") == "unaffected" and not _row_end(y) for t in str(y.get("version") or "").split(",")]
+                        named_fixes = [k for t in texts if (k := _cna_version(scheme, t.strip())) is not None]
+                    inside = not any(k.startswith(end) and k.depth > end.depth and v >= k for k in named_fixes)
+                if inside and status == "affected" and hotfixes and end is not None and end.key[:3] != v.key[:3] and all(v >= k for k in hotfixes):
+                    inside = False  # PAN-OS "10.1 < 10.1.11" next to "10.1 < 10.1.10-h1": 10.1.10 has its fix from -h1 on
+                if inside and status == "affected" and end is not None and _build_unsaid(scheme, end_text, v):
                     matched = True
-                    results.append(Verdict("possible", "build_number_needed", end.text, note=frozenset({"build_unsaid"})))
+                    results.append(Verdict("possible", "build_number_needed", None if incl else end.text, note=frozenset({"build_unsaid"})))
                     continue
                 if not inside:
+                    if status == "affected" and end is not None and not incl and not line and (v == end or (v > end and v.depth == end.depth > 1 and v.key[:-1] == end.key[:-1])):
+                        fix_had = True
+                    if status == "affected" and x.get("changes") and end is not None and v > end and v.key[:2] == end.key[:2] and _apply_changes(scheme, status, x["changes"], v, end) == "unaffected":
+                        above_fix = True  # Zabbix "6.0.0 ≤ 6.0.17", unaffected from 6.0.18rc1 on
                     if status == "affected" and end is not None and not incl and not line and v >= end and end.depth > 2 and end.key[:2] == v.key[:2] and (start is None or v >= start):
                         line_fixed = True
                     at_fix = at_fix or (status == "affected" and end is not None and not incl and not line and v == end)
@@ -2032,20 +2061,25 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
         best.note = (best.note - shared) | (every & shared) | {"own_start" for n in hits if "own_start" in n}
     if cut and best.status == "not_affected":
         return Verdict("possible", "list_cut")
+    if fix_had and best.status != "affected":
+        best.note |= {"fix_had"}
     return best
 
 
 # a fixed version with its build: "QTS 5.2.0.2851 build 20240808", "19.21 build 11", "19.22.0-24", SonicWall's "7.3.2-7010"
-_WITH_BUILD = re.compile(r"(?i)^(?:[a-z][\w.]*\s+)?([vh]?\d+(?:\.\d+)+)(?:\s+\(?build[\s_]*|-)\d+\)?$")
+_WITH_BUILD = re.compile(r"(?i)^(?:[a-z][\w.]*(?:\s+|-))?([vh]?\d+(?:\.\d+)+)(?:\s+\(?build[\s_]*|-)\d+\)?$")
 
 
 def _build_unsaid(scheme: str, end: str, v: V) -> bool:
     """The installed version is the fixed one as far as it goes, without the build the fix carries: whether it has that
     build, nobody can tell."""
-    return scheme == "generic" and not _WITH_BUILD.match(v.text) and (m := _WITH_BUILD.match(end.strip())) is not None and parse(scheme, m[1]) == v
+    if scheme not in ("generic", "vmware") or _WITH_BUILD.match(v.text) or _ZYXEL_BUILD.search(v.text):
+        return False
+    m = _WITH_BUILD.match(end.strip()) or re.match(r"(?i)^(v?\d+\.\d+)\\?\([a-z]{3,5}\.\d+\\?\)", end.strip())
+    return m is not None and parse(scheme, m[1]) == v
 
 
-_ZYXEL_BUILD = re.compile(r"(?i)\([a-z]{3,5}\.\d+\)")
+_ZYXEL_BUILD = re.compile(r"(?i)\([a-z]{3,5}\.\d+\)")  # "V2.70(AAHH.3)": the model and its patch
 
 
 def _bare_line(text: str, ev: V, v: V, has_ranges: bool) -> bool:
@@ -2388,6 +2422,8 @@ def _nvd_verdict(product: dict, data: dict, v: V | None) -> tuple[Verdict | None
     if a.status != "affected" and _prerelease_only(product, data, cna, b, v):
         # a third party's "0 < 5.0.0-beta3" for a record about a beta only (CVE-2026-67307): possibly, never surely
         return _like(b, "possible", "prerelease_only", b.fixed), a, b
+    if a.status == "affected" and "by_prefix" in a.note and "fix_had" in b.note:
+        return b, a, b  # NGINX Plus "≤ r36", RSA "≤ 8.3": the CNA names the patch of it that is the fix (R36 P4, 8.3 P3)
     if a.status == "affected" and b.status == "not_affected" and b.reason in ("out_of_range", "fixed") and b.detail.get("by") == BY_VENDOR and _vendor_ranges(product, cna):
         # (only the vendor's own word – a CNA that is not the vendor, by "cna", leaves NVD's "affected" as it is)
         # the vendor names its affected ranges and says this version is not affected – outside of them with every

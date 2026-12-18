@@ -569,8 +569,14 @@
   versions:
     11.0.0: affected
     11.0.4: affected
+    11.0.5: {is: affected, fix: 11.0.5+security-01}
+    11.0.5+security-01: not affected
+    11.0.6: {is: affected, fix: 11.0.6+security-01}
+    11.0.6+security-01: not affected
     11.1.5: affected
+    11.1.7: {is: affected, fix: 11.1.7+security-01}
     11.2.1+security-01: not affected
+    11.2.2: {is: affected, fix: 11.2.2+security-01}
 
 - cve: CVE-2023-6337
   products: [hashicorp-vault]
@@ -650,3 +656,117 @@
     6.0.23: not affected
     6.2.19: not affected
     7.0.1: not affected
+
+- cve: CVE-2025-43725
+  products: [dell-powerprotect-dm]
+  source: https://www.dell.com/support/kbdoc/en-us/000367456/dsa-2025-326-security-update-for-dell-powerprotect-data-manager-multiple-security-vulnerabilities
+  basis: record
+  why: fixed in "19.21 build 11" – which build of 19.21 is installed, the version typed does not say
+  versions:
+    "19.20": affected
+    "19.21": {is: affected, shown: possibly, why: the build decides}
+    "19.22": not affected
+
+- cve: CVE-2026-22266
+  products: [dell-powerprotect-dm]
+  source: https://www.dell.com/support/kbdoc/en-us/000429778/dsa-2026-046-security-update-for-dell-powerprotect-data-manager-multiple-vulnerabilities
+  basis: record
+  why: fixed in 19.22.0-24 – as above
+  versions:
+    "19.21": affected
+    "19.22": {is: affected, shown: possibly, why: the build decides}
+    19.22.0-24: not affected
+
+- cve: CVE-2026-28374
+  products: [grafana]
+  source: https://grafana.com/security/security-advisories/cve-2026-28374/
+  basis: vendor
+  why: 'the fixed build has a row of its own ("12.4.3 < 12.4.3+security-02") next to the one up to 12.4.3'
+  versions:
+    11.6.14: affected
+    11.6.14+security-04: not affected
+    12.2.8+security-04: not affected
+    12.3.6+security-04: not affected
+    12.4.3: affected
+    12.4.3+security-01: affected
+    12.4.3+security-02: not affected
+    13.0.1+security-01: not affected
+
+- cve: CVE-2025-13827
+  products: [mautic]
+  source: https://github.com/mautic/mautic/security/advisories/GHSA-5xw2-57jx-pgjp
+  basis: vendor
+  why: 'one end for each release line in one field: "<4.4.18, <5.2.9, <6.0.7"'
+  versions:
+    4.4.17: {is: affected, fix: 4.4.18}
+    4.4.18: not affected
+    5.2.8: {is: affected, fix: 5.2.9}
+    5.2.9: not affected
+    5.2.10: not affected
+    6.0.6: {is: affected, fix: 6.0.7}
+    6.0.7: not affected
+
+- cve: CVE-2018-3761
+  products: [nextcloud]
+  source: https://hackerone.com/reports/343111
+  basis: record
+  why: one end for each release line in one field, as above
+  versions:
+    12.0.7: affected
+    12.0.8: not affected
+    13.0.2: affected
+    13.0.3: not affected
+
+- cve: CVE-2024-22371
+  products: [apache-camel]
+  source: https://camel.apache.org/security/CVE-2024-22371.html
+  basis: vendor
+  why: '"4.0.x ≤ 4.0.3" next to "4.x ≤ 4.3.0" – the row of the own line decides'
+  versions:
+    4.0.3: {is: affected, fix: 4.0.4}
+    4.0.4: not affected
+    4.0.5: not affected
+    4.2.0: affected
+    4.4.0: not affected
+
+- cve: CVE-2025-7259
+  products: [mongodb]
+  source: https://jira.mongodb.org/browse/SERVER-102693
+  basis: vendor
+  why: '"8.1 ≤ 8.1.0", no other line – 7.0 is not "possibly" one of them'
+  versions:
+    7.0.20: not affected
+    8.1.0: affected
+    8.1.1: not affected
+
+- cve: CVE-2025-67779
+  products: [react]
+  source: https://www.facebook.com/security/advisories/cve-2025-67779
+  basis: vendor
+  why: 'the last affected release of each line as beginning and end ("19.0.2 ≤ 19.0.2") – 19.0.3 is not "possibly" one of them'
+  versions:
+    19.0.2: affected
+    19.0.3: not affected
+    19.1.3: affected
+    19.1.4: not affected
+
+- cve: CVE-2026-47997
+  products: [magento]
+  source: https://helpx.adobe.com/security/products/magento.html
+  basis: record
+  why: 'the fix of 2.4.9 is a patch with a date ("2.4.9-2026-jul"), next to a row up to 2.4.9'
+  versions:
+    2.4.9: affected
+    2.4.8-p5: affected
+    2.4.9-2026-jul: not affected
+    2.4.8-2026-jul: not affected
+
+- cve: CVE-2026-42946
+  products: [nginx-plus]
+  source: https://my.f5.com/manage/s/article/K000161027
+  basis: record
+  why: the NVD's "up to r36" takes in R36 P4, the fix F5 names
+  versions:
+    R36: affected
+    R36 P3: affected
+    R36 P4: not affected

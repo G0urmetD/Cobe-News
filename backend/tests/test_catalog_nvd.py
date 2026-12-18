@@ -254,8 +254,13 @@ def test_a_wrong_verdict_and_a_lost_link_are_something_to_look_at(records, tmp_p
     now = datetime.now(UTC).date().isoformat()
     files, _ = _nvd([_cve(1, "a:acme:shield", published=now)], [_entry("a:acme:shield")])
     run.misses.append(catalog_oracle.Miss("CVE-2026-1", "shield", "cna", "last", "9.1R18.1", "not_affected/out_of_range"))
+    run.misses.append(catalog_oracle.Miss("CVE-2026-1", "shield", "nvd", "fix-cpe", "9.1R19", "affected/in_range"))
+    run.add_left({"refused by the version form: format": [2, 3]})
+    run.add_left({"refused by the version form: format": [1, 1]})
     assert _run(files, [], tmp_path, records=True) == 1
-    out = capsys.readouterr().out
+    out, err = capsys.readouterr()
+    assert "9.1R19  –  affected/in_range, but the record names it as fixed (fix-cpe)" in out
+    assert "3        4  refused by the version form: format" in err
     assert "CVE-2026-1 cna 9.1R18.1" in out and "CVE-2026-2  –  linked by v1.0" in out and "CVE-2026-3 rows" in out
     assert asked == ["v1.0"]
     run.misses.clear()

@@ -1299,7 +1299,7 @@ Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und
 | `name`, `uncovered` | Namen, die der Hersteller in seinen CVE-Einträgen benutzt und die kein `cna` trifft – solche CVEs fehlen, bis die NVD sie analysiert hat |
 | `kev` (Produkt `kev`) | eine aktiv ausgenutzte CVE (KEV-Liste der CISA, seit 2018) eines Herstellers im Katalog, die zu keinem Produkt gehört – weder über die CPE noch über den Namen des Herstellers |
 | `kev-name` | eine ausgenutzte CVE der letzten Zeit, die erst mit der Analyse der NVD zu ihrem Produkt fand – der Name im Eintrag des Herstellers fehlt als `cna` |
-| `verdict` | eine Version, die der CVE-Eintrag selbst als betroffen nennt, gilt als „nicht betroffen“ – oder die CVE gehört nicht mehr zum Produkt |
+| `verdict` | eine Version, die der CVE-Eintrag selbst als betroffen nennt, gilt als „nicht betroffen“ – oder die CVE gehört nicht mehr zum Produkt; umgekehrt gilt eine Version, die der Eintrag als Korrektur nennt, oder die empfohlene Version selbst als „betroffen“ |
 | `lost` | eine Zuordnung CVE ↔ Produkt, die das letzte Release hatte und dieser Stand nicht mehr hat |
 
 Exit-Code 1: etwas ist anzusehen, 2: keine Daten. Entweder den Eintrag korrigieren (vorher in den CVE-Eintrag schauen –
@@ -1317,10 +1317,14 @@ betroffen“ erkennt, kann auch ein verwundbares treffen, und einzelne Testfäll
 `app/catalog_oracle.py` kennt diese Regeln nicht und liest jeden CVE-Eintrag so einfach wie möglich: einzeln genannte
 Versionen, Anfang und letztes Ende eines Bereichs, die Version direkt unter dem Fix, die CPEs der NVD mit ihrem
 Update-Feld – jeweils auch so, wie man sie eintippt (`9.3p1`, `9.3 p1`, `v9.3-p1`). Keine davon darf „nicht betroffen“
-sein: weder nur nach den Zeilen des Herstellers (die Tage vor der NVD-Analyse) noch nur nach der NVD noch nach beidem.
-Widerspricht sich ein Eintrag selbst, zählt das nicht. Danach beantwortet der Code des letzten Release-Tags (`git
+sein: weder nur nach den Zeilen des Herstellers (die Tage vor der NVD-Analyse) noch nur nach der NVD, nur nach den
+Zeilen der CISA oder nach allem zusammen. Die Gegenrichtung ebenso: was ein Eintrag als Korrektur nennt (Ende eines
+Bereichs, Wechsel auf „unaffected“, auch ohne den Build dahinter: QNAP `5.2.0.2851`), darf nicht „betroffen“ sein, und
+jede empfohlene Version nicht selbst betroffen. Ein Bereich, dessen zwei Enden gleich gelesen werden (Fabric OS `8.2.0` –
+`8.2.0_cbn3`), wird gemeldet. Widerspricht sich ein Eintrag selbst, zählt das nicht. Was nicht gefragt wurde, steht am Ende
+mit seinem Grund und der Anzahl da (vom Versionsfeld abgelehnt, keine Version unter dem Ende bekannt, …). Danach beantwortet der Code des letzten Release-Tags (`git
 archive` in einen Temp-Ordner; `--against <Tag>` für einen anderen) dieselben Dateien, und jede verlorene Zuordnung
-wird gemeldet. Eine Ausnahme steht wie oben in `nvd_reviewed.yaml`, mit der CVE, der Seite (`cna`, `nvd`, `both`) und der
+wird gemeldet. Eine Ausnahme steht wie oben in `nvd_reviewed.yaml`, mit der CVE, der Seite (`cna`, `nvd`, `adp`, `both`) und der
 Version als `value` (`CVE-2021-26291 both 3.8.1`; mehrere als Liste). Eine Stichprobe echter Einträge läuft in `tests/test_oracle.py` bei
 jedem Test mit.
 
