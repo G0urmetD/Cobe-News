@@ -36,7 +36,7 @@ from app import catalog_corrections, version_input
 from app.vendor_match import _cna_names, _names_product, _read_once, cpe_fields, evaluate
 from app.vendor_versions import V, parse
 
-PARTS = ("cna", "nvd", "both")
+MAX_CLAIMS = 800  # versions asked for of one record and product; Cisco lists up to 8 200 – then every n-th of them
 OPEN = frozenset({"", "0", "*", "-", "n/a", "na", "none", "unspecified", "unknown", "all", "any", "next of", "various", "multiple"})
 _TAIL = re.compile(r"(?i)^(v?\d+(?:\.\d+)*)[\s_-]*(patch|update|hotfix|p|u|sp|cu|hf|h|mr)[\s_-]*(\d+[a-z]?)$")
 _TOKEN = r"[Vv]?\d[\w.()]*(?:-[\w.]+)*"
@@ -279,7 +279,8 @@ def check(product: dict, cve: str, data: dict) -> tuple[int, list[Miss]]:
     halves = {"cna": ("cvelist", {**data, "configs": []}), "nvd": ("nvd", {**data, "cna": [], "adp": []}), "both": ("nvd", data)}
     asked, out = 0, []
     seen: dict[tuple[str, str], str] = {}
-    for c in claims(product, data):
+    said = claims(product, data)
+    for c in said[:: -(-len(said) // MAX_CLAIMS) or 1]:
         got = version_input.check(product, c.version)
         if not got.ok or (v := _v(scheme, got.value)) is None:
             continue

@@ -546,3 +546,71 @@
     11.36.46: not affected
     11.32.88: {is: affected, fix: 11.32.89}
     11.28.141: not affected
+
+- cve: CVE-2023-38408
+  products: [openssh]
+  source: https://www.openssh.com/txt/release-9.3p2
+  basis: vendor
+  why: OpenSSH glues its patch level to the version – read apart, 9.3p1 was newer than 9.3 and its fix
+  versions:
+    9.3p1: affected
+    9.3 p1: affected
+    9.2p1: affected
+    9.3p2: not affected
+  not_linked:
+    cvelist alone: the record of the CNA (MITRE) names no product – until the NVD has analysed it, nobody can tell
+    nvd before its analysis: as above
+
+- cve: CVE-2024-9264
+  products: [grafana]
+  source: https://grafana.com/security/security-advisories/cve-2024-9264/
+  basis: vendor
+  why: the fixed builds stand in the record as "+security-01" without the version in front
+  versions:
+    11.0.0: affected
+    11.0.4: affected
+    11.1.5: affected
+    11.2.1+security-01: not affected
+
+- cve: CVE-2023-6337
+  products: [hashicorp-vault]
+  source: https://discuss.hashicorp.com/t/hcsec-2023-34-vault-vulnerable-to-denial-of-service-through-memory-exhaustion-when-handling-large-http-requests/60741
+  basis: vendor
+  why: one range to 1.15.4 with the fixes of the older lines inside it
+  versions:
+    1.15.3: {is: affected, fix: 1.15.4}
+    1.15.4: not affected
+    1.14.7: {is: affected, fix: 1.14.8}
+    1.14.8: not affected
+    1.13.12: not affected
+
+- cve: CVE-2023-27350
+  products: [papercut]
+  source: https://www.papercut.com/kb/Main/PO-1216-and-PO-1219
+  basis: vendor
+  why: exploited; the one affected release the record names has its build in brackets
+  versions:
+    22.0.5: affected
+    22.0.5 (Build 63914): affected
+    22.0.9: not affected
+    21.2.10: affected
+
+- cve: CVE-2021-25122
+  products: [tomcat]
+  source: https://tomcat.apache.org/security-10.html
+  basis: vendor
+  why: the ranges begin with the product's name ("Apache Tomcat 10", before 10.0.2)
+  versions:
+    10.0.0: affected
+    10.0.2: not affected
+    9.0.41: affected
+    9.0.43: not affected
+
+- cve: CVE-2021-3042
+  products: [cortex-xdr]
+  source: https://security.paloaltonetworks.com/CVE-2021-3042
+  basis: vendor
+  why: affected without content update 181 – the version alone does not decide it, and the NVD's list does not clear it
+  versions:
+    6.1.1: {is: affected, shown: possibly, why: "which content update is installed, the version does not say"}
+    7.3.1: {is: affected, shown: possibly, why: "which content update is installed, the version does not say"}

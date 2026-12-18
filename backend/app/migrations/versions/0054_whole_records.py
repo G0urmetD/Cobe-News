@@ -1,10 +1,12 @@
 """Whole CVE records (0.1.62): up to 0.1.61 a stored CVE record kept 200 versions per product, 60 products, 50 configurations
 and 400 CPEs – Cisco lists every affected release (CVE-2024-20481: 8 200 rows), so an affected release behind the 200th was
-"not affected: newer than every version listed".
+"not affected: newer than every version listed" –, and 64 characters of a version text: Palo Alto writes the fixes of six
+hotfix branches into one (CVE-2026-0257: the last one was "11.1.4-").
 
-- The stored records of the NVD and of cvelistV5 that reach one of those limits (and CSAF documents with 400 ranges of one
-  product) are marked `data["old_limit"]`: until they are read again, nothing is "not affected" only because they do not
-  name it (vendor_match.evaluate: "list_cut", "möglicherweise"), and that interim verdict makes no event.
+- The stored records of the NVD and of cvelistV5 that reach one of those limits (63 characters as well: a space at the
+  end went), and CSAF documents with 400 ranges of one product, are marked `data["old_limit"]`: until they are read again,
+  nothing is "not affected" only because they do not name it (vendor_match.evaluate: "list_cut", "möglicherweise"), and
+  that interim verdict makes no event.
 - NVD: every CPE query is marked for a full fetch and – when not pausing after errors – due at once, as 0036 and 0048 did:
   the newest 2000 records of the CPE, pages of 500, within the NVD's limit with or without an API key. The full fetch also
   stores the records of the CPEs the catalogue gained.
@@ -64,6 +66,10 @@ def upgrade() -> None:
                 OR data @? '$.adp[*].affectedData[*].versions.size() ? (@ >= 200)'
                 OR data @? '$.cna[*].affectedData.size() ? (@ >= 60)'
                 OR data @? '$.adp[*].affectedData.size() ? (@ >= 60)'
+                OR data @? '$.cna[*].affectedData[*].versions[*].* ? (@.type() == "string" && @ like_regex "^.{63,64}$")'
+                OR data @? '$.adp[*].affectedData[*].versions[*].* ? (@.type() == "string" && @ like_regex "^.{63,64}$")'
+                OR data @? '$.cna[*].affectedData[*].versions[*].changes[*].at ? (@ like_regex "^.{63,64}$")'
+                OR data @? '$.adp[*].affectedData[*].versions[*].changes[*].at ? (@ like_regex "^.{63,64}$")'
             ))
             OR (source = 'nvd' AND (
                 data @? '$.configs.size() ? (@ >= 50)'

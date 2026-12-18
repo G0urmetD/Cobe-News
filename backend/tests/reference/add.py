@@ -45,7 +45,10 @@ def cut_cve(raw: dict, products: list[dict]) -> dict:
     meta = {k: raw["cveMetadata"][k] for k in ("cveId", "state", "assignerOrgId", "assignerShortName", "datePublished", "dateUpdated") if k in raw["cveMetadata"]}
     who = {"assigner": meta.get("assignerShortName") or "", "desc": _first(cna)}
     keep = {"providerMetadata": cna.get("providerMetadata", {}), "affected": _ours(cna.get("affected") or [], products, who), "descriptions": _short(cna.get("descriptions"))}
-    return {"dataType": raw.get("dataType"), "dataVersion": raw.get("dataVersion"), "cveMetadata": meta, "containers": {"cna": keep}}
+    adp = []  # CISA's rows, where the CNA does not name the product (VMware NSX CVE-2024-38817: only its CPE does)
+    if not any(evaluate(p, "cvelist", {"cna": [{"affectedData": keep["affected"]}], **who}, None) is not None for p in products):
+        adp = [{"providerMetadata": a.get("providerMetadata", {}), "affected": a["affected"]} for a in raw["containers"].get("adp") or [] if a.get("affected")]
+    return {"dataType": raw.get("dataType"), "dataVersion": raw.get("dataVersion"), "cveMetadata": meta, "containers": {"cna": keep, **({"adp": adp} if adp else {})}}
 
 
 def _short(texts: list | None) -> list[dict]:

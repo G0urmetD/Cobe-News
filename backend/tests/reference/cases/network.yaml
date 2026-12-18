@@ -342,3 +342,47 @@
   versions:
     9.4.0.032: {is: affected, fix: 9.4.0.033}
     9.4.0.033: not affected
+
+- cve: CVE-2023-46805
+  products: [ivanti-connect-secure]
+  source: https://forums.ivanti.com/s/article/KB-CVE-2023-46805-Authentication-Bypass-CVE-2024-21887-Command-Injection-for-Ivanti-Connect-Secure-and-Ivanti-Policy-Secure-Gateways
+  basis: record  # the page needs scripts; the description says "9.x, 22.x"
+  why: exploited; the rows name the last affected release as beginning and end ("9.1R18 ≤ 9.1R18"), everything else unaffected
+  versions:
+    9.1R14.3: {is: affected, shown: possibly, why: the record names the last affected release of a line only}
+    9.1R18.1: {is: affected, shown: possibly, why: the record names the last affected release of a line only}
+    22.6R2.1: {is: affected, shown: possibly, why: the record names the last affected release of a line only}
+
+- cve: CVE-2023-46805
+  products: [ivanti-policy-secure]
+  source: https://forums.ivanti.com/s/article/KB-CVE-2023-46805-Authentication-Bypass-CVE-2024-21887-Command-Injection-for-Ivanti-Connect-Secure-and-Ivanti-Policy-Secure-Gateways
+  basis: record  # the page needs scripts; the description says "9.x, 22.x"
+  why: exploited; the rows name the last affected release as beginning and end ("9.1R18 ≤ 9.1R18"), everything else unaffected
+  versions:
+    9.1R14.3: {is: affected, shown: possibly, why: the record names the last affected release of a line only}
+    9.1R18.1: {is: affected, shown: possibly, why: the record names the last affected release of a line only}
+
+- cve: CVE-2023-33009
+  products: [zyxel-firewall]
+  source: https://www.zyxel.com/global/en/support/security-advisories/zyxel-security-advisory-for-multiple-buffer-overflow-vulnerabilities-of-firewalls
+  basis: vendor
+  why: exploited; V5.36 Patch 1 is affected, Patch 2 the fix – also as the firmware writes it, "5.36(ABFW.1)"
+  versions:
+    5.36(ABFW.1): affected
+    V5.36(ABFW.1)C0: affected
+    5.36 Patch 1: affected
+    5.36p1: affected
+    "5.36": affected
+    5.36(ABFW.2): not affected
+
+- cve: CVE-2026-0257
+  products: [panos]
+  source: https://security.paloaltonetworks.com/CVE-2026-0257
+  basis: vendor
+  why: six fixes of a line in one field of 67 characters – cut, the last one ("11.1.4-") cleared 11.1.4-h32
+  versions:
+    11.1.4-h32: {is: affected, fix: 11.1.4-h33}
+    11.1.4-h33: not affected
+    11.1.5: {is: affected, fix: 11.1.6-h32}
+    11.1.14: {is: affected, fix: 11.1.15}
+    11.1.15: not affected

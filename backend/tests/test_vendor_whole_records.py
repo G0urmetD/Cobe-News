@@ -143,6 +143,27 @@ async def test_the_migration_marks_what_was_cut_and_has_it_fetched_again():
     assert left == 0
 
 
+async def test_the_migration_marks_version_texts_cut_at_64_characters():
+    """Palo Alto CVE-2026-0257 names six fixes as the end of a line; the last one was stored as "11.1.4-", and 11.1.4-h32
+    was "not affected"."""
+    whole = "11.1.15, 11.1.13-h5, 11.1.10-h25, 11.1.7-h6, 11.1.6-h32, 11.1.4-h33"
+    row = {"version": "11.1.0", "lessThan": whole[:64].strip(), "status": "affected"}
+    pan = _record("cvelist", []) | {"id": "cvelist:CVE-2026-0257", "ident": "CVE-2026-0257", "cves": ["CVE-2026-0257"]}
+    pan["data"]["cna"] = [{"affectedData": [{"vendor": "Palo Alto Networks", "product": "PAN-OS", "versions": [row], "defaultStatus": "unaffected"}]}]
+    async with db.session() as s:
+        await vendor.store(s, [pan], vendor.build_index())
+        await s.commit()
+    await _down_and_up()
+    async with db.session() as s:
+        a = await s.get(VendorAdvisory, "cvelist:CVE-2026-0257")
+        assert a.data["old_limit"] is True
+    got = evaluate(catalog.product("panos"), "cvelist", a.data, "11.1.4-h32")
+    assert (got.status, got.reason) == ("possible", "list_cut")
+    whole_row = {**a.data, "cna": [{"affectedData": [{"vendor": "Palo Alto Networks", "product": "PAN-OS", "versions": [{**row, "lessThan": whole}], "defaultStatus": "unaffected"}]}]}
+    whole_row.pop("old_limit")
+    assert evaluate(catalog.product("panos"), "cvelist", whole_row, "11.1.4-h32").status == "affected"
+
+
 async def test_the_round_reads_a_cut_record_of_the_cve_list_again(admin_client, monkeypatch):
     asked: list[str] = []
 

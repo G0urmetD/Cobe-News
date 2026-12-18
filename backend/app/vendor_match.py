@@ -1750,6 +1750,12 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                         matched = True
                         results.append(Verdict("possible", "line_not_listed", end.text if end > v and not incl else None))
                         continue
+                if status == "affected" and scheme == "ivanti" and incl and end is not None and v > end and v.key[:3] == end.key[:3] and not any(end.key[3:]):
+                    # "≤ 22.6R2" for an installed 22.6R2.1 (CVE-2023-46805, exploited, fixed in 22.6R2.3): whether the
+                    # sub-releases are meant, the record does not say
+                    matched = True
+                    results.append(Verdict("possible", "imprecise"))
+                    continue
                 if status == "affected" and start is not None and v <= start and x.get("changes") and _before_start(scheme, x["changes"], start):
                     matched = True
                     results.append(Verdict("possible", "unparsed_data"))
@@ -2734,10 +2740,29 @@ def evaluate(product: dict, source: str, data: dict, version: str | None) -> Ver
     if version and source in ("nvd", "cvelist"):
         data = _read_once(product, data)
     got = _checked_fix(product, source, data, _judge(product, source, data, version), version)
-    if got is not None and got.status == "not_affected" and data.get("old_limit") and (got.reason in NOT_NAMED or (got.detail.get("by") == "nvd" and "own_line" not in got.note)):
-        # stored by a parser before 0.1.62, which cut the lists at 200 versions (migration 0054): until it is read again
+    if got is not None and got.status == "not_affected" and data.get("old_limit") and (
+        got.reason in NOT_NAMED or (got.detail.get("by") == "nvd" and "own_line" not in got.note) or _cut_text(product, data)
+    ):
+        # stored by a parser before 0.1.62, which cut the lists at 200 versions and a text at 64 characters (migration
+        # 0054): until it is read again
         return Verdict("possible", "list_cut")
     return got
+
+
+OLD_TEXT = 64  # characters of a version text that a parser before 0.1.62 kept
+
+
+def _cut_text(product: dict, data: dict) -> bool:
+    """A row of this product with a version text of that length: what it ended with may be missing ("…, 11.1.4-")."""
+    names = _cna_names(product)
+    for src in [*(data.get("cna") or []), *(data.get("adp") or [])]:
+        for a in src.get("affectedData") or [] if isinstance(src, dict) else []:
+            if isinstance(a, dict) and _names_product(product, names, a):
+                for x in a.get("versions") or []:
+                    texts = [x.get(k) for k in ("version", "lessThan", "lessThanOrEqual")] + [c.get("at") for c in x.get("changes") or [] if isinstance(c, dict)]
+                    if any(isinstance(t, str) and OLD_TEXT - 1 <= len(t) <= OLD_TEXT for t in texts):  # (a space at the end went)
+                        return True
+    return False
 
 
 def _checked_fix(product: dict, source: str, data: dict, got: Verdict | None, version: str | None) -> Verdict | None:

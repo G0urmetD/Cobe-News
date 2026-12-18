@@ -347,3 +347,22 @@
     8.3.23: not affected
     8.1.33: not affected
     8.5.0: {is: not affected, shown: possibly, why: "the record calls every release it does not name affected, the NVD does not"}
+
+- cve: CVE-2025-0033
+  products: [amd-epyc]
+  source: https://www.amd.com/en/resources/product-security/bulletin/amd-sb-3020.html
+  basis: vendor
+  why: every processor series has its own fix under the same numbers – Milan 1.0.0.H, Turin 1.0.0.6
+  versions:
+    MilanPI 1.0.0.6: affected
+    MilanPI 1.0.0.H: not affected
+    1.0.0.6: {is: affected, shown: possibly, why: without the series the number says nothing}
+
+- cve: CVE-2024-38817
+  products: [vmware-nsx]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/25047
+  basis: vendor
+  why: deferred by the NVD; the vendor writes "VMware NSX, VMware Cloud Foundation" without a vendor, only CISA's row names the CPE
+  versions:
+    4.1.2: affected
+    4.2.1: not affected

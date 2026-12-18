@@ -1151,7 +1151,7 @@ Ein Produkt hinzufügen – in der Datei seiner Kategorie, z. B. `products/firew
   label: Example Firewall OS       # Anzeigename
   vendor: Example Corp
   cpes: [o:example:firewall_os]    # NVD-CPE part:vendor:product (ohne Version, ohne *)
-  scheme: generic                  # Versionsschema: panos fortios cisco windows vmware ivanti veeam sfos java sap distro cloud generic
+  scheme: generic                  # Versionsschema: panos fortios cisco windows vmware ivanti veeam sfos java sap agesa fos distro cloud generic … (app/vendor_versions.py)
   kw: [Example Firewall]           # Wörter, die passende News finden
   example: "7.2.1"                 # Beispielversion; Zahlen wie 8.0 in Anführungszeichen (sonst liest YAML eine Zahl)
   hint: nocpe                      # optional: Hinweis aus texts.yaml
@@ -1287,7 +1287,8 @@ uv run python -m app.catalog_nvd --cache ~/nvd-feeds   # Ablage der Dateien (Sta
 ```
 
 Es liest die täglichen Dateien der NVD (CVEs ab 2018 und das CPE-Verzeichnis, beim ersten Mal rund 330 MB, danach nur
-Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und rechnet knapp eine Minute. Gemeldet wird:
+Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und rechnet einige Minuten auf allen Kernen
+(`--names`: nur die Namen, knapp eine Minute). Gemeldet wird:
 
 | Prüfung | Was |
 |---|---|
@@ -1297,6 +1298,8 @@ Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und
 | `name`, `uncovered` | Namen, die der Hersteller in seinen CVE-Einträgen benutzt und die kein `cna` trifft – solche CVEs fehlen, bis die NVD sie analysiert hat |
 | `kev` (Produkt `kev`) | eine aktiv ausgenutzte CVE (KEV-Liste der CISA, seit 2018) eines Herstellers im Katalog, die zu keinem Produkt gehört – weder über die CPE noch über den Namen des Herstellers |
 | `kev-name` | eine ausgenutzte CVE der letzten Zeit, die erst mit der Analyse der NVD zu ihrem Produkt fand – der Name im Eintrag des Herstellers fehlt als `cna` |
+| `verdict` | eine Version, die der CVE-Eintrag selbst als betroffen nennt, gilt als „nicht betroffen“ – oder die CVE gehört nicht mehr zum Produkt |
+| `lost` | eine Zuordnung CVE ↔ Produkt, die das letzte Release hatte und dieser Stand nicht mehr hat |
 
 Exit-Code 1: etwas ist anzusehen, 2: keine Daten. Entweder den Eintrag korrigieren (vorher in den CVE-Eintrag schauen –
 ein falscher Name bringt die CVEs eines anderen Produkts) oder als Ausnahme **mit Grund** in
@@ -1307,6 +1310,18 @@ Bei `kev` ist die Frage zuerst, ob der Katalog das Produkt hat: dann fehlt ein N
 0.1.61); sonst kommt eine Ausnahme mit `product: kev` und der gemeldeten CPE dazu – so eng wie möglich, `a:apache:*`
 würde auch den nächsten fehlenden Namen eines vorhandenen Produkts verdecken. Welche CVEs ausgenutzt werden, steht in den
 Dateien der NVD selbst, ein weiterer Abruf ist nicht nötig; mit `--product` entfällt diese Prüfung.
+
+**Alle Einträge durchrechnen (`verdict`, `lost`)** – jede Regel des Abgleichs, die ein gepatchtes System als „nicht
+betroffen“ erkennt, kann auch ein verwundbares treffen, und einzelne Testfälle finden das nicht zuverlässig.
+`app/catalog_oracle.py` kennt diese Regeln nicht und liest jeden CVE-Eintrag so einfach wie möglich: einzeln genannte
+Versionen, Anfang und letztes Ende eines Bereichs, die Version direkt unter dem Fix, die CPEs der NVD mit ihrem
+Update-Feld – jeweils auch so, wie man sie eintippt (`9.3p1`, `9.3 p1`, `v9.3-p1`). Keine davon darf „nicht betroffen“
+sein: weder nur nach den Zeilen des Herstellers (die Tage vor der NVD-Analyse) noch nur nach der NVD noch nach beidem.
+Widerspricht sich ein Eintrag selbst, zählt das nicht. Danach beantwortet der Code des letzten Release-Tags (`git
+archive` in einen Temp-Ordner; `--against <Tag>` für einen anderen) dieselben Dateien, und jede verlorene Zuordnung
+wird gemeldet. Eine Ausnahme steht wie oben in `nvd_reviewed.yaml`, mit der CVE, der Seite (`cna`, `nvd`, `both`) und der
+Version als `value` (`CVE-2021-26291 both 3.8.1`). Eine Stichprobe echter Einträge läuft in `tests/test_oracle.py` bei
+jedem Test mit.
 
 #### Berichtigte CVE-Einträge
 
