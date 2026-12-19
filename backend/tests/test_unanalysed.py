@@ -251,6 +251,18 @@ def test_the_first_affected_release_is_not_the_only_one():
     assert [_says("rockwell-controllogix", v, row, adp=(cisa,), configs=configs)[0] for v in ("33.010", "33.017", "34.014")] == ["affected", "not_affected", "not_affected"]
 
 
+def test_a_cisa_row_for_several_products():
+    """ControlLogix CVE-2024-6077: CISA's row is called "compactlogix_5480_firmware", its CPEs name the ControlLogix as well."""
+    cpes = [f"cpe:2.3:o:rockwellautomation:{n}_firmware:*:*:*:*:*:*:*:*" for n in ("controllogix_5580", "compactlogix_5480")]
+    cisa = {"vendor": "rockwellautomation", "product": "compactlogix_5480_firmware", "defaultStatus": "unaffected", "cpes": cpes, "versions": [{"version": a, "lessThan": b, "status": "affected"} for a, b in (("32 .011", "33.017"), ("34.0", "34.014"))]}
+    row = _row("Rockwell Automation", "ControlLogix® 5580", _one("v.32.011"))
+    got = [_says("rockwell-controllogix", v, row, adp=(cisa,), source="cvelist")[:2] for v in ("32.011", "33.011", "33.017", "34.011", "34.014")]
+    assert [s for s, _ in got] == ["affected", "possible", "not_affected", "possible", "not_affected"]
+    assert got[3][1] == "cisa_affected"
+    other = {**cisa, "cpes": cpes[1:]}
+    assert _says("rockwell-controllogix", "34.011", row, adp=(other,), source="cvelist")[0] == "not_affected"
+
+
 def test_the_vendors_ranges_in_words_are_no_first_releases():
     """Confluence CVE-2024-21686: "7.19.0 to 7.19.21" – CISA's one range over all lines begins with one of them."""
     cisa = {"vendor": "atlassian", "product": "confluence_data_center", "defaultStatus": "unknown", "versions": [{"version": "7.13.0", "lessThan": "8.9.1", "status": "affected"}]}
@@ -491,6 +503,16 @@ def test_the_nvds_analysis_is_about_the_product_itself():
     # Chrome 91 for a 159 the NVD has looked at: only a year against numbers that are none stays open
     assert _says("openstack", "2025.1", configs=_nvd("a:openstack:neutron", (None, "26.0.3")))[:2] == ("possible", "other_scale")
     assert _says("bitcoin-core", "30.0", configs=_nvd("a:bitcoin:bitcoin_core", (None, "0.20.0")))[0] == "not_affected"
+
+
+def test_the_fix_of_a_line_of_two_part_versions():
+    row = _row("VMware", "SALT", ("3006.0", "3006.31"), ("3007.0", "3007.18"), ("3008.0", "3008.6"), default="")  # CVE-2026-59384
+    assert [_says("salt", v, row)[0] for v in ("3006.30", "3006.31", "3007.17", "3007.18", "3005.2")] == ["affected", "not_affected", "affected", "not_affected", "possible"]
+
+
+def test_hpes_range_from_zero():
+    row = _row("Hewlett Packard Enterprise (HPE)", "Instant ON", default="affected") | {"versions": [{"version": "0.0.0.0", "lessThanOrEqual": "3.4.1.0", "status": "affected"}]}
+    assert [_says("aruba-instant-on", v, row)[0] for v in ("3.1.0.0", "3.4.1.0", "3.5.0.0")] == ["affected", "affected", "possible"]  # CVE-2026-76738
 
 
 def test_the_last_affected_release_and_the_fix_say_nothing_about_older_ones():

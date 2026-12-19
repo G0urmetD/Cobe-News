@@ -1584,7 +1584,8 @@ def _adp_rows(blocks: list) -> list:
     """CISA's ADP rows for eval_cna: their defaultStatus "affected" sits next to a range and is no statement about every
     other version (GitLab CVE-2024-4835: 15.11 – < 17.0.1, default affected) – read as "unknown" (but Red Hat says of its
     platforms in the records of others just that, without any version: "Ansible Automation Platform 2"). And they carry the
-    backslashes of the CPE: "9.3\\(10\\)" (NX-OS CVE-2024-20291)."""
+    backslashes of the CPE: "9.3\\(10\\)" (NX-OS CVE-2024-20291). One row also stands for several products, which only its
+    CPEs name ("compactlogix_5480_firmware" with the CPE of the ControlLogix 5580: CVE-2024-6077)."""
 
     def plain(x: object) -> object:
         return {k: t.replace("\\", "") if isinstance(t, str) else t for k, t in x.items()} if isinstance(x, dict) else x
@@ -1595,8 +1596,16 @@ def _adp_rows(blocks: list) -> list:
             continue
         rows = [{**a, "defaultStatus": "unknown"} if isinstance(a, dict) and a.get("defaultStatus") == "affected" and (a.get("versions") or a.get("vendor") != "Red Hat") else a for a in b.get("affectedData") or []]
         rows = [{**a, "versions": [plain(x) for x in a["versions"]]} if isinstance(a, dict) and "\\" in str(a.get("versions")) and isinstance(a["versions"], list) else a for a in rows]
-        out.append({**b, "affectedData": rows})
+        out.append({**b, "affectedData": [x for a in rows for x in _of_each_cpe(a)]})
     return out
+
+
+def _of_each_cpe(a: object) -> list:
+    if not isinstance(a, dict) or not isinstance(a.get("cpes"), list):
+        return [a]
+    named = {(f[1], f[2]) for c in a["cpes"] if str(c).startswith("cpe:2.3:") and len(f := cpe_fields(str(c).replace("\\", ""))) > 2}
+    own = str(a.get("product") or "").replace(" ", "_").lower()
+    return [a, *({**a, "vendor": v.replace("_", " "), "product": p.replace("_", " ")} for v, p in sorted(named) if p.lower() != own)]
 
 
 def eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR, cna: str = "") -> Verdict | None:
@@ -2041,6 +2050,8 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                     ends_above = start is None and end is not None and v < end and v.key[:2] == end.key[:2]
                     results.append(Verdict("possible", "unparsed_data", note=frozenset({"named"} if status == "affected" and (begun or ends_above) else ())))
                     continue
+                if hpe and start is not None and not any(start.key):
+                    start = None  # "0.0.0.0 ≤ 3.4.1.0" (Instant On): everything up to the last affected release
                 if any(_PART.match(str(t or "").strip()) for t in (start_text, end_text)) and v.text[:1].isdigit():
                     results.append(Verdict("possible", "unparsed_data"))  # "< SigPack 3598", "< build_37758": no release
                     continue
@@ -2148,7 +2159,9 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                         alone = start is None and sum(y.get("status") == "affected" for y in versions) == 1
                         up_to = up_to or alone
                         past_end = past_end or alone or (len(end.key) > 2 and end.key[:2] == v.key[:2])
-                    if status == "affected" and end is not None and not incl and not line and len(end.key) >= 3 and (start is None or v >= start) and (scheme == "build" or x.get("whole_line") or _same_line(v, end)):
+                    if status == "affected" and end is not None and not incl and not line and len(end.key) >= 3 and (start is None or v >= start) and (scheme == "build" or x.get("whole_line") or _same_line(v, end)) or (
+                        status == "affected" and end is not None and not incl and not line and scheme == "generic" and a.get("defaultStatus") != "affected" and end.depth == v.depth == 2 and start is not None and v >= end and start.key == (v.key[0], 0) and start.key[0] == end.key[0] and len(ranged) > 1
+                    ):
                         # only an exclusive bound is a fix ("< 12.9.8"); "≤ 12.9.7" or "≤ 12.9.*" names the last
                         # affected release known – above it the defaultStatus still speaks; a two-part end ("< 12.9")
                         # is no fix of the whole major line 12 (12.10.1): the defaultStatus decides
@@ -2783,7 +2796,7 @@ def of_suite(product: dict, data: dict) -> bool:
     return bool(suite) and f"product of {suite}".lower() in re.sub(r"\s+", " ", str(data.get("desc") or "")).lower()
 
 
-_SINGLE = re.compile(r"(?i)^(?:version\s+)?v?\d[\w.]*$")
+_SINGLE = re.compile(r"(?i)^(?:version\s+)?(?:v\.?)?\d[\w.]*$")
 
 
 def _first_release(product: dict, cna: list, adp: list, b: Verdict | None, v: V | None) -> Verdict | None:
@@ -2795,8 +2808,8 @@ def _first_release(product: dict, cna: list, adp: list, b: Verdict | None, v: V 
     rows = [x for s in cna if isinstance(s, dict) for a in s.get("affectedData") or [] if isinstance(a, dict) and _names_product(product, names, a) for x in a.get("versions") or [] if isinstance(x, dict)]
     if any(_row_end(x) or x.get("status") != "affected" or not _SINGLE.match(str(x.get("version") or "").strip()) for x in rows):
         return None  # (Confluence CVE-2024-21686 "8.5.0 to 8.5.8": the vendor's own range)
-    alone = {re.sub(r"(?i)^v(?=\d)", "", str(x.get("version") or "").strip()) for x in rows if x.get("status") == "affected"} - {"", "0"}
-    begin = [s for s in _adp_rows(adp) if any(str(x.get("version")) in alone for a in s.get("affectedData") or [] if isinstance(a, dict) for x in a.get("versions") or [] if isinstance(x, dict))]
+    alone = {re.sub(r"(?i)^v\.?(?=\d)", "", str(x.get("version") or "").strip()) for x in rows if x.get("status") == "affected"} - {"", "0"}
+    begin = [s for s in _adp_rows(adp) if any(re.sub(r"\s+(?=\.)", "", str(x.get("version"))) in alone for a in s.get("affectedData") or [] if isinstance(a, dict) for x in a.get("versions") or [] if isinstance(x, dict))]
     cisa = eval_cna(_adp_product(product), begin, v, "adp") if begin else None
     return _like(cisa, "possible", "cisa_affected") if cisa is not None and cisa.status == "affected" and cisa.reason == "in_range" else None
 
