@@ -217,6 +217,8 @@ const auditDe: Record<string, string> = {
   "audit.field.reason": "Grund",
   "audit.field.why": "Anlass",
   "audit.field.scope": "Umfang",
+  "audit.field.unlisted": "Unbekannte Version bestätigt",
+  "audit.field.unlisted_ok": "Unbekannte Version bestätigt",
   "audit.field.count": "Anzahl",
   "audit.field.by_admin": "Durch Admin",
   "audit.field.method": "Anmeldeart",

@@ -82,6 +82,7 @@ COLUMNS_NOT_IN_SQLITE = frozenset(
         ("users", "role_groups"),
         ("vendor_versions", "confirmed_at"),
         ("vendor_versions", "confirmed_by"),
+        ("vendor_versions", "unlisted_ok"),  # 0.1.62: false – nobody was asked
         ("user_sessions", "method"),
         ("user_sessions", "passkey_id"),
         ("news_reads", "unread"),

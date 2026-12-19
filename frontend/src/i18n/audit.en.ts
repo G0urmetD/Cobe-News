@@ -216,6 +216,8 @@ const auditEn: Record<string, string> = {
   "audit.field.reason": "Reason",
   "audit.field.why": "Cause",
   "audit.field.scope": "Scope",
+  "audit.field.unlisted": "Unknown version confirmed",
+  "audit.field.unlisted_ok": "Unknown version confirmed",
   "audit.field.count": "Count",
   "audit.field.by_admin": "By an admin",
   "audit.field.method": "Sign-in method",

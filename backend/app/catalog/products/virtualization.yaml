@@ -464,4 +464,5 @@
   where: client_about
   # Citrix states that StoreFront follows the lifecycle of Citrix Virtual Apps and Desktops and uses its version numbers
   # (2402, 2507, ...).
+  depth: 1  # "2402" is the whole release – the lines' newest versions are those of Virtual Apps and Desktops
   eol: citrix-vad
