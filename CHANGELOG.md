@@ -84,7 +84,7 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 
 ### Sicherheit
 - **Abhängigkeiten aktualisiert**, u. a. react-router 8.5.5 (Denial of Service über das Routen-Manifest, Prototype Pollution) und vite 8.4.4 (Codeausführung über den Entwicklungsserver – betrifft nur die Entwicklung, nicht das Image); dazu TypeScript 7, vitest 5, i18next 27, radix-ui 1.9, FastAPI 0.168, SQLAlchemy 2.1.10, cryptography 51 und frische Basis-Images (Node 24.24, PostgreSQL 18.7, nginx 1.30.9). `npm audit` und `uv audit` ohne Befund.
-- **Befristete Ausnahme in der Image-Prüfung**: CVE-2026-38754 (busybox im Proxy-Image) blockiert den Release bis zum 31.01.2027 nicht – die Korrektur 1.37.0-r33 ist für Alpine 3.24 noch nicht veröffentlicht, und die Shell läuft im Proxy nur beim Start mit Werten aus der `.env`. Danach blockiert der Befund wieder; Ausnahmen gelten je Befund und Image, mit Enddatum, und stehen im Scan-Bericht (SICHERHEIT-SCANS.md, Befristete Ausnahmen).
+- **Befristete Ausnahmen in der Image-Prüfung**: CVE-2026-38754 (busybox im Proxy-Image) und CVE-2026-124747 (busybox im Proxy- und im Datenbank-Image) blockieren den Release bis zum 31.01.2027 nicht – Alpine liefert die Korrekturen für arm64 noch nicht aus, für amd64 nimmt der Build sie mit. Die Shell läuft im Proxy nur beim Start mit Werten aus der `.env`, und `wget` (CVE-2026-124747) ruft in beiden Images nichts auf. Danach blockieren die Befunde wieder; Ausnahmen gelten je Befund und Image, mit Enddatum, und stehen im Scan-Bericht (SICHERHEIT-SCANS.md, Befristete Ausnahmen).
 
 ### Betrieb
 - **Referenzsatz**: 181 geprüfte Fälle mit den Angaben der Hersteller laufen bei jedem Build mit, dazu Zufallstests, dass unklare Daten nie „nicht betroffen“ ergeben.

@@ -39,7 +39,9 @@ NOCONFIG=(--config "" --ignorefile "")
 # finding stays in the reports and is listed in summary.md. Format: image name (the repository's last part, e.g.
 # cobe-news-proxy)|ID|YYYY-MM-DD|reason
 EXCEPTIONS=(
-  "cobe-news-proxy|CVE-2026-38754|2027-01-31|busybox shell DoS; the shell only runs nginx's entrypoint scripts at start with values from .env; fixed in 1.37.0-r33, not yet published for Alpine 3.24"
+  "cobe-news-proxy|CVE-2026-38754|2027-01-31|busybox shell DoS; the shell only runs nginx's entrypoint scripts at start with values from .env; fixed in 1.37.0-r33, for arm64 not yet published in Alpine 3.24"
+  "cobe-news-proxy|CVE-2026-124747|2027-01-31|busybox wget, resuming an FTP download; nothing in the image calls wget; fixed in 1.37.0-r35, for arm64 not yet published in Alpine 3.24"
+  "cobe-news-db|CVE-2026-124747|2027-01-31|busybox wget, resuming an FTP download; nothing in the image calls wget; fixed in 1.38.0-r12, for arm64 not yet published in Alpine 3.25"
 )
 TODAY="$(date -u +%Y-%m-%d)"
 
