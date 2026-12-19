@@ -1177,7 +1177,7 @@ Version besteht, wenn endoflife.date es nicht oder falsch zeigt – weniger Teil
 und ohne `depth` ist keine Version ungenau). Regeln für eingetragene Versionen (`app/version_input.py`): `pattern`
 (regulärer Ausdruck, dem eine Version genügen muss, z. B. nur Builds) mit `pattern_hint` (Text aus texts.yaml),
 `normalize` (Anzeigeformen übersetzen: `two_digit_year`, `netscaler`, `ise_patch`, `office_build`, `nginx_plus`,
-`checkpoint`, `horizon_yymm`, `leading_zeros` – Exchange `15.02.1748.024` → `15.2.1748.24`, `ipfire_core` – IPFire `2.27 - Core Update 174` → `2.27 Core 174`), `lines_only` (`lts`: nur
+`checkpoint`, `horizon_yymm`, `leading_zeros` – Exchange `15.02.1748.024` → `15.2.1748.24`, `ipfire_core` – IPFire `2.27 - Core Update 174` → `2.27 Core 174`, `dash_beta` – `2.5.0-b1` ist beim Hersteller eine Beta, sonst ein Build), `lines_only` (`lts`: nur
 die Linien, die endoflife.date als LTS führt, sind die des Produkts – Firefox ESR, Jenkins LTS; `all`: jede gelistete
 Linie; eine Version dazwischen auf keiner davon wird abgelehnt, ältere und neuere als die bekannten nicht), `belongs` (`[{pattern, to}]` – Formen eines abgetrennten Produkts, z. B. pfSense Plus bei pfSense CE),
 `editions` (Editionen mit gleichen Versionsnummern und ihren Build-Bereichen, z. B. SharePoint 2016/2019/SE),
@@ -1321,7 +1321,8 @@ sein: weder nur nach den Zeilen des Herstellers (die Tage vor der NVD-Analyse) n
 Zeilen der CISA oder nach allem zusammen. Die Gegenrichtung ebenso: was ein Eintrag als Korrektur nennt (Ende eines
 Bereichs, Wechsel auf „unaffected“, auch ohne den Build dahinter: QNAP `5.2.0.2851`), darf nicht „betroffen“ sein, und
 jede empfohlene Version nicht selbst betroffen. Ein Bereich, dessen zwei Enden gleich gelesen werden (Fabric OS `8.2.0` –
-`8.2.0_cbn3`), wird gemeldet. Widerspricht sich ein Eintrag selbst, zählt das nicht. Was nicht gefragt wurde, steht am Ende
+`8.2.0_cbn3`), wird gemeldet. Widerspricht sich ein Eintrag selbst, zählt das nicht. Nennt der
+CVE-Eintrag selbst das Produkt nicht, muss auch gelten, was nur die CISA als betroffen nennt: „möglicherweise“ reicht. Was nicht gefragt wurde, steht am Ende
 mit seinem Grund und der Anzahl da (vom Versionsfeld abgelehnt, keine Version unter dem Ende bekannt, …). Danach beantwortet der Code des letzten Release-Tags (`git
 archive` in einen Temp-Ordner; `--against <Tag>` für einen anderen) dieselben Dateien, und jede verlorene Zuordnung
 wird gemeldet. Eine Ausnahme steht wie oben in `nvd_reviewed.yaml`, mit der CVE, der Seite (`cna`, `nvd`, `adp`, `both`) und der
