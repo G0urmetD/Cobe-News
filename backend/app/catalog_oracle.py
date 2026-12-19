@@ -16,6 +16,8 @@ The matching (app/vendor_match.py) knows dozens of ways CNAs write versions, and
   cpe-start   … and the ends of the NVD's ranges in the same way: cpe-last, cpe-below
   model       of a product with `models`: every version asked for that the row or the CPE of one model takes in, whatever the
               others say of it – the fix of one may be affected in another (S7-1500 CVE-2023-28831: 2.9.7 and 3.0.3)
+  scale       the catalogue's example version, "not affected" by rows whose numbers are all far from it: they count something
+              else, a component or a tool (OpenStack 2025.1 and "Neutron < 26.0.6")
   empty       a range whose two ends read the same or the wrong way round ("8.2.0 – < 8.2.0_cbn3"): a suffix nobody read
 
 and the other way round
@@ -431,8 +433,8 @@ def _first_releases(product: dict, data: dict) -> bool:
     rows = [x for _, x in _rows(product, data.get("cna"))]
     if not rows or any(x.get("status") != "affected" or [(s, e) for s, e, _ in _plain(x)] != [(str(x.get("version") or "").strip(), "")] for x in rows):
         return False
-    single = {str(x.get("version") or "").strip().lstrip("vV") for x in rows} - OPEN
-    return any(x.get("lessThan") and str(x.get("version") or "") in single for _, x in _rows(_adp_product(product), data.get("adp")))
+    single = {str(x.get("version") or "").strip().lstrip("vV.") for x in rows} - OPEN
+    return any(x.get("lessThan") and str(x.get("version") or "").replace(" ", "") in single for _, x in _rows(_adp_product(product), data.get("adp")))
 
 
 def _unfixed(x: dict, scheme: str, v: V) -> bool:
@@ -560,6 +562,74 @@ def claims(product: dict, data: dict, left: Counter | None = None) -> list[Claim
     return list(out)
 
 
+def _each_product(blocks: object) -> list[dict]:
+    """CISA's rows, once per product: one row stands for several, which only its CPEs name (ControlLogix CVE-2024-6077)."""
+    out = []
+    for a in (a for b in blocks if isinstance(b, dict) for a in b.get("affectedData") or []) if isinstance(blocks, list) else ():
+        if isinstance(a, dict):
+            named = {(str(a.get("vendor") or ""), str(a.get("product") or "")): a}
+            for f in (cpe_fields(str(c)) for c in a.get("cpes") or [] if str(c).startswith("cpe:2.3:")):
+                if len(f) > 2:
+                    named.setdefault((f[1], f[2]), {**a, "vendor": f[1].replace("_", " "), "product": f[2].replace("_", " ")})
+            out += named.values()
+    return [{"affectedData": out}] if out else []
+
+
+def example_of(product: dict) -> str | None:
+    """The catalogue's example of a version as it would be stored; None: none, or a service."""
+    if (product.get("scheme") or "generic") in ("cloud", "distro") or not product.get("example"):
+        return None
+    got = version_input.check(product, str(product["example"]))
+    return got.value if got.ok else None
+
+
+def _numbers(product: dict, data: dict) -> tuple[set[int], set[int]]:
+    """The first numbers of what a record names for the product: in the CNA's rows (also "ColdFusion 2025", their name), in
+    the NVD's CPEs."""
+    rows, texts = set(), set()
+    for a, x in _rows(product, data.get("cna")):
+        rows |= {str(x.get(k) or "") for k in ("version", "lessThan", "lessThanOrEqual")} | {str(c.get("at") or "") for c in x.get("changes") or [] if isinstance(c, dict)}
+        texts |= set(re.findall(r"(?<![\w.])\d+", str(a.get("product") or "")))
+    cpes = {t for parts, m in _cpes(product, data.get("configs")) for t in (parts[3], *(_bound(m, k) for k in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding")))}
+    return tuple({int(n) for t in ts - OPEN for n in re.findall(r"(?<!\d)(?<!\d\.)\d+", t)} for ts in (rows | texts, cpes))  # type: ignore[return-value]
+
+
+def off_scale(product: dict, named: set[int], major: int) -> bool:
+    """Every number the rows name for the product is far from the version, and the product's release lines know none like
+    them. (The matching has a rule of its own for that, _on_scale – this one is as simple as possible.)"""
+    from app import vendor_catalog
+
+    had = {int(m[1]) for r in vendor_catalog.product_releases(product) if (m := re.match(r"(?i)[vr]?(\d+)", str(r.get("name") or "")))}
+    before, years = int(product.get("numbers_before") or 0), range(1990, 2100)
+    if not named or named & had or (before and any((n <= before) != (major <= before) for n in named)):
+        return False
+    if major in years:
+        return not any(n in years for n in named)
+    if not (named := {n for n in named if n not in years}):  # (but "2019 (14.0)")
+        return major < 1000
+    if any(h not in years and h <= 2 * max(named) + 5 for h in had) and max(named) > 0:
+        return False  # Firefox ESR 60, where the lines known begin with 78
+    return major > 1 if not max(named) else major > 2 * max(named) + 5 or min(named) > 4 * major + 5
+
+
+def judge_example(product: dict, cve: str, data: dict, example: str) -> tuple[list[int], list[Miss]]:
+    """([the record judges the example version, it clears it, it names such a number], the miss of kind "scale")."""
+    got = evaluate(product, "nvd", data, example)
+    alone = evaluate(product, "cvelist", {**data, "configs": [], "adp": []}, example) if data.get("cna") else None
+    if (m := re.search(r"\d+", example)) is None or got is None:
+        return [0, 0, 0], []
+    rows, cpes = _numbers(product, data)
+    wrong = []
+    if (product.get("scheme") or "generic") == "generic" and alone is not None and alone.status == "not_affected" and alone.reason in _BY_NUMBERS and off_scale(product, rows, int(m[0])):
+        wrong = [Miss(cve, product["key"], "cna", "scale", example, f"{alone.status}/{alone.reason}")]
+    major = int(m[0])
+    alike = any(n == major or (n and n / 2 - 3 <= major <= 2 * n + 5) for n in rows | cpes)
+    return [1, int(got.status == "not_affected"), int(alike)], wrong
+
+
+_BY_NUMBERS = frozenset({"out_of_range", "newer_than_listed", "newer_line", "fixed"})
+
+
 def check(product: dict, cve: str, data: dict, left: Counter | None = None) -> tuple[int, list[Miss]]:
     """(verdicts asked for, those that are wrong) of one record and product. `left` counts what was not asked, per cause."""
     scheme = product.get("scheme") or "generic"
@@ -576,6 +646,7 @@ def check(product: dict, cve: str, data: dict, left: Counter | None = None) -> t
         "both": ("nvd", data),
     }
     cisa = _adp_product(product) if data.get("adp") else product
+    data = {**data, "adp": _each_product(data.get("adp"))}  # (what is asked keeps the rows as they are)
     asked, out = 0, []
     seen: dict[tuple[str, str], tuple[str, str | None]] = {}
 
@@ -664,6 +735,7 @@ SHARD_BYTES = 6_000_000  # of a packed year file: how much one job takes
 class Run:
     links: Links = field(default_factory=dict)
     asked: int = 0
+    examples: dict[str, list[int]] = field(default_factory=dict)  # product → the records that judge its example version, those that clear it, those that name a number like it
     misses: list[Miss] = field(default_factory=list)
     left: dict[str, list[int]] = field(default_factory=dict)  # why something was not asked → records and products, versions
 
@@ -672,6 +744,10 @@ class Run:
             mine = self.left.setdefault(cause, [0, 0])
             mine[0] += pairs
             mine[1] += versions
+
+    def add_examples(self, more: dict[str, list[int]]) -> None:
+        for key, counts in more.items():
+            self.examples[key] = [a + b for a, b in zip(self.examples.get(key, (0, 0, 0)), counts, strict=True)]
 
 
 def linked(file: str, shard: int, shards: int) -> Iterator[tuple[dict, tuple[str, ...], tuple[str, ...]]]:
@@ -693,6 +769,7 @@ def _job(args: tuple[str, int, int, frozenset[str] | None]) -> Run:
 
     file, shard, shards, only = args
     out = Run()
+    examples = {p["key"]: e for p in vendor_catalog.load()["products"] if (e := example_of(p))}
     for a, whole, rows in linked(file, shard, shards):
         if whole or rows:
             out.links[a["ident"]] = (whole, rows)
@@ -702,6 +779,10 @@ def _job(args: tuple[str, int, int, frozenset[str] | None]) -> Run:
                 n, misses = check(vendor_catalog.product(key), a["ident"], a["data"], left)
                 out.asked += n
                 out.misses += misses
+                if e := examples.get(key):
+                    counts, wrong = judge_example(vendor_catalog.product(key), a["ident"], a["data"], e)
+                    out.misses += wrong
+                    out.add_examples({key: counts})
                 out.add_left({cause: [1, k] for cause, k in left.items() if k})
     return out
 
@@ -723,6 +804,7 @@ def run(files: Iterable[Path], only: frozenset[str] | None = None) -> Run:
             out.asked += r.asked
             out.misses += r.misses
             out.add_left(r.left)
+            out.add_examples(r.examples)
     return out
 
 

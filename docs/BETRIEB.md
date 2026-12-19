@@ -1324,6 +1324,7 @@ Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und
 | `kev` (Produkt `kev`) | eine aktiv ausgenutzte CVE (KEV-Liste der CISA, seit 2018) eines Herstellers im Katalog, die zu keinem Produkt gehört – weder über die CPE noch über den Namen des Herstellers |
 | `kev-name` | eine ausgenutzte CVE der letzten Zeit, die erst mit der Analyse der NVD zu ihrem Produkt fand – der Name im Eintrag des Herstellers fehlt als `cna` |
 | `verdict` | eine Version, die der CVE-Eintrag selbst als betroffen nennt, gilt als „nicht betroffen“ – oder die CVE gehört nicht mehr zum Produkt; umgekehrt gilt eine Version, die der Eintrag als Korrektur nennt, oder die empfohlene Version selbst als „betroffen“ |
+| `example` | die Beispielversion (`example`) eines Produkts ist bei jedem seiner Einträge „nicht betroffen“, und keiner nennt eine Version, die ihr ähnelt – der Katalog und die Einträge zählen womöglich Verschiedenes |
 | `lost` | eine Zuordnung CVE ↔ Produkt, die das letzte Release hatte und dieser Stand nicht mehr hat |
 
 Exit-Code 1: etwas ist anzusehen, 2: keine Daten. Entweder den Eintrag korrigieren (vorher in den CVE-Eintrag schauen –
@@ -1358,7 +1359,9 @@ jede empfohlene Version nicht selbst betroffen. Ein Bereich, dessen zwei Enden g
 kein Widerspruch, wenn eine Version für ein Modell die Korrektur und für ein anderes betroffen ist (S7-1500
 CVE-2023-28831: 2.9.7 und 3.0.3): jede gefragte Version, die die Zeile oder CPE auch nur eines Modells als betroffen nennt,
 darf nicht „nicht betroffen“ sein (`model`). Nennt der CVE-Eintrag selbst das Produkt nicht oder nur die erste betroffene
-Version (ControlLogix CVE-2024-6207), muss auch gelten, was nur die CISA als betroffen nennt: „möglicherweise“ reicht. Was nicht gefragt wurde, steht am Ende
+Version (ControlLogix CVE-2024-6207), muss auch gelten, was nur die CISA als betroffen nennt: „möglicherweise“ reicht. Eine
+Zeile der CISA steht für jedes Produkt, das ihre CPEs nennen (CVE-2024-6077). Die Beispielversion jedes Produkts darf
+außerdem kein Eintrag freisprechen, dessen Nummern alle weit von ihr entfernt sind (`scale`). Was nicht gefragt wurde, steht am Ende
 mit seinem Grund und der Anzahl da (vom Versionsfeld abgelehnt, keine Version unter dem Ende bekannt, …). Danach beantwortet der Code des letzten Release-Tags (`git
 archive` in einen Temp-Ordner; `--against <Tag>` für einen anderen) dieselben Dateien, und jede verlorene Zuordnung
 wird gemeldet. Eine Ausnahme steht wie oben in `nvd_reviewed.yaml`, mit der CVE, der Seite (`cna`, `nvd`, `adp`, `both`) und der

@@ -68,6 +68,7 @@
 - {product: znuny, value: ["Centuran Consulting / OTRS Community Edition", "* / ((OTRS)) Community Edition"], reason: "the old Community Edition 6 and a fork of it: every version counts as affected there, Znuny's are in records of its own"}
 - {product: phoenix-plcnext, value: "Phoenix Contact / PLCnext Engineer", reason: "the engineering tool on the PC, not the controller's firmware"}
 - {product: rockwell-controllogix, value: "Rockwell Automation / CompactLogix® 5370*", reason: "the older controllers 5370 and 5570"}
+- {product: sap-businessobjects, value: "CVE-2023-42472 cna 4.3", reason: "SAP writes the release 4.2 as 420 – 4.3 is not in the record"}
 - {product: sap-hana, value: "SAP_SE / SAP HANA (Display Product Catalog*", reason: "an application, versions of GTSCORE"}
 - {product: azure-devops-server, value: "Microsoft / Azure DevOps", reason: "the cloud service"}
 - product: "ibm-*"

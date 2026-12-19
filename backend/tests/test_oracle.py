@@ -757,7 +757,8 @@ def test_the_oracle_asks_every_model_for_itself(monkeypatch):
 
 
 def test_the_oracle_asks_for_cisas_ranges_next_to_first_releases(monkeypatch):
-    """ControlLogix CVE-2024-6207: the CNA's rows name the product, so CISA's "34.0 – < 34.014" was not asked for."""
+    """ControlLogix CVE-2024-6207: the CNA's rows name the product, so CISA's "34.0 – < 34.014" was not asked for. (Its row
+    may be called like another product, its CPEs name ours: CVE-2024-6077.)"""
     cisa = _cna("rockwellautomation", "controllogix_5580_firmware", [_row("28.011", lessThan="33.017"), _row("34.0", lessThan="34.014")], "unknown")
     data = {"cna": _cna("Rockwell Automation", "ControlLogix® 5580", [_row("V28.011")], "unaffected"), "adp": cisa}
     data["configs"] = _cpe("o:rockwellautomation:controllogix_5580_firmware", {"StartIncluding": "28.011", "EndExcluding": "33.017"}, {"StartIncluding": "34.011", "EndExcluding": "34.014"})

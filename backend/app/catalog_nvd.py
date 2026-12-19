@@ -66,6 +66,7 @@ AGENT = "Mozilla/5.0 (compatible; catalogue-check)"
 REVIEWED = catalog_data.DIR / "nvd_reviewed.yaml"
 REPO = catalog_data.DIR.parents[2]
 MIN_SIBLING = 5  # recent CVEs a sibling needs
+MIN_EXAMPLE = 5  # records that judge a product's example version
 MIN_NAME = 3  # recent records a CNA name needs
 # words that do not tell two products of a vendor apart
 GENERIC = frozenset("a an and the for of os firmware software server client app application platform system suite edition enterprise community standard professional pro".split())
@@ -435,6 +436,8 @@ def verdict(m: catalog_oracle.Miss) -> Finding:
         text = "two versions that read as one – the range is empty"
     elif m.kind == "fix-shown":
         text = m.got  # "recommended for 11.0.5, and affected itself"
+    elif m.kind == "scale":
+        text = f"{m.got}, but the numbers of the record count something else (scale)"
     else:
         text = f"{m.got}, but the record {'names it as fixed' if m.kind.startswith('fix') else 'calls it affected'} ({m.kind})"
     return Finding(m.product, "verdict", f"{m.cve} {m.part} {m.version}", text)
@@ -452,6 +455,9 @@ def check_records(files: list[Path], only: frozenset[str] | None, against: str |
         for cause, (pairs, versions) in sorted(got.left.items(), key=lambda x: (-x[1][1], x[0])):
             print(f"  {pairs:8} {versions:8}  {cause}", file=sys.stderr)
     yield from map(verdict, got.misses)
+    for key, (judged, cleared, alike) in sorted(got.examples.items()):
+        if judged >= MIN_EXAMPLE and cleared == judged and not alike:
+            yield Finding(key, "example", str(catalog.product(key)["example"]), f"not affected by any of its {judged} records, and none names a version like it")
     if against:
         for cve, key, rows in sorted(catalog_oracle.lost(old, got.links)):
             if only is None or key in only:

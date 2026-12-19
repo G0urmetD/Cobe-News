@@ -212,6 +212,29 @@ def test_an_abbreviation_of_the_vendor(monkeypatch):
     assert [f[0] for f in _gaps(monkeypatch, [ours], _unread(1, "Hewlett Packard Enterprise (HPE)", "Instant ON"))] == ["instant-on"]
 
 
+def test_an_example_on_another_scale():
+    """The catalogue's example version, cleared by rows that count a component (OpenStack 2025.1, "Neutron < 26.0.6")."""
+    judge = catalog_oracle.judge_example
+
+    def rows(*ends: str, name: str = "Shield") -> dict:
+        return {"desc": "", "configs": [], "adp": [], "cna": [{"affectedData": [{"vendor": "Acme", "product": name, "defaultStatus": "unaffected", "versions": [{"version": "0", "lessThan": e, "status": "affected"} for e in ends]}]}]}
+
+    shield = _p(cna=[["Acme", "Shield"]])
+    off = [(e, v) for e, v in (("26.0.6", 2025), ("0.9.34", 2), ("5.5.4", 22), ("2026.1", 4)) if catalog_oracle.off_scale(shield, {int(e.split(".")[0])}, v)]
+    assert off == [("26.0.6", 2025), ("0.9.34", 2), ("5.5.4", 22), ("2026.1", 4)]
+    assert not any(catalog_oracle.off_scale(shield, n, v) for n, v in (({7, 8}, 9), ({2019, 14}, 14), ({2023}, 2025), ({0}, 1), ({12}, 20)))
+    assert not catalog_oracle.off_scale({**shield, "numbers_before": 5}, {5}, 2024)  # Nagios XI 5.11, then 2024R1
+    assert judge(shield, "CVE-2026-1", rows("8.1.2"), "9.0.1") == ([1, 1, 1], [])
+    assert judge(shield, "CVE-2026-1", rows("26.0.6"), "2025.1") == ([1, 0, 0], [])  # (the matching leaves it open: other_scale)
+
+
+def test_an_example_every_record_clears(monkeypatch):
+    run = catalog_oracle.Run(examples={"shield": [5, 5, 0], "sword": [5, 5, 1], "axe": [5, 4, 0], "bow": [4, 4, 0]})
+    monkeypatch.setattr(catalog_oracle, "run", lambda files, only: run)
+    monkeypatch.setattr(catalog_nvd.catalog, "product", lambda key: {"key": key, "example": "7.1"})
+    assert [(f.product, f.check, f.value) for f in catalog_nvd.check_records([], None, None)] == [("shield", "example", "7.1")]
+
+
 def test_commits_alone_are_no_gap(monkeypatch):
     cve = _unread(1, "Acme AG", "Shield Gateway")
     cve["cve"]["affected"][0]["affectedData"][0]["versions"] = [{"version": "0", "lessThan": "b4c199c5906ff53368926c2a5839881f41957e7f", "status": "affected"}]
