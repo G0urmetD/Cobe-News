@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import urlsplit
 
-from sqlalchemy import Text, and_, cast, delete, literal, not_, or_, select, update
+from sqlalchemy import Text, and_, cast, delete, func, literal, not_, or_, select, update
 from sqlalchemy.dialects.postgresql import JSONPATH
 from sqlalchemy.dialects.postgresql import array as pg_array
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -560,7 +560,8 @@ def _relink_candidates(product: dict):  # noqa: ANN202
     """Which stored advisories can concern the product at all – decided by PostgreSQL on the JSONB, so only those are
     shipped and matched in Python (not 60k NVD records as JSON text: following a product took ~1 s). Every advisory of
     the vendors' own sources (a few hundred); NVD records only where a configuration names one of its CPEs (as written
-    in the catalogue and without CPE escapes) or the CNA data names a word of its CNA product names. link() decides."""
+    in the catalogue and without CPE escapes), the CNA data names a word of its CNA product names or the description its
+    suite. link() decides (test_relink: both agree over the whole catalogue)."""
     paths = []
     for c in product.get("cpes") or []:
         for form in dict.fromkeys((c, c.replace("\\", ""))):
@@ -585,6 +586,8 @@ def _relink_candidates(product: dict):  # noqa: ANN202
             conds.append(and_(unread, VendorAdvisory.data.op("@?")(cast(literal(path), JSONPATH))))
     for _eco, name in product.get("osv") or []:
         conds.append(VendorAdvisory.data.op("@?")(cast(literal(f"$.packages[*].name ? (@ == {_jp_string(str(name))})"), JSONPATH)))  # OSV: its packages
+    if suite := product.get("suite"):  # named in the description, the row names the module (of_suite)
+        conds.append(func.regexp_replace(VendorAdvisory.data["desc"].as_string(), r"\s+", " ", "g").icontains(f"product of {suite}", autoescape=True))
     return or_(VendorAdvisory.source.not_in(CVE_SOURCES), *conds)
 
 
