@@ -1181,7 +1181,8 @@ und ohne `depth` ist keine Version ungenau). Regeln für eingetragene Versionen 
 die Linien, die endoflife.date als LTS führt, sind die des Produkts – Firefox ESR, Jenkins LTS; `all`: jede gelistete
 Linie; eine Version dazwischen auf keiner davon wird abgelehnt, ältere und neuere als die bekannten nicht), `belongs` (`[{pattern, to}]` – Formen eines abgetrennten Produkts, z. B. pfSense Plus bei pfSense CE),
 `editions` (Editionen mit gleichen Versionsnummern und ihren Build-Bereichen, z. B. SharePoint 2016/2019/SE),
-`line_depth` (Teile, die eine Linie mit eigenen Zeilen in CVE-Einträgen bilden, Exchange: 3), `cpe_lines` (`[{cpe, from,
+`line_depth` (Teile, die eine Linie mit eigenen Zeilen in CVE-Einträgen bilden, Exchange: 3; CODESYS: 1, weil 3.5 und 4.x
+nebeneinander laufen), `cpe_lines` (`[{cpe, from,
 below}]` – eine CPE, die nur für einen Versionsbereich steht: `sql_server_2019` für 15.x), `older_unsaid` (die
 Zeilen des Herstellers nennen nur die unterstützten Linien; `true`: alles unter der ältesten genannten ist
 „möglicherweise“, nicht „nicht betroffen“ – Citrix; `eol`: nur Linien, deren Support beim Erscheinen der neuesten
@@ -1192,7 +1193,18 @@ Release die eingetragene Version ist – SAP NetWeaver ABAP: `SAP_BASIS`; nennt 
 Ergebnis „möglicherweise“) und `cpe_editions`
 (`[cpe, sw_edition]` – nur diese Editionen einer CPE zählen, Firefox `esr`, Jenkins `lts`), `excluded_names`
 (Produktnamen in CSAF-Dokumenten und CNA-Zeilen, die trotz passender CPE ein anderes Produkt sind – Dovecot:
-`OX Dovecot Pro`). Gegen die Release-Linien
+`OX Dovecot Pro`), `models: true` (ein Produkt des Katalogs steht für viele Modelle mit eigenen Firmware-Nummern – Moxa
+NPort, SCALANCE: eine Zeile über ein Modell ist nur „möglicherweise“, außer sie nennt die ganze „family“).
+
+**Namen in CVE-Einträgen (`cna`, `[Hersteller, Produkt]`)** – bis die NVD einen Eintrag analysiert hat (das dauert Wochen,
+oder es geschieht nie), führt nur der Name zum Produkt. Von selbst gelten: der Hersteller vor dem Namen, eine Version
+oder Linie dahinter, eine Abkürzung in Klammern aus den Anfangsbuchstaben („ClearPass Policy Manager (CPPM)“), „(On-Premise)“,
+„Series“ und CU-/SP-Stände, bei Siemens auch die Linie im Namen („SIMATIC WinCC V8.0“). Ohne `cna` zählen die Namen aus den
+CPEs, ein Hersteller auch in einem Wort (`redhat` = „Red Hat“); mit `cna` zählen nur diese. Steht hinter dem Namen das Modell,
+endet der Eintrag mit `*` (`[Moxa, "NPort*"]`, „PowerStore*“) – der Hersteller muss dann genau stimmen, und der Anfang darf
+kein anderes Produkt treffen. Module, Plug-ins, Provider, SDKs und Bibliotheken für ein Produkt sind das Produkt nicht.
+
+Gegen die Release-Linien
 von endoflife.date wird jede Version auf Plausibilität geprüft. Eine Build-Tabelle (`kind: names`) nennt `products`,
 `sources`, `fetched`, optional `strip`, `extract`, `claims`, `hint` und `rows: [{value, names}]` – ein Name, den die
 Tabelle zweimal vergibt, stoppt den Start. Ein Eintrag ohne `label` verschiebt nur ein
@@ -1297,6 +1309,7 @@ Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und
 | `sibling` | ein ähnlicher Name mit deutlich mehr CVEs, der nicht eingetragen ist |
 | `none` | ein Produkt, zu dem keine CVE gefunden wird |
 | `name`, `uncovered` | Namen, die der Hersteller in seinen CVE-Einträgen benutzt und die kein `cna` trifft – solche CVEs fehlen, bis die NVD sie analysiert hat |
+| `gap` | eine CVE der letzten 18 Monate ohne Analyse der NVD, die zu keinem Produkt führt, obwohl eine betroffene Zeile eines bekannten Herstellers alle Wörter eines Produktnamens trägt („PowerStore 500T“) – ab dem ersten Eintrag, je Name |
 | `kev` (Produkt `kev`) | eine aktiv ausgenutzte CVE (KEV-Liste der CISA, seit 2018) eines Herstellers im Katalog, die zu keinem Produkt gehört – weder über die CPE noch über den Namen des Herstellers |
 | `kev-name` | eine ausgenutzte CVE der letzten Zeit, die erst mit der Analyse der NVD zu ihrem Produkt fand – der Name im Eintrag des Herstellers fehlt als `cna` |
 | `verdict` | eine Version, die der CVE-Eintrag selbst als betroffen nennt, gilt als „nicht betroffen“ – oder die CVE gehört nicht mehr zum Produkt; umgekehrt gilt eine Version, die der Eintrag als Korrektur nennt, oder die empfohlene Version selbst als „betroffen“ |
@@ -1306,6 +1319,11 @@ Exit-Code 1: etwas ist anzusehen, 2: keine Daten. Entweder den Eintrag korrigier
 ein falscher Name bringt die CVEs eines anderen Produkts) oder als Ausnahme **mit Grund** in
 `app/catalog/nvd_reviewed.yaml` eintragen; überflüssige Ausnahmen nennt das Skript. Es läuft nicht in der
 Release-Pipeline: ein Ausfall der NVD soll keinen Build aufhalten. Die Tests prüfen das Skript mit nachgestellten Daten.
+
+Bei `gap` zuerst in den Eintrag schauen: Geht es um das Produkt oder seine Edition, fehlt ein Name in `cna`; ist es etwas
+Eigenes des Herstellers (OpenShift AI, MySQL Cluster, ein reiner Cloud-Dienst), kommt eine Ausnahme dazu. Module, Plug-ins,
+Provider, SDKs und Bibliotheken meldet die Prüfung nicht (`BESIDE` in `app/catalog_nvd.py`), ebenso wenig Zeilen, die andere in
+einem Eintrag ergänzen, wenn Vendor News die Meldungen des Herstellers selbst liest. Die Prüfung läuft auch mit `--names`.
 
 Bei `kev` ist die Frage zuerst, ob der Katalog das Produkt hat: dann fehlt ein Name (SAP NetWeaver Java CVE-2025-31324 bis
 0.1.61); sonst kommt eine Ausnahme mit `product: kev` und der gemeldeten CPE dazu – so eng wie möglich, `a:apache:*`
