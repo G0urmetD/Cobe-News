@@ -169,7 +169,7 @@ class Product(_Strict):
     normalize: list[Literal[NORMALIZERS]] | None = Field(None, description="Rules that turn display forms into the compared form (app/version_input.py).")  # type: ignore[valid-type]
     belongs: list[Belongs] | None = Field(None, max_length=4, description="Typed versions of another product's form (split products).")
     editions: list[Edition] | None = Field(None, max_length=12, description="Editions sharing version numbers – a record's row for one edition decides only for its builds.")
-    line_depth: int | None = Field(None, ge=2, le=6, description="Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15).")
+    line_depth: int | None = Field(None, ge=1, le=6, description="Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15; CODESYS: 3 and 4).")
     older_unsaid: bool | Literal["eol"] = Field(
         False,
         description="The vendor's CVE records do not mention end-of-life lines although they are vulnerable: true (Citrix) – versions below every named line stay 'possibly'; eol (Broadcom, Spring) – those of a line out of support when the newest named one came out, or soon after.",
@@ -181,9 +181,13 @@ class Product(_Strict):
         None,
         description="A suite whose vendor names the single module as the product of a CVE: the suite's name as the CVE's description writes it after 'product of' (Oracle E-Business Suite). With cna: [[vendor, …]] (whose word it is) and kw (the NVD search that brings them).",
     )
+    models: bool | None = Field(
+        None,
+        description="One product for many models whose firmware numbers have nothing to do with each other (printers, device servers): the installed version does not say which model it is, so a CVE record's row for one of them is 'possibly', not 'affected'.",
+    )
     excluded_names: list[Text] | None = Field(
         None,
-        max_length=8,
+        max_length=40,
         description="Product names in advisories (CSAF entries, CNA rows) that are another product although CPE or name match – Dovecot: 'OX Dovecot Pro' (Open-Xchange's commercial line, same CPE).",
     )
     lines_only: Literal["lts", "all"] | None = Field(
@@ -482,7 +486,7 @@ def load(directory: Path | None = None) -> Catalog:
     )
 
 
-LABELLESS = {"key", "vendor", "cpes", "cna", "scheme", "hint", "older_unsaid", "osv", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "aliases", "replaces", "lines_only"}
+LABELLESS = {"key", "vendor", "cpes", "cna", "scheme", "hint", "older_unsaid", "osv", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "aliases", "replaces", "lines_only", "excluded_names", "models"}
 
 
 def _check_rules(p: Product, where: str, texts: TextsFile) -> None:

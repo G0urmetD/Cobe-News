@@ -57,7 +57,7 @@
   label: Microsoft .NET
   vendor: Microsoft
   cpes: [a:microsoft:.net_core]
-  cna: [[Microsoft, .NET]]
+  cna: [[Microsoft, ".NET"], [Microsoft, ASP.NET Core]]
   kw: [.NET]
   example: 8.0.11
   version_cmd: dotnet --list-runtimes
@@ -144,6 +144,7 @@
   vendor: Caddy
 - key: eclipse-jetty
   vendor: Eclipse Foundation
+  cna: [[Eclipse Foundation, Eclipse Jetty], [Eclipse Foundation, Jetty], [Eclipse Jetty, Jetty], [eclipse, jetty], [eclipse, jetty.project], [Eclipse Foundation, "org.eclipse.jetty*"]]
 - key: ghc
   vendor: Haskell.org
 - key: idl
@@ -156,6 +157,7 @@
   vendor: Red Hat
 - key: redhat-build-of-openjdk
   vendor: Red Hat
+  cna: [[Red Hat, Red Hat build of OpenJDK]]
 - key: rust
   vendor: Rust Project
 - key: sapmachine
@@ -165,6 +167,7 @@
 - key: vinyl-cache
   vendor: Varnish Cache Project
   cpes: [a:vinyl-cache:vinyl_cache]
+  cna: [[varnish cache project, varnish cache], [vinyl-cache, vinyl cache], [The Vinyl Cache Project, Vinyl Cache], [The Vinyl Cache Project, Varnish Cache (pre split)], [Varnish Software, Varnish Cache], [Varnish Software, Varnish Cache by Varnish Software], [varnish-software, Varnish Cache]]
 - key: visual-cobol
   vendor: Rocket Software
   cpes: [a:microfocus:visual_cobol]

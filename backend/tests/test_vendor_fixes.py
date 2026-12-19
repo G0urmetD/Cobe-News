@@ -467,7 +467,7 @@ async def test_nul_in_an_nvd_record_is_stripped_and_the_batch_stored():
     body = json.dumps({"totalResults": 2, "vulnerabilities": [_nvd_rec("CVE-2026-1000", "fine"), _nvd_rec("CVE-2026-1001", "bad\u0000de\u0007sc\tok\nyes")]}).encode()
     _, advs = src.parse_nvd(body)
     async with db.session() as s:
-        assert await vendor.store(s, advs, vendor.Index([], {}, {"paloalto": {}, "fortinet": {}}, [])) == 2
+        assert await vendor.store(s, advs, vendor.index_of([])) == 2
         a = await s.get(VendorAdvisory, "nvd:CVE-2026-1001")
     assert "\x00" not in a.summary and "\x07" not in a.summary and "desc\tok\nyes" in a.summary
 
@@ -788,7 +788,7 @@ async def test_relink_preselects_by_cpe_and_cna_and_still_finds_everything():
         _nvd("CVE-2026-9005", crit="cpe:2.3:a:other:thing:*:*:*:*:*:*:*:*"),
     ]
     async with db.session() as s:
-        await vendor.store(s, advs, vendor.Index([], {}, {"paloalto": {}, "fortinet": {}}, []))  # linked to nothing yet
+        await vendor.store(s, advs, vendor.index_of([]))  # linked to nothing yet
         for key in ("notepad-plus-plus", "enpass"):
             await vendor.relink(s, catalog.product(key))
         links = {(x.product, x.advisory_id) for x in await s.scalars(select(VendorAdvisoryProduct))}

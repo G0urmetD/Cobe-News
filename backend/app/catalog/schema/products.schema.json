@@ -357,7 +357,7 @@
                 "minLength": 1,
                 "type": "string"
               },
-              "maxItems": 8,
+              "maxItems": 40,
               "type": "array"
             },
             {
@@ -440,7 +440,7 @@
           "anyOf": [
             {
               "maximum": 6,
-              "minimum": 2,
+              "minimum": 1,
               "type": "integer"
             },
             {
@@ -448,7 +448,7 @@
             }
           ],
           "default": null,
-          "description": "Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15).",
+          "description": "Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15; CODESYS: 3 and 4).",
           "title": "Line Depth"
         },
         "lines_only": {
@@ -467,6 +467,19 @@
           "default": null,
           "description": "Only some release lines are the product's (Firefox ESR, Jenkins LTS: 'lts' – the lines endoflife.date marks LTS; 'all': every listed line): a typed version between them on none of them is refused.",
           "title": "Lines Only"
+        },
+        "models": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One product for many models whose firmware numbers have nothing to do with each other (printers, device servers): the installed version does not say which model it is, so a CVE record's row for one of them is 'possibly', not 'affected'.",
+          "title": "Models"
         },
         "names": {
           "anyOf": [

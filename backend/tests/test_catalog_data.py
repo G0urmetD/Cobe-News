@@ -66,7 +66,7 @@ def test_check_command(capsys):
         ("products/backup.yaml", "where: veeam_br", "where: nowhere", "where 'nowhere' has no text"),
         ("products/firewall.yaml", "- key: panorama", "- key: panos", "product 'panos' (entry 2): key already used in products/firewall.yaml"),
         ("products/firewall.yaml", "- key: panorama\n  label: Panorama\n  vendor: Palo Alto Networks", "- key: panorama\n  label: Panorama", "vendor is missing"),
-        ("products/os.yaml", "- key: rhel\n  vendor: Red Hat\n  scheme: distro", "- key: rhel\n  kw: [RHEL]\n  scheme: distro", "without a label only aliases, belongs, cna, cpe_editions, cpe_lines, cpes, hint"),
+        ("products/os.yaml", "- key: rhel\n  vendor: Red Hat\n  scheme: distro", "- key: rhel\n  kw: [RHEL]\n  scheme: distro", "without a label only aliases, belongs, cna, cpe_editions, cpe_lines, cpes, excluded_names, hint"),
         ("products/cloud.yaml", "cloud: true", 'cloud: "true"', "cloud: Input should be a valid boolean"),
         ("categories.yaml", "    en: Firewalls & VPN\n", "", "categories.yaml: categories.0.en: Field required"),
         ("categories.yaml", "icon: brick-wall", "icon: no-such-icon", "categories.yaml"),

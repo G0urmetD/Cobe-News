@@ -91,6 +91,8 @@
   hint: meraki
 
 # ---------------------------------------------------------------- switches, routers, WLAN
+  cna: [[cisco, meraki mx64 firmware], [cisco, meraki mx64], [Cisco, "Cisco Meraki MR*"], [Cisco, "Cisco Meraki MS*"], [Cisco, "Cisco Meraki MX*"]]
+  models: true
 - key: aruba-aoscx
   label: HPE Aruba AOS-CX
   vendor: HPE Aruba Networking
@@ -136,6 +138,7 @@
   label: Extreme Networks EXOS / Switch Engine
   vendor: Extreme Networks
   cpes: [o:extremenetworks:exos]
+  cna: [[extremenetworks, exos], [Extreme Networks, Switch Engine (EXOS)], [extremenetworks, extremexos]]
   kw: [ExtremeXOS, Extreme Networks]
   example: 32.6.1
 - key: extreme-voss
@@ -149,7 +152,7 @@
   label: Ubiquiti UniFi Network Application
   vendor: Ubiquiti
   cpes: [a:ui:unifi_network_application]
-  cna: [[Ubiquiti Inc, UniFi Network Application], [ui, unifi network application], [ui, unifi network]]
+  cna: [[Ubiquiti Inc, UniFi Network Application], [ui, unifi network application], [ui, unifi network], [Ubiquiti, UniFi Network Controller], [Ubiquiti Inc, UniFi Network Server]]
   kw: [UniFi]
   aliases: [UniFi Controller, UniFi Network Server]
   example: 9.0.114
@@ -236,6 +239,7 @@
   label: Ubiquiti UniFi Switch (USW, Firmware)
   vendor: Ubiquiti
   cpes: [o:ui:unifi_switch_firmware]
+  cna: [[ui, unifi switch], [Ubiquiti, UniFi USW Firmware]]
   kw: [UniFi Switch, USW]
   aliases: [Unifi Switch, USW]
   example: 7.1.26
@@ -243,6 +247,7 @@
   label: Ubiquiti UniFi Access Points (Firmware)
   vendor: Ubiquiti
   cpes: [o:ui:unifi_uap_firmware]
+  cna: [[ui, unifi uap], [Ubiquiti, UniFi UAP Firmware], [Ubiquiti, UniFi UAP-AC Firmware]]
   kw: [UniFi Access Point, UniFi AP]
   aliases: [UAP, U6, U7]
   example: 6.7.31
@@ -280,6 +285,7 @@
   label: Ubiquiti UISP / airMAX (airOS)
   vendor: Ubiquiti
   cpes: [o:ui:airos]
+  cna: [[Ubiquiti Inc, airMAX M], [Ubiquiti Inc, airMAX AC]]
   kw: [airOS, airMAX, UISP]
   aliases: [airMAX, UNMS]
   example: 8.7.17
@@ -299,6 +305,7 @@
   aliases: [CBS350, SG350, SG300]
   example: 3.4.1.3
   hint: nocpe
+  cna: [[Cisco, Cisco Small Business Smart and Managed Switches]]
 - key: dell-os10
   label: Dell SmartFabric OS10 (PowerSwitch)
   vendor: Dell
@@ -318,6 +325,7 @@
   label: TP-Link Omada (Controller, Switches)
   vendor: TP-Link
   cpes: [a:tp-link:omada_software_controller]
+  cna: [[tp-link, omada software controller], [TP-Link Systems Inc., Omada Software Controller], [TP-Link Systems Inc., Omada Software Controller (Windows)], [TP-Link Systems Inc., Omada Software Controller (Linux)], [TP-Link Systems Inc., Omada SDN Controller], [TP-Link Systems Inc., Omada Controller]]
   kw: [Omada]
   aliases: [TP-Link, Omada Controller]
   example: 5.15.24.18
@@ -325,6 +333,8 @@
   label: D-Link Business Switches (DGS, DXS)
   vendor: D-Link
   cpes: [o:dlink:dgs-1510-28x_firmware, o:dlink:dgs-1510-52x_firmware, o:dlink:dgs-1510-28_firmware]
+  cna: [[dlink, dgs-1510-28x], [dlink, dgs-1510-52x], [dlink, dgs-1510-28], [D-Link, "DGS-*"], [D-Link, "DXS-*"], [D-Link, "DMS-*"]]
+  models: true
   kw: [D-Link]
   aliases: [DGS, DXS]
 - key: zyxel-switch
@@ -367,6 +377,7 @@
   label: Arista EOS
   vendor: Arista Networks
   cpes: [o:arista:eos]
+  cna: [[arista, eos], [Arista Networks, EOS], [Arista Networks, EOS / CloudVision eXchange (CVX)]]
   kw: [Arista EOS]
   example: 4.33.2F
   version_cmd: show version
@@ -397,6 +408,7 @@
   label: RUCKUS SmartZone / Unleashed
   vendor: RUCKUS (CommScope)
   cpes: [o:ruckuswireless:unleashed_firmware, a:ruckuswireless:ruckus_unleashed, o:ruckuswireless:unleashed, o:ruckuswireless:smartzone_firmware]
+  cna: [[ruckuswireless, unleashed], [ruckuswireless, unleashed], [ruckuswireless, smartzone], [RUCKUS, SmartZone], [Ruckus, RUCKUS Unleashed]]
   kw: [SmartZone, Unleashed, RUCKUS]
   aliases: [Ruckus Unleashed, vSZ]
   example: 7.1.0
@@ -436,6 +448,7 @@
   label: "DrayTek Vigor (Router/VPN)"
   vendor: DrayTek
   cpes: [o:draytek:vigor2865_firmware, o:draytek:vigor2866_firmware, o:draytek:vigor2927_firmware, o:draytek:vigor2962_firmware, o:draytek:vigor3910_firmware, o:draytek:vigor2960_firmware, o:draytek:vigor300b_firmware, o:draytek:vigor3220_firmware]
+  cna: [[draytek, vigor2865], [draytek, vigor2866], [draytek, vigor2927], [draytek, vigor2962], [draytek, vigor3910 firmware], [draytek, vigor3910], [draytek, vigor2960 firmware], [draytek, vigor2960], [draytek, vigor300b firmware], [draytek, vigor300b], [draytek, vigor3220], [DrayTek, Vigor]]
   kw: [DrayTek, Vigor]
   aliases: [Vigor]
   example: "4.4.5"

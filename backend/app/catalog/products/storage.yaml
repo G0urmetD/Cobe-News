@@ -69,6 +69,7 @@
   label: "Dell PowerStore (PowerStoreOS)"
   vendor: Dell
   cpes: [o:dell:powerstoreos]
+  cna: [[dell, powerstoreos], [Dell, PowerStore]]
   kw: [PowerStore]
   aliases: [PowerStoreOS]
   example: "4.0.0.0"
@@ -85,6 +86,7 @@
   label: "Pure Storage Purity (//FA, //FB)"
   vendor: Pure Storage
   cpes: ["a:purestorage:purity\\/\\/fa", "a:purestorage:purity\\/\\/fb", a:purestorage:purity]
+  cna: [[PureStorage, FlashArray], [PureStorage, FlashBlade], [Pure Storage, FlashArray], [Pure Storage, FlashBlade], [Pure Storage, FlashArray Purity], [Pure Storage, FlashBlade Purity]]
   kw: [Purity, Pure Storage, FlashArray]
   aliases: [Purity//FA, FlashArray, FlashBlade]
   example: "6.5.8"

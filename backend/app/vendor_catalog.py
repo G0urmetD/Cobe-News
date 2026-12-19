@@ -194,7 +194,7 @@ def apply_overlay(eol_products: list[dict], releases: dict[str, list[dict]], eol
             if o.get("vendor"):  # endoflife.date names no vendor: the label's first word or the CPE's ("Red", "Djangoproject")
                 base["vendor"] = o["vendor"]
             base["cpes"] = list(dict.fromkeys([*base["cpes"], *(_cpe_short(_cpe(c)) or c for c in o.get("cpes", []))]))
-            for k in ("cna", "scheme", "hint", "depth", "osv", "older_unsaid", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "replaces", "lines_only"):
+            for k in ("cna", "scheme", "hint", "depth", "osv", "older_unsaid", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "replaces", "lines_only", "excluded_names", "models"):
                 if o.get(k):
                     base[k] = o[k]
             if o.get("aliases"):

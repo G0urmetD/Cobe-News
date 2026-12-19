@@ -275,12 +275,14 @@
   label: Securepoint VPN Client
   vendor: Securepoint
   cpes: [a:securepoint:openvpn-client]
+  cna: [[Securepoint, Securepoint SSL VPN Client], [Securepoint, Securepoint SSL VPN Client v2]]
   kw: [Securepoint VPN]
   example: 2.0.42
 - key: sophos-utm
   label: Sophos UTM (SG)
   vendor: Sophos
   cpes: [a:sophos:unified_threat_management, a:sophos:unified_threat_management_software]
+  cna: [[Sophos, SG UTM], [Sophos, Sophos UTM]]
   kw: [Sophos UTM]
   aliases: [Sophos SG, Astaro]
   example: 9.720-3
@@ -315,6 +317,7 @@
   label: genua genucenter
   vendor: genua
   cpes: []
+  cna: [[genua, genucenter]]
   kw: [genucenter]
   hint: nocpe
 - key: clavister
@@ -328,7 +331,7 @@
   label: Forcepoint NGFW
   vendor: Forcepoint
   cpes: [a:forcepoint:next_generation_firewall, a:forcepoint:next_generation_firewall_security_management_center]
-  cna: [[Forcepoint, NGFW Engine], [forcepoint, next generation firewall], [forcepoint, next generation firewall security management center]]
+  cna: [[Forcepoint, NGFW Engine], [forcepoint, next generation firewall], [forcepoint, next generation firewall security management center], [Forcepoint, NGFW Security Engine], [Forcepoint, Forcepoint Security Engine (NGFW)]]
   kw: [Forcepoint NGFW, Forcepoint]
   example: 7.2.2
 - key: hillstone
@@ -387,7 +390,7 @@
   label: Arista NG Firewall (Untangle)
   vendor: Arista Networks
   cpes: [a:untangle:ng_firewall, a:arista:ng_firewall, a:untangle:untangle_firewall_ng]
-  cna: [[Arista Networks, Arista Edge Threat Management - Arista Next Generation Firewall (NGFW)], [untangle, ng firewall], [arista, ng firewall], [untangle, untangle firewall ng]]
+  cna: [[Arista Networks, Arista Edge Threat Management - Arista Next Generation Firewall (NGFW)], [untangle, ng firewall], [arista, ng firewall], [untangle, untangle firewall ng], [Arista Networks, Arista Edge Threat Management - Arista NG Firewall]]
   kw: [NG Firewall, Untangle]
   aliases: [Untangle]
   example: "17.3"

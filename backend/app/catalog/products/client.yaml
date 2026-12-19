@@ -19,6 +19,7 @@
   kw: [Firefox]  # the word NVD's keyword search and the related stories look for (the label was "Firefox" before)
   cpe_editions: [[a:mozilla:firefox, "*"], [a:mozilla:firefox, "-"]]  # the release channel; "esr" is Firefox ESR
   belongs: [{pattern: '(?i)esr\s*$', to: firefox-esr}]
+  excluded_names: [Firefox for iOS]
 - key: firefox-esr
   label: Mozilla Firefox ESR
   vendor: Mozilla
@@ -26,6 +27,7 @@
   eol: firefox
   cpe_editions: [[a:mozilla:firefox, esr]]  # NVD: firefox with sw_edition esr (older records: firefox_esr)
   cna: [[Mozilla, Firefox ESR], [Mozilla, Firefox]]
+  excluded_names: [Firefox for iOS]
   kw: [Firefox ESR]
   aliases: [Firefox Extended Support Release]
   example: 140.4.0esr
@@ -200,3 +202,5 @@
     - {cpe: "a:microsoft:visual_studio_2019", from: "16.0", below: "17"}
     - {cpe: "a:microsoft:visual_studio_2022", from: "17.0", below: "18"}
     - {cpe: "a:microsoft:visual_studio_2026", from: "18.0", below: "19"}
+- key: nvidia
+  cna: [[NVIDIA, GeForce], [NVIDIA, Tesla], [NVIDIA, "RTX, Quadro, NVS"], [NVIDIA, "RTX PRO, RTX, Quadro"], [NVIDIA, Guest driver], [NVIDIA, GPU Display Driver], [NVIDIA, GPU Display Drivers]]

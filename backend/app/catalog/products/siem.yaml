@@ -63,10 +63,12 @@
 - key: logstash
   cpes: [a:elastic:logstash]
 - key: beats
+  cna: [[elastic, filebeat], [Elastic, Beats], [Elastic, Packetbeat], [Elastic, Metricbeat], [Elastic, Winlogbeat], [Elastic, Auditbeat], [Elastic, Heartbeat]]
 - key: elastic-agent
   label: Elastic Agent & Fleet Server (Elastic Security)
   vendor: Elastic
   cpes: [a:elastic:elastic_agent, a:elastic:fleet_server, a:elastic:endpoint_security]
+  cna: [[elastic, elastic agent], [elastic, fleet server], [elastic, endpoint security], [Elastic, Elastic Agent and Elastic Defend], [Elastic, Elastic Defend]]
   kw: [Elastic Agent, Fleet Server, Elastic Defend, Elastic Security]
   aliases: [Elastic Defend, Elastic Endpoint, Fleet]
   example: 8.18.2

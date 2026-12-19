@@ -15,7 +15,7 @@
   scheme: veeam
   adv: veeam
   names: [Veeam Backup & Replication, Veeam Backup Enterprise Manager]
-  cna: [[Veeam, Backup and Replication], [Veeam, "Veeam Backup & Replication"], [Veeam, Backup and Recovery]]
+  cna: [[Veeam, Backup and Replication], [Veeam, "Veeam Backup & Replication"], [Veeam, Backup and Recovery], [Veeam, Backup Enterprise Manager]]
   kw: [Veeam Backup]
   aliases: [VBR, Veeam B&R]
   example: 12.3.2.4934
@@ -37,6 +37,7 @@
   scheme: veeam
   adv: veeam
   names: [Veeam Backup for Microsoft 365, Veeam Backup for Microsoft Office 365]
+  cna: [[Veeam, Backup for Microsoft 365], [Veeam, Backup for Microsoft Office 365]]
   kw: [Veeam Backup for Microsoft 365]
   aliases: [VB365, Veeam Backup for Office 365]
   example: 8.6.0.5011
@@ -47,6 +48,7 @@
   label: Veritas NetBackup
   vendor: Cohesity (Veritas)
   cpes: [a:veritas:netbackup]
+  cna: [[veritas, netbackup], [Cohesity, NetBackup], [Cohesity, NetBackup Administration Console web interface]]
   kw: [NetBackup]
   example: 10.4.0.1
 - key: netbackup-appliance-os
@@ -60,7 +62,7 @@
   label: Veeam Agent for Microsoft Windows
   vendor: Veeam
   cpes: [a:veeam:veeam_agent_for_windows]
-  cna: [[Veeam, Agent for Microsoft Windows], [veeam, veeam agent for windows]]
+  cna: [[Veeam, Agent for Microsoft Windows], [veeam, veeam agent for windows], [Veeam, Agent for Windows], [Veeam, Backup for Microsoft Windows]]  # the last: CVE-2025-24287, KB4743
   scheme: veeam
   adv: veeam
   names: [Veeam Agent for Microsoft Windows, Veeam Agent for Windows]
@@ -81,6 +83,7 @@
   example: 13.1.2.11
   where: veeam_agent_linux
   hint: nocpe
+  cna: [[Veeam, Agent for Linux]]
 - key: veeam-spc
   label: Veeam Service Provider Console
   vendor: Veeam
@@ -109,6 +112,7 @@
   scheme: veeam
   adv: veeam
   names: [Veeam Backup for Microsoft Azure]
+  cna: [[Veeam, Backup for Microsoft Azure]]  # "Backup for Microsoft 365" is another product
   kw: [Veeam Backup for Microsoft Azure]
   example: 9.0.0.444  # appliance build of 9.2 (KB4360: Plug-In 13.9.2.449, Appliance 9.0.0.444)
   where: veeam_appliance
@@ -167,7 +171,7 @@
   label: Arcserve UDP
   vendor: Arcserve
   cpes: [a:arcserve:udp]
-  cna: [[Arcserve, Unified Data Protection (UDP)], [arcserve, udp]]
+  cna: [[Arcserve, Unified Data Protection (UDP)], [arcserve, udp], [Arcserve, UDP Console]]
   kw: [Arcserve]
   example: "10.0"
 - key: nakivo
@@ -194,6 +198,7 @@
   label: Dell Avamar
   vendor: Dell
   cpes: [a:dell:avamar_server, a:dell:emc_avamar, a:dell:emc_avamar_server, a:dell:avamar]
+  cna: [[dell, avamar server], [dell, avamar], [Dell, Avamar Virtual Edition]]
   kw: [Avamar]
   example: "19.12"
 - key: dell-networker
@@ -252,6 +257,7 @@
   label: SEP sesam
   vendor: SEP
   cpes: []
+  cna: [[SEP, sesam], [SEP, SEP sesam]]
   kw: [SEP sesam]
   example: 5.2.0
   hint: nocpe

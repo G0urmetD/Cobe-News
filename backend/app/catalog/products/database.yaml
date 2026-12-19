@@ -51,6 +51,7 @@
   label: "SAP HANA (Database)"
   vendor: SAP
   cpes: [a:sap:hana, a:sap:hana_database, a:sap:hana_db]
+  cna: [[sap, hana], [sap, hana database], [SAP_SE, SAP HANA Extended Application Services classic model (User Self Service)]]
   kw: [SAP HANA]
   aliases: [HANA, HANA DB]
   example: "2.00.079.00"

@@ -31,7 +31,7 @@
   label: VMware Cloud Foundation
   vendor: Broadcom (VMware)
   cpes: [a:vmware:cloud_foundation]
-  cna: [[VMware, VMware Cloud Foundation], [VMware, Cloud Foundation]]
+  cna: [[VMware, VMware Cloud Foundation], [VMware, Cloud Foundation], [VMware, SDDC Manager], [VMware, SDDC Manager / VCF Installer]]
   kw: [Cloud Foundation, VCF]
   aliases: [VCF]
   example: 9.0.2.0
@@ -40,7 +40,7 @@
   label: VMware Tools
   vendor: Broadcom (VMware)
   cpes: [a:vmware:tools]
-  cna: [[VMware, VMware Tools]]
+  cna: [[VMware, VMware Tools], [VMware, Tools]]
   kw: [VMware Tools]
   example: 12.5.0
   where: vmware_tools
@@ -50,14 +50,14 @@
   label: VMware Workstation
   vendor: Broadcom (VMware)
   cpes: [a:vmware:workstation, a:vmware:workstation_pro, a:vmware:workstation_player]
-  cna: [[VMware, VMware Workstation]]
+  cna: [[VMware, VMware Workstation], [VMware, Workstation]]
   kw: [VMware Workstation]
   example: 17.6.2
 - key: vmware-nsx
   label: VMware NSX
   vendor: Broadcom (VMware)
   cpes: [a:vmware:nsx, a:broadcom:vmware_nsx, a:broadcom:vmware_nsx-t_data_center, a:vmware:nsx_data_center]
-  cna: [[VMware, VMware NSX]]
+  cna: [[VMware, VMware NSX], [VMware, NSX]]
   kw: [VMware NSX]
   aliases: [NSX-T, NSX-V, NSX Data Center]
   example: 4.2.1
@@ -190,6 +190,7 @@
   kw: [OpenShift Virtualization, KubeVirt]
   aliases: [KubeVirt, CNV]
   example: 4.18.3
+  cna: [[redhat, openshift virtualization], [kubevirt, kubevirt], [Red Hat, Container Native Virtualization], [Red Hat, "RHEL-8-CNV*"], [Red Hat, "RHEL-9-CNV*"]]  # until 2024 its name was Container Native Virtualization
 - key: openstack
   label: OpenStack (Nova, Neutron, Keystone …)
   vendor: OpenInfra Foundation
@@ -246,6 +247,7 @@
   label: Parallels Desktop
   vendor: Parallels (Alludo)
   cpes: [a:parallels:parallels_desktop, a:parallels:parallels]
+  cna: [[parallels, parallels desktop], [Parallels, Desktop]]
   kw: [Parallels Desktop]
   example: 20.3.2
 - key: parallels-ras

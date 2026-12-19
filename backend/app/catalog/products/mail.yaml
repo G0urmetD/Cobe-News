@@ -63,12 +63,12 @@
   cpes: [a:exim:exim]
 - key: proxmox-mail-gateway
   cpes: [a:proxmox:proxmox_mail_gateway]
-  cna: [[Proxmox, Proxmox Mail Gateway]]
+  cna: [[Proxmox, Proxmox Mail Gateway], [Proxmox, pmg-api]]
 - key: seppmail
   label: SEPPmail Secure E-Mail Gateway
   vendor: SEPPmail
   cpes: [a:seppmail:seppmail, a:seppmail:secure_email_gateway]
-  cna: [[SEPPmail, Secure Email Gateway], [seppmail, seppmail]]
+  cna: [[SEPPmail, Secure Email Gateway], [seppmail, seppmail], [SEPPmail, Secure E-Mail Gateway]]
   kw: [SEPPmail]
   example: 14.0.6
 - key: nospamproxy

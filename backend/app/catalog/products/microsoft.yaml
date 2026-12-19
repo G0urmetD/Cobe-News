@@ -75,7 +75,7 @@
   label: Skype for Business Server
   vendor: Microsoft
   cpes: [a:microsoft:skype_for_business_server]
-  cna: [[Microsoft, Skype for Business Server]]
+  cna: [[Microsoft, Skype for Business Server], [Microsoft, Skype for Business Server Subscription Edition]]
   kw: [Skype for Business]
   aliases: [Lync, Lync Server, SfB]
   example: 2019 CU8

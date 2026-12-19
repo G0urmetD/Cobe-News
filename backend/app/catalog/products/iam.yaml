@@ -77,6 +77,7 @@
   kw: [Duo]
   aliases: [Duo Security, Duo MFA]
   example: 6.5.0
+  cna: [[duo, authentication proxy], [cisco, duo], [cisco, duo authentication for windows logon and rdp], [Cisco, Cisco Duo], [Cisco, Cisco Duo Authentication Proxy]]
 - key: privacyidea
   label: privacyIDEA
   vendor: NetKnights

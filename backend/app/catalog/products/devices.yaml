@@ -8,7 +8,8 @@
   label: Dell iDRAC9
   vendor: Dell
   cpes: [o:dell:idrac9_firmware, o:dell:emc_idrac9_firmware, a:dell:idrac9]
-  cna: [[Dell, Integrated Dell Remote Access Controller 9], [Dell, iDRAC9]]  # Dell's newer records: "iDRAC9" (CVE-2026-23855)
+  cna: [[Dell, Integrated Dell Remote Access Controller 9], [Dell, iDRAC9], [Dell, Integrated Dell Remote Access Controller]]  # Dell's newer records: "iDRAC9" (CVE-2026-23855)
+  excluded_names: [Integrated Dell Remote Access Controller 7, Integrated Dell Remote Access Controller 8, Integrated Dell Remote Access Controller 10]
   kw: [iDRAC]
   aliases: [iDRAC 9, Integrated Dell Remote Access Controller 9]
   example: 7.00.00.181
@@ -86,6 +87,8 @@
   label: "Canon Drucker / MFP (Firmware)"
   vendor: Canon
   cpes: []
+  cna: [[Canon Inc., "i-SENSYS*"], [Canon Inc., "imageRUNNER*"], [Canon Inc., "imageCLASS*"], [Canon Inc., "Color imageCLASS*"], [Canon Inc., "imagePRESS*"], [Canon Inc., "imageFORCE*"], [Canon Inc., "Satera*"], [Canon Inc., "C1127*"], [Canon Inc., "C1333*"], [Canon Inc., "1238*"], [Canon Inc., "MF842*"], [Canon Inc., Canon Office/Small Office Multifunction Printers and Laser Printers]]
+  models: true
   kw: [Canon imageRUNNER, Canon printer, Canon i-SENSYS]
   aliases: [imageRUNNER, i-SENSYS]
   hint: mfp
@@ -102,6 +105,8 @@
   label: "Konica Minolta Drucker / MFP (Firmware)"
   vendor: Konica Minolta
   cpes: []
+  cna: [[Konica Minolta, Multiple MFPs], [Konica Minolta, bizhub], ["Konica Minolta, Inc.", Multiple products in bizhub series]]
+  models: true
   kw: [Konica Minolta, bizhub]
   aliases: [bizhub]
   hint: mfp
@@ -127,7 +132,7 @@
   vendor: AMD
   scheme: agesa
   cpes: []
-  cna: [[AMD, AMD Ryzen], [AMD, Ryzen], [AMD, AMD Ryzen Threadripper], [AMD, AMD Ryzen Threadripper PRO], [AMD, AMD Ryzen Embedded], [AMD, AMD Ryzen AI], [AMD, AMD Ryzen AI Max]]
+  cna: [[AMD, AMD Ryzen], [AMD, Ryzen], [AMD, AMD Ryzen Threadripper], [AMD, AMD Ryzen Threadripper PRO], [AMD, AMD Ryzen Embedded], [AMD, AMD Ryzen AI], [AMD, AMD Ryzen AI Max], [AMD, AMD Ryzen Embedded R1000], [AMD, AMD Ryzen Embedded R2000], [AMD, AMD Ryzen Embedded V1000]]
   kw: [AMD Ryzen, Ryzen, Threadripper]
   aliases: [Ryzen, Threadripper, Ryzen Embedded]
   example: ComboAM5PI 1.2.0.3d
@@ -141,3 +146,6 @@
 # endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
 - key: chromecast
   cpes: [o:google:chromecast_firmware]
+- key: samsung-mobile
+  cna: [[Samsung Mobile, Samsung Mobile Devices]]
+  models: true  # its records name the monthly security release (SMR Nov-2026), not the phone or its Android

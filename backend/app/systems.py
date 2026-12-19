@@ -215,7 +215,7 @@ class _Index:
 _ix = _Index()
 # what the matching reads of a product (story_details.matches → vendor_match.evaluate, the mentions): only a change of
 # these makes systems_round compute the stories again – not an example, a version command or a hint
-MATCH_FIELDS = ("key", "label", "vendor", "names", "kw", "aliases", "cna", "cpes", "cpe_editions", "cpe_lines", "editions", "excluded_names", "osv", "adv", "cloud", "filter", "scheme", "line_depth", "older_unsaid", "suite", "components")
+MATCH_FIELDS = ("key", "label", "vendor", "names", "kw", "aliases", "cna", "cpes", "cpe_editions", "cpe_lines", "editions", "excluded_names", "osv", "adv", "cloud", "filter", "scheme", "line_depth", "older_unsaid", "suite", "components", "models")
 
 
 def _hash(x: object) -> str:

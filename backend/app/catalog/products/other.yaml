@@ -56,6 +56,7 @@
 - key: backdrop
   vendor: Backdrop CMS
   cpes: [a:backdropcms:backdrop]
+  cna: [[backdropcms, backdrop], [Backdrop, CMS]]
 - key: calico
   vendor: Project Calico
   cpes: [a:tigera:calico]
@@ -70,6 +71,7 @@
 - key: controlm
   vendor: BMC Software
   cpes: [a:bmc:control-m/server]
+  cna: [[bmc, control-m], [bmc, control-m/server], [BMC, Control-M/Agent], [BMC, Control-M/Enterprise Manager]]
 - key: craft-cms
   vendor: Craft CMS
   cna: [[craftcms, cms], [craftcms, craft cms], [Craft, CMS]]
@@ -85,6 +87,7 @@
   vendor: HashiCorp
 - key: ibm-mq
   vendor: IBM
+  excluded_names: [MQ for HPE NonStop]  # 8.1, releases of its own
   cpes: [a:ibm:websphere_mq]
 - key: jfrog-xray
   vendor: JFrog
@@ -112,6 +115,7 @@
   cpes: [a:mulesoft:mule_runtime, a:salesforce:mule]
 - key: otobo
   vendor: Rother OSS
+  cna: [[Rother OSS, OTOBO]]
 - key: phpbb
   vendor: phpBB
 - key: privatebin
@@ -129,6 +133,7 @@
   cpes: [a:redhat:satellite]
 - key: rtpengine
   vendor: Sipwise
+  cna: [[Sipwise, rtpengine]]
 - key: salt
   vendor: SaltStack
 - key: solr

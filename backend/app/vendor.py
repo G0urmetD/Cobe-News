@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from urllib.parse import urlsplit
 
-from sqlalchemy import Text, and_, cast, delete, literal, or_, select, update
+from sqlalchemy import Text, and_, cast, delete, literal, not_, or_, select, update
 from sqlalchemy.dialects.postgresql import JSONPATH
 from sqlalchemy.dialects.postgresql import array as pg_array
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -245,8 +245,9 @@ class Index:
     products: list[dict]
     by_cpe: dict[str, list[dict]]
     by_name: dict[str, dict[str, list[dict]]]  # source → lower name → products
-    with_cna: list[dict]
+    by_word: dict[str, list[tuple[str, str, dict, bool]]]  # first word of a CNA name ("*vendor": all of its products) → vendor, name, product, also for the NVD
     by_osv: dict[tuple[str, str], list[dict]] = field(default_factory=dict)  # (ecosystem, package), lower → products
+    suites: list[dict] = field(default_factory=list)
 
 
 def index_of(prods: list[dict]) -> Index:
@@ -262,7 +263,15 @@ def index_of(prods: list[dict]) -> Index:
                 by_name[p["adv"]].setdefault(n.lower(), []).append(p)
         for eco, name in p.get("osv") or []:
             by_osv.setdefault((str(eco).lower(), str(name).lower()), []).append(p)
-    return Index(prods, by_cpe, by_name, [p for p in prods if p.get("cna") or p.get("cpes")], by_osv)
+    by_word: dict[str, list[tuple[str, str, dict, bool]]] = {}
+    for p in prods:
+        for wv, want in cna_names(p):
+            if want.endswith("*"):
+                by_word.setdefault("*" + " ".join(name_words(wv)), []).append((wv, want, p, True))
+            elif words := name_words(want):
+                # NVD records of a distribution: only those whose configurations name it
+                by_word.setdefault(words[0], []).append((wv, want, p, bool(p.get("cna")) or p.get("scheme") != "distro"))
+    return Index(prods, by_cpe, by_name, by_word, by_osv, [p for p in prods if p.get("suite")])
 
 
 def build_index(extra: list[dict] | None = None) -> Index:
@@ -317,16 +326,18 @@ def link(adv: dict, ix: Index) -> set[str]:
                         for p in ix.by_cpe.get(f"{parts[3]}:{parts[4]}".replace("\\", ""), []):
                             cands[p["key"]] = p
         rows = [(str(a.get("vendor") or ""), str(a.get("product") or "")) for x in data.get("cna") or [] for a in x.get("affectedData") or []]
-        if rows:
-            for p in ix.with_cna:
-                # NVD: the names the catalogue gives (its CPE configurations find the rest); cvelistV5 has no
-                # configurations – there the CPE's names count too, as the matching itself judges them (eval_cna)
-                for wv, want in (p.get("cna") or []) if s == "nvd" else cna_names(p):
-                    if any(cna_named(vendor, prod, wv, want) for vendor, prod in rows):
+        unread = s != "nvd" or not data.get("configs")
+        if unread:  # Red Hat speaks about its products in the records of others, next to CISA
+            rows += [(str(a.get("vendor") or ""), str(a.get("product") or "")) for x in data.get("adp") or [] if isinstance(x, dict) for a in x.get("affectedData") or [] if isinstance(a, dict)]
+        for vendor, prod in set(rows):
+            # the names the catalogue gives, else the CPE's, as the matching itself judges them (eval_cna) – also in the
+            # NVD's records: many are never analysed, and have no configuration that could find the product
+            for word in {*name_words(prod), "*" + " ".join(name_words(vendor))}:
+                for wv, want, p, nvd in ix.by_word.get(word, ()):
+                    if p["key"] not in cands and (nvd or s != "nvd") and (unread or p.get("cna")) and cna_named(vendor, prod, wv, want):
                         cands[p["key"]] = p
-                        break
-                if p.get("suite") and of_suite(p, data):
-                    cands[p["key"]] = p
+        if rows:
+            cands |= {p["key"]: p for p in ix.suites if of_suite(p, data)}
     return {k for k, p in cands.items() if evaluate(p, s, adv["data"], None) is not None}
 
 
@@ -557,20 +568,21 @@ def _relink_candidates(product: dict):  # noqa: ANN202
             paths.append(f"$.adp[*].affectedData[*].cpes[*] ? (@ starts with {_jp_string(f'cpe:2.3:{form}:')})")  # cvelist: CISA's ADP
 
     def word_of(want: str) -> str | None:
-        words = [w for w in name_words(want) if w != "and"]
+        words = [w for w in name_words(want.rstrip("*")) if w != "and"]
         return max(words, key=len) if words else None  # name_matches needs every word of the wanted name: the longest is the rarest
 
     for vendor, want in product.get("cna") or []:
-        name, field = (vendor, "vendor") if want == "*" else (want, "product")  # every product of the vendor (Go's packages)
+        name, field = (vendor, "vendor") if want.strip("*") == "" else (want, "product")  # every product of the vendor (Go's packages)
         if word := word_of(name):
-            paths.append(f"$.cna[*].affectedData[*].{field} ? (@ like_regex {_jp_string(re.escape(word))} flag \"i\")")
+            paths += [f"$.{k}[*].affectedData[*].{field} ? (@ like_regex {_jp_string(re.escape(word))} flag \"i\")" for k in ("cna", "adp")]
     conds = [VendorAdvisory.data.op("@?")(cast(literal(pth), JSONPATH)) for pth in paths]
     if not product.get("cna"):
-        # cvelistV5 records have no CPE configurations: the CNA's names are judged by the CPE's names (link()) – only
-        # for them (a word of a CPE name like "server" is in thousands of NVD records)
-        for _vendor, want in cna_names(product):
-            if word := word_of(want):
-                conds.append(and_(VendorAdvisory.source == "cvelist", VendorAdvisory.data.op("@?")(cast(literal(f"$.cna[*].affectedData[*].product ? (@ like_regex {_jp_string(re.escape(word))} flag \"i\")"), JSONPATH))))
+        # records without a CPE configuration (cvelistV5's, the NVD's before its analysis): their rows are judged by the
+        # CPE's names (link()) – only for them (a word of a CPE name like "server" is in thousands of NVD records)
+        unread = or_(VendorAdvisory.source == "cvelist", not_(VendorAdvisory.data.op("@?")(cast(literal("$.configs[*]"), JSONPATH))))
+        words = {w for _, want in cna_names(product) if (w := word_of(want))}
+        for path in (f"$.{k}[*].affectedData[*].product ? (@ like_regex {_jp_string(re.escape(w))} flag \"i\")" for w in sorted(words) for k in ("cna", "adp")):
+            conds.append(and_(unread, VendorAdvisory.data.op("@?")(cast(literal(path), JSONPATH))))
     for _eco, name in product.get("osv") or []:
         conds.append(VendorAdvisory.data.op("@?")(cast(literal(f"$.packages[*].name ? (@ == {_jp_string(str(name))})"), JSONPATH)))  # OSV: its packages
     return or_(VendorAdvisory.source.not_in(CVE_SOURCES), *conds)

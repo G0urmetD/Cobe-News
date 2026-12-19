@@ -24,7 +24,7 @@
   label: TeamViewer
   vendor: TeamViewer
   cpes: [a:teamviewer:teamviewer]
-  cna: [[TeamViewer, Remote], [TeamViewer, Full Client], [TeamViewer, Host], [TeamViewer, Remote Full Client], [TeamViewer, Remote Host], [TeamViewer, Remote (Full Client)], [TeamViewer, Remote (Host)]]
+  cna: [[TeamViewer, Remote], [TeamViewer, Full Client], [TeamViewer, Host], [TeamViewer, Remote Full Client], [TeamViewer, Remote Host], [TeamViewer, Remote (Full Client)], [TeamViewer, Remote (Host)], [TeamViewer, "Full Client, Host, QuickSupport*"]]
   kw: [TeamViewer]
   example: 15.61.3
 - key: anydesk
@@ -84,6 +84,7 @@
   label: Citrix ShareFile Storage Zones Controller
   vendor: Progress
   cpes: [a:citrix:sharefile_storage_zones_controller, a:citrix:sharefile_storagezones_controller]
+  cna: [[citrix, sharefile storage zones controller], [Progress, ShareFile Storage Zones Controller]]
   kw: [ShareFile]
   example: 5.12.4
 

@@ -87,7 +87,7 @@
   label: SAP S/4HANA
   vendor: SAP
   cpes: [a:sap:s\/4hana]
-  cna: [[SAP_SE, SAP S/4HANA], [SAP_SE, SAP S/4HANA (Private Cloud or On-Premise)]]
+  cna: [[SAP_SE, SAP S/4HANA], [SAP_SE, SAP S/4HANA (Private Cloud or On-Premise)], [SAP_SE, SAP S/4 HANA], [SAP_SE, SAP S/4 HANA Private Cloud], [SAP_SE, SAP S/4HANA Private Cloud and On-Premise], [SAP_SE, SAP ERP Central Component and SAP S/4HANA], [SAP_SE, SAP ERP and SAP S/4 HANA], [SAP_SE, SAP S/4HANA Condition Maintenance], [SAP_SE, SAP S/4HANA HCM Portugal and SAP ERP HCM Portugal], [SAP_SE, SAP S/4HANA Project Management], [SAP_SE, SAP S/4HANA and SAP SCM]]
   components: [S4CORE, S4COREOP, S4FND, S4CEXT]
   kw: [S/4HANA]
   example: S4CORE 108
@@ -99,7 +99,7 @@
   label: SAP BusinessObjects BI Platform
   vendor: SAP
   cpes: [a:sap:businessobjects_business_intelligence_platform, a:sap:businessobjects_business_intelligence, a:sap:businessobjects]
-  cna: [[SAP_SE, SAP BusinessObjects Business Intelligence Platform], [SAP_SE, SAP BusinessObjects BI Platform], [SAP_SE, SAP Business Objects Business Intelligence Platform]]
+  cna: [[SAP_SE, SAP BusinessObjects Business Intelligence Platform], [SAP_SE, SAP BusinessObjects BI Platform], [SAP_SE, SAP Business Objects Business Intelligence Platform], [SAP_SE, SAP BusinessObjects Business Intelligence], [SAP_SE, SAP BusinessObjects BI Platform Central Management Console Promotion Management Application]]
   kw: [BusinessObjects]
   example: "4.3"
   hint: sap
@@ -221,6 +221,7 @@
   label: SAP Web Dispatcher
   vendor: SAP
   cpes: [a:sap:web_dispatcher, a:sap:web_dispatcher_and_internet_communication_manager]
+  cna: [[sap, web dispatcher], [sap, web dispatcher and internet communication manager], [SAP_SE, SAP Web Dispatcher], [SAP_SE, SAP Web Dispatcher (SAP Extended Passport (EPP) Processing)], [SAP_SE, "SAP Web Dispatcher, Internet Communication Manager and SAP Content Server"]]
   kw: [SAP Web Dispatcher]
   example: "7.93"
   hint: sap
@@ -229,6 +230,7 @@
   label: SAProuter
   vendor: SAP
   cpes: []
+  cna: [[SAP_SE, SAProuter], [SAP_SE, SAProuter on Microsoft Windows]]
   kw: [SAProuter, SAP Router]
   aliases: [SAP Router]
   example: "7.93"

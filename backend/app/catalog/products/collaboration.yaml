@@ -147,6 +147,7 @@
   label: "Unify OpenScape (Voice, Branch, SBC)"
   vendor: Mitel
   cpes: [a:unify:openscape_voice, a:atos:unify_openscape_session_border_controller, a:atos:unify_openscape_branch, a:atos:unify_openscape_bcf, a:atos:unify_openscape_4000, a:siemens:openscape_session_border_controller, a:atos:unify_openscape_4000_manager, a:atos:unify_openscape_4000_assistant]
+  cna: [[Mitel, OpenScape 4000], [Mitel, OpenScape 4000 Manager]]
   kw: [OpenScape, Unify]
   aliases: [Atos Unify, OpenScape Voice, OpenScape SBC]
   example: "10.3.6"

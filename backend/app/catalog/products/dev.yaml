@@ -25,6 +25,7 @@
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: artifactory
   vendor: JFrog
+  cna: [[jfrog, artifactory], [JFrog, Artifactory (Workers)]]
 - key: nexus
   cpes: [a:sonatype:nexus]
   cna: [[Sonatype, Nexus Repository 3], [Sonatype, Nexus Repository], [sonatype, nexus repository manager]]
@@ -58,6 +59,7 @@
 # (endoflife.date names none – the catalogue would show the first word of the label or the CPE's vendor)
 - key: ansible-core
   vendor: Red Hat
+  cna: [[redhat, ansible engine], [ansible, ansible], [redhat, ansible], [Red Hat, ansible-core]]
 - key: apache-airflow
   vendor: Apache Software Foundation
 - key: apache-camel
@@ -118,6 +120,7 @@
   vendor: Open Robotics
 - key: ros-2
   vendor: Open Robotics
+  cna: [[Open Robotics, ROS 2], [Open Source Robotics Foundation, Robot Operating System 2 (ROS 2)]]
 - key: spring-boot
   vendor: Broadcom (Spring)
   cpes: [a:vmware:spring_boot]
@@ -173,3 +176,7 @@
   cna: [[twbs, bootstrap]]
 - key: quasar
   cna: [[quasarframework, quasar]]
+
+- key: qt
+  vendor: Qt
+  excluded_names: [Qt for MCUs, Qt_for_MCUs]
