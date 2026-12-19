@@ -183,7 +183,7 @@ def _dash_beta(t: str) -> str:
 def year_update(t: str) -> str:
     """ColdFusion: "2025 Update 14" in the release notes and the NVD's CPEs is 2025.0.14 in Adobe's records (the
     Administrator shows "2025,0,14,331234" with the build)."""
-    if m := re.fullmatch(r"(?i)(?:cf)?(20\d{2})(?:(?:\.0)?[\s,_-]*u(?:pdate)?[\s_]*|\.(?!0+$))(\d{1,3})", t):
+    if m := re.fullmatch(r"(?i)(?:cf|v)?(20\d{2})(?:(?:\.0)?[\s,_-]*u(?:pdate)?[\s_]*|\.(?!0+$))(\d{1,3})", t):
         return f"{m[1]}.0.{m[2]}"
     return t.replace(",", ".") if re.fullmatch(r"20\d{2}(?:,\d{1,7}){2,3}", t) else t
 

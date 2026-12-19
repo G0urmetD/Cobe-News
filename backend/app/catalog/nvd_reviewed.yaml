@@ -35,7 +35,7 @@
   value: ["Red Hat / *OpenShift AI*", "Red Hat / *OpenShift Dev Spaces*", "Red Hat / *OpenShift Serverless*", "Red Hat / *OpenShift GitOps*", "Red Hat / *OpenShift Service Mesh*", "Red Hat / *OpenShift Pipelines*", "Red Hat / *Builds*", "Red Hat / *OpenShift distributed tracing*", "Red Hat / *OpenShift sandboxed containers*", "Red Hat / *Data Foundation*", "Red Hat / *OpenShift Lightspeed*", "Red Hat / Logging Subsystem*", "Red Hat / *perator*OpenShift*", "Red Hat / *OpenShift*Operator*", "Red Hat / Cert Manager support*", "Red Hat / mirror registry*", "Red Hat / *OpenShift Update Service*", "Red Hat / *OpenStack Services*", "Red Hat / *ulticluster ?ngine*"]
   reason: "products and operators of their own on top of OpenShift, with version numbers of their own"
 - product: "*"
-  value: ["Red Hat / Lightspeed Core", "Red Hat / Ansible Automation Orchestrator*", "Red Hat / *JBoss Core Services"]
+  value: ["Red Hat / Ansible Automation Orchestrator*", "Red Hat / *JBoss Core Services"]
   reason: "Red Hat products of their own"
 - product: office
   value: ["Microsoft / Microsoft Office*for Mac*", "Microsoft / * for Android"]
@@ -113,7 +113,7 @@
   reason: "tools with version numbers of their own"
 - {product: open-xchange, value: "Open-Xchange GmbH / OX Dovecot Pro", reason: "a product of its own"}
 - product: "*"
-  value: ["SUSE / Container *", "SUSE / Rancher Prime RKE2 ingress-nginx"]
+  value: ["SUSE / Container *"]
   reason: "images with package versions, not with the version of the product"
 - {product: "*", value: "[Cc]loud*ypervisor / *", reason: "another project – Citrix' vendor begins with the same word"}
 - product: nvidia-cumulus
@@ -138,9 +138,6 @@
 - product: magento
   value: ["Adobe / Adobe Commerce GraphQL BFF*", "Adobe / Adobe Commerce Services ID*"]
   reason: "packages with version numbers of their own"
-- product: drupal
-  value: ["Drupal / Commerce Core", "Drupal / GraphQL Core Schema"]
-  reason: "contributed modules"
 - product: chef-infra-server
   value: ["Progress Software / Chef Automate", "Progress Software / Chef Inspec"]
   reason: "products of their own"
@@ -156,7 +153,6 @@
 - {product: "firefox*", value: "Mozilla / Firefox for iOS", reason: "an app of its own with version numbers of its own"}
 - {product: ibm-mq, value: "IBM / MQ for HPE NonStop", reason: "a product of its own (8.1)"}
 - {product: dell-openmanage-enterprise, value: "Dell / OpenManage", reason: "the extension for Windows Admin Center"}
-- {product: eclipse-temurin, value: "Eclipse Foundation / Adoptium Temurin", reason: "the project's website"}
 - {product: pixel-watch, value: "Google / Pixel Watch", reason: "no version, and an app of the watch"}
 - {product: google-kubernetes-engine, value: "Google Cloud / GKE Fleet", reason: "a cloud service"}
 - {product: greenbone, value: "Greenbone / gvmd", reason: "one part with version numbers of its own (26.x)"}
@@ -414,3 +410,6 @@
   value: [
       CVE-2025-24287 rows, CVE-2025-64394 rows, CVE-2026-106076 rows, CVE-2026-106077 rows, CVE-2026-106078 rows]
   reason: "Veeam Backup for Microsoft 365 and the agent for Windows – linked to those products now"
+- {product: kev, value: "WebPros / *", reason: "cPanel & WHM and WP Squared, not in the catalogue – of WebPros it has Plesk"}
+- {product: phoenix-plcnext, value: CVE-2020-12499, reason: "PLCnext Engineer, a program on a PC with numbers of its own – the product is the firmware"}
+- {product: phoenix-plcnext, value: CVE-2023-3935, reason: "CodeMeter in PLCnext Engineer, the same"}

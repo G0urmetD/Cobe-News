@@ -871,3 +871,10 @@ def test_an_older_revision_answers_with_its_own_code(tmp_path):
     (app / "vendor.py").write_text("raise RuntimeError('broken')")
     with pytest.raises(ValueError, match="did not answer"):
         catalog_oracle.links_of(tmp_path / "backend", [feed])
+
+
+def test_the_oracle_reads_a_range_in_one_field():
+    """PHP CVE-2019-11038 "7.3.x < 7.3.6", FreeBSD "p11" – but Azure DevOps' "1.0.0.0" – "Patch 8" is a patch of 2025."""
+    assert catalog_oracle._plain({"version": "7.3.x < 7.3.6"}) == [("7.3", "7.3.6", "lt")]
+    assert catalog_oracle._plain({"version": "13.0-RELEASE", "lessThan": "p11"}) == [("13.0-RELEASE", "13.0-RELEASE-p11", "lt")]
+    assert catalog_oracle._plain({"version": "1.0.0.0", "lessThan": "Patch 8"}) == [("1.0.0.0", "Patch 8", "lt")]

@@ -179,13 +179,13 @@ def _plain(x: dict) -> list[tuple[str, str, str]]:
     text = str(x.get("version") or "").strip()
     if x.get("lessThan") or x.get("lessThanOrEqual"):
         k, end = ("lt", x["lessThan"]) if x.get("lessThan") else ("le", x["lessThanOrEqual"])
-        if (m := _PATCH.match(str(end).strip())) and text[:1].isdigit():
+        if (m := _PATCH.match(str(end).strip())) and re.match(r"(?i)\d[\d.]*-\w", text):
             return [(text, f"{text}-p{m[1]}", k)]  # FreeBSD "13.0-RELEASE" … "p11"
         if m := _UPTO.match(text):
             return [("", m[1], "le")]  # "2023.1 and prior versions ≤ 2023.2": the words say which end is meant
         return [(text.lstrip("<=> "), e.strip().lstrip("<=> "), "lt" if re.match(r"\s*<(?!=)", e) else k) for e in str(end).split(",")]
-    if m := re.match(r"(?i)^(v?\d[\w.-]*) before (v?\d[\w.-]*)$", text):
-        return [(re.sub(r"(?i)\.x$", "", m[1]), m[2], "lt")]  # FreeBSD "11.2 before 11.2-RELEASE-p4"
+    if m := re.match(r"(?i)^(v?\d[\w.-]*) (?:before|<) ?(v?\d[\w.-]*)$", text):
+        return [(re.sub(r"(?i)\.x$", "", m[1]), m[2], "lt")]  # FreeBSD "11.2 before 11.2-RELEASE-p4", PHP "7.3.x < 7.3.6"
     if m := _SPAN.match(text) or _LINES.match(text):
         return [(m[1], m[2], "le")]
     if m := _UPTO.match(text):

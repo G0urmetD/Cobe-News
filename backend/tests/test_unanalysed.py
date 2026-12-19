@@ -416,7 +416,7 @@ def test_the_nvds_updates_of_coldfusion():
 def test_the_ways_adobe_writes_an_update(end):
     """… in a row without a line in its name: 2021.0.23 lies above "≤ 2021.22" (CVE-2025-61808)."""
     row = _row("Adobe", "ColdFusion") | {"versions": [{"version": "0", "lessThanOrEqual": end, "status": "affected"}]}
-    assert [_says("coldfusion", v, row)[0] for v in ("2021.0.22", "2021 Update 22", "2021.22", "2021.0.23")] == ["affected"] * 3 + ["not_affected"]
+    assert [_says("coldfusion", v, row)[0] for v in ("2021.0.22", "2021 Update 22", "2021.22", "v2021.22", "2021.0.23")] == ["affected"] * 4 + ["not_affected"]
 
 
 def test_the_version_as_the_product_shows_it():
