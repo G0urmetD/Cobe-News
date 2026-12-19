@@ -32,6 +32,9 @@
   cpes: [a:openbsd:openssh]
   kw: [OpenSSH]
   example: 9.8p1
+  # openssh.com redirects to openssh.org; only the newest release is maintained, the major is the line; portable
+  # suffixes (p1, p2) cannot be read.
+  releases: {page: 'https://www.openssh.org/releasenotes.html', pattern: 'OpenSSH (?P<version>\d+\.\d+(?:\.\d+)?)/\d[\d.]*p\d+ \((?P<date>\d{4}-\d\d-\d\d)\)', lines: 1}
 - key: openssl
   label: OpenSSL
   vendor: OpenSSL
@@ -103,6 +106,9 @@
   cna: [[Oracle Corporation, WebLogic Server]]
   kw: [WebLogic]
   example: 14.1.1.0.0
+  # Oracle's list of WebLogic releases; its lifetime support policy names months only (26.1 until 2029-12, 15.1.1 until
+  # 2028-10, 14.1 until 2030-12, 12.2.1 until 2026-12).
+  releases: {page: 'https://docs.oracle.com/en/middleware/standalone/weblogic-server/', pattern: 'WebLogic Server (?P<version>\d+\.\d+\.\d+\.\d+(?:\.\d+)?)', lines: 3}
 - key: websphere
   label: IBM WebSphere Application Server
   vendor: IBM
@@ -110,6 +116,8 @@
   cna: [[IBM, WebSphere Application Server], [IBM, WebSphere Application Server - Liberty], [IBM, WebSphere Application Server Liberty]]
   kw: [WebSphere]
   example: 9.0.5.22
+  # Fix packs of the traditional server (not Liberty); IBM names no end of support for 9.0.5 and 8.5.5.
+  releases: {page: 'https://www.ibm.com/support/pages/recommended-updates-websphere-application-server', pattern: 'Fix list for (?:WebSphere Application Server V)?(?P<version>\d\.\d\.\d\.\d+)', lines: 3}
 - key: coldfusion
   normalize: [year_update]  # "2025 Update 14" (release notes, NVD) → 2025.0.14 (Adobe's records, endoflife.date)
 - key: log4j

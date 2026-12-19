@@ -19,6 +19,15 @@
   cpes: [a:solarwinds:web_help_desk]
   kw: [Web Help Desk]
   example: 12.8.5
+  # Documentation start page names the latest release; end of engineering and end of life of every 12.x version from the
+  # 2026.4 release notes.
+  releases: {page: 'https://documentation.solarwinds.com/en/success_center/whd/content/whd_documentation.htm', pattern: 'WHD (?P<version>20\d\d\.\d+(?:\.\d+)?) Release Notes', lines: 1}
+  lines:
+    source: https://documentation.solarwinds.com/en/success_center/whd/content/release_notes/whd_2026-4_release_notes.htm
+    checked: "2026-12-19"
+    rows:
+      - {name: "2026"}
+      - {name: "12", latest: "12.8.8", eoas: "2026-07-04", eol: "2029-11-30"}
 - key: manageengine-servicedesk
   label: ManageEngine ServiceDesk Plus
   vendor: Zoho ManageEngine
@@ -50,6 +59,19 @@
   kw: [Znuny, OTRS]
   aliases: [OTRS]
   example: 7.1.7
+  # Release list plus the lifecycle table of the roadmap page; covers Znuny, not the commercial OTRS.
+  releases: {page: 'https://www.znuny.org/en/releases', pattern: 'Znuny (?:LTS )?(?P<version>\d+\.\d+\.\d+)[ \n]+(?:[^\n]{30,2000}[ \n]+)?(?:Patchlevel|Feature)[ \n]+(?P<date>\d{4}-\d{2}-\d{2})'}
+  lines:
+    source: https://www.znuny.org/en/roadmap
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.5", released: "2026-11-25"}
+      - {name: "6.5", released: "2023-03-29", eol: "2027-06-30"}
+      - {name: "7.3", released: "2026-03-25", eol: "2026-11-25"}
+      - {name: "7.2", released: "2025-08-20", eol: "2026-03-25"}
+      - {name: "7.1", released: "2024-07-24", eol: "2025-08-19"}
+      - {name: "7.0", released: "2023-03-29", eol: "2024-07-23"}
+      - {name: "6.4", released: "2022-07-27", eol: "2023-03-28"}
 - key: glpi
   label: GLPI
   vendor: Teclib
@@ -63,6 +85,9 @@
   vendor: TOPdesk
   cpes: [a:topdesk:topdesk]
   kw: [TOPdesk]
+  # TOPdesk is updated continuously as a service, its What's New pages are monthly without version numbers; releases of
+  # the on-premises virtual appliance are only named behind the customer login.
+  no_lines: rolling
 - key: zammad
   label: Zammad
   vendor: Zammad
@@ -81,3 +106,6 @@
   aliases: [Ivanti Service Manager, HEAT ITSM]
   example: "2024.3"
   where: web_about
+  # Patch list of the official release notes names every version that still gets patches; 2027.1 is announced there for
+  # both cloud and on-premises but has no patch page yet; no support dates are published.
+  releases: {page: 'https://docs.ivanti.com/neurons-for-itsm-release-notes-enu-latest/patches', pattern: 'Patches[- ](?P<version>20\d\d\.\d)(?!\d)'}

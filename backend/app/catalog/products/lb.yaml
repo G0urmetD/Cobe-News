@@ -14,6 +14,23 @@
   cna: [[Fortinet, FortiADC]]
   kw: [FortiADC]
   example: 7.4.4
+  # the docs page lists every release of the newest line; the older lines come from
+  # docs.fortinet.com/product/fortiadc/<line> (highest version with release notes, checked 2026-12-19); support dates
+  # are only behind the Fortinet login
+  releases: {page: 'https://docs.fortinet.com/product/fortiadc', pattern: '(?<![\d.])(?P<version>\d{1,2}\.\d{1,2}\.\d{1,2})(?![\d.])', lines: 2}
+  lines:
+    source: https://docs.fortinet.com/product/fortiadc
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.0", latest: "8.0.4"}
+      - {name: "7.6", latest: "7.6.8"}
+      - {name: "7.4", latest: "7.4.11"}
+      - {name: "7.2", latest: "7.2.8"}
+      - {name: "7.1", latest: "7.1.5"}
+      - {name: "7.0", latest: "7.0.6"}
+      - {name: "6.2", latest: "6.2.6"}
+      - {name: "6.1", latest: "6.1.6"}
+      - {name: "6.0", latest: "6.0.4"}
 
 # ---------------------------------------------------------------- other firewalls / VPN
 - key: netscaler-adc
@@ -28,6 +45,17 @@
   normalize: [netscaler]
   where: netscaler
   older_unsaid: true
+  # dates from the product matrix and the legacy matrix of the vendor (eoas = end of maintenance); newest builds of
+  # 2026-12-10; the hyphen in the versions keeps pages from being read automatically; the FIPS builds of 12.1 and 13.1
+  # have dates of their own
+  lines:
+    source: https://www.citrix.com/support/product-lifecycle/product-matrix
+    checked: "2026-12-19"
+    rows:
+      - {name: "14.1", latest: "14.1-73.66", released: "2023-08-08", eoas: "2029-08-08", eol: "2030-08-08"}
+      - {name: "13.1", latest: "13.1-64.43", released: "2021-09-15", eoas: "2026-09-15", eol: "2027-09-15"}
+      - {name: "13.0", released: "2019-05-15", eoas: "2023-07-15", eol: "2024-07-15"}
+      - {name: "12.1", released: "2018-05-25", eoas: "2022-05-30", eol: "2023-05-30"}
 - key: big-ip
   label: F5 BIG-IP
   vendor: F5
@@ -54,6 +82,21 @@
   example: R33 P1
   normalize: [nginx_plus]  # nginx -v: "nginx/1.27.2 (nginx-plus-r33)" → R33
   belongs: [{pattern: '^\s*v?1\.\d+\.\d+\s*$', to: nginx}]  # 1.27.2 alone: nginx open source
+  # F5's release page; since May 2026 releases are named PLS.37 (37.0 is the LTS track, supported three years from GA;
+  # of the continuous track only the newest is supported); eoas is the end of security updates, eol the end of technical
+  # support
+  lines:
+    source: https://docs.f5.com/nginx/releases/
+    checked: "2026-12-19"
+    rows:
+      - {name: "PLS.37.3", latest: "PLS.37.3.2.1"}
+      - {name: "PLS.37.0", latest: "PLS.37.0.10.1", released: "2026-05-13"}
+      - {name: "R36", latest: "R36 P8", released: "2025-12-01", eoas: "2026-09-02", eol: "2027-11-30"}
+      - {name: "R35", latest: "R35 P2", released: "2025-08-13", eoas: "2026-05-13", eol: "2027-08-12"}
+      - {name: "R34", latest: "R34 P2", released: "2025-04-01", eoas: "2025-12-01", eol: "2027-03-31"}
+      - {name: "R33", latest: "R33 P3", released: "2024-11-19", eoas: "2025-08-13", eol: "2026-11-18"}
+      - {name: "R32", latest: "R32 P7", released: "2024-05-29", eoas: "2025-04-01", eol: "2026-05-28"}
+      - {name: "R31", released: "2023-12-19", eoas: "2024-11-18", eol: "2025-12-18"}
 - key: haproxy
   vendor: HAProxy
   cpes: [a:haproxy:haproxy]
@@ -69,6 +112,9 @@
   cpes: [a:kemptechnologies:loadmaster, a:progress:loadmaster, o:progress:loadmaster]
   kw: [LoadMaster, Kemp]
   example: 7.2.61.0
+  # Progress' release history with dates; a line is the third number (7.2.63 GA, 7.2.54 LTSF, 7.2.48 LTS); no fixed
+  # support dates stand there
+  releases: {page: 'https://docs.progress.com/bundle/guidance_for_selecting_loadmaster_releases/page/Release-History.html', pattern: '(?P<date>\d{4}-\d\d-\d\d)\s+(?P<version>\d+\.\d+\.\d+\.\d+) \(', lines: 3}
 - key: envoy
   vendor: Envoy Proxy
   cpes: [a:envoyproxy:envoy]

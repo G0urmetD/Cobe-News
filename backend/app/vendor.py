@@ -50,7 +50,7 @@ from app import source_health
 from app import vendor_catalog as catalog
 from app import vendor_sources as src
 from app import vendor_titles as titles
-from app import version_input
+from app import known_versions, version_input
 from app.config import get_config, tls_verify
 from app.crypto import decrypt_str
 from app.models import Counter, NewsItem, NewsItemSource, NewsSource, VendorAdvisory, VendorAdvisoryProduct, VendorAdvisoryState, VendorEvent, VendorFetch, VendorFollow, VendorKev, VendorVersion
@@ -2011,7 +2011,7 @@ def target_versions(product: dict, groups: list[dict], found: list[dict], versio
     newer line fixes anything) | no_fix. A pre-release a record names as the fix ("5.0.0-beta3") is never a target:
     where only one fixes what stays open, `prerelease` says so ({"to", "fixes"}: no stable fix yet)."""
     scheme = product.get("scheme") or "generic"
-    rels = catalog.product_releases(product)
+    rels = catalog.release_lines(product)
     by_id = {g["primary"].id: g for g in groups}
     newest = newest_line(product, rels)
     out: dict[str, dict] = {}
@@ -2190,14 +2190,22 @@ def line_of(product: dict, version: str | None) -> dict | None:
     return _line(rels, v) if v is not None else None
 
 
-def release_info(product: dict, version: str | None, today: date | None = None) -> dict | None:
-    """Release line of a version (endoflife.date, else the product's release source): latest in the line, a newer
-    line, support and EOL dates (a release source has none – unknown). `source`: where the lines come from; the
-    product's own answer (no version) names a release source also before its first fetch."""
-    rels = catalog.product_releases(product)
+def release_info(product: dict, version: str | None, today: date | None = None, known: known_versions.Known | None = None) -> dict | None:
+    """Release line of a version (endoflife.date, else the product's release source, else the catalogue's own lines): latest
+    in the line, a newer line, support and EOL dates (a release source has none – unknown). `source`: where the lines
+    come from; the product's own answer (no version) names a release source also before its first fetch. Without any of
+    them, `known` – the versions the product's records name – makes the lines ("records": no dates, and nothing says
+    that their newest version is the newest there is). `none`: why the product has no lines (catalogue `no_lines`)."""
+    rels = catalog.release_lines(product)
+    derived = False
     if not rels:
-        src_ = catalog.release_source(product) if version is None else None
-        return {"lines": [], "source": src_} if src_ else None
+        rels = known_versions.lines(product, known)
+        derived = bool(rels)
+    if not rels:
+        if version is not None:
+            return None
+        src_, none = catalog.release_source(product), product.get("no_lines")
+        return {"lines": [], "source": src_} | ({"none": none} if none else {}) if src_ or none else None
     today = today or datetime.now(UTC).date()
     scheme = product.get("scheme") or "generic"
     v = stored_v(product, version) if version else None
@@ -2215,7 +2223,7 @@ def release_info(product: dict, version: str | None, today: date | None = None) 
     newest = newest_line(product, rels)
     order = _line_order(product)
     out: dict = {"lines": [{k: r.get(k) for k in ("name", "label", "latest", "latestDate", "releaseDate", "eolFrom", "eoasFrom", "isEol", "isLts", "isMaintained")} | {"eol_state": state(r.get("eolFrom")) if r.get("eolFrom") else ("past" if r.get("isEol") else "unknown")} for r in rels[:30]]}
-    out["source"] = catalog.release_source(product)
+    out["source"] = {"kind": "records"} if derived else catalog.release_source(product)
     if v is None:
         return out
     if line is None:
@@ -2225,13 +2233,14 @@ def release_info(product: dict, version: str | None, today: date | None = None) 
     update = bool(latest is not None and latest > v and not v.startswith(latest))
     # "12.3.2" without its build (or "1.27" for nginx 1.27.3) may be the latest already – or not: neither "update" nor
     # "current"
-    unknown = bool(update and short_version(product, v.text) and latest.startswith(v))
+    listed = derived or bool(line.get("listed")) or (out["source"] or {}).get("kind") == "catalog"
+    unknown = bool(update and latest.startswith(v) and (listed or short_version(product, v.text)))
     eol_state = state(line.get("eolFrom")) if line.get("eolFrom") else ("past" if line.get("isEol") else "unknown")
     newer = None
     if newest is not None and newest is not line and order(newest) > order(line) and newest.get("name") != line.get("name"):
         newer = {"name": newest["name"], "label": newest.get("label"), "latest": newest.get("latest")}
     out |= {
-        "line": {"name": line["name"], "label": line.get("label"), "latest": line.get("latest"), "latest_date": line.get("latestDate"), "release_date": line.get("releaseDate"), "eol_from": line.get("eolFrom"), "eoas_from": line.get("eoasFrom"), "lts": line.get("isLts")},
+        "line": {"name": line["name"], "label": line.get("label"), "latest": line.get("latest"), "latest_date": line.get("latestDate"), "release_date": line.get("releaseDate"), "eol_from": line.get("eolFrom"), "eoas_from": line.get("eoasFrom"), "lts": line.get("isLts"), "listed": listed},
         "update_available": update and not unknown,
         "update_unknown": unknown,
         "eol_state": eol_state,
@@ -2481,18 +2490,18 @@ async def _compute_view(f: VendorFollow, vers: list[VendorVersion], kev: dict, e
             advs = [a for a in advs if counts(a, off)]
         rated = await cve_ratings(db, advs, off)
 
-    def evaluate_all() -> tuple[list[dict], dict[str, dict]]:
+    def evaluate_all() -> tuple[list[dict], dict[str, dict], known_versions.Known]:
         groups = groups_of(advs)
         found = findings(p, advs, vers, kev, euvd, groups, rated=rated)
-        return found, target_versions(p, groups, found, vers)
+        return found, target_versions(p, groups, found, vers), known_versions.collect(p, advs)
 
-    found, targets = await asyncio.to_thread(evaluate_all)
+    found, targets, known = await asyncio.to_thread(evaluate_all)
     if "epss" not in off:
         await _add_epss(found)
     await _add_exploits(found)
     _stamp[0] += 1
     cves = frozenset(str(c).upper() for a in advs for c in a.cves or [])
-    return {"product": p, "findings": found, "targets": targets, "stamp": _stamp[0]}, cves
+    return {"product": p, "findings": found, "targets": targets, "known": known, "stamp": _stamp[0]}, cves
 
 
 async def _add_epss(found: list[dict]) -> None:

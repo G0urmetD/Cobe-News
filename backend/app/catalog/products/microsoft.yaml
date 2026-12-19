@@ -69,6 +69,17 @@
   kw: [IIS, Internet Information Services]
   example: "10.0"
   hint: windows_component
+  # IIS follows the lifecycle of its Windows version; IIS 10 is in several Windows Server versions, so it has no single
+  # end date.
+  lines:
+    source: https://learn.microsoft.com/en-us/lifecycle/products/internet-information-services-iis
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.0", latest: "10.0"}
+      - {name: "8.5", latest: "8.5", released: "2013-11-25", eol: "2023-10-10"}
+      - {name: "8.0", latest: "8.0", released: "2012-10-30", eol: "2023-10-10"}
+      - {name: "7.5", latest: "7.5", released: "2009-10-22", eol: "2020-01-14"}
+      - {name: "7.0", latest: "7.0", released: "2008-05-06", eol: "2020-01-14"}
 - key: azure-devops-server
   cpes: [a:microsoft:azure_devops_server]
 - key: skype-business-server
@@ -79,6 +90,15 @@
   kw: [Skype for Business]
   aliases: [Lync, Lync Server, SfB]
   example: 2019 CU8
+  # Subscription Edition has no year in its name, so its line is the build 7.0.2046; dates from the Microsoft lifecycle
+  # pages.
+  lines:
+    source: https://learn.microsoft.com/en-us/skypeforbusiness/sfb-server-updates
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.0.2046", latest: "7.0.2046.900", released: "2025-07-01"}
+      - {name: "2019", latest: "2019 CU8", released: "2018-10-22", eoas: "2024-01-09", eol: "2025-10-14"}
+      - {name: "2015", latest: "2015 CU13", released: "2015-07-30", eoas: "2020-10-13", eol: "2025-10-14"}
 - key: configmgr
   label: Microsoft Configuration Manager (SCCM)
   vendor: Microsoft
@@ -93,6 +113,23 @@
     - {cpe: "a:microsoft:configuration_manager_2503", from: "5.0.9135", below: "5.0.9141"}
     - {cpe: "a:microsoft:configuration_manager_2509", from: "5.0.9141", below: "5.0.9146"}
     - {cpe: "a:microsoft:configuration_manager_2603", from: "5.0.9146"}
+  # Microsoft's version table with availability and support end dates.
+  releases: {page: 'https://learn.microsoft.com/en-us/intune/configmgr/core/servers/manage/updates', pattern: '(?<!\d)(?P<version>2\d{3})\s+\(5\.00\.\d{4}(?:\.\d+)?\)\s+(?P<date>[A-Z][a-z]+ \d{1,2}, \d{4})', lines: 1}
+  lines:
+    source: https://learn.microsoft.com/en-us/intune/configmgr/core/servers/manage/updates
+    checked: "2026-12-19"
+    rows:
+      - {name: "2609", released: "2026-09-28", eol: "2028-03-28"}
+      - {name: "2603", released: "2026-05-05", eol: "2027-11-05"}
+      - {name: "2509", released: "2025-11-12", eol: "2027-05-12"}
+      - {name: "2503", released: "2025-03-31", eol: "2026-09-30"}
+      - {name: "2409", released: "2024-12-04", eol: "2026-06-04"}
+      - {name: "2403", released: "2024-04-22", eol: "2025-10-22"}
+      - {name: "2309", released: "2023-10-09", eol: "2025-04-09"}
+      - {name: "2303", released: "2023-04-10", eol: "2024-10-10"}
+      - {name: "2211", released: "2022-12-05", eol: "2024-06-05"}
+      - {name: "2207", released: "2022-08-12", eol: "2024-02-12"}
+      - {name: "2203", released: "2022-04-06", eol: "2023-10-06"}
 
 # ---------------------------------------------------------------- Windows Server roles (0.1.45) – the Windows Server CPEs, a filter word picks the role
 - key: windows-wsus

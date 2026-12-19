@@ -55,6 +55,28 @@
   scheme: sap
   where: sap
   pattern_hint: sap_component
+  # SAP's maintenance strategy for 7.5 (mainstream to 2027, extended to 2030); the other releases are the SAP_BASIS
+  # versions of SAP's Security Patch Day December 2026; 7.51 and later follow the S/4HANA release they came with, 7.40
+  # and 7.31 are only kept for Business Suite 7.
+  lines:
+    source: https://pages.community.sap.com/topics/abap/netweaver-maintenance-strategy
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.16"}
+      - {name: "7.58"}
+      - {name: "7.57"}
+      - {name: "7.56"}
+      - {name: "7.55"}
+      - {name: "7.54"}
+      - {name: "7.53"}
+      - {name: "7.52"}
+      - {name: "7.51"}
+      - {name: "7.50", eoas: "2027-12-31", eol: "2030-12-31"}
+      - {name: "7.40"}
+      - {name: "7.31"}
+      - {name: "7.02"}
+      - {name: "7.01"}
+      - {name: "7.00"}
 - key: sap-netweaver-java
   label: SAP NetWeaver AS Java
   vendor: SAP
@@ -83,6 +105,16 @@
   scheme: sap
   where: sap
   pattern_hint: sap_component
+  # SAP's maintenance strategy page; extended maintenance to 2030 is optional, older versions ended 2020 without
+  # extension.
+  lines:
+    source: https://pages.community.sap.com/topics/abap/netweaver-maintenance-strategy
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.50", eoas: "2027-12-31", eol: "2030-12-31"}
+      - {name: "7.40", eol: "2020-12-31"}
+      - {name: "7.31", eol: "2020-12-31"}
+      - {name: "7.30", eol: "2020-12-31"}
 - key: sap-s4hana
   label: SAP S/4HANA
   vendor: SAP
@@ -95,6 +127,21 @@
   scheme: sap
   where: sap
   pattern_hint: sap_component
+  # SAP's table of leading components (109 = 2025, 108 = 2023, 107 = 2022, 106 = 2021, 105 = 2020, 104 = 1909, 103 =
+  # 1809, 102 = 1709); end of extended maintenance of 1709 to 1909 from SAP's upgrade post; for the newer ones SAP
+  # states only five (to 2022) or seven years (from 2023), no date.
+  lines:
+    source: https://support.sap.com/en/my-support/software-downloads/support-package-stacks/product-versions.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "S4CORE 109"}
+      - {name: "S4CORE 108"}
+      - {name: "S4CORE 107"}
+      - {name: "S4CORE 106"}
+      - {name: "S4CORE 105"}
+      - {name: "S4CORE 104", eol: "2025-12-31"}
+      - {name: "S4CORE 103", eol: "2025-12-31"}
+      - {name: "S4CORE 102", eol: "2025-12-31"}
 - key: sap-businessobjects
   label: SAP BusinessObjects BI Platform
   vendor: SAP
@@ -103,6 +150,15 @@
   kw: [BusinessObjects]
   example: "4.3"
   hint: sap
+  # SAP's statement of direction (4.3 mainstream maintenance until end of 2026, security fixes until end of 2027);
+  # support packs from SAP's maintenance page; 4.2 is out of maintenance; no end date of 2025 itself is stated.
+  lines:
+    source: https://community.sap.com/t5/technology-blog-posts-by-sap/sap-analytics-business-intelligence-statement-of-direction-july-2025-update/ba-p/14133389
+    checked: "2026-12-19"
+    rows:
+      - {name: "2025"}
+      - {name: "4.3", latest: "4.3 SP5", eoas: "2026-12-31", eol: "2027-12-31"}
+      - {name: "4.2", latest: "4.2 SP9"}
 - key: sap-gui
   label: SAP GUI for Windows
   vendor: SAP
@@ -110,6 +166,15 @@
   kw: [SAP GUI]
   example: "8.00"
   hint: sap
+  # SAP's release posts for 8.10 and 8.00, patch levels from the patch list in the SAP Community; patch levels are not
+  # part of the version number and cannot be read by a pattern.
+  lines:
+    source: https://community.sap.com/t5/technology-blog-posts-by-sap/sap-gui-for-windows-8-10-is-coming-general-availability-as-of-16th-of-july/ba-p/14434135
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.10", latest: "8.10 PL2", released: "2026-07-16", eol: "2029-06-30"}
+      - {name: "8.00", latest: "8.00 PL19", released: "2023-01-27", eol: "2027-01-12"}
+      - {name: "7.70"}
 - key: dynamics-365
   label: Microsoft Dynamics 365 (on-premises)
   vendor: Microsoft
@@ -120,6 +185,14 @@
   editions:  # Microsoft's row for 9.1 begins at 9.0 ("version 9.1": "9.0 < 9.1.16.20") – it is about 9.1 only
     - {name: version 9.0, from: "9.0", below: "9.1"}
     - {name: version 9.1, from: "9.1", below: "9.2"}
+  # Microsoft's list of cumulative updates plus the lifecycle page.
+  releases: {page: 'https://support.microsoft.com/en-us/servicing/dynamics/crm/microsoft-dynamics-365-on-premises-cumulative-updates', pattern: '(?<![\d.])(?P<version>9\.\d\.\d{1,2}\.\d{2,4})(?![\d.])'}
+  lines:
+    source: https://learn.microsoft.com/en-us/lifecycle/products/dynamics-365-for-customer-engagement-apps-version-9x-onpremises-update
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.1", released: "2021-06-07", eoas: "2029-01-12", eol: "2031-01-09"}
+      - {name: "9.0", released: "2018-10-31", eol: "2023-07-11"}
 - key: dynamics-bc
   label: Microsoft Dynamics 365 Business Central
   vendor: Microsoft
@@ -132,6 +205,28 @@
     - {cpe: "a:microsoft:dynamics_365_business_central_2024", from: "24.0", below: "26.0"}
     - {cpe: "a:microsoft:dynamics_365_business_central_2025", from: "26.0", below: "28.0"}
     - {cpe: "a:microsoft:dynamics_365_business_central_2026", from: "28.0"}
+  # Microsoft lifecycle table (14 from the fixed-policy page); newest update per line from Microsoft's "Released
+  # Updates" pages, one page per line, so no single page can be read.
+  lines:
+    source: https://learn.microsoft.com/en-us/lifecycle/products/dynamics-365-business-central-onpremises-modern-policy
+    checked: "2026-12-19"
+    rows:
+      - {name: "29", latest: "29.2", released: "2026-10-01", eol: "2028-04-06"}
+      - {name: "28", latest: "28.8", released: "2026-04-01", eol: "2027-10-13"}
+      - {name: "27", latest: "27.14", released: "2025-10-01", eol: "2027-04-06"}
+      - {name: "26", latest: "26.18", released: "2025-04-01", eol: "2026-10-13"}
+      - {name: "25", latest: "25.18", released: "2024-10-01", eol: "2026-04-04"}
+      - {name: "24", latest: "24.18", released: "2024-04-02", eol: "2025-10-07"}
+      - {name: "23", released: "2023-10-02", eol: "2025-04-02"}
+      - {name: "22", latest: "22.18", released: "2023-04-03", eol: "2024-10-08"}
+      - {name: "21", released: "2022-10-03", eol: "2024-04-14"}
+      - {name: "20", released: "2022-04-01", eol: "2023-10-10"}
+      - {name: "19", released: "2021-10-01", eol: "2023-04-12"}
+      - {name: "18", released: "2021-04-01", eol: "2022-10-11"}
+      - {name: "17", released: "2020-10-01", eol: "2022-04-12"}
+      - {name: "16", released: "2020-04-01", eol: "2022-04-12"}
+      - {name: "15", released: "2019-10-01", eol: "2021-04-13"}
+      - {name: "14", released: "2019-04-01", eol: "2025-10-14"}
 - key: oracle-ebs
   label: Oracle E-Business Suite
   vendor: Oracle
@@ -140,6 +235,16 @@
   suite: Oracle E-Business Suite
   kw: [E-Business Suite]
   example: 12.2.13
+  # Oracle Lifetime Support Policy of December 4, 2026; Oracle states months only, the month end is used; Premier
+  # Support of 12.2 runs at least until December 2037.
+  lines:
+    source: https://www.oracle.com/assets/lifetime-support-applications-069216.pdf
+    checked: "2026-12-19"
+    rows:
+      - {name: "12.2", latest: "12.2.15", eol: "2037-12-31"}
+      - {name: "12.1", eol: "2021-12-31"}
+      - {name: "12.0", eoas: "2012-01-31", eol: "2015-01-31"}
+      - {name: "11.5", latest: "11.5.10", eoas: "2010-11-30", eol: "2013-11-30"}
 - key: oracle-peoplesoft
   label: Oracle PeopleSoft
   vendor: Oracle
@@ -147,42 +252,100 @@
   cna: [[Oracle Corporation, PeopleSoft Enterprise PeopleTools], [Oracle Corporation, PeopleSoft Enterprise PT PeopleTools]]
   kw: [PeopleSoft]
   example: "8.61"
+  # PeopleTools releases of Oracle's documentation page; patch levels and support dates per PeopleTools release are only
+  # published behind the support login.
+  lines:
+    source: https://docs.oracle.com/en/applications/peoplesoft/peopletools/index.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.63"}
+      - {name: "8.62"}
+      - {name: "8.61"}
+      - {name: "8.60"}
+      - {name: "8.59"}
+      - {name: "8.58"}
+      - {name: "8.57"}
+      - {name: "8.56"}
 - key: odoo
   label: Odoo
   vendor: Odoo
   cpes: [a:odoo:odoo]
   kw: [Odoo]
   example: "17.0"
+  # Odoo's support table, end of standard support (security updates end there); only months are stated, the month end is
+  # used; Odoo Online versions (SaaS) are left out.
+  releases: {page: 'https://www.odoo.com/documentation/19.0/administration/standard_extended_support.html', pattern: '(?m)^[ ]?Odoo (?P<version>\d+\.0)[ ]?$'}
+  lines:
+    source: https://www.odoo.com/documentation/19.0/administration/standard_extended_support.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "20.0", eol: "2029-09-30"}
+      - {name: "19.0", eol: "2028-09-30"}
+      - {name: "18.0", eol: "2027-09-30"}
+      - {name: "17.0", eol: "2026-09-30"}
+      - {name: "16.0", eol: "2025-09-30"}
+      - {name: "15.0", eol: "2024-10-31"}
+      - {name: "14.0"}
 - key: datev
   label: DATEV (Arbeitsplatz)
   vendor: DATEV
   cpes: []
   kw: [DATEV]
   hint: nocpe
+  # Main releases of the DATEV programs (20.0 from August 2026, 19.0 from August 2025); no support dates are published.
+  lines:
+    source: https://www.datev.de/web/de/berufsgruppenuebergreifend/nachrichten/produkte-services/softwarebereitstellung-zum-jahreswechsel-2026
+    checked: "2026-12-19"
+    rows:
+      - {name: "20.0"}
+      - {name: "19.0"}
 - key: infor
   label: Infor (M3, LN)
   vendor: Infor
   cpes: []
   kw: [Infor]
   hint: nocpe
+  # Documentation libraries of Infor LN (10.8, 10.7) and M3 (15.1, 13.4), seen in search results only because
+  # docs.infor.com was down for maintenance on 2026-12-19; to be checked again; support dates need a login.
+  no_lines: unsourced
 - key: proalpha
   label: proALPHA ERP
   vendor: proALPHA
   cpes: []
   kw: [proALPHA]
   hint: nocpe
+  # Vendor's announcement, the newest one found; older releases and support dates are only in the customer portal.
+  lines:
+    source: https://www.proalpha.com/en/blog/erp-release-9.5
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.5", released: "2025-06-25"}
 - key: abacus
   label: Abacus ERP
   vendor: Abacus Research
   cpes: []
   kw: [Abacus]
   hint: nocpe
+  # Versions for which Abacus offers service packs; no support dates are published.
+  lines:
+    source: https://downloads.abacus.ch/downloads/servicepacks
+    checked: "2026-12-19"
+    rows:
+      - {name: "2026"}
+      - {name: "2025"}
+      - {name: "2024"}
+      - {name: "2023"}
+      - {name: "2022"}
+      - {name: "2021"}
 - key: sage
   label: Sage (100, X3)
   vendor: Sage
   cpes: []
   kw: [Sage X3, Sage 100]
   hint: nocpe
+  # Sage is a vendor with many products that number their versions separately; only Sage X3 version 12 has a public
+  # release list, so Sage 100 or Sage 50 versions match no line.
+  releases: {page: 'https://communityhub.sage.com/sage-global-solutions/sage_x3/f/announcements/271321/sage-x3-version-12-latest-release-information', pattern: '(?m)^[ ]?(?P<version>12\.0\.\d{2})[ ]?$', lines: 1}
 
 # ---------------------------------------------------------------- added 0.1.45 (Katalog-Erweiterung)
 - key: dvelop-documents  # no CPE in NVD (checked 2026-11-02)
@@ -193,6 +356,15 @@
   aliases: [d.3ecm, d.3]
   hint: nocpe
   where: web_about
+  # d.velop's release news; an Annual version equals the Current version of the first quarter (Annual 2026 = 2026.Q1)
+  # and gets patches up to six months after the next Annual.
+  lines:
+    source: https://help.d-velop.de/dev/news
+    checked: "2026-12-19"
+    rows:
+      - {name: "2026", latest: "2026.Q4"}
+      - {name: "2025"}
+      - {name: "2022", eol: "2024-12-12"}
 - key: elo-ecm  # no CPE in NVD (checked 2026-11-02)
   label: ELO ECM Suite
   vendor: ELO Digital Office
@@ -201,6 +373,17 @@
   aliases: [ELOprofessional, ELOenterprise]
   hint: nocpe
   where: client_about
+  # ELO's documentation lists 25 (25.0 LTS, 25.1 current), 23.0 LTS and older versions; no support dates are published.
+  lines:
+    source: https://docs.elo.com/ops/requirements/en-us/overview/
+    checked: "2026-12-19"
+    rows:
+      - {name: "25"}
+      - {name: "23"}
+      - {name: "20"}
+      - {name: "12"}
+      - {name: "11"}
+      - {name: "10"}
 - key: docuware  # NVD has only a:docuware:fulltext_server (one component) – news and vendor data
   label: DocuWare
   vendor: DocuWare
@@ -208,6 +391,27 @@
   kw: [DocuWare]
   hint: nocpe
   where: web_about
+  # DocuWare support lifecycle policy; hotfix numbers are not public.
+  lines:
+    source: https://support.docuware.com/en-US/support/docuware-support-lifecycle-policy/
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.15", eol: "2029-10-31"}
+      - {name: "7.14", eol: "2029-05-31"}
+      - {name: "7.13", eol: "2028-10-31"}
+      - {name: "7.12", eol: "2028-05-31"}
+      - {name: "7.11", eol: "2027-10-31"}
+      - {name: "7.10", eol: "2027-05-31"}
+      - {name: "7.9", eol: "2026-10-31"}
+      - {name: "7.8", eol: "2026-05-31"}
+      - {name: "7.7", eol: "2025-10-31"}
+      - {name: "7.6", eol: "2025-05-31"}
+      - {name: "7.5", eol: "2024-10-31"}
+      - {name: "7.4", eol: "2024-05-31"}
+      - {name: "7.3", eol: "2023-06-30"}
+      - {name: "7.2", eol: "2022-10-31"}
+      - {name: "7.1", eol: "2022-04-30"}
+      - {name: "7.0", eol: "2021-06-30"}
 - key: sap-business-one
   label: SAP Business One
   vendor: SAP
@@ -217,6 +421,15 @@
   example: "10.0"
   hint: sap
   where: client_about
+  # SAP's maintenance page; 10.0 in mainstream maintenance until December 31, 2028 (subject to change), all 9.x versions
+  # have ended without a stated date.
+  lines:
+    source: https://support.sap.com/en/offerings-programs/support-small-medium-enterprises/business-one/maintenance.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.0", eol: "2028-12-31"}
+      - {name: "9.3"}
+      - {name: "9.2"}
 - key: sap-web-dispatcher
   label: SAP Web Dispatcher
   vendor: SAP
@@ -226,6 +439,18 @@
   example: "7.93"
   hint: sap
   where: sap_kernel
+  # WEBDISP releases that SAP still lists as affected and patched on its Security Patch Day December 2026; maintenance
+  # dates need a login.
+  lines:
+    source: https://support.sap.com/en/my-support/knowledge-base/security-notes-news/december-2026.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.16"}
+      - {name: "7.93"}
+      - {name: "7.77"}
+      - {name: "7.54"}
+      - {name: "7.53"}
+      - {name: "7.22"}
 - key: sap-router  # no CPE in NVD (checked 2026-11-02)
   label: SAProuter
   vendor: SAP
@@ -236,3 +461,15 @@
   example: "7.93"
   hint: nocpe
   where: sap_kernel
+  # SAProuter comes with the SAP kernel; kernel releases named for SAProuter on SAP's Security Patch Day July 2026
+  # (innovation releases 7.89, 9.17 and 9.18 left out); maintenance dates need a login.
+  lines:
+    source: https://support.sap.com/en/my-support/knowledge-base/security-notes-news/july-2026.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.16"}
+      - {name: "7.93"}
+      - {name: "7.77"}
+      - {name: "7.54"}
+      - {name: "7.53"}
+      - {name: "7.22"}

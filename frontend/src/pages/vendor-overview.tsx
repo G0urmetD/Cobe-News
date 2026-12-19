@@ -20,7 +20,7 @@ import { Library16Regular } from "@fluentui/react-icons/headless/svg/library"
 import { MoreHorizontal16Regular } from "@fluentui/react-icons/headless/svg/more-horizontal"
 import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
 import { People16Regular } from "@fluentui/react-icons/headless/svg/people"
-import { QuestionCircle20Regular } from "@fluentui/react-icons/headless/svg/question-circle"
+import { QuestionCircle16Regular, QuestionCircle20Regular } from "@fluentui/react-icons/headless/svg/question-circle"
 import { Search16Regular, Search20Regular } from "@fluentui/react-icons/headless/svg/search"
 import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
 import { ShieldError20Regular } from "@fluentui/react-icons/headless/svg/shield-error"
@@ -61,8 +61,10 @@ import {
   type OverviewItem,
   type SortKey,
   type StatusFilter,
+  type Unlisted,
   type Urgency,
   byUrgency,
+  isUnlisted,
   matchScore,
   matchesFilter,
   matchesStatus,
@@ -70,6 +72,7 @@ import {
   statusOf,
   sortItems,
   supportOf,
+  unlistedText,
   actionText,
   targetGroups,
   urgencyOf,
@@ -664,7 +667,7 @@ export const ProductCard = memo(function ProductCard({ item, onOpen }: { item: O
                 <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: `var(${VERSION_DOT[tone]})` }} />
                 <span className="font-mono font-medium">{v.version}</span>
                 {v.short && <ShortPill version={v.version} />}
-                {v.review?.due && <DuePill days={v.review.age_days} />}
+                {v.review?.due && <DuePill days={v.review.age_days} version={v.version} unlisted={v.review.unlisted} />}
                 {(v.label || v.count) && (
                   <span className="min-w-0 truncate text-muted-foreground">
                     {v.label && <bdi>{v.label}</bdi>}
@@ -735,18 +738,22 @@ function SameData({ names }: { names?: string[] }) {
 
 /** "ungenau": a short version ("7.4" for FortiOS 7.4.8) stands for several releases – as on the Versionen tab. */
 /** "Bitte prüfen": the version was not confirmed for longer than the interval. */
-export function DuePill({ days, compact = false }: { days: number; compact?: boolean }) {
+export function DuePill({ days, compact = false, version, unlisted }: { days: number; compact?: boolean; version?: string; unlisted?: Unlisted }) {
   const { t } = useTranslation()
+  const odd = unlisted && !unlisted.confirmed ? unlisted : null
+  const label = t(odd ? "vendor.unlisted.pill" : "review.due")
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <span tabIndex={0} className="relative z-10 cursor-help rounded-sm font-sans outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
           <Pill color="--warning">
-            <Clock16Regular /> {compact ? <span className="sr-only">{t("review.due")}</span> : t("review.due")}
+            {odd ? <QuestionCircle16Regular /> : <Clock16Regular />} {compact ? <span className="sr-only">{label}</span> : label}
           </Pill>
         </span>
       </TooltipTrigger>
-      <TooltipContent className="max-w-xs leading-relaxed">{t("review.dueHint", { count: days })}</TooltipContent>
+      <TooltipContent className="max-w-xs leading-relaxed">
+        {odd ? `${unlistedText(t, version ?? "", odd)} ${t("vendor.unlisted.check")}` : t("review.dueHint", { count: days })}
+      </TooltipContent>
     </Tooltip>
   )
 }
@@ -904,6 +911,7 @@ const OkCard = memo(function OkCard({ item, onOpen }: { item: OverviewItem; onOp
   const { product: p, versions } = item
   const shown = versions.map((v) => v.version).join(", ")
   const due = versions.filter((v) => v.review?.due)
+  const odd = due.find((v) => isUnlisted(v.review))
   return (
     <li
       className="relative flex min-w-0 items-start gap-2.5 rounded-lg border bg-card px-3 py-2.5 transition-[box-shadow,border-color] hover:border-stroke-acc hover:shadow-card has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-solid has-[[data-open]:focus-visible]:outline-ring"
@@ -921,7 +929,7 @@ const OkCard = memo(function OkCard({ item, onOpen }: { item: OverviewItem; onOp
         </button>
         {due.length > 0 && (
           <span className="ml-1.5">
-            <DuePill days={Math.max(...due.map((v) => v.review?.age_days ?? 0))} compact />
+            <DuePill days={Math.max(...due.map((v) => v.review?.age_days ?? 0))} version={odd?.version} unlisted={odd?.review?.unlisted} compact />
           </span>
         )}
         {(item.confirmed ?? 0) > 0 && (
@@ -1074,7 +1082,7 @@ const ListRow = memo(function ListRow({ item, onOpen }: { item: OverviewItem; on
             <span key={v.id} className="inline-flex items-center gap-1">
               {v.version}
               {v.short && <ShortPill version={v.version} />}
-              {v.review?.due && <DuePill days={v.review.age_days} compact />}
+              {v.review?.due && <DuePill days={v.review.age_days} version={v.version} unlisted={v.review.unlisted} compact />}
               {n < item.versions.length - 1 && <span className="-ml-0.5">,</span>}
             </span>
           ))

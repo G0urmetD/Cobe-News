@@ -10,6 +10,10 @@ Versionen prüfen – the versions entered are typed in by hand (Cobe News never
   "24.11" for pfSense CE is pfSense Plus now, "2023" is no S/4HANA component release) is "bitte prüfen" as well,
   whatever its age: confirming does not change that, only correcting it. It stays evaluated meanwhile (as
   "möglicherweise betroffen" where the rules refuse it) – never dropped.
+- A version no source names and that contradicts them ("4.35" for TeamViewer, whose line 4 ended with 4.1 –
+  app/known_versions.py) is "bitte prüfen" until somebody confirms that it exists (`unlisted_ok`): the admin who
+  entered it in spite of the form's warning, or "Bestätigen" on this very version – "Alle bestätigen" leaves it, as it
+  leaves one the rules refuse. Its findings stay as they are, marked "Version unbekannt".
 - Who is responsible: with Teams on, a product of teams belongs to their members (they may confirm it, they see the
   count); every other product – and all of them while Teams is off – to the admins. Admins may confirm anything.
 - The reminder: one section "Versionen zu prüfen" in the team's weekly review mail (app/weekly.py) – already opt-in,
@@ -30,7 +34,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import teams
+from app import known_versions, teams
 from app import settings as settings_store
 from app.models import ProductSuggestion, Team, TeamMember, TeamProduct, User, VendorFollow, VendorVersion
 
@@ -83,6 +87,17 @@ def invalid(v: VendorVersion, product: dict | None) -> bool:
     return product is not None and not version_input.check(product, v.version).ok
 
 
+def unlisted(v: VendorVersion, product: dict | None, known: "known_versions.Known | None") -> dict | None:
+    """What contradicts a version no source names – {line, near, newest, confirmed} – or None: it fits, or it is refused
+    anyway. `known`: the versions the product's records name (the view's `known`)."""
+    from app import vendor as vendor_svc
+
+    if product is None or invalid(v, product):
+        return None
+    j = known_versions.judge(product, vendor_svc.stored_v(product, v.version), known)
+    return {"line": j.line, "near": list(j.near), "newest": j.newest, "confirmed": bool(v.unlisted_ok)} if j.unknown else None
+
+
 @dataclass
 class Review:
     """What the version cards need about the review: the interval, now, and the confirmers' names."""
@@ -91,15 +106,16 @@ class Review:
     now: datetime
     names: dict[uuid.UUID, str] = field(default_factory=dict)
 
-    def of(self, v: VendorVersion, product: dict | None = None) -> dict:
+    def of(self, v: VendorVersion, product: dict | None = None, known: "known_versions.Known | None" = None) -> dict:
         at = confirmed_of(v)
         bad = invalid(v, product)
+        odd = unlisted(v, product, known)
         return {
             "confirmed_at": at.isoformat() if at else None,
             "confirmed_by": self.names.get(v.confirmed_by) if v.confirmed_by else None,
             "age_days": age_days(v, self.now),
-            "due": bad or is_due(v, self.days, self.now),
-        } | ({"invalid": True} if bad else {})
+            "due": bad or bool(odd and not odd["confirmed"]) or is_due(v, self.days, self.now),
+        } | ({"invalid": True} if bad else {}) | ({"unlisted": odd} if odd else {})
 
 
 async def review_ctx(db: AsyncSession, versions: list[VendorVersion]) -> Review:
@@ -155,7 +171,13 @@ async def due_list(db: AsyncSession, keys: set[str] | None, days: int, now: date
     fs = [f for f in await vendor_svc.follows(db) if keys is None or f.product in keys]
     vers = await vendor_svc.versions_of(db, [f.id for f in fs])
     prods = {f.id: vendor_svc.product_of(f) for f in fs}
-    due = {f.id: [v for v in vers.get(f.id, []) if is_due(v, days, now) or invalid(v, prods[f.id])] for f in fs}
+    known = await known_of(db, [f for f in fs if vers.get(f.id)], vers)
+
+    def to_check(v: VendorVersion, f: VendorFollow) -> bool:
+        odd = unlisted(v, prods[f.id], known.get(f.id))
+        return is_due(v, days, now) or invalid(v, prods[f.id]) or bool(odd and not odd["confirmed"])
+
+    due = {f.id: [v for v in vers.get(f.id, []) if to_check(v, f)] for f in fs}
     fs = [f for f in fs if due[f.id]]
     if not fs:
         return []
@@ -169,20 +191,33 @@ async def due_list(db: AsyncSession, keys: set[str] | None, days: int, now: date
             {
                 "product": {"key": f.product, "label": p.get("label") or f.product, "vendor": p.get("vendor") or ""},
                 "teams": tms.get(f.id, []),
-                "versions": [{"id": str(v.id), "version": v.version, "label": v.label, **rv.of(v, prods[f.id])} for v in due[f.id]],
+                "versions": [{"id": str(v.id), "version": v.version, "label": v.label, **rv.of(v, prods[f.id], known.get(f.id))} for v in due[f.id]],
             }
         )
     out.sort(key=lambda x: (-max(v["age_days"] for v in x["versions"]), x["product"]["label"].lower()))
     return out
 
 
-async def confirm(db: AsyncSession, versions: list[VendorVersion], user: User, now: datetime | None = None) -> int:
-    """Confirmed as they are (not committed). Nothing else changes – not updated_at, not the evaluation."""
+async def known_of(db: AsyncSession, fs: list[VendorFollow], vers: dict) -> dict:
+    """Per followed product the versions its records name – from its view (computed once, then cached)."""
+    from app import vendor as vendor_svc
+
+    if not fs:
+        return {}
+    kev, euvd = await vendor_svc.kev_index(db), await vendor_svc.euvd_cves(db)
+    wait = vendor_svc.stale_deadline(vendor_svc.STALE_WAIT)
+    return {f.id: (await vendor_svc.product_view(db, f, vers.get(f.id, []), kev=kev, euvd=euvd, deadline=wait)).get("known") for f in fs}
+
+
+async def confirm(db: AsyncSession, versions: list[VendorVersion], user: User, now: datetime | None = None, *, exists: bool = False) -> int:
+    """Confirmed as they are (not committed). Nothing else changes – not updated_at, not the evaluation. `exists`: said of
+    this very version – also that it exists although no source names it."""
     if not versions:
         return 0
     now = now or datetime.now(UTC)
     for v in versions:
         v.confirmed_at, v.confirmed_by = now, user.id
+        v.unlisted_ok = v.unlisted_ok or exists
     await db.flush()
     return len(versions)
 

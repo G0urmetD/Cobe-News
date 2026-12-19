@@ -63,11 +63,12 @@ async def confirm_version(vid: uuid.UUID, user: Reader, db: Db) -> dict:
     if v is None or f is None:
         raise api_error(404, "not_found")
     await _may_confirm(db, user, f.product)
-    await care.confirm(db, [v], user)
+    await care.confirm(db, [v], user, exists=True)
     audit.record(db, user, "catalog.version_confirmed", _follow_target(f), {"version": v.version, "label": v.label})
     await db.commit()
     rv = await care.review_ctx(db, [v])
-    return {"id": str(v.id), **rv.of(v, svc.product_of(f))}  # an invalid version stays "bitte prüfen"
+    known = (await care.known_of(db, [f], await svc.versions_of(db, [f.id]))).get(f.id)
+    return {"id": str(v.id), **rv.of(v, svc.product_of(f), known)}  # an invalid version stays "bitte prüfen"
 
 
 class ConfirmAllIn(_M):

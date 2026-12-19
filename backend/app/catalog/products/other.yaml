@@ -28,6 +28,8 @@
   aliases: [PaperCut NG, PaperCut MF]
   example: "22.0.5 (Build 63914)"
   where: web_about
+  # PaperCut's own feed of the NG releases (MF has the same versions).
+  releases: {page: 'https://www.papercut.com/products/ng/release-history.atom', pattern: 'papercut\.com,(?P<date>\d{4}-\d\d-\d\d):ng/releases/(?P<version>\d+\.\d+\.\d+)'}
 
 # ---------------------------------------------------------------- endoflife.date products: their vendor
 # (endoflife.date names none – the catalogue would show the first word of the label or the CPE's vendor)

@@ -45,6 +45,8 @@
   kw: [TeamCity]
   example: "2024.12.1"
   where: web_about
+  # JetBrains' download page of all releases.
+  releases: {page: 'https://www.jetbrains.com/help/teamcity/previous-releases-downloads.html', pattern: 'TeamCity (?P<version>20\d\d\.\d+(?:\.\d+)?)\s+Release date: (?P<date>\d{1,2} [A-Z][a-z]+ \d{4})'}
 - key: gitea
   label: Gitea
   vendor: Gitea

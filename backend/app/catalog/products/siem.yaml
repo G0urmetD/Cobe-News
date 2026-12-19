@@ -13,6 +13,27 @@
   names: [Cortex XSOAR]
   kw: [Cortex XSOAR]
   example: "8.9"
+  # End-of-life summary, on-prem versions; 6.14 is named "Active - No EoL", 8.x on-prem as a whole ends 2029-09-30;
+  # build numbers are not listed there.
+  lines:
+    source: https://www.paloaltonetworks.com/services/support/end-of-life-announcements/end-of-life-summary
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.10", eol: "2024-01-31"}
+      - {name: "6.11", eol: "2024-05-31"}
+      - {name: "6.12", eol: "2026-06-30"}
+      - {name: "6.13", eol: "2026-06-30"}
+      - {name: "6.14"}
+      - {name: "8.5", eol: "2025-04-01"}
+      - {name: "8.6", eol: "2025-07-14"}
+      - {name: "8.7", eol: "2025-09-17"}
+      - {name: "8.8", eol: "2026-01-06"}
+      - {name: "8.9", eol: "2026-04-07"}
+      - {name: "8.10", eol: "2026-07-30"}
+      - {name: "8.11", eol: "2026-11-13"}
+      - {name: "8.12", eol: "2027-01-25"}
+      - {name: "8.13", eol: "2027-05-22"}
+      - {name: "8.14", eol: "2027-08-10"}
 - key: cortex-xsiam
   label: Cortex XSIAM
   vendor: Palo Alto Networks
@@ -34,6 +55,21 @@
   cna: [[Fortinet, FortiSIEM]]
   kw: [FortiSIEM]
   example: 7.2.5
+  # The documentation page opens the newest line with its newest release; older lines read from their own pages;
+  # Fortinet's support dates are only behind login.
+  releases: {page: 'https://docs.fortinet.com/product/fortisiem', pattern: '(?<!Agent )Release Notes\s+(?P<version>\d+\.\d+\.\d+)(?![\d.])'}
+  lines:
+    source: https://docs.fortinet.com/product/fortisiem
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.7", latest: "6.7.10"}
+      - {name: "7.0", latest: "7.0.4"}
+      - {name: "7.1", latest: "7.1.9"}
+      - {name: "7.2", latest: "7.2.7"}
+      - {name: "7.3", latest: "7.3.5"}
+      - {name: "7.4", latest: "7.4.2"}
+      - {name: "7.5", latest: "7.5.1"}
+      - {name: "7.6", latest: "7.6.2"}
 
 # ---------------------------------------------------------------- databases
 - key: elasticsearch
@@ -90,6 +126,26 @@
   cna: [[Splunk, Splunk Universal Forwarder]]
   kw: [Universal Forwarder]
   example: 9.4.3
+  # The download page names the newest release, the support policy the dates (end of full support is eoas, end of P3
+  # support is eol; 10.9 is not listed there yet); newest patches from the previous-releases page, which is too large
+  # (14 MB) to read automatically.
+  releases: {page: 'https://www.splunk.com/en_us/download/universal-forwarder.html', pattern: 'Choose Your Download\s+Splunk Universal Forwarder\s+(?P<version>\d+\.\d+\.\d+(?:\.\d+)?)(?![\d.])'}
+  lines:
+    source: https://www.splunk.com/en_us/legal/splunk-software-support-policy.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.1", released: "2020-10-19", eoas: "2023-04-19", eol: "2025-10-22"}
+      - {name: "8.2", released: "2021-05-12", eoas: "2023-09-30", eol: "2026-05-12"}
+      - {name: "9.0", released: "2022-06-14", eoas: "2024-06-14", eol: "2027-06-14"}
+      - {name: "9.1", released: "2023-06-28", eoas: "2025-06-28", eol: "2028-06-28"}
+      - {name: "9.2", released: "2024-01-31", eoas: "2026-01-31", eol: "2029-01-31"}
+      - {name: "9.3", latest: "9.3.14", released: "2024-07-24", eoas: "2026-07-24", eol: "2029-07-24"}
+      - {name: "9.4", latest: "9.4.18", released: "2024-12-16", eoas: "2026-12-16", eol: "2029-12-16"}
+      - {name: "10.0", latest: "10.0.13", released: "2025-07-28", eoas: "2027-07-28", eol: "2030-07-28"}
+      - {name: "10.2", latest: "10.2.11", released: "2026-01-15", eoas: "2028-01-15", eol: "2031-01-15"}
+      - {name: "10.4", latest: "10.4.6", released: "2026-05-18", eoas: "2028-05-18", eol: "2031-05-18"}
+      - {name: "10.6", latest: "10.6.2.5", released: "2026-09-30", eoas: "2028-09-30", eol: "2031-09-30"}
+      - {name: "10.9", latest: "10.9.0.3"}
 - key: splunk-soar
   label: Splunk SOAR
   vendor: Splunk (Cisco)
@@ -98,6 +154,23 @@
   kw: [Splunk SOAR, Phantom]
   aliases: [Splunk Phantom]
   example: 6.4.1
+  # Support policy table (24 months per minor version); help.splunk.com refuses automated access, so no patch levels.
+  lines:
+    source: https://www.splunk.com/en_us/legal/splunk-software-support-policy.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.2", released: "2023-11-30", eol: "2025-11-30"}
+      - {name: "6.3", released: "2024-09-19", eol: "2026-09-19"}
+      - {name: "6.4", released: "2025-02-20", eol: "2027-02-20"}
+      - {name: "7.0", released: "2025-08-28", eol: "2027-08-28"}
+      - {name: "7.1", released: "2025-11-06", eol: "2027-11-06"}
+      - {name: "7.2", released: "2026-01-16", eol: "2028-01-16"}
+      - {name: "8.4", released: "2026-02-18", eol: "2028-02-18"}
+      - {name: "8.5", released: "2026-04-08", eol: "2028-04-08"}
+      - {name: "8.6", released: "2026-08-04", eol: "2028-08-04"}
+      - {name: "8.7", released: "2026-09-02", eol: "2028-09-02"}
+      - {name: "8.8", released: "2026-11-04", eol: "2028-11-04"}
+      - {name: "8.9", released: "2026-12-14", eol: "2028-12-14"}
 - key: graylog
   cpes: [a:graylog:graylog]
   cna: [[Graylog, Graylog Web Interface], [Graylog2, graylog2-server], [graylog, graylog], [Graylog2, Graylog]]
@@ -108,6 +181,14 @@
   cna: [[IBM, QRadar SIEM], [IBM, QRadar], [IBM, QRadar Security Information and Event Management]]
   kw: [QRadar]
   example: 7.5.0 UP12
+  # Newest update package and interim fix from IBM's release note (build 2021.6.16.20261208213733); one page per
+  # release, so no automatic source; the lifecycle page needs JavaScript, so older lines and dates are not proven and
+  # left out.
+  lines:
+    source: https://www.ibm.com/support/pages/node/7298609
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.5", latest: "7.5.0 UP16 IF04"}
 - key: ms-sentinel
   label: Microsoft Sentinel
   vendor: Microsoft
@@ -122,6 +203,27 @@
   cpes: [a:logrhythm:logrhythm]
   kw: [LogRhythm]
   example: "7.20"
+  # End-of-life table and release list; the documentation moves to docs.exabeam.com on 2026-12-21 (redirect to another
+  # host), so no automatic source yet.
+  lines:
+    source: https://docs.logrhythm.com/lrsiem/docs/end-of-life-policies-for-software-and-hardware
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.12", latest: "7.12.0", released: "2023-04-03", eol: "2025-03-31"}
+      - {name: "7.13", latest: "7.13.0.78", released: "2023-06-29", eol: "2025-07-31"}
+      - {name: "7.14", latest: "7.14.0.107", released: "2023-10-02", eol: "2025-10-31"}
+      - {name: "7.15", latest: "7.15.0.64", released: "2024-01-04", eol: "2026-01-31"}
+      - {name: "7.16", latest: "7.16.0.45", released: "2024-04-01", eol: "2026-04-30"}
+      - {name: "7.17", latest: "7.17.0.55", released: "2024-07-01", eol: "2026-07-31"}
+      - {name: "7.18", latest: "7.18.0.48", released: "2024-10-01", eol: "2026-10-31"}
+      - {name: "7.19", latest: "7.19.0.54", released: "2025-01-07", eol: "2027-01-31"}
+      - {name: "7.20", latest: "7.20.0.71", released: "2025-04-01", eol: "2027-04-30"}
+      - {name: "7.21", latest: "7.21.0.97", released: "2025-07-01", eol: "2027-07-31"}
+      - {name: "7.22", latest: "7.22.0", released: "2025-10-01", eol: "2027-10-31"}
+      - {name: "7.23", latest: "7.23.0.119", released: "2026-01-06", eol: "2028-01-31"}
+      - {name: "7.24", latest: "7.24.0.106", released: "2026-04-01", eol: "2028-04-30"}
+      - {name: "7.25", latest: "7.25.0.1067", released: "2026-07-01", eol: "2028-07-31"}
+      - {name: "7.26", latest: "7.26.0.97", released: "2026-10-01", eol: "2028-10-31"}
 - key: arcsight
   label: OpenText ArcSight (ESM, Logger)
   vendor: OpenText
@@ -129,6 +231,9 @@
   kw: [ArcSight]
   aliases: [Micro Focus ArcSight]
   example: "7.8"
+  # Documentation index names the ESM (7.8, 7.9) and Logger (7.2, 7.3) releases together; ESM CE 24.1 is left out
+  # because it would sort above the current 7.9; no public support dates found.
+  releases: {page: 'https://www.microfocus.com/documentation/arcsight/', pattern: '(?:ArcSight Enterprise Security Manager \(ESM\)|Logger) (?P<version>\d+\.\d+(?:\.\d+)?)(?![\d.])'}
 - key: securonix
   label: Securonix Unified Defense SIEM
   vendor: Securonix
@@ -149,6 +254,9 @@
   cpes: []
   kw: [Exabeam]
   hint: nocpe
+  # New-Scale is a cloud service; the self-hosted appliances are end of sale, their Advanced Analytics versions (i56,
+  # cloud-delivered i63) have no published support dates.
+  no_lines: service
 - key: rapid7-insightidr
   label: Rapid7 InsightIDR
   vendor: Rapid7
@@ -162,6 +270,9 @@
   cpes: [a:rapid7:insight_agent]
   kw: [Insight Agent]
   example: 4.0.13.32
+  # The agent updates itself; the old release notes page ended on 2025-09-04, the new ones are one page per month for
+  # the whole platform.
+  no_lines: rolling
 - key: grafana-loki
   vendor: Grafana Labs
   cpes: [a:grafana:loki]
@@ -200,6 +311,8 @@
   kw: [Sysmon]
   aliases: [Sysinternals Sysmon, System Monitor]
   example: "15.15"
+  # Sysinternals page names the current version with its date; only the newest is offered, so the major is the line.
+  releases: {page: 'https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon', pattern: 'Sysmon v(?P<version>\d+\.\d+)(?:[\s\S]{0,300}?Published:\s*(?P<date>[A-Z][a-z]+ \d{1,2}, \d{4}))?', lines: 1}
 
 # ---------------------------------------------------------------- added 0.1.45 (Katalog-Erweiterung)
 - key: fortisoar
@@ -213,6 +326,18 @@
   kw: [FortiSOAR]
   example: "7.6.1"
   where: web_about
+  # The documentation page opens the newest line with its newest release; older lines read from their own pages;
+  # Fortinet's support dates are only behind login.
+  releases: {page: 'https://docs.fortinet.com/product/fortisoar', pattern: '(?<!Agent )Release Notes\s+(?P<version>\d+\.\d+\.\d+)(?![\d.])'}
+  lines:
+    source: https://docs.fortinet.com/product/fortisoar
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.3", latest: "7.3.3"}
+      - {name: "7.4", latest: "7.4.5"}
+      - {name: "7.5", latest: "7.5.4"}
+      - {name: "7.6", latest: "7.6.8"}
+      - {name: "8.0", latest: "8.0.1"}
 
 # ---------------------------------------------------------------- added 0.1.47
 - key: dfir-iris

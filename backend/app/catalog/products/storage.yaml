@@ -14,6 +14,9 @@
   kw: [Synology, DiskStation]
   example: 7.2.2-72806
   where: synology_qnap
+  # Synology's download archive; the build and update behind the dash (7.4.1-90080-2) cannot be read by the pattern and
+  # is left out.
+  releases: {page: 'https://archive.synology.com/download/Os/DSM', pattern: '(?P<version>\d+\.\d+(?:\.\d+)?)-\d{4,6}\b'}
 - key: qnap-qts
   label: QNAP QTS
   vendor: QNAP
@@ -22,6 +25,17 @@
   kw: [QNAP, QTS]
   example: 5.2.3.3006
   where: synology_qnap
+  # One page per series, the 5.2 page is read; support of 5.2 until August 2029 from QNAP's LTS announcement of November
+  # 7, 2024 (month end used); 6.1 is only a public beta.
+  releases: {page: 'https://www.qnap.com/en/release-notes/qts/overview/5.2.0', pattern: 'QTS (?P<version>\d+\.\d+\.\d+\.\d+) build \d{8}\s+(?P<date>\d{4}-\d{2}-\d{2})'}
+  lines:
+    source: https://www.qnap.com/en/release-notes/qts/overview/5.1.0
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.2", eol: "2029-08-31"}
+      - {name: "5.1", latest: "5.1.9.2954"}
+      - {name: "4.5"}
+      - {name: "4.4"}
 - key: qnap-quts-hero
   label: QNAP QuTS hero
   vendor: QNAP
@@ -29,6 +43,14 @@
   cna: [[QNAP Systems Inc., QuTS hero]]
   kw: [QuTS hero]
   example: h5.2.3.3006
+  # Versions start with a letter and cannot be read by a pattern; h5.2 values from its own release page, support until
+  # August 2029 from QNAP's LTS announcement; h6.1 is only a public beta.
+  lines:
+    source: https://www.qnap.com/en/release-notes/quts_hero/overview/h6.0.0
+    checked: "2026-12-19"
+    rows:
+      - {name: "h6.0", latest: "h6.0.3.3696"}
+      - {name: "h5.2", latest: "h5.2.11.3683", eol: "2029-08-31"}
 - key: dell-powerscale
   label: Dell PowerScale OneFS
   vendor: Dell
@@ -36,6 +58,24 @@
   cna: [[Dell, PowerScale OneFS]]
   kw: [PowerScale, OneFS]
   example: 9.7.1.0
+  # 9.16 is named in Dell's Ansible repository, 9.14 and 9.15 in Dell's Info Hub articles, the older ones in Dell's CSM
+  # support matrix; end dates are on pages that refuse automated access.
+  lines:
+    source: https://raw.githubusercontent.com/dell/ansible-powerscale/main/README.md
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.16"}
+      - {name: "9.15", released: "2026-08-11"}
+      - {name: "9.14", released: "2026-04-08"}
+      - {name: "9.13"}
+      - {name: "9.12"}
+      - {name: "9.11"}
+      - {name: "9.10"}
+      - {name: "9.9"}
+      - {name: "9.8"}
+      - {name: "9.7"}
+      - {name: "9.5"}
+      - {name: "9.4"}
 - key: dell-unity
   label: Dell Unity
   vendor: Dell
@@ -43,6 +83,14 @@
   cna: [[Dell, Dell Unity], [Dell, Unity]]
   kw: [Dell Unity]
   example: 5.4.0
+  # Unity OE lines of Dell's CSM support matrix; patch levels and end dates are on pages that refuse automated access.
+  lines:
+    source: https://dell.github.io/csm-docs/docs/supportmatrix/
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.5"}
+      - {name: "5.4"}
+      - {name: "5.3"}
 - key: truenas
   vendor: iXsystems
   cpes: [o:ixsystems:truenas_firmware]
@@ -65,6 +113,16 @@
   example: "4.3.6"
   hint: per_model
   where: web_about
+  # HPE QuickSpecs; 4.3.13 is the newest 4.x version named there; no support dates per software version are published.
+  lines:
+    source: https://www.hpe.com/us/en/collaterals/collateral.c04328820.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.3"}
+      - {name: "5.2"}
+      - {name: "5.1"}
+      - {name: "5.0"}
+      - {name: "4.3", latest: "4.3.13"}
 - key: dell-powerstore
   label: "Dell PowerStore (PowerStoreOS)"
   vendor: Dell
@@ -74,6 +132,23 @@
   aliases: [PowerStoreOS]
   example: "4.0.0.0"
   where: web_about
+  # PowerStoreOS releases named in Dell's Info Hub article (updated November 2026); patch levels and end dates are on
+  # support pages that refuse automated access.
+  lines:
+    source: https://www.dell.com/en-us/infohub/articles/dell-powerstore-manager-overview-1
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.1"}
+      - {name: "5.0"}
+      - {name: "4.4"}
+      - {name: "4.3"}
+      - {name: "4.2"}
+      - {name: "4.1"}
+      - {name: "4.0"}
+      - {name: "3.6"}
+      - {name: "3.5"}
+      - {name: "3.2"}
+      - {name: "3.0"}
 - key: fujitsu-eternus
   label: "Fujitsu ETERNUS (DX/AF, CS8000)"
   vendor: "Fsas Technologies (Fujitsu)"
@@ -82,6 +157,9 @@
   aliases: [ETERNUS DX, ETERNUS AF]
   hint: per_model
   where: web_about
+  # ETERNUS covers several families (DX, AF, CS8000, tape) with their own firmware numbers; the release list redirects
+  # to the support portal, which is searched by model.
+  no_lines: models
 - key: pure-purity
   label: "Pure Storage Purity (//FA, //FB)"
   vendor: Pure Storage
@@ -91,6 +169,29 @@
   aliases: [Purity//FA, FlashArray, FlashBlade]
   example: "6.5.8"
   where: web_about
+  # Vendor's release table (Pure Storage is now Everpure); 5.3 to 6.12 are Purity//FA (FlashArray), 3.3 to 4.8
+  # Purity//FB (FlashBlade); only months are stated, the month end is used, future dates are planned; the page is built
+  # by script and cannot be read automatically.
+  lines:
+    source: https://support.everpuredata.com/r/product-security-policy/product-security-vulnerability-response-and-remediation-poli
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.12", latest: "6.12.5"}
+      - {name: "6.11", latest: "6.11.9", eol: "2029-09-30"}
+      - {name: "6.9", latest: "6.9.10", eol: "2028-06-30"}
+      - {name: "6.7", latest: "6.7.9", eol: "2027-10-31"}
+      - {name: "6.5", latest: "6.5.14", eol: "2026-11-30"}
+      - {name: "6.3", latest: "6.3.21", eol: "2025-03-31"}
+      - {name: "6.2", latest: "6.2.16", eol: "2023-05-31"}
+      - {name: "6.1", latest: "6.1.25", eol: "2024-04-30"}
+      - {name: "6.0", latest: "6.0.8", eol: "2022-02-28"}
+      - {name: "5.3", latest: "5.3.21", eol: "2022-08-31"}
+      - {name: "4.8", latest: "4.8.9"}
+      - {name: "4.7", latest: "4.7.15", eol: "2029-04-30"}
+      - {name: "4.5", latest: "4.5.18"}
+      - {name: "4.3", latest: "4.3.14", eol: "2025-12-31"}
+      - {name: "4.1", latest: "4.1.20", eol: "2025-03-31"}
+      - {name: "3.3", latest: "3.3.11", eol: "2023-12-31"}
 
 # ---------------------------------------------------------------- added 0.1.54
 - key: brocade-fos
@@ -104,3 +205,17 @@
   example: 9.2.2d
   version_cmd: version
   where: web_about
+  # Broadcom's support matrix (December 15, 2026, PDF); 8.2 is still supported on selected Gen 5 platforms only, its
+  # general support ended 2023-07-28.
+  lines:
+    source: https://docs.broadcom.com/doc/Brocade-SW-Support-RM
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.0", latest: "10.0.1a", released: "2025-09-22"}
+      - {name: "9.2", latest: "9.2.2d2", released: "2023-04-28"}
+      - {name: "9.1", released: "2021-12-15", eol: "2025-12-30"}
+      - {name: "9.0", released: "2020-04-30", eol: "2025-04-30"}
+      - {name: "8.2", latest: "8.2.3f", released: "2017-11-30", eol: "2023-07-28"}
+      - {name: "8.1", released: "2016-12-14", eol: "2022-03-15"}
+      - {name: "8.0", released: "2015-12-16", eol: "2020-07-30"}
+      - {name: "7.4", released: "2015-03-31", eol: "2019-03-30"}

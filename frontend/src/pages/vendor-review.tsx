@@ -14,7 +14,8 @@ import { EmptyState, MoreText } from "@/components/cobe/common"
 import { QueryError } from "@/components/cobe/query-state"
 import { useAuth } from "@/lib/auth"
 import { errorText } from "@/lib/errors"
-import { type ReviewItem, confirmAll, confirmVersion, groupByTeam, refreshReview, useReview } from "@/lib/version-review"
+import { unlistedText } from "@/lib/vendor-api"
+import { type ReviewItem, byAll, confirmAll, confirmVersion, groupByTeam, refreshReview, useReview } from "@/lib/version-review"
 import { iso } from "@/lib/bidi"
 
 /**
@@ -80,6 +81,7 @@ export function ReviewPanel({ onOpen }: { onOpen: (key: string) => void }) {
       {groups.map((g) => {
         const mayTeam = !!g.team && g.items.every((i) => i.can_confirm)
         const gkey = `team:${g.team?.id ?? "none"}`
+        const n = g.items.flatMap((i) => i.versions).filter(byAll).length
         return (
           <div key={gkey} className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -93,9 +95,9 @@ export function ReviewPanel({ onOpen }: { onOpen: (key: string) => void }) {
                 )}
                 <span className="font-normal normal-case tabular-nums">· {t("review.versionsN", { count: g.versions })}</span>
               </h3>
-              {mayTeam && g.versions > 1 && g.team && (
-                <Button variant="outline" size="xs" className="ml-auto" disabled={!!busy} onClick={() => void all(g.team!.name, g.versions, { team_id: g.team!.id }, gkey)}>
-                  {busy === gkey ? <SpinnerIos16Regular className="animate-spin" /> : <CheckmarkCircle16Regular />} {t("review.confirmAllN", { count: g.versions })}
+              {mayTeam && n > 1 && g.team && (
+                <Button variant="outline" size="xs" className="ml-auto" disabled={!!busy} onClick={() => void all(g.team!.name, n, { team_id: g.team!.id }, gkey)}>
+                  {busy === gkey ? <SpinnerIos16Regular className="animate-spin" /> : <CheckmarkCircle16Regular />} {t("review.confirmAllN", { count: n })}
                 </Button>
               )}
             </div>
@@ -107,7 +109,7 @@ export function ReviewPanel({ onOpen }: { onOpen: (key: string) => void }) {
                   busy={busy}
                   onOpen={onOpen}
                   onOne={(id) => void run(`v:${id}`, async () => (await confirmVersion(id), 1))}
-                  onAll={() => void all(i.product.label, i.versions.length, { product: i.product.key }, `p:${i.product.key}`)}
+                  onAll={() => void all(i.product.label, i.versions.filter(byAll).length, { product: i.product.key }, `p:${i.product.key}`)}
                 />
               ))}
             </ul>
@@ -120,6 +122,7 @@ export function ReviewPanel({ onOpen }: { onOpen: (key: string) => void }) {
 
 function Row({ i, busy, onOpen, onOne, onAll }: { i: ReviewItem; busy: string | null; onOpen: (key: string) => void; onOne: (id: string) => void; onAll: () => void }) {
   const { t } = useTranslation()
+  const n = i.versions.filter(byAll).length
   return (
     <li className="space-y-1.5 px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-2">
@@ -131,10 +134,9 @@ function Row({ i, busy, onOpen, onOne, onAll }: { i: ReviewItem; busy: string | 
           {i.product.label}
         </button>
         <span className="text-xs text-muted-foreground">{i.product.vendor}</span>
-        {i.can_confirm && i.versions.length > 1 && (
+        {i.can_confirm && n > 1 && (
           <Button variant="ghost" size="xs" className="ml-auto" disabled={!!busy} onClick={onAll}>
-            {busy === `p:${i.product.key}` ? <SpinnerIos16Regular className="animate-spin" /> : <CheckmarkCircle16Regular />}{" "}
-            {t("review.confirmAllN", { count: i.versions.length })}
+            {busy === `p:${i.product.key}` ? <SpinnerIos16Regular className="animate-spin" /> : <CheckmarkCircle16Regular />} {t("review.confirmAllN", { count: n })}
           </Button>
         )}
       </div>
@@ -143,10 +145,19 @@ function Row({ i, busy, onOpen, onOne, onAll }: { i: ReviewItem; busy: string | 
           <li key={v.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <span className="font-mono font-medium break-all">{v.version}</span>
             {v.label && <bdi className="text-muted-foreground">{v.label}</bdi>}
-            <span className="text-warning">{t("review.since", { count: v.age_days })}</span>
+            <span className="text-warning">
+              {v.unlisted && !v.unlisted.confirmed ? unlistedText(t, v.version, v.unlisted) : v.invalid ? t("review.invalid") : t("review.since", { count: v.age_days })}
+            </span>
             {v.confirmed_by && <span className="text-muted-foreground">· {t("review.by", { name: iso(v.confirmed_by) })}</span>}
             {i.can_confirm && (
-              <Button variant="outline" size="xs" className="ml-auto" disabled={!!busy} onClick={() => onOne(v.id)} title={t("review.confirmHint")}>
+              <Button
+                variant="outline"
+                size="xs"
+                className="ml-auto"
+                disabled={!!busy}
+                onClick={() => onOne(v.id)}
+                title={t(v.unlisted && !v.unlisted.confirmed ? "vendor.unlisted.confirmHint" : "review.confirmHint")}
+              >
                 {busy === `v:${v.id}` ? <SpinnerIos16Regular className="animate-spin" /> : <Checkmark16Regular />} {t("review.confirm")}
               </Button>
             )}

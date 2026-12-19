@@ -14,6 +14,9 @@
   cna: [[Fortinet, FortiMail]]
   kw: [FortiMail]
   example: 7.6.2
+  # The version list of Fortinet's FortiMail release notes names every release of all lines, whatever version the
+  # address has; it has no dates.
+  releases: {page: 'https://docs.fortinet.com/document/fortimail/8.0.2/release-notes', pattern: '(?m)^\s*(?P<version>\d+\.\d+\.\d+)\s*$'}
 
 # ---------------------------------------------------------------- Cisco
 - key: cisco-esa
@@ -26,6 +29,8 @@
   example: 15.0.1
   where: web_about
   replaces: [cisco-sma]  # the key said SMA (the management appliance) while the product was ESA; a:cisco:asyncos was too broad (ESA, WSA and SMA) – migration 0025
+  # Cisco's list of release notes; the dates there are of the documents, not of the releases.
+  releases: {page: 'https://www.cisco.com/c/en/us/support/security/email-security-appliance/products-release-notes-list.html', pattern: 'Release Notes for AsyncOS (?P<version>\d+\.\d+(?:\.\d+)?) (?:Hot Patch \d+ )?for Cisco (?:Secure Email Gateway|Email Security)'}
 
 # ---------------------------------------------------------------- collaboration, DevOps
 - key: zimbra
@@ -35,6 +40,16 @@
   cna: [[Zimbra, Zimbra Collaboration Suite], [Synacor, Zimbra Collaboration], [zimbra, collaboration], [synacor, zimbra collaboration suite]]
   kw: [Zimbra]
   example: 10.1.4
+  # Wiki list of releases (patch level), support dates from the lifecycle page; 8.8 = 8.8.15 LTS per the wiki.
+  releases: {page: 'https://wiki.zimbra.com/wiki/Zimbra_Releases', pattern: '(?m)^\s*(?:Patch )?(?P<version>\d+\.\d+\.\d+)(?: GA Release[^\n]*)?\s*$'}
+  lines:
+    source: https://www.zimbra.com/product/product-lifecycle/
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.1", eoas: "2027-12-31", eol: "2028-06-30"}
+      - {name: "10.0", eoas: "2025-06-30", eol: "2025-12-31"}
+      - {name: "9.0", latest: "9.0.0 Patch 46", released: "2020-04-07", eoas: "2025-06-30", eol: "2025-06-30"}
+      - {name: "8.8", latest: "8.8.15 Patch 47", released: "2019-07-22", eol: "2024-12-31"}
 - key: roundcube
   label: Roundcube Webmail
   vendor: Roundcube
@@ -71,6 +86,8 @@
   cna: [[SEPPmail, Secure Email Gateway], [seppmail, seppmail], [SEPPmail, Secure E-Mail Gateway]]
   kw: [SEPPmail]
   example: 14.0.6
+  # SEPPmail's revision history.
+  releases: {page: 'https://docs.seppmail.com/en/20_revision-history.html', pattern: '(?:Patch|Feature|Hotfix) release (?P<version>\d+\.\d+\.\d+(?:\.\d+)?), (?P<date>\d{4}-\d\d-\d\d)'}
 - key: nospamproxy
   label: NoSpamProxy
   vendor: Net at Work
@@ -78,6 +95,8 @@
   kw: [NoSpamProxy]
   example: "15.2"
   hint: nocpe
+  # The two versions Net at Work offers - the regular and the fast channel; older ones are only in the software archive.
+  releases: {page: 'https://www.nospamproxy.de/en/download/', pattern: '(?:Regular|Fast) Channel (?P<version>\d+\.\d+(?:\.\d+)*)'}
 - key: proofpoint
   label: Proofpoint Email Protection
   vendor: Proofpoint
@@ -125,6 +144,8 @@
   aliases: [OX, OX App Suite]
   example: "7.10.6"
   where: web_about
+  # App Suite releases and the LTS branches 8.47, 8.35 and 7.10.6; the upcoming release is left out.
+  releases: {page: 'https://documentation.open-xchange.com/appsuite/releases/', pattern: '(?m)(?:LTS Releases|^Release |^)(?P<version>\d+\.\d+(?:\.\d+)?)(?=LTS|\s*\nRelease \d|\s*\n\d+\.\d|\s*\nImprint)'}
 - key: grommunio
   label: "grommunio (gromox)"
   vendor: grommunio
@@ -132,6 +153,8 @@
   kw: [grommunio, gromox]
   example: "2.34"
   where: linux_package
+  # gromox, the server part the CPE names; only the newest is maintained, the major is the line.
+  releases: {github: 'grommunio/gromox', tag: '^gromox-(?P<version>\d+\.\d+(?:\.\d+)?)$', lines: 1}
 - key: mailcow
   label: "mailcow: dockerized"
   vendor: "mailcow (The Infrastructure Company)"
@@ -139,6 +162,14 @@
   kw: [mailcow]
   example: "2025-01a"
   where: web_about
+  # One monthly stream with letters (2026-12a), shown by year; mailcow maintains only the newest release.
+  lines:
+    source: https://github.com/mailcow/mailcow-dockerized/releases
+    checked: "2026-12-19"
+    rows:
+      - {name: "2026", latest: "2026-12a"}
+      - {name: "2025", latest: "2025-12a"}
+      - {name: "2024", latest: "2024-11b"}
 - key: cryptshare
   label: Cryptshare Server
   vendor: "Pointsharp (Cryptshare)"
@@ -147,6 +178,8 @@
   kw: [Cryptshare]
   example: "7.3.0"
   where: web_about
+  # Pointsharp's lifecycle table of the Cryptshare Server; support ends one year after the next version.
+  releases: {page: 'https://docs.pointsharp.com/cryptshare/product-lifecycle-overview.html', pattern: '(?m)^\s*(?P<version>\d+\.\d+\.\d+)\s*$'}
 - key: kiteworks
   label: "Kiteworks (Accellion)"
   vendor: Kiteworks
@@ -156,6 +189,8 @@
   aliases: [Accellion Kiteworks]
   example: "8.5.0"
   where: web_about
+  # Kiteworks publishes its release notes to customers only; its advisories name each release that fixes something.
+  releases: {page: 'https://github.com/kiteworks/security-advisories/security/advisories', pattern: 'Kiteworks (?:Core|Email Protection Gateway|Secure Data Forms) before version (?P<version>\d+\.\d+\.\d+)'}
 - key: totemomail
   label: "totemomail Encryption Gateway (Kiteworks)"
   vendor: Kiteworks
@@ -163,6 +198,9 @@
   kw: [totemomail, totemo]
   example: "8.0.0"
   where: web_about
+  # Kiteworks sells the technology as its Email Protection Gateway (numbered like Kiteworks, 9.x); no page with
+  # totemomail releases or support dates exists.
+  no_lines: unsourced
 - key: barracuda-esg
   label: "Barracuda Email Security Gateway (ESG)"
   vendor: Barracuda
@@ -173,6 +211,8 @@
   example: "9.2.0.007"
   hint: per_model
   where: firmware_dashboard
+  # Barracuda's release notes of the ESG firmware (the page has no dates).
+  releases: {page: 'https://documentation.campus.barracuda.com/wiki/spaces/BSFv51/pages/6684682/Release+Notes', pattern: 'Version (?P<version>\d+\.\d+\.\d+\.\d+)'}
 - key: sonicwall-email-security
   label: SonicWall Email Security
   vendor: SonicWall
@@ -181,6 +221,15 @@
   kw: [SonicWall Email Security]
   example: "10.0.19"
   where: web_about
+  # SonicWall's lifecycle table ends with 10.0.36 of 2026-08-11 - end of support for the product is 2027-04-30; 9.x and
+  # 8.x are out of support.
+  lines:
+    source: https://www.sonicwall.com/support/product-lifecycle-tables/email-security/software
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.0", latest: "10.0.36", eoas: "2026-08-12", eol: "2027-04-30"}
+      - {name: "9"}
+      - {name: "8"}
 - key: cisco-sewm
   label: "Cisco Secure Email and Web Manager (SMA)"
   vendor: Cisco
@@ -190,6 +239,8 @@
   aliases: [SMA, Cisco SMA, Content Security Management Appliance]
   example: "15.0.1"
   where: web_about
+  # Cisco's list of release notes; the dates there are of the documents, not of the releases.
+  releases: {page: 'https://www.cisco.com/c/en/us/support/security/content-security-management-appliance/products-release-notes-list.html', pattern: 'Release Notes for AsyncOS (?P<version>\d+\.\d+(?:\.\d+)?) (?:Hot Patch \d+ )?for Cisco (?:Secure Email and Web Manager|Content Security Management)'}
 
 # ---------------------------------------------------------------- added 0.1.54
 - key: exchange-online

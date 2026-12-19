@@ -18,8 +18,9 @@ import logging
 import re
 import sys
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from app import catalog_data
 
@@ -194,7 +195,7 @@ def apply_overlay(eol_products: list[dict], releases: dict[str, list[dict]], eol
             if o.get("vendor"):  # endoflife.date names no vendor: the label's first word or the CPE's ("Red", "Djangoproject")
                 base["vendor"] = o["vendor"]
             base["cpes"] = list(dict.fromkeys([*base["cpes"], *(_cpe_short(_cpe(c)) or c for c in o.get("cpes", []))]))
-            for k in ("cna", "scheme", "hint", "depth", "osv", "older_unsaid", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "replaces", "lines_only", "excluded_names", "models"):
+            for k in ("cna", "scheme", "hint", "depth", "osv", "older_unsaid", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "replaces", "lines_only", "excluded_names", "models", "lines", "no_lines"):
                 if o.get(k):
                     base[k] = o[k]
             if o.get("aliases"):
@@ -334,23 +335,78 @@ def product_releases(product: dict) -> list[dict]:
     return release_sources.lines(product)
 
 
+def catalog_lines(product: dict) -> list[dict]:
+    """The release lines the catalogue itself lists (`lines`: from the vendor's support page, with a checked date) in
+    endoflife.date's shape – for a product no other release data exist of."""
+    cfg = product.get("lines") or {}
+    today = date.today().isoformat()
+    return [
+        {
+            "name": str(r["name"]),
+            "label": str(r["name"]),
+            "latest": r.get("latest"),
+            "latestDate": None,
+            "releaseDate": r.get("released"),
+            "eoasFrom": r.get("eoas"),
+            "eolFrom": r.get("eol"),
+            "isEol": r["eol"] <= today if r.get("eol") else None,
+            "isLts": r.get("lts"),
+            "isMaintained": r["eol"] > today if r.get("eol") else None,
+        }
+        for r in cfg.get("rows") or []
+    ]
+
+
+def release_lines(product: dict) -> list[dict]:
+    """The release lines to show and to compare a typed version with: product_releases, with the support dates the
+    catalogue knows of them, and the lines the source does not list (`listed`), else the catalogue's own. The
+    matching reads product_releases only – what the catalogue lists was true on the day it was checked and decides
+    nothing there."""
+    rels, own = product_releases(product), catalog_lines(product)
+    if not rels or not own or releases(product.get("eol")):
+        return rels or own
+    dates = {r["name"]: r for r in own}
+    known = [{**r, **{k: v for k in ("releaseDate", "eoasFrom", "eolFrom", "isEol", "isLts", "isMaintained") if (v := dates[r["name"]].get(k)) is not None}} if r["name"] in dates else r for r in rels]
+    for r in known:  # "10.80.0456 RU5": the source's pattern cannot say more than the number
+        if (full := str((dates.get(r["name"]) or {}).get("latest") or "")).startswith(str(r.get("latest") or "?")):
+            r["latest"] = full
+    # lines the source does not list (a page names the newest only): the catalogue's, in their place
+    have = {r["name"] for r in rels}
+    more = [{**r, "listed": True} for r in own if r["name"] not in have]
+    if not more:
+        return known
+    both = known + more
+    nums = {r["name"]: [int(x) for x in r["name"].split(".")] for r in both if re.fullmatch(r"\d+(\.\d+)*", r["name"])}
+    return sorted(both, key=lambda r: nums[r["name"]], reverse=True) if len(nums) == len(both) else both
+
+
 def release_source(product: dict) -> dict | None:
     """Where the product's release lines come from: {"kind": "eol"}, a release source ({"kind": "github"|"page", "ref",
-    "url", "fetched_at"} and, once fetched, "complete" and "known" – release_sources.info) or None (no release data)."""
+    "url", "fetched_at"} and, once fetched, "complete" and "known" – release_sources.info), the catalogue's own lines
+    ({"kind": "catalog", "ref", "url", "checked"}) or None (no release data). `support`: the page the support dates
+    beside a release source are from."""
     if releases(product.get("eol")):
         return {"kind": "eol"}
     from app import release_sources
 
-    return release_sources.info(product)
+    own = product.get("lines")
+    page = {"ref": urlsplit(own["source"]).hostname or "", "url": own["source"], "checked": own["checked"]} if own else None
+    got = release_sources.info(product)
+    if page and (got is None or not release_sources.lines(product)):
+        return {"kind": "catalog", **page}
+    return got | {"support": page} if got and page else got
 
 
 def release_baseline(product: dict, version: str | None) -> bool:
     """A newest version that was already out when the product's release source was first read (its baseline): the
     "neue Version" event for it is silent – endoflife.date's lines have no such baseline (they come with the catalogue)."""
-    if releases(product.get("eol")) or not product.get("releases"):
+    if releases(product.get("eol")):
         return False
     from app import release_sources
 
+    lines = release_sources.lines(product)
+    if not lines or (version not in {r.get("latest") for r in lines} and version in {r["latest"] for r in catalog_lines(product)}):
+        return True  # a line of the catalogue's own: as old as the catalogue, its newest version is no news
     return release_sources.is_base(product, version)
 
 

@@ -10,6 +10,16 @@
   cpes: [o:infoblox:nios]
   kw: [Infoblox, NIOS]
   example: 9.0.6
+  # Infoblox community announcements: 8.6 ended 2025-04-30, 9.0.0 to 9.0.5 ended 2026-03-30 (9.0.6 and newer are the LTS
+  # release and stay supported), 9.1.0 announced for March 2026; 9.2.1 named on the NIOS product page.
+  lines:
+    source: https://community.infoblox.com/kb/articles/32209-september-2025
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.6", latest: "8.6.4", eol: "2025-04-30"}
+      - {name: "9.0", latest: "9.0.7"}
+      - {name: "9.1", latest: "9.1.0"}
+      - {name: "9.2", latest: "9.2.1"}
 - key: bind-9
   vendor: ISC
   cpes: [a:isc:bind]
@@ -44,6 +54,19 @@
   cpes: [a:isc:kea]
   kw: [Kea]
   example: 2.6.3
+  # ISC's download directory (even second number = stable; odd ones are development releases and left out); end of
+  # support given as a month, its last day is used; 3.0 and newer have no date yet.
+  releases: {page: 'https://downloads.isc.org/isc/kea/', pattern: '(?<![\d.])(?P<version>\d+\.\d*[02468]\.\d+)/\s*(?P<date>\d{4}-\d{2}-\d{2})', lines: 2}
+  lines:
+    source: https://kb.isc.org/docs/kea-end-of-life-dates
+    checked: "2026-12-19"
+    rows:
+      - {name: "1.6", eol: "2021-09-30"}
+      - {name: "1.8", eol: "2022-07-31"}
+      - {name: "2.0", eol: "2023-08-31"}
+      - {name: "2.2", eol: "2024-08-31"}
+      - {name: "2.4", eol: "2025-08-31"}
+      - {name: "2.6", eol: "2026-06-30"}
 
 # ---------------------------------------------------------------- Windows Server roles (0.1.45) – the Windows Server CPEs, a filter word picks the role
 - key: windows-dhcp

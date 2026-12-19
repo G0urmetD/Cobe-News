@@ -242,7 +242,7 @@ def example_for(product: dict) -> str:
     if product.get("example"):
         return str(product["example"])
     scheme = product.get("scheme") or "generic"
-    for r in vendor_catalog.product_releases(product):
+    for r in vendor_catalog.release_lines(product):
         latest = str(r.get("latest") or "")
         if latest and parse(scheme, latest) is not None:
             return latest

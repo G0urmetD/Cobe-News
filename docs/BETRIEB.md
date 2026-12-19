@@ -954,7 +954,8 @@ Zusammenlegen von Katalog-Schlüsseln muss `vendor_confirms` und `vendor_confirm
 **Ausgehende Hosts** (nur bei gefolgten Produkten): `services.nvd.nist.gov`, `endoflife.date`, `www.cisa.gov`;
 mit Palo-Alto-Produkten `security.paloaltonetworks.com`, mit Fortinet-Produkten `filestore.fortinet.com`, mit
 Veeam-Produkten `www.veeam.com`; mit Produkten ohne endoflife.date-Daten deren Release-Quelle: `github.com` (Portainer,
-BookStack, BloodHound CE, LibreNMS, Wazuh, Vaultwarden, Gitea, NetBox …) bzw. die Seite des Herstellers (`passwork.pro`, für ServiceDesk Plus und ADSelfService Plus `www.manageengine.com`);
+BookStack, BloodHound CE, LibreNMS, Wazuh, Vaultwarden, Gitea, NetBox …) bzw. die Seite des Herstellers (`passwork.pro`, für ServiceDesk Plus und ADSelfService Plus `www.manageengine.com`,
+für TeamViewer `community.teamviewer.com`) – seit 0.1.62 für deutlich mehr Produkte;
 dazu die [weiteren Quellen](#weitere-quellen-csaf-anbieter-cvelistv5-epss-osv). Eine Egress-Freigabe (Firewall,
 Proxy-Allow-List) braucht diese Hosts, für Passwork also `passwork.pro`. Die Liste aller Hosts je Produkt steht im
 Katalog (`releases:` in `backend/app/catalog/products/*.yaml`).
@@ -1172,7 +1173,13 @@ oder `{page: https://…, pattern: …}` – regulärer Ausdruck mit Gruppe `ver
 gesucht; dazu `lines` (Teile, die die Linie nennen, Standard 2; 1 bei Rolling Releases wie LibreNMS), `lts` (Ausdruck
 auf den Release-Titel, z. B. `\bLTS\b` bei Portainer) und `prerelease: true`, wenn Vorabversionen zählen sollen;
 endoflife.date geht vor, ein Support-Ende kennen diese Quellen nicht; den ersten Abruf eines Produkts meldet Vendor News
-nicht – erst danach erscheinende Versionen), `depth` (aus wie vielen Teilen eine vollständige
+nicht – erst danach erscheinende Versionen), `lines` (Release-Linien von der Support-Seite des Herstellers, wo keine
+Quelle sie nennt, oder neben `releases` deren Support-Daten und ältere Linien: `source` – die Seite, `checked` – der Tag
+des Abgleichs, `rows` – `name` und optional `latest`, `released`, `eoas`, `eol`, `lts`; sie stehen im Katalog, ändern sich
+also nur mit ihm, melden nie eine neue Version und entscheiden keine Bewertung), `no_lines` (warum ein Produkt keine
+Linien hat: `rolling`, `models` – Nummern je Modell, `service`, `ended`, `unsourced` – keine ohne Anmeldung lesbare
+Quelle; dann entstehen sie aus den Schwachstellendaten). **Jedes Produkt braucht eines von `eol`, `releases`, `lines`,
+`no_lines`** (`tests/test_catalog_lines.py`), `depth` (aus wie vielen Teilen eine vollständige
 Version besteht, wenn endoflife.date es nicht oder falsch zeigt – weniger Teile gelten als „ungenau“; ohne Release-Daten
 und ohne `depth` ist keine Version ungenau). Regeln für eingetragene Versionen (`app/version_input.py`): `pattern`
 (regulärer Ausdruck, dem eine Version genügen muss, z. B. nur Builds) mit `pattern_hint` (Text aus texts.yaml),

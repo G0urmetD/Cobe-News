@@ -525,10 +525,11 @@ async def test_version_corrected_during_the_evaluation_stays_a_baseline(admin_cl
     assert (await admin_client.post("/api/vendor/follows/panos/versions", json={"version": "11.2.4-h23"})).status_code == 200
     vid = (await admin_client.get("/api/vendor/products/panos")).json()["versions"][0]["id"]
     vendor.bump(["panos"])
-    real, done = vendor.product_view, []
+    real, done, edited = vendor.product_view, [], []
 
     async def view_and_edit(*a, **kw):  # noqa: ANN002, ANN003
-        if not done:
+        if not edited:
+            edited.append(vid)  # first: the edit reads the view itself (the versions the records name)
             done.append((await admin_client.put(f"/api/vendor/versions/{vid}", json={"version": "11.2.4-h5"})).status_code)
         return await real(*a, **kw)
 

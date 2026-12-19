@@ -58,6 +58,14 @@
   example: "2.00.079.00"
   hint: sap
   where: sap_kernel
+  # HANA 2.0 has end dates per support package stack only (revisions 050-059 = SPS05 until December 2025, 070-079 =
+  # SPS07 until April 2028, SPS08 from November 2024 for four years), which lines cannot express; 1.0 ended June 2021.
+  lines:
+    source: https://support.sap.com/releasestrategy
+    checked: "2026-12-19"
+    rows:
+      - {name: "2.00"}
+      - {name: "1.00", eol: "2021-06-30"}
 
 # ---------------------------------------------------------------- endoflife.date products: their vendor
 # (endoflife.date names none – the catalogue would show the first word of the label or the CPE's vendor)

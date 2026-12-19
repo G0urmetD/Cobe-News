@@ -584,6 +584,16 @@ def lines(product: dict) -> list[dict]:
     return list(rows)
 
 
+def versions(product: dict) -> list[str]:
+    """Every version the product's release source named, as the lines write them ([] without data of this source)."""
+    cfg = config(product)
+    e = entry(str(product.get("key") or "")) if cfg is not None else None
+    if not isinstance(e, dict) or e.get("sig") != signature(cfg):
+        return []
+    scheme = product.get("scheme") or "generic"
+    return [shown(str(r["v"]), scheme) for r in e.get("versions") or [] if r.get("v")]
+
+
 def info(product: dict) -> dict | None:
     """The source for the drawer: kind, ref, url, when it was fetched last (None: not yet), and how complete the
     history is – `complete` (GitHub: True once the tags were read – every version, dates only for the newest releases;

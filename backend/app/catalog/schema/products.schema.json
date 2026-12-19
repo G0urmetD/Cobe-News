@@ -26,6 +26,42 @@
       "title": "Belongs",
       "type": "object"
     },
+    "CatalogLines": {
+      "additionalProperties": false,
+      "description": "Release lines kept in the catalogue, for a product no machine-readable source names them of – or, beside `releases`,\nonly for the support dates of its lines. Shown with their source and the day they were checked; a newer version in\nhere is never announced (it is as old as the catalogue).",
+      "properties": {
+        "checked": {
+          "description": "When they were last compared with that page.",
+          "pattern": "^20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$",
+          "title": "Checked",
+          "type": "string"
+        },
+        "rows": {
+          "description": "Newest first.",
+          "items": {
+            "$ref": "#/$defs/ReleaseLine"
+          },
+          "maxItems": 40,
+          "minItems": 1,
+          "title": "Rows",
+          "type": "array"
+        },
+        "source": {
+          "description": "The vendor's page the lines are from.",
+          "maxLength": 320,
+          "pattern": "^https://[a-z0-9.-]+(?::\\d{2,5})?/[^\\s]{0,300}$",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "checked",
+        "rows"
+      ],
+      "title": "CatalogLines",
+      "type": "object"
+    },
     "CpeLine": {
       "additionalProperties": false,
       "description": "An NVD product name that stands for one release of the product (a:microsoft:sql_server_2019, SharePoint-like): its\nopen-ended ranges (\"< 15.0.2220.5\") say nothing about the builds of another release.",
@@ -451,6 +487,18 @@
           "description": "Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15; CODESYS: 3 and 4).",
           "title": "Line Depth"
         },
+        "lines": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatalogLines"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Release lines from the vendor's support page, where no source above names them; beside `releases`: their support dates."
+        },
         "lines_only": {
           "anyOf": [
             {
@@ -498,6 +546,26 @@
           "default": null,
           "description": "Product names in the vendor's advisories.",
           "title": "Names"
+        },
+        "no_lines": {
+          "anyOf": [
+            {
+              "enum": [
+                "rolling",
+                "models",
+                "service",
+                "ended",
+                "unsourced"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why the product has no release lines: rolling (one version at a time), models (one number per model), service (nothing installed), ended (discontinued), unsourced (no page names them that can be read without a login – lines are then made of the vulnerability records). Every product has a source of release lines or this (tests/test_catalog_lines.py).",
+          "title": "No Lines"
         },
         "normalize": {
           "anyOf": [
@@ -737,6 +805,93 @@
         "key"
       ],
       "title": "Product",
+      "type": "object"
+    },
+    "ReleaseLine": {
+      "additionalProperties": false,
+      "description": "A release line as the vendor's support page lists it.",
+      "properties": {
+        "eoas": {
+          "anyOf": [
+            {
+              "pattern": "^20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "End of active support (only security fixes after it).",
+          "title": "Eoas"
+        },
+        "eol": {
+          "anyOf": [
+            {
+              "pattern": "^20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "End of support.",
+          "title": "Eol"
+        },
+        "latest": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its newest version on the day it was checked.",
+          "title": "Latest"
+        },
+        "lts": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lts"
+        },
+        "name": {
+          "description": "The line as versions begin: 15, 7.4, 2022.",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "released": {
+          "anyOf": [
+            {
+              "pattern": "^20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When the line came out.",
+          "title": "Released"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ReleaseLine",
       "type": "object"
     },
     "ReleaseSource": {

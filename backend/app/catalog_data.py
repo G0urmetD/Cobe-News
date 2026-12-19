@@ -42,6 +42,7 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -79,6 +80,7 @@ class _Strict(BaseModel):
 
 
 # app/version_input.py: product rules for typed versions (a display form → the form advisories use)
+NO_LINES = ("rolling", "models", "service", "ended", "unsourced")  # why a product has no release lines
 NORMALIZERS = ("two_digit_year", "netscaler", "ise_patch", "office_build", "nginx_plus", "checkpoint", "horizon_yymm", "leading_zeros", "ipfire_core", "dash_beta", "year_update", "build_part")
 Regex = Annotated[str, StringConstraints(min_length=1, max_length=300)]
 
@@ -128,6 +130,30 @@ class ReleaseSource(_Strict):
     prerelease: bool | None = Field(None, description="Also pre-releases (rc, beta, alpha, preview, dev …); default false.")
     lines: int | None = Field(None, ge=1, le=4, description="Parts of a version that name its release line (default 2: 7.6.2 → line 7.6; 1: 26.10.2 → 26).")
     lts: Regex | None = Field(None, description="Regular expression on the release title: a match marks its line LTS (Portainer 'Release 2.45.3 LTS').")
+
+
+IsoDay = Annotated[str, StringConstraints(pattern=r"^20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$")]
+
+
+class ReleaseLine(_Strict):
+    """A release line as the vendor's support page lists it."""
+
+    name: Annotated[str, StringConstraints(min_length=1, max_length=40)] = Field(description="The line as versions begin: 15, 7.4, 2022.")
+    latest: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = Field(None, description="Its newest version on the day it was checked.")
+    released: IsoDay | None = Field(None, description="When the line came out.")
+    eoas: IsoDay | None = Field(None, description="End of active support (only security fixes after it).")
+    eol: IsoDay | None = Field(None, description="End of support.")
+    lts: bool | None = None
+
+
+class CatalogLines(_Strict):
+    """Release lines kept in the catalogue, for a product no machine-readable source names them of – or, beside `releases`,
+    only for the support dates of its lines. Shown with their source and the day they were checked; a newer version in
+    here is never announced (it is as old as the catalogue)."""
+
+    source: HttpsUrl = Field(description="The vendor's page the lines are from.")
+    checked: IsoDay = Field(description="When they were last compared with that page.")
+    rows: list[ReleaseLine] = Field(min_length=1, max_length=40, description="Newest first.")
 
 
 class Product(_Strict):
@@ -206,6 +232,11 @@ class Product(_Strict):
     releases: ReleaseSource | None = Field(
         None,
         description="Release data where endoflife.date has none: GitHub releases or the vendor's release notes page – release lines and the newest version, no support dates (endoflife.date comes first).",
+    )
+    lines: CatalogLines | None = Field(None, description="Release lines from the vendor's support page, where no source above names them; beside `releases`: their support dates.")
+    no_lines: Literal[NO_LINES] | None = Field(  # type: ignore[valid-type]
+        None,
+        description="Why the product has no release lines: rolling (one version at a time), models (one number per model), service (nothing installed), ended (discontinued), unsourced (no page names them that can be read without a login – lines are then made of the vulnerability records). Every product has a source of release lines or this (tests/test_catalog_lines.py).",
     )
 
 
@@ -455,6 +486,7 @@ def load(directory: Path | None = None) -> Catalog:
             _check_rules(p, where, texts)
             if p.releases is not None:
                 _check_releases(p.releases, where)
+            _check_lines(p, where)
             # the shape the code used (P(...) rows): key, label, vendor, category, cpes always; the rest only when set
             row = {"key": p.key, "label": p.label, "vendor": p.vendor, "category": cat, "cpes": list(p.cpes)}
             row |= {k: v for k, v in given.items() if k not in row}
@@ -464,6 +496,8 @@ def load(directory: Path | None = None) -> Catalog:
                 row["cpe_lines"] = [c.model_dump(by_alias=True, exclude_none=True) for c in p.cpe_lines]
             if p.belongs:
                 row["belongs"] = [b.model_dump() for b in p.belongs]
+            if p.lines:
+                row["lines"] = p.lines.model_dump(exclude_none=True)
             overlay.append(row)
     if "cloud" not in texts.hints:
         raise CatalogError("texts.yaml: the hint 'cloud' (shown with every cloud service) is missing")
@@ -489,7 +523,7 @@ def load(directory: Path | None = None) -> Catalog:
     )
 
 
-LABELLESS = {"key", "vendor", "cpes", "cna", "scheme", "hint", "older_unsaid", "osv", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "aliases", "replaces", "lines_only", "excluded_names", "models"}
+LABELLESS = {"key", "vendor", "cpes", "cna", "scheme", "hint", "older_unsaid", "osv", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "aliases", "replaces", "lines_only", "excluded_names", "models", "eol", "releases", "lines", "no_lines"}
 
 
 def _check_rules(p: Product, where: str, texts: TextsFile) -> None:
@@ -543,6 +577,21 @@ def _check_releases(r: ReleaseSource, where: str) -> None:
             raise CatalogError(f"{where}: releases.{what} is no regular expression ({e})") from e
         if what != "lts" and "version" not in c.groupindex:
             raise CatalogError(f"{where}: releases.{what} needs a group (?P<version>…)")
+
+
+def _check_lines(p: Product, where: str) -> None:
+    """Release lines in the catalogue: each once, its dates in order – and none where the catalogue says there are none."""
+    if p.no_lines and (p.lines or p.releases or p.eol):
+        raise CatalogError(f"{where}: no_lines beside a source of release lines (eol, releases, lines)")
+    rows = p.lines.rows if p.lines else []
+    if len({r.name for r in rows}) != len(rows):
+        raise CatalogError(f"{where}: lines lists a line twice")
+    for r in rows:
+        days = [d for d in (r.released, r.eoas, r.eol) if d]
+        if days != sorted(days):
+            raise CatalogError(f"{where}: the dates of line {r.name!r} are not in order (released, eoas, eol)")
+        for d in days:
+            date.fromisoformat(d)
 
 
 def _csaf(d: Path, vendors: set[str]) -> list[dict]:

@@ -87,11 +87,13 @@ import {
   FINDINGS_PAGE,
   affectedVersions,
   findingCounts,
+  isUnlisted,
   matchScore,
   mergeFindingPages,
   productKeyOf,
   overviewStats,
   refreshVendor,
+  unlistedText,
   useVendorCatalog,
   useVendorOverview,
   useVendorProduct,
@@ -1224,6 +1226,7 @@ const FindingRow = memo(function FindingRow({
   // itself never changes because of it)
   const dueOf = (id: string | null) => versions.find((v) => v.id === id)?.review
   const unconfirmed = f.versions.filter((v) => (v.status === "affected" || v.status === "possible") && dueOf(v.id)?.due)
+  const odd = unconfirmed.find((v) => isUnlisted(dueOf(v.id)))
   return (
     <li
       data-finding={f.id}
@@ -1244,12 +1247,14 @@ const FindingRow = memo(function FindingRow({
             <TooltipTrigger asChild>
               <span tabIndex={0} className="cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
                 <Pill color="--warning">
-                  <Clock16Regular /> {t("review.findingPill")}
+                  <Clock16Regular /> {t(odd ? "vendor.unlisted.pill" : "review.findingPill")}
                 </Pill>
               </span>
             </TooltipTrigger>
             <TooltipContent className="max-w-xs leading-relaxed">
-              {t("review.findingHint", { versions: unconfirmed.map((v) => v.version).join(", "), count: Math.max(...unconfirmed.map((v) => dueOf(v.id)?.age_days ?? 0)) })}
+              {odd
+                ? `${unlistedText(t, odd.version ?? "", dueOf(odd.id)!.unlisted!)} ${t("vendor.unlisted.check")}`
+                : t("review.findingHint", { versions: unconfirmed.map((v) => v.version).join(", "), count: Math.max(...unconfirmed.map((v) => dueOf(v.id)?.age_days ?? 0)) })}
             </TooltipContent>
           </Tooltip>
         )}
@@ -1336,8 +1341,24 @@ const FindingRow = memo(function FindingRow({
             ) : (
               <span className="text-muted-foreground">{t("vendor.allVersions")}</span>
             )}
-            <StatusPill status={v.status} />
-            {dueOf(v.id)?.due && (
+            {isUnlisted(dueOf(v.id)) && (v.status === "affected" || v.status === "possible") ? (
+              // what it says of a version that may not exist is no sure "Betroffen"
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span tabIndex={0} className="cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+                    <Pill color="--warning">
+                      <QuestionCircle16Regular /> {t("vendor.unlisted.status")}
+                    </Pill>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs leading-relaxed">
+                  {unlistedText(t, v.version ?? "", dueOf(v.id)!.unlisted!)} {t(`vendor.unlisted.would.${v.status}`)}
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <StatusPill status={v.status} />
+            )}
+            {dueOf(v.id)?.due && !isUnlisted(dueOf(v.id)) && (
               <span className="inline-flex items-center gap-1 text-warning">
                 <Clock16Regular className="size-3" /> {t("review.since", { count: dueOf(v.id)?.age_days ?? 0 })}
               </span>

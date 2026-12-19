@@ -18,7 +18,7 @@ from app import vendor as svc
 from app import vendor_catalog as catalog
 from app import vendor_score as score_svc
 from app import vendor_sources as src
-from app import version_input, vmware_builds
+from app import known_versions, version_input, vmware_builds
 from app import settings as settings_store
 from app import systems
 from app.crypto import encrypt_str
@@ -123,7 +123,7 @@ def _check_extra(product: dict, c: version_input.Checked) -> dict:
     return out
 
 
-def _version_out(v: VendorVersion, product: dict, rv: care.Review | None = None) -> dict:
+def _version_out(v: VendorVersion, product: dict, rv: care.Review | None = None, known: known_versions.Known | None = None) -> dict:
     c = version_input.check(product, v.version)
     ok, reason = c.ok, c.reason
     short = ok and svc.short_version(product, v.version)
@@ -134,7 +134,7 @@ def _version_out(v: VendorVersion, product: dict, rv: care.Review | None = None)
     if not ok:
         out |= {f"invalid_{k}": x for k, x in _check_extra(product, c).items()}
     if rv is not None:
-        out["review"] = rv.of(v, product)  # "Versionen prüfen": when last confirmed, by whom, due (app/catalog_care.py)
+        out["review"] = rv.of(v, product, known)  # "Versionen prüfen": when last confirmed, by whom, due (app/catalog_care.py)
     return out
 
 
@@ -170,7 +170,8 @@ async def _overview_row(
     # confirmed findings (app/finding_confirm.py) are handled: not in the card's numbers, its state, its worst lines
     skip = rd.confirms.skip(f.product, fs) if rd is not None and rd.confirms else frozenset()
     summ = svc.summary(view, vs, skip)
-    rel = [{"version_id": str(v.id), **(svc.release_info(p, v.version) or {})} for v in vs]
+    known = view.get("known")
+    rel = [{"version_id": str(v.id), **(svc.release_info(p, v.version, known=known) or {})} for v in vs]
     for r in rel:
         r.pop("lines", None)
     top, counts = _open_counts(view, skip)
@@ -182,7 +183,7 @@ async def _overview_row(
     return {
         "product": _product_out(p),
         "follow": {"enabled": f.enabled, "note": f.note, "tags": f.tags or [], "created_at": _iso(f.created_at), "enabled_at": _iso(f.enabled_at or f.created_at)},
-        "versions": [_version_out(v, p, rv) for v in vs],
+        "versions": [_version_out(v, p, rv, known) for v in vs],
         "can_confirm": may is None or f.product in may,
         "summary": summ,
         "releases": rel,
@@ -395,10 +396,10 @@ async def product_detail(
     return {
         "product": _product_out(p),
         "follow": {"enabled": f.enabled, "note": f.note, "tags": f.tags or [], "created_at": _iso(f.created_at), "enabled_at": _iso(f.enabled_at or f.created_at)},
-        "versions": [_version_out(v, p, rv) | {"release": svc.release_info(p, v.version)} for v in vs],
+        "versions": [_version_out(v, p, rv, view.get("known")) | {"release": svc.release_info(p, v.version, known=view.get("known"))} for v in vs],
         "review_days": rv.days,
         "can_confirm": may is None or f.product in may,
-        "releases": svc.release_info(p, None),
+        "releases": svc.release_info(p, None, known=view.get("known")),
         "summary": svc.summary(view, vs, skip),
         "findings": page,
         "confirmed": sum(1 for x in fs if x["id"] in skip and x["status"] in reader.RELEVANT),
@@ -604,6 +605,7 @@ class VersionIn(_M):
     version: str = Field(min_length=1, max_length=200)  # a pasted line (SELECT @@VERSION); what is stored is at most 64
     label: str = Field(default="", max_length=100)
     count: int | None = Field(default=None, ge=1, le=100000)
+    unlisted_ok: bool = False  # "trotzdem eintragen": no source names this version, the admin says it exists
 
     @field_validator("label")
     @classmethod
@@ -626,6 +628,25 @@ def _checked(product: dict, text: str) -> str:
     return c.value
 
 
+async def _known(db, f: VendorFollow | None) -> known_versions.Known | None:
+    """The versions the records of a followed product name (its view – computed already while somebody looks at it)."""
+    return (await care.known_of(db, [f], await svc.versions_of(db, [f.id]))).get(f.id) if f is not None else None
+
+
+def _unlisted(product: dict, norm: str, known: known_versions.Known | None) -> dict | None:
+    """What contradicts an accepted version (app/known_versions.py): {line, near, newest} – None: it fits."""
+    j = known_versions.judge(product, svc.stored_v(product, norm), known)
+    return {"line": j.line, "near": list(j.near), "newest": j.newest} if j.unknown else None
+
+
+def _said(product: dict, norm: str, known: known_versions.Known | None, ok: bool) -> bool:
+    """Whether the version goes against the sources and the admin says it exists – asked first (409), never refused."""
+    odd = _unlisted(product, norm, known)
+    if odd is not None and not ok:
+        raise api_error(409, "version_unlisted", version=norm, **odd)
+    return odd is not None
+
+
 def _entered(product: dict, text: str) -> dict:
     """What was typed, for the audit log, when it was looked up in a build table (vCenter's 8.0.3.00400 → 8.0 U3d)."""
     return {"entered": " ".join(text.split())} if svc.version_mapped(product, text) else {}
@@ -640,15 +661,17 @@ async def add_version(key: str, body: VersionIn, request: Request, admin: Admin,
     if len(have) >= MAX_VERSIONS:
         raise api_error(422, "too_many_versions")
     _no_twin(have, norm, body.label)
+    known = await _known(db, f)
+    said = _said(p, norm, known, body.unlisted_ok)
     now = datetime.now(UTC)
     # entered: confirmed by the one who entered it (Versionen prüfen, app/catalog_care.py)
-    v = VendorVersion(id=uuid.uuid4(), follow_id=f.id, version=norm, label=body.label, count=body.count, created_at=now, updated_at=now, confirmed_at=now, confirmed_by=admin.id)
+    v = VendorVersion(id=uuid.uuid4(), follow_id=f.id, version=norm, label=body.label, count=body.count, created_at=now, updated_at=now, confirmed_at=now, confirmed_by=admin.id, unlisted_ok=said)
     db.add(v)
-    audit.record(db, admin, "catalog.version_added", _follow_target(f), {"version": norm, "label": body.label, "count": body.count} | _entered(p, body.version))
+    audit.record(db, admin, "catalog.version_added", _follow_target(f), {"version": norm, "label": body.label, "count": body.count} | _entered(p, body.version) | ({"unlisted": True} if said else {}))
     await db.commit()
     svc.bump([key])
     _wake(request)  # evaluated right away (silently – the page shows it)
-    return _version_out(v, p, await care.review_ctx(db, [v]))
+    return _version_out(v, p, await care.review_ctx(db, [v]), known)
 
 
 async def _version(db, vid: uuid.UUID) -> tuple[VendorVersion, VendorFollow]:
@@ -665,17 +688,21 @@ async def update_version(vid: uuid.UUID, body: VersionIn, request: Request, admi
     norm = _checked(p, body.version)
     if f is not None:
         _no_twin((await svc.versions_of(db, [f.id])).get(f.id, []), norm, body.label, own=v.id)
+    known = await _known(db, f)
+    # the same version with another label: what was said of it stays; saved as it is, it need not be asked again
+    said = _said(p, norm, known, body.unlisted_ok) if norm != v.version else v.unlisted_ok or body.unlisted_ok
     if norm != v.version:
         v.baseline_at = None  # another version: evaluated anew; what it finds then is the baseline
     if f is not None and (changes := audit.diff({"version": v.version, "label": v.label, "count": v.count}, {"version": norm, "label": body.label, "count": body.count}, ("version", "label", "count"))):
-        audit.record(db, admin, "catalog.version_changed", _follow_target(f), {"changes": changes} | _entered(p, body.version))
+        audit.record(db, admin, "catalog.version_changed", _follow_target(f), {"changes": changes} | _entered(p, body.version) | ({"unlisted": True} if said and norm != v.version else {}))
     now = datetime.now(UTC)
     v.version, v.label, v.count, v.updated_at = norm, body.label, body.count, now
+    v.unlisted_ok = said
     v.confirmed_at, v.confirmed_by = now, admin.id  # changed (or saved as it is): confirmed
     await db.commit()
     svc.bump([f.product] if f else None)
     _wake(request)
-    return _version_out(v, p, await care.review_ctx(db, [v]))
+    return _version_out(v, p, await care.review_ctx(db, [v]), known)
 
 
 @router.delete("/vendor/versions/{vid}")
@@ -690,9 +717,12 @@ async def delete_version(vid: uuid.UUID, admin: Admin, db: Db) -> dict:
 
 
 @router.get("/vendor/validate")
-async def validate_version(user: Reader, product: Annotated[str, Query(max_length=80)], version: Annotated[str, Query(max_length=200)]) -> dict:
-    p = catalog.product(product) or {"scheme": "generic"}
+async def validate_version(user: Reader, db: Db, product: Annotated[str, Query(max_length=80)], version: Annotated[str, Query(max_length=200)]) -> dict:
+    f = await db.scalar(select(VendorFollow).where(VendorFollow.product == product))
+    p = catalog.product(product) or (svc.product_of(f) if f is not None else None) or {"scheme": "generic"}
     c = version_input.check(p, version)
+    # unlisted: accepted, but no source names it and what they name speaks against it – the form asks before it saves
+    odd = _unlisted(p, c.value, await _known(db, f)) if c.ok else None
     # short: accepted, but less precise than the product's releases – the form asks for the whole version;
     # mapped: looked up or normalised (vCenter's 8.0.3.00400 → 8.0 U3d, "2019 CU15 Apr25HU" → 15.2.1748.24) – the form
     # shows "→ …" before it is saved; refused: the reason, the catalogue's hint, the product it belongs to, known lines
@@ -703,6 +733,7 @@ async def validate_version(user: Reader, product: Annotated[str, Query(max_lengt
         "short": c.ok and svc.short_version(p, c.value),
         "mapped": c.ok and c.mapped,
         "example": version_input.example_for(p),
+        "unlisted": odd,
     } | _check_extra(p, c)
 
 

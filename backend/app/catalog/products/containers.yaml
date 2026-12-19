@@ -78,6 +78,22 @@
   kw: [K3s]
   example: 1.33.2+k3s1
   version_cmd: k3s --version
+  # Official repository plus SUSE's lifecycle table (GA, end of maintenance, end of life).
+  releases: {github: 'k3s-io/k3s', tag: 'v(?P<version>\d+\.\d+\.\d+)\+k3s\d+'}
+  lines:
+    source: https://www.suse.com/lifecycle/
+    checked: "2026-12-19"
+    rows:
+      - {name: "1.37", released: "2026-09-14", eoas: "2027-08-28", eol: "2028-02-28"}
+      - {name: "1.36", released: "2026-05-07", eoas: "2027-04-07", eol: "2027-10-07"}
+      - {name: "1.35", released: "2025-12-23", eoas: "2026-12-28", eol: "2027-06-28"}
+      - {name: "1.34", released: "2025-09-22", eoas: "2026-08-27", eol: "2027-02-27"}
+      - {name: "1.33", released: "2025-05-08", eoas: "2026-04-28", eol: "2026-10-28"}
+      - {name: "1.32", released: "2025-01-10", eoas: "2025-12-28", eol: "2026-06-28"}
+      - {name: "1.31", released: "2024-09-02", eoas: "2025-08-28", eol: "2026-02-28"}
+      - {name: "1.30", released: "2024-05-06", eoas: "2025-04-28", eol: "2025-06-28"}
+      - {name: "1.29", released: "2024-01-13", eoas: "2024-12-28", eol: "2025-02-28"}
+      - {name: "1.28", released: "2023-09-08", eoas: "2024-08-28", eol: "2024-10-28"}
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: cert-manager

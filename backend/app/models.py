@@ -6,7 +6,7 @@ key/value table for the settings."""
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, Float, ForeignKey, Identity, Index, Integer, LargeBinary, SmallInteger, Uuid, text
+from sqlalchemy import BigInteger, Boolean, Float, ForeignKey, Identity, Index, Integer, LargeBinary, SmallInteger, Uuid, false, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, Json, UTCDateTime, utcnow
@@ -556,6 +556,8 @@ class VendorVersion(Base):
     # nothing). None: never confirmed – counts from updated_at (rows of a SQLite import). Who: None after the account went.
     confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # no source names this version (app/known_versions.py) and somebody said it exists all the same
+    unlisted_ok: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class VendorAdvisory(Base):

@@ -126,6 +126,14 @@ TAGS = {
     "pingcastle": [("4.1.2.0", "4.1.2.0")],
     "gpozaurr": [("v1.1.11", "1.1.11")],
     "seafile": [("v13.0.30-server", "13.0.30"), ("v14.0.9-server", "14.0.9")],
+    "bitwarden-clients": [("browser-v2026.11.2", "2026.11.2"), ("web-v2026.9.1", None)],
+    "bitwarden-secrets-manager": [("bws-v2.1.0", "2.1.0"), ("rust-v2.1.0", None)],
+    "grommunio": [("gromox-3.15", "3.15"), ("gromox-0", None)],
+    "k3s": [("v1.37.4+k3s1", "1.37.4"), ("v1.38.0-rc1+k3s1", None)],
+    "qemu": [("v11.2.0", "11.2.0"), ("v9.2.0-rc3", None)],
+    "securepoint-vpn": [("2.0.52", "2.0.52"), ("2.0.30-release", None)],
+    "wago-pfc": [("FW32-V04.10.06", "32"), ("FW28-V04.06.01-Hotfix02", None)],
+    "xen": [("RELEASE-4.22.1", "4.22.1"), ("xen-RELEASE-4.16.1", None)],
 }
 
 

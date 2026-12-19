@@ -195,11 +195,35 @@ export type EolState = "ok" | "soon" | "past" | "unknown"
  * tags were read (every version, dates only for the newest releases), false: only the feed's newest releases are known;
  * a page: null (what the page lists). `known`: how many versions are stored. Both missing before the first fetch.
  */
-export type ReleaseSource = { kind: "eol" } | { kind: "github" | "page"; ref: string; url: string; fetched_at: string | null; complete?: boolean | null; known?: number }
+export type FetchedSource = {
+  kind: "github" | "page"
+  ref: string
+  url: string
+  fetched_at: string | null
+  complete?: boolean | null
+  known?: number
+  /** the vendor's page the support dates beside it are from (kept in the catalogue, checked on that day) */
+  support?: CheckedPage
+}
+type CheckedPage = { ref: string; url: string; checked: string }
+/**
+ * `catalog`: lines kept in the catalogue, from the vendor's support page on the day they were checked. `records`: made of
+ * the versions the product's vulnerability records name – no dates, and their newest version need not be the newest.
+ */
+export type ReleaseSource = { kind: "eol" } | FetchedSource | ({ kind: "catalog" } & CheckedPage) | { kind: "records" }
+
+/** The support dates of the lines are known: endoflife.date, the catalogue's, or beside a release source. */
+export const hasSupport = (s: ReleaseSource | null | undefined): boolean =>
+  !s || s.kind === "eol" || s.kind === "catalog" || ((s.kind === "github" || s.kind === "page") && !!s.support)
+
+/** The lines' newest version is what a source published lately – only then "Aktuell" can be said of a version. */
+export const knowsNewest = (s: ReleaseSource | null | undefined): boolean => !s || (s.kind !== "catalog" && s.kind !== "records")
 
 export interface ReleaseInfo {
   lines?: ReleaseLine[]
   source?: ReleaseSource | null
+  /** why the product has no release lines (the catalogue's `no_lines`) */
+  none?: "rolling" | "models" | "service" | "ended" | "unsourced"
   line?: {
     name: string
     label: string | null
@@ -209,6 +233,8 @@ export interface ReleaseInfo {
     eol_from: string | null
     eoas_from: string | null
     lts: boolean | null
+    /** kept in the catalogue or made of the records: its newest version need not be the newest there is */
+    listed?: boolean
   } | null
   update_available?: boolean
   /** a short version (Veeam "12.3.2" without its build, nginx "1.27"): whether the latest release is installed is not known */
@@ -241,6 +267,18 @@ export interface FollowedVersion {
   review?: VersionReview
 }
 
+/**
+ * A version no source names and that what they name speaks against (backend app/known_versions.py): `near` – the newest
+ * versions known of its line (none: nothing is known of it), `newest` – the newest at all.
+ */
+export interface Unlisted {
+  line: string
+  near: string[]
+  newest: string
+  /** somebody said that it exists all the same */
+  confirmed?: boolean
+}
+
 export interface VersionReview {
   confirmed_at: string | null
   confirmed_by: string | null
@@ -248,6 +286,17 @@ export interface VersionReview {
   due: boolean
   /** due because the stored text is no valid version of the product any more (a rule came after it was entered) */
   invalid?: boolean
+  /** no source names this version – "bitte prüfen" until somebody confirms that it exists */
+  unlisted?: Unlisted
+}
+
+/** "Version unbekannt": nobody confirmed yet that a version no source names exists. */
+export const isUnlisted = (r: VersionReview | null | undefined): boolean => !!r?.unlisted && !r.unlisted.confirmed
+
+/** "4.35 ist in keiner Quelle bekannt. In Linie 4 bekannt: 4.1.8107. Neueste: 15.85." */
+export function unlistedText(t: (key: string, o?: Record<string, unknown>) => string, version: string, u: Unlisted): string {
+  const near = u.near.length ? t("vendor.unlisted.near", { line: u.line, versions: u.near.join(", ") }) : t("vendor.unlisted.noLine", { line: u.line })
+  return [t("vendor.unlisted.text", { version }), near, u.newest && t("vendor.unlisted.newest", { version: u.newest })].filter(Boolean).join(" ")
 }
 
 /** The version to go to (computed by the server per installed version, app/vendor.py target_versions). */
@@ -554,6 +603,8 @@ export interface VersionCheck {
   to?: string | null
   to_label?: string | null
   lines?: string[]
+  /** accepted, but no source names it: the form asks before it is entered */
+  unlisted?: Unlisted | null
 }
 export const useVersionCheck = (product: string, version: string, enabled: boolean) =>
   useQuery({

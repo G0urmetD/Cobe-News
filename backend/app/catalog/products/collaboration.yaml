@@ -14,6 +14,16 @@
   cna: [[Fortinet, FortiVoice]]
   kw: [FortiVoice]
   example: 7.0.6
+  # The version list of each line in Fortinet's documentation; every line has its own page, so nothing to read
+  # automatically.
+  lines:
+    source: https://docs.fortinet.com/product/fortivoice-enterprise
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.0", latest: "8.0.2"}
+      - {name: "7.4", latest: "7.4.3"}
+      - {name: "7.2", latest: "7.2.6"}
+      - {name: "7.0", latest: "7.0.8"}
 
 # ---------------------------------------------------------------- Cisco
 - key: cisco-webex
@@ -23,6 +33,8 @@
   cna: [[Cisco, Cisco Webex Meetings], [Cisco, Cisco Webex App]]
   kw: [Webex]
   example: 45.6.1
+  # Webex App for Windows, release notes by month; only the newest and the slow channel are supported.
+  releases: {page: 'https://help.webex.com/en-us/article/mqkve8/Webex-App-%7C-Release-notes', pattern: '(?:(?P<date>[A-Z][a-z]+ \d{1,2}, 20\d\d)\s[^—]{0,250})?Windows—(?P<version>\d+\.\d+(?:\.\d+){1,2})'}
 - key: cisco-ucm
   label: Cisco Unified Communications Manager
   vendor: Cisco
@@ -30,6 +42,15 @@
   cna: [[Cisco, Cisco Unified Communications Manager]]
   kw: [Unified Communications Manager, CUCM]
   example: 14.0.1.13900
+  # 15SU5 (15.0.1.15900-150) and 14SU6 from Cisco's release notes, the dates from its end-of-life notices.
+  lines:
+    source: https://www.cisco.com/c/en/us/support/unified-communications/unified-communications-manager-callmanager/products-release-notes-list.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "15", latest: "15.0.1.15900"}
+      - {name: "14", latest: "14.0.1.16900", eoas: "2026-04-07", eol: "2027-04-30"}
+      - {name: "12.5", eoas: "2024-08-31", eol: "2025-08-31"}
+      - {name: "11.5", eol: "2024-05-31"}
 
 # ---------------------------------------------------------------- collaboration, DevOps
 - key: confluence
@@ -89,6 +110,8 @@
   cpes: [a:microsoft:teams]
   kw: [Microsoft Teams]
   example: 24335.206.3315.1658
+  # The client updates itself; Microsoft lists only the build numbers per month and names no lines.
+  no_lines: rolling
 - key: zoom
   label: Zoom Workplace
   vendor: Zoom
@@ -96,6 +119,8 @@
   cna: [["Zoom Communications, Inc", Zoom Workplace Clients], [zoom, workplace], [zoom, meetings]]
   kw: [Zoom]
   example: 6.3.5
+  # Zoom's own download data - only the newest version (its release notes need JavaScript).
+  releases: {page: 'https://zoom.us/rest/download?os=win', pattern: '"zoomX64":\{"version":"(?P<version>\d+\.\d+\.\d+)'}
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: bigbluebutton
@@ -114,6 +139,9 @@
   kw: ["3CX"]
   example: "20.0.4"
   where: web_about
+  # V20 change log with the build per update (alpha, beta, RC left out); the major is the line; dates there are months
+  # only.
+  releases: {page: 'https://www.3cx.com/blog/change-log/phone-system-change-log-v20/', pattern: '3CX Version \d+(?:\.\d+)?,[^\n]{0,60}Build (?P<version>\d+\.\d+\.\d+\.\d+)', lines: 1}
 - key: starface
   label: STARFACE
   vendor: STARFACE
@@ -121,6 +149,8 @@
   kw: [STARFACE]
   example: "8.0"
   where: web_about
+  # The vendor's table of current versions - only the newest PBX release; older lines are not listed.
+  releases: {page: 'https://knowledge.starface.de/display/srn', pattern: 'STARFACE PBX\s*(?P<version>\d+\.\d+\.\d+(?:\.\d+)?)', lines: 1}
 - key: innovaphone
   label: innovaphone PBX / Firmware
   vendor: innovaphone
@@ -128,6 +158,19 @@
   kw: [innovaphone]
   example: "14r2"
   where: firmware_dashboard
+  # The newest service release of each line in innovaphone's release notes; 14r1, 13r3, 13r2 and 12r2 are marked end of
+  # life there, without a date; releases without a build number are only planned.
+  lines:
+    source: https://wiki.innovaphone.com/index.php?title=ReleaseNotes16r1:Firmware
+    checked: "2026-12-19"
+    rows:
+      - {name: "16r1", latest: "16r1 sr7"}
+      - {name: "15r1", latest: "15r1 sr20"}
+      - {name: "14r2", latest: "14r2 sr28"}
+      - {name: "14r1", latest: "14r1 sr14"}
+      - {name: "13r3", latest: "13r3 sr36"}
+      - {name: "13r2", latest: "13r2 sr30"}
+      - {name: "12r2", latest: "12r2 sr73"}
 - key: swyx  # no CPE in NVD (checked 2026-11-02)
   label: "Swyx (Enreach) SwyxWare"
   vendor: "Enreach (Swyx)"
@@ -136,6 +179,14 @@
   aliases: [SwyxWare, Enreach]
   hint: nocpe
   where: client_about
+  # Product history of all SwyxWare versions; Enreach names the support dates per major release, for 13 and later none.
+  releases: {page: 'https://service-de.enreach.com/hc/en-gb/articles/24719887561372-SwyxWare-Product-History', pattern: '(?m)^\s*Swyx(?:Ware)? (?P<version>\d+\.\d+(?:\.\d+)?)\s*$', lines: 1}
+  lines:
+    source: https://service-de.enreach.com/hc/en-gb/articles/27069443223836-INFO-General-information-about-the-Swyx-Soft-and-Hardware-Support
+    checked: "2026-12-19"
+    rows:
+      - {name: "12", released: "2019-12-12", eoas: "2022-03-31"}
+      - {name: "11", released: "2017-09-27", eoas: "2020-06-30", eol: "2020-12-31"}
 - key: auerswald
   label: Auerswald COMpact / COMmander
   vendor: Auerswald
@@ -144,6 +195,15 @@
   example: "8.6"
   hint: per_model
   where: firmware_dashboard
+  # Firmware of the COMpact 5000/5500R with all versions and dates (8.6E of 2026-11-27); the versions carry letters,
+  # support dates are not published.
+  lines:
+    source: https://www.auerswald.de/en/start/support/download/compact-5500-firmware
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.6", latest: "8.6E"}
+      - {name: "8.4", latest: "8.4G", released: "2022-06-07"}
+      - {name: "8.2", latest: "8.2C"}
 - key: unify-openscape
   label: "Unify OpenScape (Voice, Branch, SBC)"
   vendor: Mitel
@@ -153,6 +213,15 @@
   aliases: [Atos Unify, OpenScape Voice, OpenScape SBC]
   example: "10.3.6"
   where: web_about
+  # The versions of OpenScape Voice in Mitel's document center; fixed releases and support dates are only in the partner
+  # portal.
+  lines:
+    source: https://www.mitel.com/document-center/business-phone-systems/openscape-voice-ecosystem/openscape-voice
+    checked: "2026-12-19"
+    rows:
+      - {name: "11"}
+      - {name: "10"}
+      - {name: "9"}
 - key: mitel-mivoice
   label: "Mitel MiVoice (Connect, MX-ONE, Office 400, Business)"
   vendor: Mitel
@@ -161,6 +230,17 @@
   aliases: [MiVoice Connect, MiVoice Business, MX-ONE]
   example: "19.3 SP3"
   where: web_about
+  # Connect (20, 19) ends on 2029-12-31; 10 is MiVoice Business (10.1 to 10.5), 8 is MX-ONE (8.2 SP1, 8.3 announced), 7
+  # is MiVoice Office 400, from Mitel's advisories and document center.
+  lines:
+    source: https://www.mitel.com/articles/what-happened-mitel-products
+    checked: "2026-12-19"
+    rows:
+      - {name: "20", eol: "2029-12-31"}
+      - {name: "19", eol: "2029-12-31"}
+      - {name: "10"}
+      - {name: "8", latest: "8.2 SP1"}
+      - {name: "7"}
 - key: owncloud
   label: ownCloud Server
   vendor: "ownCloud (Kiteworks)"

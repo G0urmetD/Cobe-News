@@ -10,12 +10,37 @@
   cpes: [a:solarwinds:orion_platform, a:solarwinds:solarwinds_platform]
   kw: [SolarWinds Platform, Orion]
   example: "2024.4"
+  # Release history with end of engineering and end of life, newest service release from the release notes page of each
+  # line (2026.4.2 of 2026-12-10).
+  lines:
+    source: https://documentation.solarwinds.com/en/success_center/orionplatform/content/release_notes/release_history.htm
+    checked: "2026-12-19"
+    rows:
+      - {name: "2026.4", latest: "2026.4.2"}
+      - {name: "2026.2", latest: "2026.2.3", released: "2026-06-09"}
+      - {name: "2026.1", latest: "2026.1.1", released: "2026-02-10"}
+      - {name: "2025.4", latest: "2025.4.3", released: "2025-10-21"}
+      - {name: "2025.2", latest: "2025.2.1", released: "2025-06-10"}
+      - {name: "2025.1", latest: "2025.1.1", released: "2025-02-11"}
+      - {name: "2024.4", latest: "2024.4.1", released: "2024-10-16", eoas: "2026-11-20", eol: "2027-11-20"}
+      - {name: "2024.2", latest: "2024.2.1", released: "2024-06-04", eoas: "2026-07-09", eol: "2027-07-09"}
+      - {name: "2024.1", latest: "2024.1.1", released: "2024-02-06", eoas: "2026-03-12", eol: "2027-03-12"}
+      - {name: "2023.4", latest: "2023.4.2", eoas: "2025-11-20", eol: "2026-11-20"}
+      - {name: "2023.3", eoas: "2025-11-20", eol: "2026-11-20"}
+      - {name: "2023.2", eoas: "2025-07-10", eol: "2026-07-10"}
+      - {name: "2023.1", eoas: "2025-03-13", eol: "2026-03-13"}
+      - {name: "2022.4", eoas: "2024-07-04", eol: "2025-07-04"}
+      - {name: "2022.3", eoas: "2024-03-07", eol: "2025-03-07"}
+      - {name: "2022.2", eoas: "2023-12-01", eol: "2024-12-01"}
+      - {name: "2020.2", eoas: "2023-05-18", eol: "2024-05-18"}
 - key: prtg
   label: Paessler PRTG Network Monitor
   vendor: Paessler
   cpes: [a:paessler:prtg_network_monitor]
   kw: [PRTG]
   example: 24.4.102.1351
+  # Paessler's stable channel history.
+  releases: {page: 'https://www.paessler.com/prtg/history/stable', pattern: 'PRTG Stable Version (?P<version>\d+\.\d+\.\d+\.\d+)(?:\s+Release date: (?P<date>[A-Z][a-z]+ \d{1,2}, \d{4}))?'}
 - key: zabbix
   cpes: [a:zabbix:frontend]
 - key: checkmk
@@ -32,6 +57,15 @@
   kw: [Nagios XI]
   example: 2024R1.3
   numbers_before: 5  # 5.11, then 2024R1
+  # The vendor's changelog; the versions carry letters (2026R2.1.1 of 2026-12-17).
+  lines:
+    source: https://www.nagios.com/changelog/nagios-xi/
+    checked: "2026-12-19"
+    rows:
+      - {name: "2026R2", latest: "2026R2.1.1"}
+      - {name: "2026R1", latest: "2026R1.7"}
+      - {name: "2024R2", latest: "2024R2.2.1"}
+      - {name: "2024R1", latest: "2024R1.4.4"}
 
 # ---------------------------------------------------------------- monitoring, observability
 - key: nagios
@@ -60,6 +94,8 @@
   version_cmd: datadog-agent version
   hint: nocpe
   cna: [[DataDog, datadog-agent]]
+  # The official repository's changelog (its releases.atom answers 502); the major (Agent 7, 6) is the line.
+  releases: {page: 'https://raw.githubusercontent.com/DataDog/datadog-agent/main/CHANGELOG.rst', pattern: '(?m)^(?P<version>\d+\.\d+\.\d+)\s*\n=+\n[^=]{0,400}?Released on: (?P<date>\d{4}-\d\d-\d\d)', lines: 1}
 - key: uptime-kuma
   label: Uptime Kuma
   vendor: Louis Lam
@@ -89,6 +125,16 @@
   scheme: build
   example: 12.8 Build 128329
   where: web_about
+  # Zoho's list of all builds (new spelling 12.9.207 = build 129207); support has ended for everything below 12.8,
+  # without a date.
+  lines:
+    source: https://www.manageengine.com/network-monitoring/help/read-me-complete.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "12.9", latest: "12.9 Build 129207"}
+      - {name: "12.8", latest: "12.8 Build 128738"}
+      - {name: "12.7", latest: "12.7 Build 127261"}
+      - {name: "12.6", latest: "12.6 Build 126329"}
 - key: whatsup-gold
   label: Progress WhatsUp Gold
   vendor: Progress
@@ -98,6 +144,22 @@
   aliases: [Ipswitch WhatsUp Gold]
   example: "2024.0.0"
   where: web_about
+  # Progress' life cycle page, which writes 26.1 for 2026.1 and names months only (2026.0 retired 2026-11, 2025.0 and
+  # older deprecated).
+  lines:
+    source: https://docs.progress.com/bundle/whatsup-gold-life-cycle/page/Life-Cycle.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "2026.1", latest: "2026.1.0", released: "2026-11-23"}
+      - {name: "2026.0", latest: "2026.0.2"}
+      - {name: "2025.0", latest: "2025.0.2"}
+      - {name: "2024.0", latest: "2024.0.3"}
+      - {name: "2023.1", latest: "2023.1.3"}
+      - {name: "2023.0", latest: "2023.0.2"}
+      - {name: "2022.1", latest: "2022.1.0"}
+      - {name: "2022.0", latest: "2022.0.2"}
+      - {name: "2021.1", latest: "2021.1.1"}
+      - {name: "2021.0", latest: "2021.0.3"}
 - key: librenms
   label: LibreNMS
   vendor: LibreNMS

@@ -345,7 +345,7 @@ async def products(token: ReadToken, db: Db) -> dict:
         p = view["product"]
         skip = st.skip(f.product, view["findings"]) if st else frozenset()
         counts = _counts([x for x in view["findings"] if x["id"] not in skip])  # a confirmed finding is handled
-        releases = [svc.release_info(p, v.version) or {} for v in vs]
+        releases = [svc.release_info(p, v.version, known=view.get("known")) or {} for v in vs]
         items.append({**_product(p), "tags": list(f.tags or []), "versions": [_version(v, p) for v in vs], "counts": counts, "urgency": svc.urgency(counts, releases)})
     return {"items": items}
 
