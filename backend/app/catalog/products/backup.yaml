@@ -154,6 +154,7 @@
   kw: [Acronis]
   aliases: [Acronis Backup, Acronis Cyber Backup, Acronis Cyber Protect Cloud]
   example: 16 (build 39938)
+  normalize: [build_part]  # → 16.0.39938
 - key: rubrik
   label: Rubrik (Security Cloud, CDM)
   vendor: Rubrik

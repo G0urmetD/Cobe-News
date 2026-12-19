@@ -145,6 +145,7 @@ def _generic_key(text: str) -> tuple[int, ...] | None:
     # "3.3 Patch 5" is 3.3.0 Patch 5 (Cisco ISE: its records write both, NVD "3.3.0:patch5") – not a release 3.3.5; glued
     # it is the same ("9.3p1", OpenSSH, and the NVD's "9.3:p1")
     s = re.sub(r"^(\d+\.\d+)(?=[\s_-]*(?:patch|p)[\s_-]*\d+$)", r"\1.0", s)
+    s = re.sub(r"^((?:19|20)\d\d)(?=[\s_-]*patch[\s_-]*\d+$)", r"\1.0.0", s)  # Azure DevOps Server "2025 Patch 8": before 2025.1
     # "7.2-64570 Update 4" (Synology) is 7.2.0 build 64570 – not a release 7.2.64570 above 7.2.1-69057
     s = re.sub(r"^(\d+\.\d+)(?=-\d{4,6}(?:$|[-\s]))", r"\1.0", s)
     # "2.4.9-2026-oct" (Adobe Commerce, since July 2026): the month's patch – after every -p1 … -p18

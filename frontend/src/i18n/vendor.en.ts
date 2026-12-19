@@ -140,7 +140,7 @@ const vendorEn: Record<string, string> = {
   "vendor.reason.line_all": "every version of this line affected – no fix in the line, move to a newer line",
   "vendor.reason.fixed": "version contains the fix",
   "vendor.reason.line_none": "line not affected according to the vendor",
-  "vendor.reason.other_scale": "version not comparable – the advisory names a date or a build instead of a version",
+  "vendor.reason.other_scale": "version not comparable – the numbers in the advisory count something else (date, build, component)",
   "vendor.reason.newer_line": "line newer than any the advisory names",
   "vendor.reason.line_not_listed": "version not decidable – the advisory does not name the line",
   "vendor.reason.panorama_derived": "version not decidable – PAN-OS advisory that says nothing about Panorama",

@@ -6,7 +6,7 @@ product. Real records: tests/reference/cases/unanalysed.yaml."""
 import pytest
 from sqlalchemy import select
 
-from app import db, vendor
+from app import db, vendor, version_input
 from app import vendor_catalog as catalog
 from app.models import VendorAdvisory
 from app.vendor_match import cna_named, entries_for, evaluate, name_matches, siemens_line
@@ -367,3 +367,139 @@ async def test_stored_records_are_found_for_a_product_followed_later(admin_clien
         for n, key in enumerate(recs):
             found = list(await s.scalars(select(VendorAdvisory.id).where(vendor._relink_candidates(catalog.product(key)))))
             assert f"nvd:CVE-2026-7{n}" in found, key
+
+
+# ---------------------------------------------------------------- the release line in the product's name, for every vendor
+
+
+def _cf(*ends: str) -> list[dict]:
+    return [_row("Adobe", f"ColdFusion {y}", ("0", ""), default="unaffected") | {"versions": [{"version": "0", "lessThanOrEqual": e, "status": "affected"}, {"version": f, "status": "unaffected"}]} for y, e, f in zip((2025, 2023), ends[::2], ends[1::2], strict=True)]
+
+
+@pytest.mark.parametrize(
+    ("version", "want"),
+    [
+        ("2025.0.1", "affected"),
+        ("2025 Update 10", "affected"),
+        ("2025,0,14,332029", "affected"),
+        ("2025.0.15", "not_affected"),
+        ("2023.0.26", "affected"),
+        ("2023 Update 27", "not_affected"),
+        ("2021.0.23", "possible"),  # out of support: by its numbers the row of 2023 begins before it, by its name it does not
+    ],
+)
+def test_updates_counted_within_the_line_of_the_name(version, want):
+    assert _says("coldfusion", version, *_cf("14", "15", "26", "27"))[0] == want  # CVE-2026-141487
+    assert _says("coldfusion", version, *_cf("2025.0.14", "2025.0.15", "2023.0.26", "2023.0.27"))[0] == want
+
+
+def test_the_nvds_updates_of_coldfusion():
+    listed = [{"nodes": [{"cpeMatch": [{"vulnerable": True, "criteria": f"cpe:2.3:a:adobe:coldfusion:{v}:*:*:*:*:*:*"} for v in ("2025:-", "2025:update1", "2025:update2", "2023:update9")]}]}]
+    assert [_says("coldfusion", v, configs=listed)[0] for v in ("2025.0.2", "2025 Update 2", "2025.0.3.331000", "2023.0.9")] == ["affected", "affected", "not_affected", "affected"]
+    # the vendor's word about exactly this version against the NVD's list (CVE-2026-105899)
+    assert _says("coldfusion", "2025.0.2", *_cf("2025.0.1", "2025.0.2", "2023.0.9", "2023.0.10"), configs=listed)[:2] == ("possible", "vendor_unaffected")
+
+
+@pytest.mark.parametrize("end", ["2021.22", "CF2021U22", "2021u22", "2021.0_update22", "2021.0.22"])
+def test_the_ways_adobe_writes_an_update(end):
+    """… in a row without a line in its name: 2021.0.23 lies above "≤ 2021.22" (CVE-2025-61808)."""
+    row = _row("Adobe", "ColdFusion") | {"versions": [{"version": "0", "lessThanOrEqual": end, "status": "affected"}]}
+    assert [_says("coldfusion", v, row)[0] for v in ("2021.0.22", "2021 Update 22", "2021.22", "2021.0.23")] == ["affected"] * 3 + ["not_affected"]
+
+
+def test_the_version_as_the_product_shows_it():
+    """The build stays in what is kept – endoflife.date names the newest with it – and is left out of the comparison."""
+    cf, acronis = catalog.product("coldfusion"), catalog.product("acronis-cyber-protect")
+    assert [version_input.effective(cf, v) for v in ("2025 Update 14", "2025,0,14,332029", "2025.0.14.332029", "2025")] == ["2025.0.14", "2025.0.14.332029", "2025.0.14.332029", "2025"]
+    assert version_input.effective(acronis, "16 (build 39938)") == "16.0.39938"
+
+
+def test_a_patch_of_the_release_in_the_name():
+    row = _row("Microsoft", "Azure DevOps Server 2025", ("1.0.0.0", "Patch 9"))  # CVE-2026-109467
+    assert _says("azure-devops-server", "2025 Patch 8", row) == ("affected", "in_range", "2025 Patch 9")
+    assert _says("azure-devops-server", "2025 Patch 9", row)[0] == "not_affected"
+    assert {_says("azure-devops-server", v, row)[0] for v in ("2022.2 Patch 5", "20.256.1")} == {"possible"}
+    assert _says("azure-devops-server", "2025 Patch 8", _row("Microsoft", "Azure DevOps Server", ("1.0.0", "Patch 8")))[0] == "possible"  # of which release, nobody says
+
+
+def test_the_default_of_a_row_is_about_its_own_line():
+    rows = [_row("IGEL", "IGEL OS 12", ("12.0.0", "12.7.6"), default="affected"), _row("IGEL", "IGEL OS 11", ("11.0.0", "11.11.150"), default="affected")]
+    assert _says("igel-os", "11.11.149", *rows) == ("affected", "in_range", "11.11.150")  # CVE-2026-82017
+    assert _says("igel-os", "11.11.150", *rows)[0] == "not_affected"
+    assert _says("igel-os", "10.06.200", *rows)[0] == "affected"  # a line nobody names: the default
+
+
+def test_builds_of_several_products_under_one_name():
+    rows = [_row("Acronis", f"Acronis Cyber Protect {n}", ("unspecified", b)) for n, b in (("Cloud Agent", "39870"), ("16", "39938"), ("15", "41800"))]
+    assert _says("acronis-cyber-protect", "16 (build 39900)", *rows) == ("affected", "in_range", "16.0.39938")  # CVE-2025-30410
+    assert {_says("acronis-cyber-protect", v, *rows)[0] for v in ("39938", "16 (build 39938)", "15 Update 1")} == {"possible"}
+
+
+def test_a_placeholder_begins_with_the_line():
+    rows = [_row("Microsoft", "PowerShell 7.6", ("7.6.0", "7.6.11")), _row("Microsoft", "PowerShell 7.7", ("1.0.0", "7.7.1"))]
+    assert _says("powershell", "7.6.11", *rows)[0] == "not_affected"  # CVE-2026-142658
+    assert _says("powershell", "7.7.0", *rows) == ("affected", "in_range", "7.7.1")
+
+
+def test_a_model_number_is_no_release_line():
+    assert _says("dell-idrac", "5.10.00.00", _row("Dell", "Integrated Dell Remote Access Controller 9", ("unspecified", "5.10.10.00")))[0] == "affected"
+    assert _says("dell-powerstore", "5.0.0.0", _row("Dell", "PowerStore 1500", ("0", "5.1.0.0-2798105 or later")))[0] == "affected"
+
+
+def test_a_range_in_one_field_without_an_operator_before_it():
+    row = _row("eWON", "eWON", _one("12.2 <= 13.0"))  # CVE-2019-25470
+    assert [_says("ewon", v, row)[0] for v in ("12.3", "13.0", "14.0")] == ["affected", "affected", "not_affected"]
+
+
+# ---------------------------------------------------------------- numbers of something else
+
+
+@pytest.mark.parametrize(
+    ("key", "version", "row"),
+    [
+        ("openstack", "2025.1", _row("OpenStack", "Neutron", ("14.0.0", "26.0.6"), ("27.0.0", "27.0.4"), ("28.0.0", "28.0.2"))),  # CVE-2026-55707
+        ("openldap", "2.6.10", _row("OpenLDAP Foundation", "OpenLDAP", ("0.9.14", "0.9.34"))),  # LMDB, CVE-2026-22185
+        ("rancher", "2.13.1", _row("SUSE", "Rancher", ("0.16.0", "0.16.3"), ("0", "0.12"))),  # Fleet, CVE-2026-104615
+        ("rapid7-insight-agent", "4.0.14.12", _row("Rapid7", "Insight Agent", ("0", "0.0.245.0"))),  # assessment content, CVE-2026-14172
+        ("linuxmint", "22.2", _row("linuxmint", "linuxmint", _one(">= 5.4.8, < 5.5.4.3"), _one(">= 6.1.0, < 6.1.5.1"))),  # its Update Manager, CVE-2026-59159
+        ("teams", "25060.205.3499.6849", _row("Microsoft", "Microsoft Teams", ("2.0.0", "1416/1.0.0.2026202302"))),  # the app, CVE-2026-122783
+        ("azure-local", "10.0.25398.1611", _row("Microsoft", "Azure Local", ("1.0.0", "1.2610.2.3134"))),  # CVE-2026-105734
+        ("rockwell-controllogix", "35.013", _row("Rockwell Automation", "ControlLogix® 5580", _one("Boot firmware versions before 1.072"))),  # CVE-2025-11698
+    ],
+)
+def test_far_from_every_number_of_the_record_is_not_cleared(key, version, row):
+    assert _says(key, version, row)[:2] == ("possible", "other_scale")
+
+
+@pytest.mark.parametrize(
+    ("key", "version", "who", "name", "end"),
+    [
+        ("macos", "27.1", "Apple", "macOS", "15.7"),  # endoflife.date knows both
+        ("discourse", "2026.8.1", "discourse", "discourse", "3.5.1"),
+        ("firefox", "159.0", "Mozilla", "Firefox", "78.0.2"),  # older than the lines it lists, but next to them
+        ("nagios-xi", "2024R1.3", "Nagios", "XI", "5.9.3"),  # numbers_before
+        ("gitea", "28.1.0", "Gitea", "Gitea", "1.27.4"),
+        ("grafana", "13.2.5", "Grafana", "Grafana", "11.6.2"),
+        ("fortios", "7.6.4", "Fortinet", "FortiOS", "7.4.9"),
+    ],
+)
+def test_a_newer_version_of_the_same_numbers_stays_cleared(key, version, who, name, end):
+    assert _says(key, version, _row(who, name, ("0", end)))[0] == "not_affected"
+
+
+def test_the_nvds_analysis_is_about_the_product_itself():
+    # Chrome 91 for a 159 the NVD has looked at: only a year against numbers that are none stays open
+    assert _says("openstack", "2025.1", configs=_nvd("a:openstack:neutron", (None, "26.0.3")))[:2] == ("possible", "other_scale")
+    assert _says("bitcoin-core", "30.0", configs=_nvd("a:bitcoin:bitcoin_core", (None, "0.20.0")))[0] == "not_affected"
+
+
+def test_the_last_affected_release_and_the_fix_say_nothing_about_older_ones():
+    row = _row("Broadcom", "Symantec Endpoint Protection Windows Client", _one("14.3.12154.10000"), {"version": "14.3.12167.10000", "status": "unaffected"})  # CVE-2025-13918
+    said = {v: _says("symantec-endpoint", v, row)[0] for v in ("14.3.11213.9000", "14.3.12154.9999", "14.3.12154.10000", "14.3.12167.10000")}
+    assert said == {"14.3.11213.9000": "possible", "14.3.12154.9999": "possible", "14.3.12154.10000": "affected", "14.3.12167.10000": "not_affected"}
+
+
+def test_a_main_version_alone_where_nobody_says_how_long_one_is():
+    row = _row("Mitel", "OpenScape 4000", ("V11 R0.22", "V11 R2.14"))  # CVE-2026-137721
+    assert _says("unify-openscape", "V11", row) == ("possible", "short_version", "V11 R2.14")
+    assert _says("unify-openscape", "V11 R2.14", row)[0] == "not_affected"

@@ -141,7 +141,7 @@ const vendorDe: Record<string, string> = {
   "vendor.reason.line_all": "alle Versionen dieser Linie betroffen – kein Fix in der Linie, auf eine neuere Linie wechseln",
   "vendor.reason.fixed": "Version enthält den Fix",
   "vendor.reason.line_none": "Linie laut Hersteller nicht betroffen",
-  "vendor.reason.other_scale": "Version nicht vergleichbar – der Hinweis nennt ein Datum oder einen Build statt einer Version",
+  "vendor.reason.other_scale": "Version nicht vergleichbar – die Nummern im Hinweis zählen etwas anderes (Datum, Build, Komponente)",
   "vendor.reason.newer_line": "Linie neuer als alle im Hinweis genannten",
   "vendor.reason.line_not_listed": "Version nicht eindeutig – die Linie nennt der Hinweis nicht",
   "vendor.reason.panorama_derived": "Version nicht eindeutig – PAN-OS-Hinweis ohne Angabe zu Panorama",

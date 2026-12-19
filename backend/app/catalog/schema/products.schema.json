@@ -513,7 +513,9 @@
                   "horizon_yymm",
                   "leading_zeros",
                   "ipfire_core",
-                  "dash_beta"
+                  "dash_beta",
+                  "year_update",
+                  "build_part"
                 ],
                 "type": "string"
               },
@@ -526,6 +528,21 @@
           "default": null,
           "description": "Rules that turn display forms into the compared form (app/version_input.py).",
           "title": "Normalize"
+        },
+        "numbers_before": {
+          "anyOf": [
+            {
+              "maximum": 99,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The highest major version before the product's numbers made a jump (Nagios XI: 5, then 2024R1; Gitea: 1, then 28) – where no release lines say so. A record with numbers from before it is about older releases, not about another scale.",
+          "title": "Numbers Before"
         },
         "older_unsaid": {
           "anyOf": [

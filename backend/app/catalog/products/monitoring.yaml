@@ -31,6 +31,7 @@
   cna: [[Nagios, XI], [nagios, nagios xi]]
   kw: [Nagios XI]
   example: 2024R1.3
+  numbers_before: 5  # 5.11, then 2024R1
 
 # ---------------------------------------------------------------- monitoring, observability
 - key: nagios

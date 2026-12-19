@@ -180,7 +180,23 @@ def _dash_beta(t: str) -> str:
     return re.sub(r"(?i)^(v?\d+(?:\.\d+)+)-b(\d+)$", r"\1-beta\2", t)
 
 
+def year_update(t: str) -> str:
+    """ColdFusion: "2025 Update 14" in the release notes and the NVD's CPEs is 2025.0.14 in Adobe's records (the
+    Administrator shows "2025,0,14,331234" with the build)."""
+    if m := re.fullmatch(r"(?i)(?:cf)?(20\d{2})(?:(?:\.0)?[\s,_-]*u(?:pdate)?[\s_]*|\.(?!0+$))(\d{1,3})", t):
+        return f"{m[1]}.0.{m[2]}"
+    return t.replace(",", ".") if re.fullmatch(r"20\d{2}(?:,\d{1,7}){2,3}", t) else t
+
+
+def _build_part(t: str) -> str:
+    """Acronis Cyber Protect: "16 (build 39938)" (About) is 16.0.39938 of its installers and some of its records."""
+    m = re.fullmatch(r"(?i)(\d{2})(?:\.0)?(?:\.0)?\s*[,(]?\s*build:?\s*(\d{5})\)?", t)
+    return f"{m[1]}.0.{m[2]}" if m else t
+
+
 NORMALIZE = {
+    "build_part": _build_part,
+    "year_update": year_update,
     "two_digit_year": _two_digit_year,
     "netscaler": _netscaler,
     "ise_patch": _ise_patch,

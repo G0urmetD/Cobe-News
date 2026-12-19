@@ -111,6 +111,7 @@
   kw: [WebSphere]
   example: 9.0.5.22
 - key: coldfusion
+  normalize: [year_update]  # "2025 Update 14" (release notes, NVD) → 2025.0.14 (Adobe's records, endoflife.date)
 - key: log4j
   vendor: Apache Software Foundation
   cpes: [a:apache:log4j]

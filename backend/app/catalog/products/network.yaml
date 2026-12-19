@@ -250,6 +250,7 @@
   cna: [[ui, unifi uap], [Ubiquiti, UniFi UAP Firmware], [Ubiquiti, UniFi UAP-AC Firmware]]
   kw: [UniFi Access Point, UniFi AP]
   aliases: [UAP, U6, U7]
+  models: true  # UAP < 4.0.6, UAP-AC < 3.8.17 (CVE-2019-25651)
   example: 6.7.31
 - key: unifi-protect
   label: Ubiquiti UniFi Protect

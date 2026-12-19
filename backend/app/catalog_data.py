@@ -79,7 +79,7 @@ class _Strict(BaseModel):
 
 
 # app/version_input.py: product rules for typed versions (a display form → the form advisories use)
-NORMALIZERS = ("two_digit_year", "netscaler", "ise_patch", "office_build", "nginx_plus", "checkpoint", "horizon_yymm", "leading_zeros", "ipfire_core", "dash_beta")
+NORMALIZERS = ("two_digit_year", "netscaler", "ise_patch", "office_build", "nginx_plus", "checkpoint", "horizon_yymm", "leading_zeros", "ipfire_core", "dash_beta", "year_update", "build_part")
 Regex = Annotated[str, StringConstraints(min_length=1, max_length=300)]
 
 
@@ -173,6 +173,9 @@ class Product(_Strict):
     older_unsaid: bool | Literal["eol"] = Field(
         False,
         description="The vendor's CVE records do not mention end-of-life lines although they are vulnerable: true (Citrix) – versions below every named line stay 'possibly'; eol (Broadcom, Spring) – those of a line out of support when the newest named one came out, or soon after.",
+    )
+    numbers_before: int | None = Field(
+        None, ge=1, le=99, description="The highest major version before the product's numbers made a jump (Nagios XI: 5, then 2024R1; Gitea: 1, then 28) – where no release lines say so. A record with numbers from before it is about older releases, not about another scale."
     )
     components: list[Text] | None = Field(
         None, max_length=6, description="The components whose release the installed version is, where the CVE records name components (SAP: SAP_BASIS 758) – rows about others (KERNEL 7.93) decide nothing: 'possibly'."

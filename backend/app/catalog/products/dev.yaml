@@ -51,6 +51,7 @@
   cna: [[Gitea, Gitea Open Source Git Server], [gitea, gitea]]
   kw: [Gitea]
   example: "1.23.1"
+  numbers_before: 1  # 1.27.3, then 28.0.0
   version_cmd: gitea --version
   where: web_about
   releases: {github: go-gitea/gitea}  # tags v28.3.0, v1.27.3; v29.0.0-dev left out (checked 2026-11-11)

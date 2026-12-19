@@ -53,6 +53,7 @@
   cpes: [a:solarwinds:serv-u, a:solarwinds:serv-u_ftp_server]
   kw: [Serv-U]
   example: 15.5.0
+  numbers_before: 15  # 15.5.4, then 2026.2
 - key: manageengine-endpoint-central
   label: ManageEngine Endpoint Central
   vendor: Zoho ManageEngine
