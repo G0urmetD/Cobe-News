@@ -333,7 +333,8 @@ For each entered version Vendor News works out what to do:
 - **Target version** – the smallest version of **your** release line that fixes the most of the vulnerabilities
   affecting this version. Each candidate is checked with the same data as your version (hotfix levels, builds). The
   card then says "Updating to … fixes all 3 vulnerabilities" or "Updating to … fixes 2 of 3".
-- If your line has no fix, it says "Newer line needed: …". If there is no fix at all yet, it says "No fix yet for …".
+- If your line has no fix, it says "Newer line needed: …". If the sources name no fix at all yet, it
+  says "No fix named yet for …".
 - If the record names only a **pre-release** as the fix (e.g. 5.0.0-beta3), it is never the target version: it says
   "Fixed only in 5.0.0-beta3 (pre-release) – no stable version yet", and the vulnerability's fix carries the mark
   "pre-release".

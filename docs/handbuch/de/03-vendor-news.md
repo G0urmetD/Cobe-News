@@ -346,8 +346,8 @@ Für jede eingetragene Version rechnet Vendor News aus, was zu tun ist:
 - **Zielversion** – die kleinste Version **eurer** Release-Linie, die die meisten der Lücken schließt, die diese
   Version betreffen. Jeder Kandidat wird mit denselben Daten geprüft wie eure Version (Hotfix-Stände, Builds). Die
   Karte zeigt dann „Update auf … behebt alle 3 Lücken“ oder „Update auf … behebt 2 von 3“.
-- Gibt es in eurer Linie keinen Fix, steht „Neuere Linie nötig: …“. Gibt es noch gar keinen, steht „Noch kein Fix
-  für …“.
+- Gibt es in eurer Linie keinen Fix, steht „Neuere Linie nötig: …“. Nennen die Quellen noch gar keinen, steht
+  „Noch kein Fix genannt für …“.
 - Nennt der Datensatz nur eine **Vorabversion** als Fix (z. B. 5.0.0-beta3), ist sie nie die Zielversion: Dort steht
   „Behoben erst in 5.0.0-beta3 (Vorabversion) – noch keine stabile Version“, beim Fix der Lücke die Marke
   „Vorabversion“.

@@ -419,6 +419,25 @@ def test_every_other_version_affected_against_the_nvds_end():
     assert _status("ffmpeg", _cna("FFmpeg", "FFmpeg", [_row("8.0", lessThanOrEqual="8.1.2")], "affected"), [], "8.1.3") == ["affected"]  # another CNA's word stays
 
 
+def test_hpe_leaves_a_later_line_out():
+    """ClearPass CVE-2026-73786: "6.11.0 ≤ 6.11.14", every other version "affected" – of 6.12 the record says nothing,
+    where others name "6.12.0 ≤ 6.12.8" next to it. 30 such records made the patched 6.12.9 affected for good."""
+    name = "ClearPass Policy Manager (CPPM)"
+    cna = _cna("Hewlett Packard Enterprise (HPE)", name, [_row("6.11.0", lessThanOrEqual="6.11.14")], "affected")
+    assert _status("aruba-clearpass", cna, [], "6.11.14", "6.11.15", "6.12.8", "6.12.9", "6.10.8") == ["affected", "possible", "possible", "possible", "affected"]
+
+
+def test_the_release_after_the_last_affected_one_is_the_fix():
+    """ColdFusion CVE-2026-130526: "ColdFusion 2025" 0 ≤ 14, 15 unaffected – "no fix" although the vendor names it."""
+    rows = [_row("0", lessThanOrEqual="14"), _row("15", status="unaffected")]
+    cna = _cna("Adobe", "ColdFusion 2025", rows, "unaffected")
+    assert _judge("coldfusion", cna, [], "2025.0.14", "2025.0.15") == [("affected", "2025.0.15"), ("not_affected", None)]
+    # of another line, below the end or a pre-release it is none
+    for other in ("11.0.0", "10.1.20", "10.1.22-rc1"):
+        cna = _cna("Zimbra", "Zimbra Collaboration Suite (ZCS)", [_row("10.1.16", lessThanOrEqual="10.1.21"), _row(other, status="unaffected")], "unaffected")
+        assert _judge("zimbra", cna, [], "10.1.21") == [("affected", None)], other
+
+
 def test_a_whole_line_listed_as_affected():
     """PAN-OS CVE-2020-2035 "10.1.*", BIG-IP CVE-2022-41800 "17.0.x", where the NVD lists 17.0.0 alone: 10.1.1 and 17.0.1
     were newer than all listed. The NVD's fix of the line still counts, as do the record's other rows about it."""

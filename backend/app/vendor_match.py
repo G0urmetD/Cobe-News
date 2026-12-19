@@ -2191,7 +2191,11 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                             note.add("no_end")  # Samba "4.1 and newer"
                         elif x.get("lines") or (start is None and end.key[:2] != v.key[:2]) or (start is not None and start.depth <= 2 and end.depth <= 2):
                             note.add("lines")  # "8.0.19 and prior" for a 5.7, "v9.6 to v14": it names release lines, not releases
-                    results.append(Verdict("affected", "in_range", end.text if end is not None and not incl and not line else None, detail, frozenset(note)))
+                    to = end.text if end is not None and not incl and not line else None
+                    if to is None and incl and end is not None and not line and (next_one := _next_unaffected(scheme, versions, end)) is not None:
+                        to = next_one.text  # ColdFusion 2025 "0 ≤ 14" next to "15", unaffected: the fix, by the vendor's word
+                        fixes.append(next_one)
+                    results.append(Verdict("affected", "in_range", to, detail, frozenset(note)))
                 elif st == "unaffected":
                     results.append(Verdict("not_affected", "fixed"))
                 else:
@@ -2272,8 +2276,13 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
                     elif hpe:
                         # HPE sets the default "affected" in nearly every record, next to the last affected release of each
                         # line (ClearPass "6.12.0 ≤ 6.12.8", EdgeConnect "9.5.0 ≤ 9.6.0"): above it in that line nobody says
-                        # what is right – of the lines it does not name (EdgeConnect 9.3, out of support) the word counts
+                        # what is right – of the lines below all it names (EdgeConnect 9.3, out of support) the word counts
                         got = Verdict("possible", "not_listed", got.fixed, got.detail, got.note)
+                elif hpe and got.status == "affected" and (ends := [e for x in versions if x.get("status") == "affected" and (e := _cna_version(scheme, _row_end(x))) is not None]) and v > max(ends):
+                    # … nor of a line later than all it names: 30 of ClearPass' records end at "6.11.14" and do not mention
+                    # 6.12, where others name "6.12.0 ≤ 6.12.8" next to it. A line between them is meant (ArubaOS 10.5,
+                    # out of support between 10.4 and 10.7: CVE-2025-37136)
+                    got = Verdict("possible", "not_listed", got.fixed, got.detail, got.note)
                 if got.status == "affected" and not named_above:
                     got.note |= {"line_unnamed", *(("names_fixes",) if all(x.get("status") == "unaffected" for x in versions) else ())}
                 results.append(got)
@@ -2313,6 +2322,12 @@ def _eval_cna(product: dict, affected: list, v: V | None, by: str = BY_VENDOR) -
     if fix_had and best.status != "affected":
         best.note |= {"fix_had"}
     return best
+
+
+def _next_unaffected(scheme: str, rows: list[dict], end: V) -> V | None:
+    """The release a row of its own calls unaffected, right after the last affected one ("≤ end") of the same line."""
+    alone = [k for x in rows if x.get("status") == "unaffected" and not _row_end(x) and (k := _cna_version(scheme, x.get("version"))) is not None]
+    return min((k for k in alone if k > end and k.key[:2] == end.key[:2] and k.depth >= end.depth and not _is_pre(k.text)), default=None)
 
 
 def _last_and_fix(scheme: str, rows: list[dict], v: V) -> bool:

@@ -208,7 +208,7 @@ describe("the action line", () => {
     // Wazuh 4.14.10: the only fix a beta of 5.0 – no "Neuere Linie nötig: 5.0"
     expect(line({ kind: "no_fix", total: 1, open: 1, prerelease: { to: "5.0.0-beta3", fixes: 1 } })).toBe("Behoben erst in 5.0.0-beta3 (Vorabversion) – noch keine stabile Version")
     expect(line({ kind: "no_fix", total: 3, open: 3, prerelease: { to: "5.0.0-beta3", fixes: 1 } })).toBe(
-      "Noch kein Fix für 3 Lücken – für 1 gibt es nur die Vorabversion 5.0.0-beta3",
+      "Noch kein Fix genannt für 3 Lücken – für 1 gibt es nur die Vorabversion 5.0.0-beta3",
     )
     expect(line({ kind: "update", to: "4.14.11", line: "4.14", fixes: 1, total: 2, open: 1, prerelease: { to: "5.0.0-beta3", fixes: 1 } })).toBe(
       "Update auf 4.14.11 behebt 1 von 2 – für 1 gibt es nur die Vorabversion 5.0.0-beta3",
@@ -219,7 +219,7 @@ describe("the action line", () => {
   })
 
   it("stays as it was without a pre-release", () => {
-    expect(line({ kind: "no_fix", total: 2, open: 2 })).toBe("Noch kein Fix für 2 Lücken")
+    expect(line({ kind: "no_fix", total: 2, open: 2 })).toBe("Noch kein Fix genannt für 2 Lücken")
     expect(line({ kind: "update", to: "4.14.6", line: "4.14", fixes: 2, total: 3, open: 1 })).toBe("Update auf 4.14.6 behebt 2 von 3 – für 1 gibt es noch keinen Fix")
     expect(line({ kind: "newer_line", to: "4.14.6", line: "4.14", fixes: 2, total: 2, open: 0 })).toBe("Neuere Linie nötig: 4.14 – 4.14.6 behebt alle 2")
   })
