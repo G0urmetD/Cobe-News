@@ -143,13 +143,14 @@ def test_an_exploited_cve_of_a_suite_is_found_by_its_description():
 
 def _gaps(monkeypatch, products: list[dict], *cves: dict) -> list[tuple[str, str, str]]:
     catalog_nvd._heads.cache_clear()
+    catalog_nvd._whole.cache_clear()
     monkeypatch.setattr(catalog_nvd.catalog, "load", lambda: {"products": products})
     monkeypatch.setattr(catalog_nvd.vendor, "build_index", lambda: catalog_nvd.vendor.index_of(products))
     try:
-        facts = _facts(list(cves))
+        return [(f.product, f.value, f.text) for f in check_gaps(products, _facts(list(cves)))]
     finally:
         catalog_nvd._heads.cache_clear()
-    return [(f.product, f.value, f.text) for f in check_gaps(products, facts)]
+        catalog_nvd._whole.cache_clear()
 
 
 def _unread(n: int, vendor: str, product: str, status: str = "affected", **kw) -> dict:
@@ -181,6 +182,48 @@ def test_what_is_no_gap(monkeypatch):
 @pytest.mark.parametrize("name", ["Terraform Provider for Shield", "Shield SDK for Java", "Shield Plugin for Jenkins", "Ansible Modules for Shield", "Shield Client Library"])
 def test_what_stands_beside_a_product_is_no_gap(monkeypatch, name):
     assert _gaps(monkeypatch, [_p(cna=[["Acme", "Shield Server"], ["Acme", "Shield"]])], _unread(1, "Acme AG", name)) == []
+
+
+@pytest.mark.parametrize(
+    ("who", "name"),
+    [
+        ("Nextcloud", "Server"),
+        ("Nextcloud", "Nextcloud Core"),
+        ("nextcloud", "nextcloud/server"),
+        ("", "nextcloud/server"),  # no vendor at all ("mautic/core")
+        ("The Nextcloud Foundation", "Nextcloud 34"),  # "The NetBSD Foundation / NetBSD"
+        ("Other", "Nextcloud"),  # "VMware / SALT"
+    ],
+)
+def test_a_product_called_like_its_vendor(monkeypatch, who, name):
+    """Without the vendor's word nothing is left of "Nextcloud": 181 products could not be reported."""
+    ours = _p(key="nextcloud", label="Nextcloud", vendor="Nextcloud", cpes=["a:nextcloud:nextcloud_server"], cna=[["nextcloud", "nextcloud files server"]])
+    assert [f[:2] for f in _gaps(monkeypatch, [ours], _unread(1, who, name))] == [("nextcloud", f"{who} / {name}")]
+
+
+def test_another_thing_with_the_vendors_word_is_no_gap(monkeypatch):
+    ours = _p(key="nextcloud", label="Nextcloud", vendor="Nextcloud", cpes=["a:nextcloud:nextcloud_server"], cna=[["nextcloud", "nextcloud"]])
+    theirs = _p(key="kaspersky-sc", label="Kaspersky Security Center", vendor="Kaspersky", cna=[["kaspersky", "security center"]])
+    assert _gaps(monkeypatch, [ours, theirs], _unread(1, "Nextcloud", "Nextcloud Mail"), _unread(2, "Other", "Nextcloud Talk"), _unread(3, "Tenable", "Security Center")) == []
+
+
+def test_an_abbreviation_of_the_vendor(monkeypatch):
+    ours = _p(key="instant-on", label="HPE Aruba Instant On", vendor="HPE Aruba Networking", cna=[["hpe", "aruba instant on"]], aliases=["Instant On"])
+    assert [f[0] for f in _gaps(monkeypatch, [ours], _unread(1, "Hewlett Packard Enterprise (HPE)", "Instant ON"))] == ["instant-on"]
+
+
+def test_commits_alone_are_no_gap(monkeypatch):
+    cve = _unread(1, "Acme AG", "Shield Gateway")
+    cve["cve"]["affected"][0]["affectedData"][0]["versions"] = [{"version": "0", "lessThan": "b4c199c5906ff53368926c2a5839881f41957e7f", "status": "affected"}]
+    assert _gaps(monkeypatch, [_p(cna=[["Acme", "Shield"]])], cve) == []
+
+
+def test_what_the_gaps_cannot_find_is_counted(monkeypatch):
+    products = [_p(cna=[["Acme", "Shield"]]), _p(key="plesk", label="Plesk", vendor="Plesk"), _p(key="debian", label="Debian", vendor="Debian", scheme="distro")]
+    catalog_nvd._whole.cache_clear()
+    monkeypatch.setattr(catalog_nvd.catalog, "load", lambda: {"products": products})
+    assert catalog_nvd.gap_limits(products) == (1, 1)
+    catalog_nvd._whole.cache_clear()
 
 
 def test_gaps_in_the_rows_others_add(monkeypatch):

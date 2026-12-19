@@ -1177,7 +1177,7 @@ Version besteht, wenn endoflife.date es nicht oder falsch zeigt – weniger Teil
 und ohne `depth` ist keine Version ungenau). Regeln für eingetragene Versionen (`app/version_input.py`): `pattern`
 (regulärer Ausdruck, dem eine Version genügen muss, z. B. nur Builds) mit `pattern_hint` (Text aus texts.yaml),
 `normalize` (Anzeigeformen übersetzen: `two_digit_year`, `netscaler`, `ise_patch`, `office_build`, `nginx_plus`,
-`checkpoint`, `horizon_yymm`, `leading_zeros` – Exchange `15.02.1748.024` → `15.2.1748.24`, `ipfire_core` – IPFire `2.27 - Core Update 174` → `2.27 Core 174`, `dash_beta` – `2.5.0-b1` ist beim Hersteller eine Beta, sonst ein Build), `lines_only` (`lts`: nur
+`checkpoint`, `horizon_yymm`, `leading_zeros` – Exchange `15.02.1748.024` → `15.2.1748.24`, `ipfire_core` – IPFire `2.27 - Core Update 174` → `2.27 Core 174`, `dash_beta` – `2.5.0-b1` ist beim Hersteller eine Beta, sonst ein Build, `year_update` – ColdFusion `2025 Update 14` → `2025.0.14`, `build_part` – Acronis `16 (build 39938)` → `16.0.39938`), `lines_only` (`lts`: nur
 die Linien, die endoflife.date als LTS führt, sind die des Produkts – Firefox ESR, Jenkins LTS; `all`: jede gelistete
 Linie; eine Version dazwischen auf keiner davon wird abgelehnt, ältere und neuere als die bekannten nicht), `belongs` (`[{pattern, to}]` – Formen eines abgetrennten Produkts, z. B. pfSense Plus bei pfSense CE),
 `editions` (Editionen mit gleichen Versionsnummern und ihren Build-Bereichen, z. B. SharePoint 2016/2019/SE),
@@ -1196,7 +1196,16 @@ Ergebnis „möglicherweise“) und `cpe_editions`
 `OX Dovecot Pro`), `models: true` (ein Produkt des Katalogs steht für viele Modelle mit eigenen Firmware-Nummern – Moxa
 NPort, SCALANCE: eine Zeile über ein Modell ist nur „möglicherweise“, außer sie nennt die ganze „family“; „nicht
 betroffen“ nur, wenn die Zeilen aller Modelle es sagen – beim CNA, bei der CISA und bei der NVD; als Korrektur steht nur
-eine der eigenen Hauptlinie da, nie die eines anderen Modells).
+eine der eigenen Hauptlinie da, nie die eines anderen Modells), `numbers_before` (die höchste Hauptversion, bevor die
+Nummern einen Sprung machten, wenn keine Release-Linien es zeigen – Gitea: 1, dann 28; siehe unten).
+
+Ohne Feld im Katalog gilt für alle Hersteller: Die **Release-Linie im Produktnamen** einer CVE-Zeile („ColdFusion 2025“,
+„IGEL OS 11“, „Azure DevOps Server 2025“) wird mitgelesen, wenn die Nummern der Zeile dazu passen – „≤ 14“ ist dann
+2025.0.14, „Patch 9“ ist 2025 Patch 9, und der `defaultStatus` einer Zeile gilt nicht für die andere Linie. Und „nicht
+betroffen“ braucht Nummern, die dasselbe zählen wie die installierte Version: Ist deren Hauptversion (oder Jahr) weit von
+allen Nummern des Eintrags entfernt – eine Komponente oder ein Werkzeug mit eigener Zählung, OpenStack „Neutron < 26.0.6“
+bei 2025.1, LMDB „< 0.9.34“ bei OpenLDAP 2.6 –, ist das Ergebnis „möglicherweise“ (`other_scale`). Welche Nummern ein
+Produkt früher hatte, sagen seine Release-Linien, sonst `numbers_before`.
 
 **Namen in CVE-Einträgen (`cna`, `[Hersteller, Produkt]`)** – bis die NVD einen Eintrag analysiert hat (das dauert Wochen,
 oder es geschieht nie), führt nur der Name zum Produkt. Von selbst gelten: der Hersteller vor dem Namen, eine Version
@@ -1311,7 +1320,7 @@ Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und
 | `sibling` | ein ähnlicher Name mit deutlich mehr CVEs, der nicht eingetragen ist |
 | `none` | ein Produkt, zu dem keine CVE gefunden wird |
 | `name`, `uncovered` | Namen, die der Hersteller in seinen CVE-Einträgen benutzt und die kein `cna` trifft – solche CVEs fehlen, bis die NVD sie analysiert hat |
-| `gap` | eine CVE der letzten 18 Monate ohne Analyse der NVD, die zu keinem Produkt führt, obwohl eine betroffene Zeile eines bekannten Herstellers alle Wörter eines Produktnamens trägt („PowerStore 500T“) – ab dem ersten Eintrag, je Name |
+| `gap` | eine CVE der letzten 18 Monate ohne Analyse der NVD, die zu keinem Produkt führt, obwohl eine betroffene Zeile eines bekannten Herstellers alle Wörter eines Produktnamens trägt („PowerStore 500T“), oder genau den ganzen Namen eines Produkts, gleich unter welchem Hersteller („VMware / SALT“) – ab dem ersten Eintrag, je Name |
 | `kev` (Produkt `kev`) | eine aktiv ausgenutzte CVE (KEV-Liste der CISA, seit 2018) eines Herstellers im Katalog, die zu keinem Produkt gehört – weder über die CPE noch über den Namen des Herstellers |
 | `kev-name` | eine ausgenutzte CVE der letzten Zeit, die erst mit der Analyse der NVD zu ihrem Produkt fand – der Name im Eintrag des Herstellers fehlt als `cna` |
 | `verdict` | eine Version, die der CVE-Eintrag selbst als betroffen nennt, gilt als „nicht betroffen“ – oder die CVE gehört nicht mehr zum Produkt; umgekehrt gilt eine Version, die der Eintrag als Korrektur nennt, oder die empfohlene Version selbst als „betroffen“ |
@@ -1326,6 +1335,10 @@ Bei `gap` zuerst in den Eintrag schauen: Geht es um das Produkt oder seine Editi
 Eigenes des Herstellers (OpenShift AI, MySQL Cluster, ein reiner Cloud-Dienst), kommt eine Ausnahme dazu. Module, Plug-ins,
 Provider, SDKs und Bibliotheken meldet die Prüfung nicht (`BESIDE` in `app/catalog_nvd.py`), ebenso wenig Zeilen, die andere in
 einem Eintrag ergänzen, wenn Vendor News die Meldungen des Herstellers selbst liest. Die Prüfung läuft auch mit `--names`.
+Ihre Grenze: Ein Produkt, das wie sein Hersteller heißt (Nextcloud, Plesk, GitLab), findet sie nur unter genau diesem Namen,
+auch mit „Server“, „Core“ oder „Framework“ – nicht „GitLab Runner“ oder einen ganz anderen Namen; Distributionen gar nicht.
+Wie viele das sind, steht am Ende der Ausgabe. Eine OSV-Quelle (`osv`) ersetzt den Namen in `cna` nicht: von 103 neueren
+CVEs für Symfony kannte OSV im Dezember 2026 keine.
 
 Bei `kev` ist die Frage zuerst, ob der Katalog das Produkt hat: dann fehlt ein Name (SAP NetWeaver Java CVE-2025-31324 bis
 0.1.61); sonst kommt eine Ausnahme mit `product: kev` und der gemeldeten CPE dazu – so eng wie möglich, `a:apache:*`

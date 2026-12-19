@@ -75,7 +75,7 @@
   releases: {github: elastic/elastic-agent}  # tags v9.5.7, v8.19.26 (checked 2026-11-25)
 - key: opensearch
   cpes: [a:amazon:opensearch]
-  cna: [[OpenSearch, OpenSearch], [amazon, opensearch]]
+  cna: [[OpenSearch, OpenSearch], [amazon, opensearch], [AWS, OpenSearch], [Github, OpenSearch]]
 - key: splunk
   label: Splunk Enterprise
   vendor: Splunk (Cisco)
@@ -100,7 +100,7 @@
   example: 6.4.1
 - key: graylog
   cpes: [a:graylog:graylog]
-  cna: [[Graylog, Graylog Web Interface], [Graylog2, graylog2-server], [graylog, graylog]]
+  cna: [[Graylog, Graylog Web Interface], [Graylog2, graylog2-server], [graylog, graylog], [Graylog2, Graylog]]
 - key: ibm-qradar
   label: IBM QRadar SIEM
   vendor: IBM
@@ -177,7 +177,7 @@
 - key: fluent-bit
   vendor: Fluentd Project
   cpes: [a:treasuredata:fluent_bit]
-  cna: [[FluentBit, Fluent Bit], [treasuredata, fluent bit]]
+  cna: [[FluentBit, Fluent Bit], [treasuredata, fluent bit], [fluent, fluent-bit]]
 - key: security-onion
   label: Security Onion
   vendor: Security Onion Solutions

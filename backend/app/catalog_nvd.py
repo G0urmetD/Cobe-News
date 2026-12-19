@@ -55,7 +55,7 @@ import yaml
 from app import catalog_data, catalog_oracle, vendor, vendor_sources
 from app import vendor_catalog as catalog
 from app.csaf_providers import providers_for
-from app.vendor_match import _cna_names, _names_product, _norm, cpe_fields, name_matches, of_suite
+from app.vendor_match import _COMMIT, _cna_names, _names_product, _norm, cpe_fields, name_matches, of_suite
 
 FEEDS = "https://nvd.nist.gov/feeds/json"
 FIRST_YEAR = 2018  # the product names of today – older records rarely say anything about them
@@ -75,6 +75,10 @@ BESIDE = frozenset(
     "addon ansible connector connectors driver drivers exporter extension extensions integration integrations library libraries mcp module modules pack plugin plugins provider "
     "providers sdk sdks terraform toolkit tools".split()
 )
+
+
+# … and those beside the name of a product that is called like its vendor: "Nextcloud Server", "mautic/core", "Qt Framework"
+PLAIN = frozenset("core framework foundation services".split())
 
 
 @dataclass
@@ -161,7 +165,7 @@ def add_cves(facts: Facts, doc: dict, since: str) -> None:
             continue
         facts.recent.add(cid)
         facts.named[cid] = cpes
-        if not cpes and any(_norm(str(a.get("vendor") or ""))[:1] in _heads() for b in c.get("affected") or [] for a in b.get("affectedData") or []) and (adv := vendor_sources._nvd_one(item, None)) is not None:
+        if not cpes and any(_row_heads(str(a.get("vendor") or "")) & _heads() or _plain(str(a.get("vendor") or ""), str(a.get("product") or "")) in _whole() for b in c.get("affected") or [] for a in b.get("affectedData") or []) and (adv := vendor_sources._nvd_one(item, None)) is not None:
             facts.unread[cid] = adv
         for block in c.get("affected") or []:
             for a in block.get("affectedData") or []:
@@ -302,25 +306,78 @@ def _heads() -> frozenset[tuple[str, ...]]:
     return frozenset().union(*map(_vendors, catalog.load()["products"]))
 
 
+def _row_heads(vendor: str) -> set[tuple[str, ...]]:
+    """… and of a row's vendor, with its own abbreviation: "Hewlett Packard Enterprise (HPE)"."""
+    return {_norm(v)[:1] for v in (vendor, *re.findall(r"\(([^()]+)\)", vendor)) if _norm(v)}
+
+
+def _plain(vendor: str, name: str) -> frozenset[str]:
+    """The words of a product's name without its version and what any product may be called besides; where nothing is left
+    ("Nextcloud / Server"), the vendor's."""
+    for text in (name, vendor):
+        if got := frozenset(w for w in _words(text) - PLAIN if not re.fullmatch(r"v?\d+[a-z]?", w)):
+            return got
+    return frozenset()
+
+
+def _names(p: dict) -> list[str]:
+    return [re.sub(r"\([^)]*\)", "", p["label"]), *(b.rstrip("*") for _, b in _cna_names(p)), *(c.split(":", 2)[2].replace("_", " ") for c in p.get("cpes") or []), *(p.get("aliases") or [])]
+
+
+def _asked(p: dict) -> bool:
+    return p.get("scheme") != "distro"  # (judged by its release line)
+
+
+@functools.cache
+def _whole() -> dict[frozenset[str], str]:
+    """The whole names of the products – a row that has one is about it, whoever its vendor is said to be ("VMware / SALT",
+    "gravitational / teleport")."""
+    out: dict[frozenset[str], str] = {}
+    for p in reversed(catalog.load()["products"]):
+        own = {h[0] for h in _vendors(p)}
+        for n in _names(p) if _asked(p) else ():
+            # not the vendor's short name of it ("Security Center", "Gateway"): under another vendor it is something else
+            if (w := _plain("", n)) and (w <= own or n == p["label"]):
+                out[w] = p["key"]
+    return out
+
+
 def _says_affected(a: dict) -> bool:
-    return a.get("defaultStatus") == "affected" or any(isinstance(x, dict) and x.get("status", "affected") == "affected" for x in a.get("versions") or [])
+    """… with a version, not with commits alone: those the matching cannot compare with a release (FFmpeg, OpenBSD)."""
+    rows = [x for x in a.get("versions") or [] if isinstance(x, dict)]
+    if rows and all(any(_COMMIT.match(str(x.get(k) or "")) for k in ("version", "lessThan", "lessThanOrEqual")) for x in rows):
+        return False
+    return a.get("defaultStatus") == "affected" or any(x.get("status", "affected") == "affected" for x in rows)
+
+
+def _core(text: str, vendor: frozenset[str]) -> frozenset[str]:
+    """What tells a product apart from the vendor's others: its words without the vendor's and versions, if any is left."""
+    got = frozenset(w for w in _words(text) - vendor if not re.fullmatch(r"v?\d+[a-z]?", w))
+    return frozenset() if got <= PLAIN else got
+
+
+def gap_limits(products: list[dict]) -> tuple[int, int]:
+    """How many products check_gaps asks by their whole name only, as they are called like their vendor ("Nextcloud": without
+    the vendor's word nothing is left), and how many it cannot ask at all."""
+    whole, by_name, never = set(_whole().values()), 0, 0
+    for p in products:
+        own = frozenset(w for h in _vendors(p) for w in h)
+        if not _asked(p) or not any(_core(n, own) for n in _names(p)):
+            by_name, never = (by_name + 1, never) if p["key"] in whole else (by_name, never + 1)
+    return by_name, never
 
 
 def check_gaps(products: list[dict], facts: Facts) -> Iterator[Finding]:
     """Records without an analysis that reach no product, although a row has the words of one of its names: the vendor
-    writes the name in another way ("ClearPass Policy Manager (CPPM)", "PowerStore 500T"), and the CVE never comes."""
-
-    def core(text: str, vendor: frozenset[str]) -> frozenset[str]:
-        return frozenset(w for w in _words(text) - vendor if not re.fullmatch(r"v?\d+[a-z]?", w))
+    writes the name in another way ("ClearPass Policy Manager (CPPM)", "PowerStore 500T"), and the CVE never comes. A product
+    called like its vendor, or a row of another vendor ("VMware / SALT"), counts by the whole name."""
 
     wanted: dict[tuple[str, ...], list[tuple[str, frozenset[str], set[frozenset[str]]]]] = defaultdict(list)
-    for p in products:
-        if p.get("scheme") == "distro":
-            continue  # judged by its release line
+    whole = {w: k for w, k in _whole().items() if any(p["key"] == k for p in products)}
+    for p in filter(_asked, products):
         heads = _vendors(p)
         own = frozenset(w for h in heads for w in h)
-        names = [re.sub(r"\([^)]*\)", "", p["label"]), *(b.rstrip("*") for _, b in _cna_names(p)), *(c.split(":", 2)[2].replace("_", " ") for c in p.get("cpes") or []), *(p.get("aliases") or [])]
-        words = {w for n in names if (w := core(n, own))}
+        words = {w for n in _names(p) if (w := _core(n, own))}
         for h in heads:
             wanted[h].append((p["key"], own, words))
     # … whose advisories Vendor News reads itself: what they add to the records of others (Siemens on its devices with a
@@ -336,7 +393,9 @@ def check_gaps(products: list[dict], facts: Facts) -> Iterator[Finding]:
                 if pair in found or not _says_affected(a):
                     continue
                 got = _words(pair[1])
-                hits = [(-len(w), key) for key, own, names in wanted.get(_norm(pair[0])[:1], []) for w in names if w <= got and not BESIDE & (got - w)]
+                hits = [(-len(w), key) for h in sorted(_row_heads(pair[0])) for key, own, names in wanted.get(h, []) for w in names if w <= got and not BESIDE & (got - w)]
+                if not hits and (key := whole.get(_plain(*pair))):
+                    hits = [(0, key)]  # named like its vendor (nothing is left without it), or under another one
                 if hits and not (third and min(hits)[1] in own_source):
                     found[pair] = min(hits)[1]
         if found and not vendor.link(adv, ix):
@@ -453,6 +512,8 @@ def main(argv: list[str] | None = None, fetch=_fetch, pause: float = PAUSE_S) ->
     if not args.product:
         for r in stale if not args.names else (r for r in stale if not r["value"].startswith("CVE-")):
             print(f"nvd_reviewed.yaml: {r['product']} / {r['value']} is not needed any more", file=sys.stderr)
+    by_name, never = gap_limits(products)
+    print(f"gap: {by_name} products are called like their vendor and found by exactly that name only, {never} cannot be asked (distributions)", file=sys.stderr)
     print(f"{len(products)} products, {len(left)} to look at", file=sys.stderr)
     return 1 if left else 0
 

@@ -51,6 +51,7 @@
 - key: gitlab
   vendor: GitLab
 - key: nextcloud
+  cna: [[nextcloud, nextcloud server], [Nextcloud, Server]]
 - key: mattermost
   cpes: [a:mattermost:mattermost_server, a:mattermost:mattermost]
   cna: [[Mattermost, Mattermost], [mattermost, mattermost server]]
@@ -81,7 +82,7 @@
 - key: sonarqube-server
   vendor: SonarSource
   cpes: [a:sonarsource:sonarqube]
-  cna: [[SonarSource, SonarQube]]
+  cna: [[SonarSource, SonarQube], [Sonarqube, SonarQube]]
 - key: teams
   label: Microsoft Teams
   vendor: Microsoft
@@ -164,6 +165,7 @@
   label: ownCloud Server
   vendor: "ownCloud (Kiteworks)"
   cpes: [a:owncloud:owncloud_server, a:owncloud:owncloud]
+  cna: [[owncloud, owncloud server], [owncloud, owncloud], [owncloud, ownCloud Core], [Kiteworks, ownCloud]]
   kw: [ownCloud]
   example: "10.15.0"
   version_cmd: occ -V
@@ -173,6 +175,7 @@
   label: Seafile Server
   vendor: Seafile
   cpes: [a:seafile:seafile_server, a:seafile:seafile]
+  cna: [[seafile, seafile server], [seafile, seafile], [haiwen, seafile-server]]
   kw: [Seafile]
   example: "11.0.12"
   where: web_about
@@ -182,7 +185,7 @@
   label: BookStack
   vendor: BookStack
   cpes: [a:bookstackapp:bookstack]
-  cna: [[BookStack, BookStack], [bookstackapp, bookstackapp/bookstack]]  # JPCERT/Fluid Attacks name it so, huntr.dev by its repository
+  cna: [[BookStack, BookStack], [bookstackapp, bookstackapp/bookstack], [BookStackApp, BookStack]]  # JPCERT/Fluid Attacks name it so, huntr.dev by its repository
   osv: [[Packagist, ssddanbrown/bookstack]]  # GitHub's advisories
   kw: [BookStack]
   example: "26.09.2"  # tags v26.09.2, v26.09 – year.month(.patch)

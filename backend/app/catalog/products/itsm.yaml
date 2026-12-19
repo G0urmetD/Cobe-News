@@ -46,6 +46,7 @@
   label: Znuny / OTRS
   vendor: Znuny / OTRS AG
   cpes: [a:znuny:znuny, a:otrs:otrs]
+  cna: [[znuny, znuny], [otrs, otrs], [EasyVista-OTRS GmbH (former OTRS AG), OTRS], [OTRS GmbH (former OTRS AG), OTRS]]
   kw: [Znuny, OTRS]
   aliases: [OTRS]
   example: 7.1.7

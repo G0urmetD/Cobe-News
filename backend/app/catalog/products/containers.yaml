@@ -21,9 +21,10 @@
   excluded_names: [Red Hat OpenShift for Windows Containers, Red Hat OpenShift Update Service]
 - key: rancher
   vendor: SUSE
+  cna: [[suse, rancher], [rancher, rancher]]
 - key: harbor
   vendor: The Linux Foundation
-  cna: [[Harbor, Harbor], [linuxfoundation, harbor]]
+  cna: [[Harbor, Harbor], [linuxfoundation, harbor], [goharbor, harbor]]
   osv: [[Go, github.com/goharbor/harbor]]
   aliases: [Harbor Registry, VMware Harbor Registry]
   replaces: [vmware-harbor-registry]  # VMware's build of Harbor – the same CVEs (migration 0025 moved follows)
@@ -64,6 +65,7 @@
   label: Portainer
   vendor: Portainer.io
   cpes: [a:portainer:portainer]
+  cna: [[portainer, portainer], [Portainer, Portainer Community Edition]]
   kw: [Portainer]
   example: 2.27.9
   releases:  # tags 2.45.3; titles "Release 2.45.3 LTS" / "Release 2.44.0 STS" (checked 2026-11-11)

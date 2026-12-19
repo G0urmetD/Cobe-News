@@ -225,6 +225,7 @@
   label: HPE Aruba Instant On
   vendor: HPE Aruba Networking
   cpes: [o:hpe:aruba_instant_on_1930_8g_2sfp_firmware]
+  cna: [[hpe, aruba instant on 1930 8g 2sfp firmware], [hpe, aruba instant on 1930 8g 2sfp], [Hewlett Packard Enterprise (HPE), Instant On], [Hewlett Packard Enterprise (HPE), HPE Networking Instant On]]
   kw: [Instant On]
   aliases: [Aruba Instant On]
   example: 3.1.0.0

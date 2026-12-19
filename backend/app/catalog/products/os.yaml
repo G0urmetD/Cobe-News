@@ -126,6 +126,7 @@
   vendor: MX Linux
 - key: netbsd
   vendor: NetBSD
+  cna: [[netbsd, netbsd], [The NetBSD Foundation, NetBSD]]
 - key: nixos
   vendor: NixOS
 - key: openbsd

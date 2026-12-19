@@ -13,9 +13,10 @@
   osv: [[Maven, org.apache.struts:struts2-core]]
 - key: symfony
   vendor: Symfony
-  cna: [[symfony, symfony], [sensiolabs, symfony]]
+  cna: [[symfony, symfony], [sensiolabs, symfony], [Symfony, symfony/symfony]]
   osv: [[Packagist, symfony/http-kernel], [Packagist, symfony/symfony]]
 - key: laravel
+  cna: [[laravel, laravel], [laravel, framework]]
   osv: [[Packagist, laravel/framework]]
 - key: rails
   vendor: Ruby on Rails
@@ -83,6 +84,12 @@
   vendor: OpenJS Foundation
 - key: ffmpeg
   vendor: FFmpeg
+- key: nvm
+  vendor: nvm
+  cna: [[nvm-sh, nvm]]
+- key: gleam
+  vendor: Gleam
+  cna: [[Gleam, Gleam]]
 - key: font-awesome
   vendor: Font Awesome
 - key: freedesktop-sdk
@@ -114,7 +121,7 @@
   cna: [[phoenixframework, phoenix]]
 - key: react
   vendor: Meta
-  cna: [[Meta, react-server-dom-webpack], [Meta, react-server-dom-turbopack], [Meta, react-server-dom-parcel], [react, react-server-dom-webpack], [Meta, react], [facebook, react]]
+  cna: [[Meta, react-server-dom-webpack], [Meta, react-server-dom-turbopack], [Meta, react-server-dom-parcel], [react, react-server-dom-webpack], [Meta, react], [facebook, react], [react, react]]
 - key: react-native
   vendor: Meta
 - key: ros
@@ -180,4 +187,5 @@
 
 - key: qt
   vendor: Qt
+  cna: [[qt, qt], [qt, Qt Framework]]
   excluded_names: [Qt for MCUs, Qt_for_MCUs]

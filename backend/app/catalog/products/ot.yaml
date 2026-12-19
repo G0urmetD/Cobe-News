@@ -57,10 +57,10 @@
   example: 4.0 SP1
   hint: ot
 - key: rockwell-controllogix
-  label: Rockwell ControlLogix / GuardLogix (Firmware)
+  label: Rockwell ControlLogix / GuardLogix 5580 (Firmware)
   vendor: Rockwell Automation
   cpes: [o:rockwellautomation:controllogix_5580_firmware, o:rockwellautomation:controllogix_5580_process_firmware]
-  cna: [[rockwellautomation, controllogix 5580 firmware], [rockwellautomation, controllogix 5580], [rockwellautomation, controllogix 5580 process firmware], [rockwellautomation, controllogix 5580 process], [Rockwell Automation, "CompactLogix, ControlLogix"], [Rockwell Automation, CompactLogix® 5380 / ControlLogix® 5580], [Rockwell Automation, "ControlLogix® 5580, CompactLogix® 5380, GuardLogix® 5580, Compact GuardLogix® 5380, 1756-EN4TR"], [Rockwell Automation, CompactLogix® 5370 Compact GuardLogix® 5370 ControlLogix® 5570 GuardLogix® 5570], [Rockwell Automation, CompactLogix® 5380 Recovery Image Compact GuardLogix® 5380 Recovery Image CompactLogix® 5480 Recovery Image ControlLogix® 5580 Recovery Image GuardLogix® 5580 Recovery Image]]
+  cna: [[rockwellautomation, controllogix 5580 firmware], [rockwellautomation, controllogix 5580], [rockwellautomation, controllogix 5580 process firmware], [rockwellautomation, controllogix 5580 process], [Rockwell Automation, "CompactLogix, ControlLogix"], [Rockwell Automation, CompactLogix® 5380 / ControlLogix® 5580], [Rockwell Automation, "ControlLogix® 5580, CompactLogix® 5380, GuardLogix® 5580, Compact GuardLogix® 5380, 1756-EN4TR"], [Rockwell Automation, CompactLogix® 5380 Recovery Image Compact GuardLogix® 5380 Recovery Image CompactLogix® 5480 Recovery Image ControlLogix® 5580 Recovery Image GuardLogix® 5580 Recovery Image]]
   kw: [ControlLogix, GuardLogix]
   example: "35.013"
   hint: ot
@@ -90,7 +90,7 @@
 - key: phoenix-plcnext
   label: Phoenix Contact PLCnext
   vendor: Phoenix Contact
-  cpes: [o:phoenixcontact:axc_f_2152_firmware, a:phoenixcontact:plcnext_engineer, a:codesys:control_for_plcnext, o:phoenixcontact:plcnext_technology_starterkit_firmware, o:phoenixcontact:plcnext_firmware]
+  cpes: [o:phoenixcontact:axc_f_2152_firmware, a:codesys:control_for_plcnext, o:phoenixcontact:plcnext_technology_starterkit_firmware, o:phoenixcontact:plcnext_firmware]
   kw: [PLCnext]
   example: 2025.0.2
   hint: ot

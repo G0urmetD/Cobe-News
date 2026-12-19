@@ -143,6 +143,7 @@
   label: Cryptshare Server
   vendor: "Pointsharp (Cryptshare)"
   cpes: [a:cryptshare:cryptshare_server]
+  cna: [[cryptshare, cryptshare server], [Pointsharp GmbH, Cryptshare Server]]
   kw: [Cryptshare]
   example: "7.3.0"
   where: web_about

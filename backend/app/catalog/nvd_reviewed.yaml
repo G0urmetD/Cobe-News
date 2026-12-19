@@ -51,6 +51,24 @@
   value: ["microsoft / OpenAPI.NET", "Microsoft / System.Net.Http.WinHttpHandler", "Microsoft / Microsoft.VisualStudio.Web.Code*", "Microsoft / Microsoft.PowerShell.PlatyPS*"]
   reason: "libraries with version numbers of their own"
 - {product: visual-studio, value: "Microsoft / Visual Studio Code", reason: "the editor, a product of its own"}
+# … called like a product of the catalogue, from another vendor
+- product: "*"
+  value: ["* / Android App", "* / *for Android", "* / android-app", "@* / *", "better-auth / electron", "clerk / nuxt", "auth0 / symfony", "maclof / kubernetes-client", "Kubernetes / client-go", "guzzle / guzzle-services", "Siemens / ROS#", "Microsoft / Linux"]
+  reason: "an app, an SDK or a library for the product, with version numbers of its own"
+- product: "*"
+  value: ["AncoraThemes / Tails", "ThemeGoods / Craft", "Ninetheme / Electron", "Drupal / Bootstrap", "Drupal / Composer", "CraftCMS / CraftCMS", "FreePBX / api"]
+  reason: "a theme, a plugin or a module of WordPress, Drupal, Craft CMS or FreePBX"
+- product: "*"
+  value: ["ANDRITZ / 250 SCALA", "wxiaoqi / Spring-Cloud-Platform", "CODRA / Panorama Suite", "MosaicML / Composer", "Arize-ai / phoenix", "Info-ZIP / Zip", "Slican / NCP", "alexandre-daubois / ember", "memono / Notepad", "mx-space / mx-core", "tmlmobilidade / go", "Privasys / go"]
+  reason: "another program of the same name"
+- {product: puppet, value: "Perforce* / Puppet Enterprise", reason: "version numbers of its own (2023.8, 2025.x) – what concerns Puppet Core too names it as well"}
+- {product: psono, value: "esaqa GmbH / Psono App", reason: "the app for Android and iOS with version numbers of its own (3.3.5)"}
+- {product: adonisjs, value: "adonisjs / core", reason: "@adonisjs/bodyparser's version numbers (10.1, 11.0), the framework's are 6 and 7"}
+- {product: kong-gateway, value: ["Kong / Kong Enteprise Gateway", "Kong / Kong Event Gateway"], reason: "one record with a typing error; a product of its own"}
+- {product: znuny, value: ["Centuran Consulting / OTRS Community Edition", "* / ((OTRS)) Community Edition"], reason: "the old Community Edition 6 and a fork of it: every version counts as affected there, Znuny's are in records of its own"}
+- {product: phoenix-plcnext, value: "Phoenix Contact / PLCnext Engineer", reason: "the engineering tool on the PC, not the controller's firmware"}
+- {product: rockwell-controllogix, value: "Rockwell Automation / CompactLogix® 5370*", reason: "the older controllers 5370 and 5570"}
+- {product: sap-hana, value: "SAP_SE / SAP HANA (Display Product Catalog*", reason: "an application, versions of GTSCORE"}
 - {product: azure-devops-server, value: "Microsoft / Azure DevOps", reason: "the cloud service"}
 - product: "ibm-*"
   value: ["IBM / DB2 Recovery Expert*", "IBM / Db2 Genius Hub", "IBM / Db2 Big SQL*", "IBM / i Access Family", "IBM / Administration Runtime Expert*", "IBM / MQ Operator", "IBM / MQ Agent", "IBM / MQ Appliance", "IBM / supplied MQ Advanced container images", "IBM / Security QRadar EDR"]

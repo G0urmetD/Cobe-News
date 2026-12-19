@@ -56,7 +56,7 @@
 - key: backdrop
   vendor: Backdrop CMS
   cpes: [a:backdropcms:backdrop]
-  cna: [[backdropcms, backdrop], [Backdrop, CMS]]
+  cna: [[backdropcms, backdrop], [Backdrop, CMS], [backdrop, backdrop]]
 - key: calico
   vendor: Project Calico
   cpes: [a:tigera:calico]
@@ -77,6 +77,7 @@
   cna: [[craftcms, cms], [craftcms, craft cms], [Craft, CMS]]
 - key: dependency-track
   vendor: OWASP
+  cna: [[owasp, dependency-track], [DependencyTrack, dependency-track]]
 - key: flux
   vendor: Flux
 - key: foreman
@@ -136,6 +137,13 @@
   cna: [[Sipwise, rtpengine]]
 - key: salt
   vendor: SaltStack
+  cna: [[saltstack, salt], [Salt Project, Salt], [VMware, SALT]]
+- key: plesk
+  vendor: Plesk
+  cna: [[plesk, plesk], [WebPros, Plesk]]
+- key: puppet
+  vendor: Puppet
+  cna: [[puppet, puppet], [Perforce, Puppet Core]]  # (Puppet Enterprise counts for itself: 2023.8, 2025.x)
 - key: solr
   vendor: Apache Software Foundation
 - key: sonarqube-community
@@ -144,6 +152,7 @@
   vendor: UnrealIRCd
 - key: wordpress
   vendor: WordPress
+  cna: [[wordpress, wordpress], [Automattic, WordPress]]
 - key: youtrack
   vendor: JetBrains
   cpes: [a:jetbrains:youtrack]
@@ -169,7 +178,7 @@
   cpes: [a:silverstripe:silverstripe]
 - key: mautic
   cpes: [a:acquia:mautic, a:mautic:mautic]
-  cna: [[Mautic, Mautic]]
+  cna: [[Mautic, Mautic], [mautic, mautic/core]]
 - key: meilisearch
   cna: [[meilisearch, meilisearch]]
 - key: dapr

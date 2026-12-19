@@ -154,6 +154,7 @@
   vendor: Julia
 - key: kong-gateway
   vendor: KongHQ
+  cna: [[konghq, kong gateway], [Kong, Kong Gateway], [Kong, Kong Enterprise Gateway], [Kong Inc., Kong Gateway Enterprise]]
 - key: mandrel
   vendor: Red Hat
 - key: redhat-build-of-openjdk

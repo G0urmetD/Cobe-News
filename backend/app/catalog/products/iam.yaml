@@ -15,7 +15,7 @@
 # ---------------------------------------------------------------- security, endpoint
 - key: keycloak
   vendor: Red Hat
-  cna: [[Keycloak, keycloak], [redhat, keycloak]]
+  cna: [[Keycloak, keycloak], [redhat, keycloak], [Keycloak, keycloak-services]]
   osv: [[Maven, org.keycloak:keycloak-services], [Maven, org.keycloak:keycloak-core]]
 
 # ---------------------------------------------------------------- remote access, IT management
@@ -63,6 +63,7 @@
 - key: authentik
   vendor: Authentik Security
   cpes: [a:goauthentik:authentik]
+  cna: [[goauthentik, authentik], [Authentik Security, authentik]]
 - key: pingfederate
   label: PingFederate
   vendor: Ping Identity

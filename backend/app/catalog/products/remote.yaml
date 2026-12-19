@@ -92,6 +92,7 @@
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: teleport
   vendor: Teleport
+  cna: [[goteleport, teleport], [gravitational, teleport]]
 - key: boundary
   vendor: HashiCorp
 
