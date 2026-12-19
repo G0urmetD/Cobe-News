@@ -62,12 +62,15 @@ function Button({
         className={cn(buttonVariants({ variant, size, className }), "cursor-not-allowed opacity-50")}
         aria-disabled
         {...rest}
+        data-button=""
         type={props.type === "submit" ? "button" : props.type}
         onClick={(e: React.MouseEvent) => e.preventDefault()}
       />
     )
   }
-  return <Comp data-slot="button" data-variant={variant} data-size={size} className={cn(buttonVariants({ variant, size, className }))} disabled={off} {...props} />
+  // `data-button`, set last: a menu or popover trigger around the button replaces its data-slot – what styles the buttons of
+  // a bar (the header, CommandBar) asks for this one, or it misses exactly those
+  return <Comp data-slot="button" data-variant={variant} data-size={size} className={cn(buttonVariants({ variant, size, className }))} disabled={off} {...props} data-button="" />
 }
 
 export { Button, buttonVariants }

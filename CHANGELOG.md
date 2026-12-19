@@ -65,6 +65,8 @@ Versionierung: 0.1.x – jede Änderung erhöht die letzte Stelle.
 - Ein Datenbankfehler bei den Regeln eines Kanals ließ auch die folgenden Kanäle stumm; er betrifft nur noch diesen und steht dort.
 - Links in Sammelnachrichten (Discord, Mattermost, Teams) brachen bei gekürzten Titeln, Mattermost zählte weggelassene Meldungen nicht mit, ntfy-Nachrichten konnten das Größenlimit überschreiten.
 - Ein korrigierter E-Mail-Server wird sofort verwendet; Formulare lehnen E-Mail-Adressen und Header-Werte ab, die sich nicht senden lassen.
+- **Kopfzeile**: Aktivität, Einstellungen und Kontomenü hatten beim Anklicken verschieden große Flächen; jetzt sind alle drei gleich groß. Menüknöpfe in den Aktionsleisten sehen aus wie die übrigen Befehle dort.
+- **Eingeklappte Navigation**: Daneben blieb in Chrome ein grauer Streifen stehen. Die Navigation klappt jetzt ohne Animation ein und aus.
 - „Regel bearbeiten“ aus einer Nachricht wartet auf Kanäle und Quellen; nicht gespeicherte Eingaben bleiben nach „Test senden“ erhalten.
 - **Threema Gateway**: Ein Code der alten Gateway-ID gilt nach einem Wechsel nicht mehr; eine geleerte Gateway-ID löscht auch ihr Secret; ohne Credits wird wirklich alle 15 Minuten neu abgefragt. Gelöschte Broadcast-Listen stehen nicht mehr zur Auswahl, der Ort des API-Schlüssels ist richtig beschrieben (*Settings › Your profile › API Keys*).
 - Das Sicherheitsfenster eines anderen Benutzers hieß „Meine Sitzungen“.

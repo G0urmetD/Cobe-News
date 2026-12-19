@@ -156,9 +156,9 @@ export function CommandBar({ children, className, end = false }: { children: Rea
       role="toolbar"
       className={cn(
         "flex min-h-10 min-w-0 flex-wrap items-center gap-0.5",
-        "[&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:border-transparent [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:bg-transparent [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:px-2 [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:font-normal [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:hover:bg-hover [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:active:bg-pressed",
-        "[&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])_svg]:text-muted-foreground [&_[data-slot=button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost]):hover_svg]:text-foreground [&_[data-slot=button]_svg]:size-5!",
-        end ? "justify-end [&_[data-slot=button][data-variant=default]]:ml-1.5" : "[&_[data-slot=button][data-variant=default]]:mr-1.5",
+        "[&_[data-button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:border-transparent [&_[data-button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:bg-transparent [&_[data-button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:px-2 [&_[data-button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:font-normal [&_[data-button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:hover:bg-hover [&_[data-button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])]:active:bg-pressed",
+        "[&_[data-button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost])_svg]:text-muted-foreground [&_[data-button]:is([data-variant=outline],[data-variant=secondary],[data-variant=ghost]):hover_svg]:text-foreground [&_[data-button]_svg]:size-5!",
+        end ? "justify-end [&_[data-button][data-variant=default]]:ml-1.5" : "[&_[data-button][data-variant=default]]:mr-1.5",
         className,
       )}
     >
