@@ -283,6 +283,45 @@ async def test_nothing_is_fetched_for_a_product_nobody_follows(admin_client, rea
     assert d["releases"] == {"lines": [], "source": {"kind": "github", "ref": "portainer/portainer", "url": "https://github.com/portainer/portainer/releases", "fetched_at": None}}
 
 
+async def test_a_source_an_update_changed_is_asked_at_once_and_once(admin_client, sites, monkeypatch):
+    """Passwork's page moved: six failures, a pause until tomorrow – the update that names the new page must not wait."""
+    await _follow(admin_client, "passwork", "7.1.2")
+    good, sites.passwork = sites.passwork, 500
+    await _round()
+    n = len(sites.to("passwork.pro"))
+    assert n and (await _state("releases:passwork")).failures == 1
+    await _round(force=False)
+    assert len(sites.to("passwork.pro")) == n  # the same source: its pause holds
+    cfg = release_sources.config
+    monkeypatch.setattr(release_sources, "config", lambda p: (c := cfg(p)) and (c | {"page": c["page"] + "&moved=1"} if c.get("page") else c))
+    await _round(force=False)
+    assert len(sites.to("passwork.pro")) == n + 1 and (await _state("releases:passwork")).failures == 1  # asked, failed: its own pause
+    await _round(force=False)
+    assert len(sites.to("passwork.pro")) == n + 1
+    async with db.session() as s:  # as before this release: nobody noted which source was asked
+        (await s.get(VendorFetch, "releases:passwork")).cursor = None
+        await s.commit()
+    sites.passwork = good
+    await _round(force=False)
+    st = await _state("releases:passwork")
+    assert st.failures == 0 and not st.error and release_sources.entry("passwork")["versions"]
+    await _round(force=False)
+    assert len(sites.to("passwork.pro")) == n + 2
+
+
+async def test_a_changed_source_waits_while_the_host_limits_requests(admin_client, sites):
+    await _follow(admin_client, "passwork", "7.1.2")
+    await _round()
+    n = len(sites.to("passwork.pro"))
+    release_sources.store("passwork", {"sig": "other", "versions": []})
+    async with db.session() as s:
+        st = await s.get(VendorFetch, "releases:passwork")
+        st.cursor, st.error, st.next_fetch_at = "other", "rate_limited: paused", datetime.now(UTC) + timedelta(hours=1)
+        await s.commit()
+    await _round(force=False)
+    assert len(sites.to("passwork.pro")) == n
+
+
 async def test_baseline_then_a_later_release_is_news(admin_client, reader_client, sites):
     sites.github["portainer/portainer"] = 500  # the first round: no release data yet – the follow's baseline is made
     await _follow(admin_client, "portainer", "2.45.2")

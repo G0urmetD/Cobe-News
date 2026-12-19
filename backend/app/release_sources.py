@@ -708,18 +708,23 @@ async def sync(db, products: list[dict], every: timedelta, force: bool) -> dict[
         cfg = config(p)
         assert cfg is not None
         key = fetch_key(p)
+        sig = signature(cfg)
         st = await svc._state(db, key)
-        if not svc._due(st, datetime.now(UTC), force):
+        old = entry(p["key"])
+        have = isinstance(old, dict) and old.get("sig") == sig and bool(old.get("versions"))
+        # a source an update changed is asked now, once: the pause was earned by the old address, and the lines read
+        # there are not shown any more (st.cursor: the source asked last)
+        moved = not have and st.cursor != sig
+        if not svc._due(st, datetime.now(UTC), force or moved):
             continue
         url = url_of(cfg)
         host = urlsplit(url).hostname or ""
-        old = entry(p["key"])
-        have = isinstance(old, dict) and old.get("sig") == signature(cfg) and bool(old.get("versions"))
         meter = source_health.start()
         try:
             body = bodies.get(url)
             if not have:  # nothing stored (first fetch, a lost file, another source): asked in full – a 304 would leave it empty
                 st.etag = st.last_modified = None
+            st.cursor = sig
             if body is None:
                 accept = "application/atom+xml, application/xml;q=0.9, */*;q=0.1" if cfg.get("github") else "text/html, application/xhtml+xml;q=0.9, */*;q=0.1"
                 body = await svc.get(
@@ -761,7 +766,12 @@ async def sync(db, products: list[dict], every: timedelta, force: bool) -> dict[
             if not isinstance(exc, NewsError) and isinstance(exc, ET.ParseError | ValueError | re.error):
                 exc = NewsError("parse", type(exc).__name__)
             st = await svc._state(db, key)
-            svc._record(db, st, meter, exc=svc._fail(st, exc, every))
+            if moved:
+                st.failures = 0  # the failures of the old address
+            exc = svc._fail(st, exc, every)
+            if exc.category != "rate_limited":  # else it was not answered at all: still to be asked
+                st.cursor = sig
+            svc._record(db, st, meter, exc=exc)
             await db.commit()
     return out
 
