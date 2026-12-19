@@ -351,7 +351,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-w-0 items-center justify-end md:justify-center">
           <UpdateNotice />
         </div>
-        <div className="flex h-12 min-w-0 items-center justify-end [&_[data-button]]:size-12 [&_[data-button]]:shrink-0 [&_[data-button]]:rounded-none [&_[data-button]]:border-0 [&_[data-button]_svg]:size-5!">
+        <div className="flex h-12 min-w-0 items-center justify-end [&_[data-button]]:size-12 [&_[data-button]]:shrink-0 [&_[data-button]]:rounded-none [&_[data-button]]:border-0 [&_[data-button]]:focus-visible:-outline-offset-2 [&_[data-button]_svg]:size-5!">
           {/* the app's newest notices (admins): sign-ins, follows, approvals */}
           <ActivityBell />
           {isAdmin && (
