@@ -1,6 +1,6 @@
 """Release data from GitHub releases and vendors' release notes pages (app/release_sources.py) for products
 endoflife.date does not know: the parsers on saved real answers (trimmed – tests/fixtures/vendor/github_*.atom,
-passwork_release_notes.html, fetched 2026-11-11), lines / newest version / LTS, the catalogue's configs against tags
+passwork_release_notes.html, fetched 2026-12-19), lines / newest version / LTS, the catalogue's configs against tags
 seen in the real feeds, the round (followed products only, baseline, "neue Version" for a later release, egress guard,
 lost cache), the drawer's source line and the catalogue self-test."""
 
@@ -66,8 +66,8 @@ def test_script_and_style_dropped_linearly_also_from_a_hostile_page():
 
     # not "tame" for nh3 (too many tags): the plain way – script/style content still dropped, the text kept
     many = "<b>x</b>" * 20_001
-    page = f"<html>{many}<p>Jun 20, 2026 — Passwork 7.6.2</p><SCRIPT type=x>Aug 03, 2026 — Passwork 9.9.9</SCRIPT><scripts>Jul 01, 2026 — Passwork 7.6.3</scripts>"
-    page += "<style>p{}</style><İ><p>May 22, 2026 — Passwork 7.6.1</p><script>never closed Aug 04, 2026 — Passwork 9.9.8"
+    page = f"<html>{many}<h2>Passwork 7.6.2</h2><p>Jun 20, 2026</p><SCRIPT type=x>Passwork 9.9.9\nAug 03, 2026</SCRIPT><scripts><p>Passwork 7.6.3</p>Jul 01, 2026</scripts>"
+    page += "<style>p{}</style><İ><h2>Passwork 7.6.1</h2><p>May 22, 2026</p><script>never closed Passwork 9.9.8\nAug 04, 2026"
     vs = release_sources.parse(page.encode(), cfg_of("passwork"))
     assert [v["v"] for v in vs] == ["7.6.2", "7.6.3", "7.6.1"]
     # unclosed "<script" repeated up to PAGE_LIMIT (a backtracking regex took minutes – holding the GIL): well under a second

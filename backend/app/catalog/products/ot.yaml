@@ -239,7 +239,7 @@
   cpes: [o:belden:hirschmann_hios]
   cna: [[belden, hirschmann hios], [Belden, Hirschmann HiOS Switch Platform]]
   kw: [Hirschmann, HiOS]
-  example: 09.4.04
+  example: 10.3.08
   hint: ot
   # HiOS lines from Belden's advisory PSIRT-6 and the manuals (10.7 is the newest manual); the firmware list needs a
   # login, so the newest versions are left out.

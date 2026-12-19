@@ -600,7 +600,7 @@
   vendor: genua
   cpes: [a:genua:genuagate, o:genua:genuagate_firmware, o:genua:genuagate]
   kw: [genugate]
-  example: 10.5 p9
+  example: 10.8 p6
   # genua's release table; patch numbers from the patch names (G1130_003 = 11.3 p3), last day of the month where only a
   # month is stated; 10.0 is the certified 10.0Z
   releases: {page: 'https://kunde.genua.de/produkte/genugate', pattern: 'genugate (?P<version>\d{1,2}\.\d{1,2})Z?\s+[A-Z]\w{2,8}\.? \d{4}', lines: 2}
@@ -692,10 +692,10 @@
   cpes: [o:huawei:usg6000v_firmware, o:huawei:usg9500_firmware, o:huawei:secospace_usg6600_firmware, o:huawei:secospace_usg6300_firmware, o:huawei:secospace_usg6500_firmware]
   kw: [Huawei USG]
   aliases: [HiSecEngine]
-  example: V600R007C20
+  example: V500R005C20SPC600
   # Huawei's software and life cycle pages need JavaScript or a login, so only line names without newest patch or dates;
   # V500 and V600R006/R007C00 from PSIRT advisories of 2020/2021, V600R025C00 from a datasheet title on e.huawei.com,
-  # V600R007C20 is the example of the catalogue and was not found on a public vendor page
+  # V600R007C20 was not found on a public vendor page
   lines:
     source: https://www.huawei.com/en/psirt/security-advisories/2021/huawei-sa-20210210-01-memoryleak-en
     checked: "2026-12-19"

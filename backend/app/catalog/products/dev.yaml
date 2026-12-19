@@ -73,6 +73,10 @@
   cpes: [a:apache:lucene, a:apache:lucene_replicator]
 - key: api-platform
   vendor: API Platform
+- key: dropwizard
+  vendor: Dropwizard
+  cpes: [a:dropwizard:dropwizard]
+  cna: [[dropwizard, Dropwizard]]
 - key: cakephp
   vendor: CakePHP
 - key: ckeditor

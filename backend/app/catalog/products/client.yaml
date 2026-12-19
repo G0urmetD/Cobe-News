@@ -127,7 +127,7 @@
   vendor: Microsoft
   cpes: [a:microsoft:outlook]
   kw: [Outlook]
-  example: 16.0.18227.20162
+  example: 16.0.20625.20232
   # Microsoft's build tables - 2611, 2610 and 2609 with the latest end of service of their channels, then the builds of
   # Office LTSC 2024, LTSC 2021 and Office 2019.
   lines:

@@ -29,7 +29,7 @@ export function OfflineNotice() {
   const online = useOnline()
   if (online) return null
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex justify-center px-3">
+    <div role="status" aria-live="polite" className="width-before-scroll-bar pointer-events-none fixed inset-x-0 top-3 z-[60] flex justify-center px-3">
       <div className="pointer-events-auto flex max-w-lg items-start gap-2 rounded-md bg-popover px-3 py-2 text-sm shadow-menu dark:ring-1 dark:ring-border">
         <WifiOff20Regular className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
         <div>

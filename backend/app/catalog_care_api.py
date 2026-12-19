@@ -67,7 +67,7 @@ async def confirm_version(vid: uuid.UUID, user: Reader, db: Db) -> dict:
     audit.record(db, user, "catalog.version_confirmed", _follow_target(f), {"version": v.version, "label": v.label})
     await db.commit()
     rv = await care.review_ctx(db, [v])
-    known = (await care.known_of(db, [f], await svc.versions_of(db, [f.id]))).get(f.id)
+    known = await svc.known_versions_of(f)
     return {"id": str(v.id), **rv.of(v, svc.product_of(f), known)}  # an invalid version stays "bitte prüfen"
 
 
@@ -103,6 +103,10 @@ async def confirm_all(body: ConfirmAllIn, user: Reader, db: Db) -> dict:
     vers = await svc.versions_of(db, [f.id for f in follows])
     days, now = await care.review_days(db), datetime.now(UTC)
     todo = [v for f in follows for v in vers.get(f.id, []) if not body.due_only or care.is_due(v, days, now)]
+    # what needs another look than "läuft noch so" stays as it is: a version the rules refuse, one no source names
+    known = await care.known_of(db, follows)
+    byid = {f.id: f for f in follows}
+    todo = [v for v in todo if care.plain(v, svc.product_of(byid[v.follow_id]), known.get(v.follow_id))]
     n = await care.confirm(db, todo, user, now)
     keys = {f.id: f.product for f in follows}
     if n:

@@ -362,7 +362,9 @@ def release_lines(product: dict) -> list[dict]:
     catalogue knows of them, and the lines the source does not list (`listed`), else the catalogue's own. The
     matching reads product_releases only – what the catalogue lists was true on the day it was checked and decides
     nothing there."""
-    rels, own = product_releases(product), catalog_lines(product)
+    rels, own = [_display(r) for r in product_releases(product)], _newest_first(catalog_lines(product))
+    if (mode := product.get("lines_only")) in ("lts", "regular"):  # Firefox ESR, Jenkins LTS – and Jenkins' weekly line
+        rels = [r for r in rels if bool(r.get("isLts")) == (mode == "lts")] or rels
     if not rels or not own or releases(product.get("eol")):
         return rels or own
     dates = {r["name"]: r for r in own}
@@ -375,9 +377,26 @@ def release_lines(product: dict) -> list[dict]:
     more = [{**r, "listed": True} for r in own if r["name"] not in have]
     if not more:
         return known
-    both = known + more
-    nums = {r["name"]: [int(x) for x in r["name"].split(".")] for r in both if re.fullmatch(r"\d+(\.\d+)*", r["name"])}
-    return sorted(both, key=lambda r: nums[r["name"]], reverse=True) if len(nums) == len(both) else both
+    return _newest_first(known + more)
+
+
+def _newest_first(rows: list[dict]) -> list[dict]:
+    """Lines by the numbers of their names, the newest first – the page shows the first ones and folds the rest. A name
+    without a number keeps its place."""
+    at = [i for i, r in enumerate(rows) if re.search(r"\d", r["name"])]
+    out = list(rows)
+    for i, r in zip(at, sorted((rows[i] for i in at), key=lambda r: [int(x) for x in re.findall(r"\d+", r["name"])], reverse=True), strict=True):
+        out[i] = r
+    return out
+
+
+def _display(r: dict) -> dict:
+    """A line of the release data as it is shown: a newest version that is none ("N/A", "unknown") left out, a patch
+    with its release ("Patch 9" of Azure DevOps Server)."""
+    latest = str(r.get("latest") or "")
+    if not latest or re.search(r"\d", latest) and not re.match(r"(?i)patch\s*\d+$", latest):
+        return r
+    return {**r, "latest": f"{r['name']} {latest}" if re.match(r"\d", str(r.get("name") or "")) and re.search(r"\d", latest) else None}
 
 
 def release_source(product: dict) -> dict | None:
@@ -395,6 +414,15 @@ def release_source(product: dict) -> dict | None:
     if page and (got is None or not release_sources.lines(product)):
         return {"kind": "catalog", **page}
     return got | {"support": page} if got and page else got
+
+
+def lines_sig(product: dict) -> str:
+    """Where the product's release lines and support dates come from, as one short text – when it changes, dates appear
+    that were there all along (vendor._evaluate_product, `new_lines`)."""
+    if releases(product.get("eol")):
+        return f"eol:{product['eol']}"
+    src = product.get("releases") or {}
+    return "+".join(x for x in (f"src:{src.get('github') or src.get('page')}" if src else "", "lines" if product.get("lines") else "") if x)
 
 
 def release_baseline(product: dict, version: str | None) -> bool:

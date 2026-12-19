@@ -62,7 +62,7 @@ SEPARATORS = {"h", "hotfix", "u", "update", "r", "mr", "sp", "cu", "su", "p", "p
 # Checkmk 2.3.0p34.cee (its editions cre/cee/cce/cme/cse), NetScaler 14.1-29.72.nc, Citrix 2402 LTSR CU1
 TRAILING_IGNORED = {
     "ga", "lts", "ltsr", "final", "release", "stable", "esr", "lts-sts", "ee", "ce", "evo", "sv", "nc",
-    "cre", "cee", "cce", "cme", "cse", "fips", "ndcpp",
+    "cre", "cee", "cce", "cme", "cse", "fips", "ndcpp", "lta", "cd",
 }  # fmt: skip
 # a platform after the version (131.0.2903.86 x64, 24.7.12_4-amd64, "(X64)") – the tokenizer would split x64 into a word
 # and the number 64 (a part more), so it is cut before
@@ -188,6 +188,8 @@ _ASA = re.compile(r"^(\d+)\.(\d+)\((\d+)\)(\d+)?(?:\.(\d+))?$")  # 9.18(4)22, 9.
 _NXOS = re.compile(r"^(\d+)\.(\d+)\((\d+)([a-z]?)\)$", re.I)  # 10.2(5), 9.3(12), 7.0(3)I7(9) is not taken
 _WIN = re.compile(r"^(?:10\.0\.)?(\d{5})\.(\d{1,6})$")
 # winver: "Version 24H2 (OS Build 26100.2605)", "OS Build 26100.2605", "Build 26100.2605"
+# Windows Server 2008 to 2012 R2 (6.0.6003, 6.1.7601, 6.2.9200, 6.3.9600)
+_WIN6 = re.compile(r"^6\.([0-3])\.(\d{4})\.(\d{1,6})$")
 _WIN_OS_BUILD = re.compile(r"^(?:version\s+\w+\s*\()?\s*(?:os\s*)?build\s*:?\s*((?:10\.0\.)?\d{5}\.\d{1,6})\s*\)?$", re.I)
 # classic IOS: 15.9(3)M9, 12.2(55)SE12, 15.2(7)E10, 15.1(2)SY16 – release (rebuild) and train letters
 _IOS = re.compile(r"^(\d{1,2})\.(\d{1,2})\((\d{1,3})([a-z]?)\)([a-z]{1,3})(\d{0,3})([a-z]?)$", re.I)
@@ -195,6 +197,7 @@ IOS_TRAIN_FROM = 100  # the train letters as a number above every release part: 
 _FTD_BUILD = re.compile(r"\s*\(\s*build\s*\d{1,6}\s*\)$", re.I)  # FTD/FMC "show version": 7.2.5 (build 208)
 _KB = re.compile(r"^kb\s?\d{6,8}$", re.I)
 _IVANTI = re.compile(r"^(\d+)\.(\d+)\s*r(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\s*(?:build\s*)?(\d+))?$", re.I)
+_IVANTI_DOTS = re.compile(r"^(\d{2})\.(\d{1,2})\.(\d{1,2})(?:\.(\d{1,3}))?$")  # since 25.1 without the R: "25.1.4.1"
 _VEEAM = re.compile(r"^(\d{1,3}(?:\.\d{1,6}){1,4})(?:\s*(?:p|patch)\s*(\d{8}))?$", re.I)  # 12.3.2.4934, 11.0.1.1261 P20240304
 _VEEAM_BUILD = re.compile(r"\bbuild\s*(\d{1,3}(?:\.\d{1,6}){3,4})\s*\)?$", re.I)  # "13.1.2 (build 13.1.2.57)"
 VEEAM_BUILD_DEPTH = 4
@@ -344,6 +347,9 @@ def parse(scheme: str, text: str) -> V | None:
     if scheme == "windows":
         if m := _WIN_OS_BUILD.match(t):
             t = m.group(1)
+        if m := _WIN6.match(t):
+            key = (6, *(int(x) for x in m.groups()))
+            return V(key, ".".join(str(x) for x in key))
         m = _WIN.match(t)
         if not m:
             return None
@@ -386,6 +392,8 @@ def parse(scheme: str, text: str) -> V | None:
         if m := _IVANTI.match(t):
             parts = [int(x) if x else 0 for x in m.groups()[:5]]
             return V(tuple(parts), t)
+        if m := _IVANTI_DOTS.match(t):
+            return V((*(int(x) if x else 0 for x in m.groups()), 0), t)
         return None
     if scheme == "veeam":
         if m := _VEEAM_BUILD.search(t):
@@ -562,7 +570,7 @@ def in_range(v: V, *, start: V | None = None, start_incl: bool = True, end: V | 
 
 
 # Windows: which build belongs to which product name in the CPE dictionary (NVD lists Windows CVEs per release)
-WINDOWS_SERVER = {14393: "windows_server_2016", 17763: "windows_server_2019", 20348: "windows_server_2022", 25398: "windows_server_2022_23h2", 26100: "windows_server_2025"}
+WINDOWS_SERVER = {7601: "windows_server_2008", 9200: "windows_server_2012", 9600: "windows_server_2012", 14393: "windows_server_2016", 17763: "windows_server_2019", 20348: "windows_server_2022", 25398: "windows_server_2022_23h2", 26100: "windows_server_2025"}
 WINDOWS_CLIENT = {
     14393: "windows_10_1607",
     17763: "windows_10_1809",

@@ -15,8 +15,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       // pointer-events-auto: a modal drawer or dialog sets pointer-events: none on <body> – the toasts' buttons
-      // ("Rückgängig", "Zur Liste") must stay clickable while one is open
-      className="toaster group pointer-events-auto"
+      // ("Rückgängig", "Zur Liste") must stay clickable while one is open; width-before-scroll-bar: and stay in place
+      // while the page's scrollbar is hidden
+      className="toaster group width-before-scroll-bar pointer-events-auto"
       icons={{
         // Fluent: a neutral toast, the meaning in the icon's colour (no tinted toast)
         success: <CheckmarkCircle16Regular className="size-4 text-success" />,

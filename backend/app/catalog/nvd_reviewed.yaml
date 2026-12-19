@@ -70,7 +70,6 @@
 - {product: rockwell-controllogix, value: "Rockwell Automation / CompactLogix® 5370*", reason: "the older controllers 5370 and 5570"}
 - {product: sap-businessobjects, value: "CVE-2023-42472 cna 4.3", reason: "SAP writes the release 4.2 as 420 – 4.3 is not in the record"}
 - {product: sap-hana, value: "SAP_SE / SAP HANA (Display Product Catalog*", reason: "an application, versions of GTSCORE"}
-- {product: azure-devops-server, value: "Microsoft / Azure DevOps", reason: "the cloud service"}
 - product: "ibm-*"
   value: ["IBM / DB2 Recovery Expert*", "IBM / Db2 Genius Hub", "IBM / Db2 Big SQL*", "IBM / i Access Family", "IBM / Administration Runtime Expert*", "IBM / MQ Operator", "IBM / MQ Agent", "IBM / MQ Appliance", "IBM / supplied MQ Advanced container images", "IBM / Security QRadar EDR"]
   reason: "products next to Db2, i, MQ and QRadar SIEM with version numbers of their own"
@@ -280,7 +279,11 @@
 - {product: kev, value: "a:oracle:retail_*", reason: "applications for single industries, not in the catalogue"}
 - {product: kev, value: "a:oracle:http_server", reason: "Oracle's own web server with version numbers of its own (12.2.1.4.0), not in the catalogue"}
 - {product: kev, value: "a:oracle:weblogic_server_proxy_plug-in", reason: "the plug-in for web servers, not WebLogic itself"}
-- {product: kev, value: "Ping Identity / PingAM", reason: "a product the catalogue does not have"}
+- {product: kev, value: "a:pingidentity:pingam", reason: "a product the catalogue does not have"}
+- {product: kev, value: "Acronis / Acronis Backup plugin for cPanel & WHM", reason: "a plugin for a product the catalogue does not have"}
+- {product: kev, value: "Mitel / MiCollab", reason: "a product the catalogue does not have"}
+- {product: kev, value: "Mitel / MiVoice Business Solution Virtual Instance (MiVB SVI)", reason: "an appliance with version numbers of its own (R2.1.0.9-6), not in the catalogue"}
+- {product: mitel-mivoice, value: "Mitel / MiVoice Business Solution Virtual Instance (MiVB SVI)", reason: "an appliance with version numbers of its own (R2.1.0.9-6), not the releases of MiVoice Business"}
 - {product: kev, value: "a:pingidentity:pingidm", reason: "a product the catalogue does not have"}
 - {product: kev, value: "a:progress:ws_ftp_server", reason: "a product the catalogue does not have"}
 - {product: kev, value: "Progress Software Corporation / Telerik Report Server", reason: "a product the catalogue does not have"}

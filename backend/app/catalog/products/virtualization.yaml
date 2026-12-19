@@ -232,7 +232,7 @@
   cpes: [o:nutanix:ahv]
   kw: [Nutanix AHV, AHV]
   aliases: [Acropolis Hypervisor]
-  example: 10.0.1
+  example: "11.0"
   # Nutanix tech blog (AHV 11.0 with NCI 7.5, AHV 11.2 with NCI 7.6); 10.0 (with AOS 7.0) only from a search excerpt of
   # Nutanix KB 5505, whose page needs JavaScript; lines between may be missing; AHV follows the support policy of its
   # AOS release.

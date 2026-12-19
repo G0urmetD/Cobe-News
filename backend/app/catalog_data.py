@@ -219,7 +219,7 @@ class Product(_Strict):
         max_length=40,
         description="Product names in advisories (CSAF entries, CNA rows) that are another product although CPE or name match – Dovecot: 'OX Dovecot Pro' (Open-Xchange's commercial line, same CPE).",
     )
-    lines_only: Literal["lts", "all"] | None = Field(
+    lines_only: Literal["lts", "all", "regular"] | None = Field(
         None,
         description="Only some release lines are the product's (Firefox ESR, Jenkins LTS: 'lts' – the lines endoflife.date marks LTS; 'all': every listed line): a typed version between them on none of them is refused.",
     )

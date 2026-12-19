@@ -67,6 +67,8 @@ ATOM = "{http://www.w3.org/2005/Atom}"
 ATOM_LIMIT = 4 * 1024 * 1024  # wazuh/wazuh's feed with its release notes: 0.7 MB
 PAGE_LIMIT = 3 * 1024 * 1024  # Passwork's release notes: 0.5 MB
 TEXT_MAX = 2_000_000  # characters of a page's text the pattern is searched in
+WORD = re.compile(r"(\S{5000})\S+")  # the rest of a "word" of more than 5000 characters is left out (page_text) – the cells of a
+# compact table are one "word"
 REFS_LIMIT = 16 * 1024 * 1024  # a ref advertisement: n8n-io/n8n's 2.7 MB (34 872 pull requests, 2 281 tags), wazuh's 0.9 MB
 REFS_PKTS = 500_000  # pkt-lines read at most (n8n: 39 500)
 PKT_MAX = 65520  # git's largest pkt-line
@@ -345,7 +347,10 @@ def page_text(body: bytes) -> str:
         text = html.unescape(nh3.clean(news._BREAKS.sub("\n", src), tags=set()))
     else:
         text = news._plain(_drop_blocks(src))
-    return re.sub(r"[ \t\r\f\v\xa0]+", " ", text)[:TEXT_MAX]
+    # no long runs for a pattern to try again from every place in them (quadratic, and `re` holds the interpreter all the
+    # while): blank lines are one, and a "word" longer than any version or address is cut
+    text = re.sub(r"[ \t\r\f\v\xa0]+", " ", text[:TEXT_MAX])
+    return WORD.sub(r"\1", re.sub(r" ?\n[ \n]*", "\n", text))
 
 
 def parse_page(body: bytes, cfg: dict) -> list[dict]:
@@ -378,6 +383,12 @@ def _key(v: str) -> tuple[int, ...]:
     while len(k) > 1 and k[-1] == 0:
         k.pop()
     return tuple(k)
+
+
+def _first_of(v: str, line: str) -> bool:
+    """Whether a listed version can be the line's first (7.6.0, 7.6.1 of 7.6) – a page that names only the newest of each
+    line (TeamViewer 14.7.48831) says nothing about when the line came out."""
+    return all(x <= 1 for x in _key(v)[len(_key(line)) :])
 
 
 def shown(v: str, scheme: str = "generic") -> str:
@@ -430,7 +441,7 @@ def lines_of(versions: list[dict], depth: int = 2, scheme: str = "generic", comp
         line = {"name": name, "latest": shown(top["v"], scheme), "isLts": any(r.get("lts") for r in rows), "_k": _key(name)}
         if top.get("date"):
             line["latestDate"] = top["date"]
-        if first.get("date") and (_build_start(first["v"]) if scheme == "build" else complete or _key(first["v"]) == _key(name)):
+        if first.get("date") and (_build_start(first["v"]) if scheme == "build" else _key(first["v"]) == _key(name) or complete and _first_of(first["v"], name)):
             line["releaseDate"] = first["date"]
         out.append(line)
     out.sort(key=lambda r: r["_k"], reverse=True)

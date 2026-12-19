@@ -99,6 +99,7 @@
   kw: [Jenkins weekly]
   example: "2.499"
   depth: 2  # 2.499 is a whole weekly release
+  lines_only: regular  # the weekly line, not the LTS ones
   belongs: [{pattern: '^\s*v?2\.\d+\.\d+\s*$', to: jenkins}]  # 2.492.2: an LTS release
 - key: sonarqube-server
   vendor: SonarSource

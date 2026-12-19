@@ -504,7 +504,8 @@
             {
               "enum": [
                 "lts",
-                "all"
+                "all",
+                "regular"
               ],
               "type": "string"
             },

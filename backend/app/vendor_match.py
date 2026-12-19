@@ -990,6 +990,7 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
     own_end = False  # the end of the installed release line is named, and the version is past it
     at_end = False  # … and it is exactly the installed version: the fix
     unpatched: dict[tuple[int, int], bool] = {}  # ISE's releases listed by their build, and whether without any patch
+    other_build = False  # Windows: a range of the other release under the same name (Server 2012 and 2012 R2)
     dashed = False  # "pan-os:-": the product without a version (NVD's "not applicable") – says nothing about versions
     for cfg in configs or []:
         cut = cut or (isinstance(cfg, dict) and bool(cfg.get("cut")))
@@ -1090,6 +1091,9 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
                     if v < end and v.key[:2] == end.key[:2]:
                         results.append(Verdict("possible", "unparsed_data"))
                         continue
+                if scheme == "windows" and end is not None and end.depth > 2 and end.key[:3] != v.key[:3]:
+                    other_build = True
+                    continue
                 starts.append(start)
                 if end is not None and (top is None or end >= top[0]):
                     top = (end, "versionEndExcluding" in parsed)
@@ -1142,6 +1146,8 @@ def eval_configs(product: dict, configs: list, v: V | None) -> Verdict | None:
         return Verdict("possible", "list_cut")
     if dashed and not listed and not decided_not:
         return Verdict("possible", "no_version")
+    if other_build and not listed and not decided_not:
+        return Verdict("possible", "not_listed")
     if listed:
         same_line = [x for x in listed if x.key[:2] == v.key[:2]]
         if v > max(updates or same_line or listed):

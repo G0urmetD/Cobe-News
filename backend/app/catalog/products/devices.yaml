@@ -28,7 +28,7 @@
   label: HPE iLO 6
   vendor: HPE
   cpes: [o:hpe:integrated_lights-out_6_firmware, o:hp:integrated_lights-out_6]
-  cna: [[Hewlett Packard Enterprise (HPE), HPE Integrated Lights-Out 6 (iLO 6)], [hpe, integrated lights-out 6 firmware]]
+  cna: [[Hewlett Packard Enterprise (HPE), HPE Integrated Lights-Out 6 (iLO 6)], [Hewlett Packard Enterprise (HPE), HPE Integrated Lights-Out], [hpe, integrated lights-out 6 firmware]]
   kw: [iLO 6]
   aliases: [Integrated Lights-Out 6]
   example: "1.62"
@@ -41,6 +41,7 @@
   label: HPE iLO 5
   vendor: HPE
   cpes: [o:hpe:integrated_lights-out_5_firmware, o:hp:integrated_lights-out_5_firmware, o:hp:integrated_lights-out_5]
+  cna: [["Hewlett Packard Enterprise (HPE)", "HPE Integrated Lights-Out"]]
   kw: [iLO 5]
   aliases: [Integrated Lights-Out 5]
   example: "3.10"
@@ -56,7 +57,7 @@
   example: "1.12"
   hint: nocpe
   where: ilo
-  cna: [["Hewlett Packard Enterprise (HPE)", "HPE Integrated Lights-Out (iLO) 7"]]
+  cna: [["Hewlett Packard Enterprise (HPE)", "HPE Integrated Lights-Out (iLO) 7"], ["Hewlett Packard Enterprise (HPE)", "HPE Integrated Lights-Out 7 (iLO 7)"], ["Hewlett Packard Enterprise (HPE)", "HPE Integrated Lights-Out"]]
   # HPE's iLO 7 changelog; the major is the line.
   releases: {page: 'https://servermanagementportal.ext.hpe.com/docs/redfishservices/ilos/ilo7/ilo7_changelog', pattern: 'iLO 7 v?(?P<version>\d\.\d\d(?:\.\d\d)?) new features', lines: 1}
 - key: dell-idrac10  # checked 2026-11-03 against CVE-2026-35155 and CVE-2026-23855: Dell's CNA rows say "Dell / iDRAC10", NVD's CPE is o:dell:idrac10_firmware
@@ -102,7 +103,7 @@
   cpes: [a:dell:openmanage_enterprise, a:dell:emc_openmanage_enterprise, a:dell:openmanage_enterprise-modular]
   kw: [OpenManage Enterprise]
   aliases: [OME, OME-Modular]
-  example: "4.4.0"
+  example: 4.8.0
   where: web_about
   # Dell's site refuses automated reading; 4.8.0 and 4.7.0 from Dell's own CVE texts, the older lines from its support
   # matrices.

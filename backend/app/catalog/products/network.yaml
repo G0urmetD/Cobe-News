@@ -490,7 +490,7 @@
   cna: [[hpe, aruba instant on 1930 8g 2sfp firmware], [hpe, aruba instant on 1930 8g 2sfp], [Hewlett Packard Enterprise (HPE), Instant On], [Hewlett Packard Enterprise (HPE), HPE Networking Instant On]]
   kw: [Instant On]
   aliases: [Aruba Instant On]
-  example: 3.1.0.0
+  example: 3.4.2.0
   # Access points: HPE advisory HPESBNW05150 (2026-09-29); 3.3 is the switch line (HPESBNW05038); the cloud portal
   # installs updates itself.
   lines:
@@ -578,7 +578,7 @@
   label: Ubiquiti UniFi Talk
   vendor: Ubiquiti
   kw: [UniFi Talk]
-  example: 4.0.12
+  example: 5.2.2
   hint: nocpe
   cpes: [a:ui:unifi_talk_application]
   cna: [[Ubiquiti Inc, UniFi Talk Application]]
@@ -802,7 +802,7 @@
   cpes: [a:arista:cloudvision_portal, a:arista:cloudvision_exchange]
   kw: [CloudVision]
   aliases: [CVP, CVaaS]
-  example: 2024.3.1
+  example: 2026.2.3
   # arista.com refuses automated reading; newest versions from Arista's own CVE records (CVE-2026-136809,
   # CVE-2026-101154), 2026.1.3 and 2025.3.4 from its advisory 0189 in the search index only.
   lines:

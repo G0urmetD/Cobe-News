@@ -235,10 +235,14 @@ export interface ReleaseInfo {
     lts: boolean | null
     /** kept in the catalogue or made of the records: its newest version need not be the newest there is */
     listed?: boolean
+    /** other lines of the same number that the version does not tell apart (Windows Home/Pro, Enterprise, LTSC) */
+    also?: { name: string; label: string | null; eol_from: string | null }[]
   } | null
   update_available?: boolean
   /** a short version (Veeam "12.3.2" without its build, nginx "1.27"): whether the latest release is installed is not known */
   update_unknown?: boolean
+  /** false: the source does not name the newest build (Windows), or the version stands for several builds */
+  current?: boolean
   eol_state?: EolState
   newer_line?: { name: string; label: string | null; latest: string | null } | null
 }
@@ -698,18 +702,6 @@ function near(a: string, b: string): boolean {
   return edits + (a.length - i) + (b.length - j) <= 1
 }
 
-/** Version formats per scheme – the same rules as the server (app/vendor_versions.py), for a hint while typing. */
-const FORMATS: Partial<Record<VersionScheme, RegExp>> = {
-  panos: /^\d{1,2}\.\d{1,2}\.\d{1,3}(?:[-.]?h\d{1,3})?$/i,
-  fortios: /^v?\d+\.\d+(?:\.\d+)?(?:[ ,]*build\s*\d+)?$/i,
-  windows: /^(?:10\.0\.)?\d{5}\.\d{1,6}$/,
-  ivanti: /^\d+\.\d+\s*r\d+(?:\.\d+){0,2}(?:\s*(?:build\s*)?\d+)?$/i,
-  // 8.0 U3c, 8.0.3, 8.0 Update 3c, a patch of the GA release 8.0c / 7.0.0d, from 9.0 on the four-part 9.0.2.0100
-  vmware: /^(?:\d+\.\d+(?:\.\d+)?(?:\s*(?:u|update)\s*\d+\s*[a-z]?)?(?:\s*(?:p|patch)\s*\d+)?|\d+\.\d+(?:\.0)?[a-z]|(?:9|[1-9]\d)\.\d{1,2}\.\d{1,2}\.\d{1,5})$/i,
-  // a build 12.3.2.4934 (or a short 12.3.2), 11.0.1.1261 P20240304, "13.1.2 (build 13.1.2.57)" – not "12.3.2 P4"
-  veeam: /^(?:\d{1,3}(?:\.\d{1,6}){1,4}|\d{1,3}(?:\.\d{1,6}){3}\s*(?:p|patch)\s*\d{8}|.*\bbuild\s*\d{1,3}(?:\.\d{1,6}){3,4}\s*\)?)$/i,
-}
-
 export type VersionProblem = "empty" | "too_long" | "kb" | "format" | "cloud" | null
 
 /** The text of a refused version: the reason (with example, product, lines), then the catalogue's hint in the language. */
@@ -739,6 +731,10 @@ export function looksLikeBuild(text: string): boolean {
   return /(?:^|[\s,:(-])(?:build[\s:#-]*)?\d{6,9}\)?$/i.test(t)
 }
 
+/**
+ * What is wrong with a typed version for certain, without asking – everything else the server says (useVersionCheck):
+ * the product's name in front, builds, display forms. Rules of the form's own would refuse what the server takes.
+ */
 export function versionProblem(scheme: VersionScheme, text: string): VersionProblem {
   const t = text.trim().replace(/\s+/g, " ")
   if (!t) return "empty"
@@ -746,8 +742,6 @@ export function versionProblem(scheme: VersionScheme, text: string): VersionProb
   if (t.length > 200) return "too_long"
   if (scheme === "cloud") return "cloud"
   if (scheme === "windows" && /^kb\s?\d{6,8}$/i.test(t)) return "kb"
-  const rx = FORMATS[scheme]
-  if (rx) return rx.test(t) ? null : "format"
   return /\d/.test(t) ? null : "format"
 }
 

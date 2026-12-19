@@ -251,7 +251,7 @@
   cna: [[VMware, VMware Workspace ONE Access], [Omnissa, Omnissa Workspace ONE Access]]
   kw: [Workspace ONE Access, VMware Identity Manager]
   aliases: [vIDM, VMware Identity Manager, WS1 Access]
-  example: "22.09.1.0"
+  example: "24.12.2.0"
   where: web_about
   # Omnissa lifecycle matrix (end of general support); 24.12 ends with its newest build 24.12.2.0, the builds before
   # ended 2026-06-19 and 2026-11-30.

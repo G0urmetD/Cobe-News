@@ -32,10 +32,10 @@ const careEn: Record<string, string> = {
   "review.filter": "Versions to review",
   "review.sum_one": "{{count}} version to review",
   "review.sum_other": "{{count}} versions to review",
-  "review.sumHelp": "Entered versions you are responsible for that nobody confirmed for a long time. A click shows them with “Confirm”.",
+  "review.sumHelp": "Entered versions you are responsible for that nobody confirmed for a long time or that no source knows. A click shows them with “Confirm”.",
   "review.title": "Review versions",
   "review.intro":
-    "Nobody confirmed or changed these versions for more than {{days}} days. Cobe News never queries a system – only you know whether they still run like this. Confirming changes nothing about the version and evaluates nothing anew.",
+    "Nobody confirmed or changed these versions for more than {{days}} days, or it is unclear whether they exist. Cobe News never queries a system – only you know whether they still run like this. Confirming changes nothing about the version and evaluates nothing anew.",
   "review.offText": "Reviewing versions is switched off (Settings › Integrations › Vendor News).",
   "review.empty": "Nothing to review",
   "review.noTeam": "No team",

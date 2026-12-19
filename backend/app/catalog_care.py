@@ -98,6 +98,12 @@ def unlisted(v: VendorVersion, product: dict | None, known: "known_versions.Know
     return {"line": j.line, "near": list(j.near), "newest": j.newest, "confirmed": bool(v.unlisted_ok)} if j.unknown else None
 
 
+def plain(v: VendorVersion, product: dict | None, known: "known_versions.Known | None") -> bool:
+    """Whether "Alle bestätigen" may confirm it: neither refused by the rules nor unknown to every source."""
+    odd = unlisted(v, product, known)
+    return not invalid(v, product) and not (odd and not odd["confirmed"])
+
+
 @dataclass
 class Review:
     """What the version cards need about the review: the interval, now, and the confirmers' names."""
@@ -171,7 +177,7 @@ async def due_list(db: AsyncSession, keys: set[str] | None, days: int, now: date
     fs = [f for f in await vendor_svc.follows(db) if keys is None or f.product in keys]
     vers = await vendor_svc.versions_of(db, [f.id for f in fs])
     prods = {f.id: vendor_svc.product_of(f) for f in fs}
-    known = await known_of(db, [f for f in fs if vers.get(f.id)], vers)
+    known = await known_of(db, [f for f in fs if vers.get(f.id)])
 
     def to_check(v: VendorVersion, f: VendorFollow) -> bool:
         odd = unlisted(v, prods[f.id], known.get(f.id))
@@ -198,15 +204,11 @@ async def due_list(db: AsyncSession, keys: set[str] | None, days: int, now: date
     return out
 
 
-async def known_of(db: AsyncSession, fs: list[VendorFollow], vers: dict) -> dict:
-    """Per followed product the versions its records name – from its view (computed once, then cached)."""
+async def known_of(db: AsyncSession, fs: list[VendorFollow]) -> dict:
+    """Per followed product the versions its records name (vendor.known_versions_of)."""
     from app import vendor as vendor_svc
 
-    if not fs:
-        return {}
-    kev, euvd = await vendor_svc.kev_index(db), await vendor_svc.euvd_cves(db)
-    wait = vendor_svc.stale_deadline(vendor_svc.STALE_WAIT)
-    return {f.id: (await vendor_svc.product_view(db, f, vers.get(f.id, []), kev=kev, euvd=euvd, deadline=wait)).get("known") for f in fs}
+    return {f.id: await vendor_svc.known_versions_of(f) for f in fs}
 
 
 async def confirm(db: AsyncSession, versions: list[VendorVersion], user: User, now: datetime | None = None, *, exists: bool = False) -> int:

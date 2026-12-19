@@ -64,8 +64,10 @@ TEXTS = {
         "versions": "Neue Versionen",
         "version_line": "{product} {version} → {latest}",
         "review": "Versionen zu prüfen",
-        "review_lead": "Seit über {days} Tagen nicht bestätigt – läuft das noch so? In Vendor News bestätigen oder ändern.",
+        "review_lead": "Seit über {days} Tagen nicht bestätigt oder unklar – läuft das noch so? In Vendor News bestätigen oder ändern.",
         "review_line": "{product} {version}: seit {n} Tagen nicht bestätigt",
+        "review_unlisted": "{product} {version}: Version unbekannt – in keiner Quelle zu finden",
+        "review_invalid": "{product} {version}: keine gültige Version dieses Produkts",
         "none": "Nichts.",
         "more": "… und {n} weitere",
         "open": "Öffnen",
@@ -91,8 +93,10 @@ TEXTS = {
         "versions": "New versions",
         "version_line": "{product} {version} → {latest}",
         "review": "Versions to review",
-        "review_lead": "Not confirmed for more than {days} days – still running like this? Confirm or change them in Vendor News.",
+        "review_lead": "Not confirmed for more than {days} days or unclear – still running like this? Confirm or change them in Vendor News.",
         "review_line": "{product} {version}: not confirmed for {n} days",
+        "review_unlisted": "{product} {version}: unknown version – no source names it",
+        "review_invalid": "{product} {version}: not a valid version of this product",
         "none": "Nothing.",
         "more": "… and {n} more",
         "open": "Open",
@@ -514,6 +518,12 @@ async def content(db: AsyncSession, team_id: uuid.UUID, until: datetime) -> dict
     }
 
 
+def _why(v: dict) -> str:
+    """The text of a version to review: why it is on the list."""
+    odd = v.get("unlisted")
+    return "review_invalid" if v.get("invalid") else "review_unlisted" if odd and not odd["confirmed"] else "review_line"
+
+
 async def _review(db: AsyncSession, follows: list[VendorFollow], labels: dict[str, str], until: datetime, base: str) -> dict | None:
     """"Versionen zu prüfen" (app/catalog_care.py): the team's versions not confirmed within the interval – the
     reminder of the people responsible, once a week with the review. None: the review of versions is off."""
@@ -527,8 +537,8 @@ async def _review(db: AsyncSession, follows: list[VendorFollow], labels: dict[st
         key = x["product"]["key"]
         for v in x["versions"]:
             version = v["version"] + (f" ({v['label']})" if v["label"] else "")
-            items.append({"product": labels.get(key, key), "version": version, "n": v["age_days"], "link": f"{base}/vendor?product={key}&view=versions"})
-    return {"days": days, "items": sorted(items, key=lambda x: -x["n"])}
+            items.append({"product": labels.get(key, key), "version": version, "n": v["age_days"], "why": _why(v), "link": f"{base}/vendor?product={key}&view=versions"})
+    return {"days": days, "items": sorted(items, key=lambda x: (x["why"] == "review_line", -x["n"]))}  # the unclear ones first
 
 
 def _date(d: datetime | date, lang: str) -> str:
@@ -563,7 +573,7 @@ def render(team: str, week: str, c: dict, lang: str) -> tuple[str, str, str]:
         items, more = capped(c[key], line)
         sections.append({"title": tx[key], "lead": "" if items else tx["none"], "items": items, "more": more})
     if c.get("review") is not None:  # the review of versions is on: what the team should confirm
-        items, more = capped(c["review"]["items"], lambda x: tx["review_line"].format(product=x["product"], version=x["version"], n=x["n"]))
+        items, more = capped(c["review"]["items"], lambda x: tx[x["why"]].format(product=x["product"], version=x["version"], n=x["n"]))
         sections.append({"title": tx["review"], "lead": tx["review_lead"].format(days=c["review"]["days"]) if items else tx["none"], "items": items, "more": more})
     url = get_config().base_url + "/vendor"
     for s in sections:

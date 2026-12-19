@@ -183,6 +183,10 @@ Refused on purpose, with a hint in the form:
 - **GlobalProtect:** a build the release notes map to no hotfix (e.g. `6.3.3-c1199`) – then enter the hotfix
   (`6.3.3-hN`).
 
+A name in front does no harm: `Splunk Enterprise 10.4.0`, `FortiOS 7.4.8`, `v15.85.3` and `Version: 15.85.3` are stored
+without it. A range, a list or a date (`<1.2`, `1.0 - 2.0`, `12/2024`) is no version and is refused – add one entry per
+version instead.
+
 ### Plausibility check {#plausibilitaet}
 
 A version must fit the product's release lines (endoflife.date, shipped with the catalogue and refreshed daily). If its
@@ -196,6 +200,18 @@ Some products have only part of the lines: **Mozilla Firefox ESR** only the ESR 
 **Jenkins LTS** only the LTS lines (2.555, 2.568 …). A version in between that is on none of them – `134.0` for
 Firefox ESR, `2.500.1` for Jenkins LTS – is refused by the form, which names the lines; mostly it is the other product
 (Mozilla Firefox, Jenkins weekly). A line newer than all known ones is fine here too.
+
+### Unknown versions {#unbekannte-versionen}
+
+Some versions have the right form but do not exist: `4.35` for TeamViewer, whose line 4 ended with 4.1. So the form
+compares a version with all those that occur in the product's vulnerability and release data. If they contradict it, it
+asks – with what is known ("No source knows 4.35. Known in line 4: 4.1.8107. Newest known version: 15.85.4"). Then correct
+the typo or choose **“Enter anyway”**: the sources are not always complete, nothing is blocked.
+
+- Versions **newer** than everything known are taken without a question – unless the number is unrealistically high.
+- Where too few versions of a product are known, or every model has numbers of its own, the form does not ask.
+- An unknown version nobody confirmed is marked **“Version unknown – please check”**. Its vulnerabilities stay visible, but
+  instead of “Affected” they say that the version is to be checked first. Numbers, urgency and notifications do not change.
 
 ### Split products {#getrennte-produkte}
 
@@ -300,7 +316,8 @@ and who:
 - **“Confirm”** (“still running like this”) confirms it without changing anything. Nothing is evaluated anew, the
   [urgency](#dringlichkeit) stays as it is.
 - **“Confirm all”** confirms all due versions of a product or a team at once – after a question. Really check first:
-  a wrong version makes the verdict unreliable.
+  a wrong version makes the verdict unreliable. Unknown versions and ones that no longer fit stay: they need a look of
+  their own.
 
 If a version was not confirmed for longer than the set period (90 days by default), it shows **“Please review”** – on
 the card, in the list, on the drawer's “Versions” tab (“not confirmed for 120 days”) and on the vulnerabilities whose
@@ -313,6 +330,9 @@ to a [split product](#getrennte-produkte), a table does not know it, it is [impl
 correct it”). It is still checked, but only as “possibly affected”; “Confirm” does not change that, only correcting it.
 An entry from before a table that the table can translate (`2019 CU15` for Exchange) is compared correctly right away –
 the card shows “compared as 15.2.1748”.
+
+**Unknown versions:** a version [no source knows](#unbekannte-versionen) is listed here as well until somebody corrects it
+or confirms with **“Version is right”** that it exists – entries from before this check included.
 
 **Who is responsible:** with *Teams* switched on, a product's teams see and confirm its versions. All other products –
 and all of them while Teams is off – are the admins' job. Admins can confirm any version; readers without a team see
@@ -347,6 +367,10 @@ For each entered version Vendor News works out what to do:
 [release source](#release-daten)) – an update within the line, not a line change. "Current" means: you run the newest
 patch of the line.
 
+Some versions do not say which **edition** runs: Windows 11 24H2 has the same build as Home/Pro, Enterprise and LTSC, but
+each has an end of support of its own. The card then shows the next one still to come and lists every edition with its date
+below.
+
 ### Where the release data come from {#release-daten}
 
 Release lines, the latest version per line and the end of support come from **endoflife.date** – when it knows the
@@ -364,11 +388,20 @@ BloodHound CE, LibreNMS, Wazuh, ServiceDesk Plus …). For them the catalogue na
   (14600 → line 14, 6529 → line 6); "Released" is shown there only when the page names the major's first build (16000,
   7000).
 
-From these come the lines (usually the first two parts: 7.6, 7.7; for Portainer with the LTS mark), the newest version
+- Where no page names the versions in a way Cobe News can read, the lines are **in the catalogue itself**: taken from the
+  vendor's support page, with a link and the date of the check. They never report a new version, as they are as old as
+  the catalogue. Where that page names ends of support, they are shown beside a release source as well ("Support data
+  from …").
+- Where there is not even that, Cobe News shows the lines that occur in the product's **vulnerability data** – not
+  necessarily all of them, and without support data.
+- A product without lines says **why**: the vendor maintains only the newest version, every model has numbers of its own,
+  it is a service, or the product was discontinued.
+
+From GitHub and the release notes come the lines (usually the first two parts: 7.6, 7.7; for Portainer with the LTS mark), the newest version
 per line and the newest of all – "Update available", "Newer line" and the target versions work the same way. Which line
 is newer is decided by the **version number**, not the date: a late patch of an old line (Wazuh 4.10.5) does not make it
-newer than 4.14. **These sources know no end of support:** it says "End of support unknown", and they never lead to an
-"end of support soon" notification. Below the lines the source is named with its last fetch and how complete it is
+newer than 4.14. **These sources name no end of support:** where the catalogue does not know it either, it says "End of
+support unknown", and there is no notification about it. Below the lines the source is named with its last fetch and how complete it is
 ("Source: GitHub releases portainer/portainer, fetched 3 hours ago · every version from the Git tags …"; while the tags
 are not read yet: "only the newest 5 releases known – older lines still missing"). Older lines are folded ("Show older
 lines").
@@ -379,7 +412,8 @@ it reports "New version available". The same holds when the Git tags are read fo
 filled in that way notify nothing. When a source fails or finds nothing any more, that shows in
 [source health](/docs/news-quellen#quellen-gesundheit) and in [catalogue care](#was-geprueft-wird).
 
-**End of support** ([EOL](term:eol)) comes from endoflife.date:
+**End of support** ([EOL](term:eol)) comes from endoflife.date or from the vendor's support page (in the catalogue, with the
+date of the check):
 
 | Shown | Meaning |
 |---|---|
@@ -401,6 +435,8 @@ kind and the personal notifications with "Versions & EOL" get them; a rule's tea
 - **No catch-up.** After the update to this version only the state of now counts: if support ends in 20 days, a 30-day
   warning comes, no 90-day warning before it. An end of support already reported, or more than 30 days ago, does not
   come again.
+- **New lines in the catalogue.** When an update brings support data for a product for the first time, they are shown; only
+  what happens in these days is sent – not everything of the past at once.
 - A newly entered version starts silently as always (first check).
 
 You can also subscribe to the dates as a calendar: [Calendar (iCal)](/docs/benachrichtigungen#kalender-ical). The drawer shows the product's **release lines**

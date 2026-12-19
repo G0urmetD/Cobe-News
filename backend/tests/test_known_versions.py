@@ -1,6 +1,7 @@
 """Versions no source names (app/known_versions.py): what is called unknown and what is not, the release lines made of
 the records, and the product's own lines in the catalogue."""
 
+import asyncio
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -157,3 +158,86 @@ async def test_a_version_entered_before_is_to_be_checked_one_by_one(teamviewer):
     async with db.session() as s:
         await vendor.evaluate_events(s)
         assert len(list(await s.scalars(select(VendorEvent)))) == before  # confirming is no news
+
+
+# ---------------------------------------------------------------- nothing of it may get in the way
+
+
+async def test_records_that_cannot_be_read_do_not_stop_anything(teamviewer, monkeypatch):
+    """The versions known are a hint: if reading them fails, versions are entered, listed and confirmed all the same."""
+
+    def broken(*_a):  # noqa: ANN002
+        raise ValueError("a record like no other")
+
+    c, url = teamviewer, "/api/vendor/follows/teamviewer/versions"
+    monkeypatch.setattr(kv, "collect", broken)
+    vendor.bump(["teamviewer"])
+    r = await c.get("/api/vendor/validate", params={"product": "teamviewer", "version": "4.35"})
+    assert r.status_code == 200 and r.json()["ok"] and r.json()["unlisted"] is None
+    r = await c.post(url, json={"version": "4.35"})
+    assert r.status_code == 200
+    vid = r.json()["id"]
+    assert (await c.put(f"/api/vendor/versions/{vid}", json={"version": "4.36"})).status_code == 200
+    assert (await c.post(f"/api/vendor/versions/{vid}/confirm")).status_code == 200
+    assert (await c.get("/api/vendor/review?scope=all")).status_code == 200
+    d = await c.get("/api/vendor/products/teamviewer")
+    assert d.status_code == 200 and d.json()["summary"]["per_version"][vid]["affected"] > 0
+
+
+async def test_the_same_version_twice_at_once_is_one(teamviewer):
+    c, url = teamviewer, "/api/vendor/follows/teamviewer/versions"
+    got = await asyncio.gather(*(c.post(url, json={"version": "15.74.3"}) for _ in range(5)))
+    assert sorted(r.status_code for r in got)[0] == 200 and sum(r.status_code == 200 for r in got) == 1
+    async with db.session() as s:
+        assert len(list(await s.scalars(select(VendorVersion)))) == 1
+
+
+async def test_entering_versions_reads_the_records_once(teamviewer, monkeypatch):
+    c, url = teamviewer, "/api/vendor/follows/teamviewer/versions"
+    real, reads = kv.collect, []
+    monkeypatch.setattr(kv, "collect", lambda p, advs: reads.append(p["key"]) or real(p, advs))
+    vendor.bump(["teamviewer"])
+    for v in ("15.74.3", "15.51.5", "14.7.48644"):
+        await c.get("/api/vendor/validate", params={"product": "teamviewer", "version": v})
+        assert (await c.post(url, json={"version": v})).status_code == 200
+    await c.get("/api/vendor/products/teamviewer")
+    assert reads == ["teamviewer"]
+    async with db.session() as s:  # a new record names another version: read again
+        await vendor.store(s, [_tv(99, "4.35.2")], vendor.build_index())
+    vendor.bump(["teamviewer"])
+    assert (await c.get("/api/vendor/validate", params={"product": "teamviewer", "version": "4.35"})).json()["unlisted"] is None
+    assert len(reads) == 2
+
+
+async def test_saying_it_exists_is_in_the_log(teamviewer):
+    from app.models import AuditEntry
+
+    c = teamviewer
+    async with db.session() as s:
+        f = await s.scalar(select(VendorFollow).where(VendorFollow.product == "teamviewer"))
+        v = VendorVersion(follow_id=f.id, version="4.35", label="")
+        s.add(v)
+        await s.commit()
+        vid = v.id
+    assert (await c.put(f"/api/vendor/versions/{vid}", json={"version": "4.35", "unlisted_ok": True})).status_code == 200
+    async with db.session() as s:
+        rows = [a for a in await s.scalars(select(AuditEntry)) if a.action == "catalog.version_changed"]
+    assert len(rows) == 1 and rows[0].details["unlisted"] is True and rows[0].details["version"] == "4.35"
+    assert (await c.put(f"/api/vendor/versions/{vid}", json={"version": "4.35", "unlisted_ok": True})).status_code == 200
+    async with db.session() as s:  # said once
+        assert len([a for a in await s.scalars(select(AuditEntry)) if a.action == "catalog.version_changed"]) == 1
+
+
+async def test_confirm_all_leaves_what_needs_a_look(teamviewer):
+    c = teamviewer
+    async with db.session() as s:
+        f = await s.scalar(select(VendorFollow).where(VendorFollow.product == "teamviewer"))
+        old = datetime.now(UTC) - timedelta(days=200)
+        s.add_all([VendorVersion(follow_id=f.id, version=v, label="", confirmed_at=old) for v in ("4.35", "15.74.3")])
+        await s.commit()
+    vendor.bump(["teamviewer"])
+    r = await c.post("/api/vendor/review/confirm", json={"product": "teamviewer", "due_only": True})
+    assert r.status_code == 200
+    async with db.session() as s:
+        at = {v.version: v.confirmed_at for v in await s.scalars(select(VendorVersion))}
+    assert at["4.35"] == old and at["15.74.3"] > old

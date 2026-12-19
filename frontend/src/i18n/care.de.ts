@@ -33,10 +33,10 @@ const careDe: Record<string, string> = {
   "review.filter": "Versionen zu prüfen",
   "review.sum_one": "{{count}} Version zu prüfen",
   "review.sum_other": "{{count}} Versionen zu prüfen",
-  "review.sumHelp": "Eingetragene Versionen, für die du zuständig bist und die lange niemand bestätigt hat. Ein Klick zeigt sie mit „Bestätigen“.",
+  "review.sumHelp": "Eingetragene Versionen, für die du zuständig bist und die lange niemand bestätigt hat oder die keine Quelle kennt. Ein Klick zeigt sie mit „Bestätigen“.",
   "review.title": "Versionen prüfen",
   "review.intro":
-    "Diese Versionen hat seit über {{days}} Tagen niemand bestätigt oder geändert. Cobe News fragt nie ein System ab – nur ihr wisst, ob sie noch so laufen. Bestätigen ändert nichts an der Version und bewertet nichts neu.",
+    "Diese Versionen hat seit über {{days}} Tagen niemand bestätigt oder geändert, oder es ist unklar, ob es sie gibt. Cobe News fragt nie ein System ab – nur ihr wisst, ob sie noch so laufen. Bestätigen ändert nichts an der Version und bewertet nichts neu.",
   "review.offText": "Das Prüfen der Versionen ist ausgeschaltet (Einstellungen › Integrationen › Vendor News).",
   "review.empty": "Nichts zu prüfen",
   "review.noTeam": "Ohne Team",

@@ -83,6 +83,11 @@ def checked(product: dict) -> bool:
     return (product.get("scheme") or "generic") not in SKIP_SCHEMES and not product.get("models") and not product.get("cloud")
 
 
+def judged(product: dict) -> bool:
+    """Whether a version of it is ever compared with what the sources know – else its records need not be read for it."""
+    return checked(product) and product.get("no_lines") not in NO_COMMON
+
+
 # ---------------------------------------------------------------- the versions of the records
 
 
@@ -192,6 +197,14 @@ def _listed(product: dict) -> bool:
     return bool((release_sources.info(product) or {}).get("complete"))
 
 
+def _line_v(scheme: str, name: object) -> V | None:
+    """A line's name as a version – Java's "1.4" is release 4, as its versions are read."""
+    from app import vendor_catalog
+
+    lead = vendor_catalog.lead(str(name or "")) or ""
+    return (bound_v("java", lead) if scheme == "java" else None) or bound_v("generic", lead)
+
+
 def _released(product: dict) -> tuple[list[V], list[V]]:
     """The product's release data: (its versions, its lines as versions) – the lines only where they are named as the
     versions begin (SQL Server's are "2022", its versions 16.0)."""
@@ -203,17 +216,33 @@ def _released(product: dict) -> tuple[list[V], list[V]]:
         return bound_v(scheme, str(text or "")) or bound_v("generic", vendor_catalog.lead(str(text or "")) or "")
 
     rels = vendor_catalog.release_lines(product)
-    vs, names, odd = [], [], not _listed(product)
+    vs, names, odd = [], [], 0
     for r in rels:
-        name, latest = bound_v("generic", vendor_catalog.lead(str(r.get("name") or "")) or ""), number(r.get("latest"))
+        name, latest = _line_v(scheme, r.get("name")), number(r.get("latest"))
         if latest is not None:
             vs.append(latest)
         if name is not None:
             names.append(name)
-        odd = odd or name is None or (latest is not None and not latest.startswith(name))
+        odd += name is None or (latest is not None and not latest.startswith(name))
     if rels and not vendor_catalog.releases(product.get("eol")):
         vs += [v for t in release_sources.versions(product) if (v := bound_v(scheme, t)) is not None]
-    return vs, [] if odd else names
+    # a few that are named otherwise ("continuous", a wrong newest version) stay names – one dropped would call the
+    # versions on it unknown
+    return vs, names if _listed(product) and odd * 4 <= len(rels) else []
+
+
+def _line_names(product: dict) -> list[V]:
+    from app import vendor_catalog
+
+    return [v for r in vendor_catalog.release_lines(product) if (v := _line_v(product.get("scheme") or "generic", r.get("name"))) is not None]
+
+
+def _is_line(product: dict, text: str) -> bool:
+    """Devices: "L4" is the name of the line itself."""
+    from app import vendor_catalog
+
+    t = re.sub(r"[\s_]+", "-", text.strip().lower())
+    return any(t in (str(r.get("name") or "").lower(), str(r.get("label") or "").lower().replace(" ", "-")) for r in vendor_catalog.release_lines(product))
 
 
 def _far(major: int, top: int) -> bool:
@@ -221,7 +250,7 @@ def _far(major: int, top: int) -> bool:
 
 
 def judge(product: dict, v: V | None, known: Known | None) -> Judged:
-    if v is None or not v.key or not checked(product) or product.get("no_lines") in NO_COMMON:
+    if v is None or not v.key or not judged(product):
         return NOTHING
     released, names = _released(product)
     records = list(known.versions) if known else []
@@ -235,6 +264,8 @@ def judge(product: dict, v: V | None, known: Known | None) -> Judged:
         return NOTHING  # on a line of the release data; "15" or "15.74" stands for the known ones that begin so
     if any(k.key[:2] == v.key[:2] for k in every):
         return NOTHING  # another build of a known release
+    if any(v.startswith(n) if n.depth >= 2 else n == v for n in _line_names(product)) or _is_line(product, v.text):
+        return NOTHING  # a line the page shows, however the others are named (SAP BusinessObjects "2025")
     top = max(every or names)
     line = [k for k in every if k.key[0] == v.key[0]]
     if v > top:

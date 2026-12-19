@@ -410,6 +410,7 @@ function ReleaseChips({ v, lines, veeam, affected, target }: { v: FollowedVersio
       ) : (
         r.line.latest &&
         !r.line.listed &&
+        r.current !== false &&
         knowsNewest(r.source) && (
           <Hint text={t("vendor.v.currentHint", { line: lineName })}>
             <Pill color="--success">
@@ -445,6 +446,17 @@ function ReleaseChips({ v, lines, veeam, affected, target }: { v: FollowedVersio
           </>
         )}
       </p>
+      {!!r.line.also?.length && (
+        // the version alone does not say which edition runs – each has a support end of its own
+        <p className="w-full text-xs text-muted-foreground">
+          {t("vendor.v.editions", {
+            list: [{ label: r.line.label, name: r.line.name, eol_from: r.line.eol_from }, ...r.line.also]
+              .sort((a, b) => (a.eol_from ?? "9999").localeCompare(b.eol_from ?? "9999"))
+              .map((x) => t(x.eol_from ? "vendor.v.edition" : "vendor.v.editionOpen", { name: x.label || x.name, date: x.eol_from ? fmtDay(x.eol_from) : "" }))
+              .join(" · "),
+          })}
+        </p>
+      )}
     </>
   )
 }
@@ -658,9 +670,13 @@ function VersionForm({ p, lines, v, onDone }: { p: VendorProduct; lines: Release
               <span className="inline-flex items-start gap-1">
                 <Warning16Regular className="mt-px size-3 shrink-0" /> {t("vendor.form.short", { version: settled, example: fuller })}
               </span>
-            ) : typed ? (
+            ) : typed && current && check.data?.ok ? (
               <span className="inline-flex items-center gap-1">
                 <Checkmark16Regular className="size-3" /> {t("vendor.form.formatOk")}
+              </span>
+            ) : typed && !check.isError ? (
+              <span className="inline-flex items-center gap-1">
+                <SpinnerIos16Regular className="size-3 animate-spin" /> {t("vendor.form.checking")}
               </span>
             ) : (
               <>

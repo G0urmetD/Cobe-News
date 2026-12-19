@@ -336,8 +336,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <CloseOnNavigate />
       {/* the header over the full width: logo, the update notice, the icons and the account on the right; the navigation
-          starts below it. The outer columns never get narrower than what they hold – the middle gives way */}
-      <header className="fixed inset-x-0 top-0 z-30 grid h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 border-b bg-header">
+          starts below it. The outer columns never get narrower than what they hold – the middle gives way.
+          width-before-scroll-bar: an open menu or dialog takes the page's scrollbar away (react-remove-scroll) – the library
+          keeps its width free beside an element with this class, else the header grows by it and its icons move */}
+      <header className="width-before-scroll-bar fixed inset-x-0 top-0 z-30 grid h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 border-b bg-header">
         <div className="flex h-12 min-w-0 items-center">
           <SidebarTrigger className="ml-1 size-10 md:hidden [&_svg]:size-5" />
           <Link
