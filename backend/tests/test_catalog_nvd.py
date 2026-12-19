@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 from app import catalog_nvd, catalog_oracle, vendor_catalog
-from app.catalog_nvd import Facts, Finding, add_cves, add_dictionary, check, check_kev, split
+from app.catalog_nvd import Facts, Finding, add_cves, add_dictionary, check, check_gaps, check_kev, split
 
 TODAY = date(2026, 12, 18)
 
@@ -139,6 +139,74 @@ def test_an_exploited_cve_of_a_suite_is_found_by_its_description():
     text = "Vulnerability in the Acme Ledger product of Acme Business Suite (component: Ink)."
     assert _kev_found([suite], _kev(1, "a:acme:ledger", names=(("Acme", "Acme Ledger"),), text=text)) == []
     assert _kev_found([suite], _kev(1, "a:acme:ledger", names=(("Acme", "Acme Ledger"),), text="Vulnerability in Acme Ledger")) == [("kev", "kev", "Acme / Acme Ledger")]
+
+
+def _gaps(monkeypatch, products: list[dict], *cves: dict) -> list[tuple[str, str, str]]:
+    catalog_nvd._heads.cache_clear()
+    monkeypatch.setattr(catalog_nvd.catalog, "load", lambda: {"products": products})
+    monkeypatch.setattr(catalog_nvd.vendor, "build_index", lambda: catalog_nvd.vendor.index_of(products))
+    try:
+        facts = _facts(list(cves))
+    finally:
+        catalog_nvd._heads.cache_clear()
+    return [(f.product, f.value, f.text) for f in check_gaps(products, facts)]
+
+
+def _unread(n: int, vendor: str, product: str, status: str = "affected", **kw) -> dict:
+    """A record the NVD has not analysed, with a row that calls a version affected."""
+    cve = _cve(1000 + n, names=((vendor, product),), status="Awaiting Analysis", **kw)
+    cve["cve"]["sourceIdentifier"] = "cna@example.com"
+    cve["cve"]["affected"][0]["affectedData"][0]["versions"] = [{"version": "1.0", "status": status}]
+    return cve
+
+
+def test_a_record_without_an_analysis_that_reaches_no_product(monkeypatch):
+    """From the first record on, grouped by the name: "Shield Gateway" of "Acme AG" has the product's word."""
+    ours = _p(cpes=["a:acme:shield"], cna=[["Acme", "Shield"]])
+    found = _gaps(monkeypatch, [ours], _unread(1, "Acme AG", "Shield Gateway"), _unread(2, "Acme AG", "Shield Gateway"), _unread(3, "ACME", "The Shield"))
+    assert [f[:2] for f in found] == [("shield", "Acme AG / Shield Gateway"), ("shield", "ACME / The Shield")]
+    assert found[0][2] == "2 recent CVEs reach no product, e.g. CVE-2026-1002"
+
+
+def test_what_is_no_gap(monkeypatch):
+    ours = _p(cpes=["a:acme:shield"], cna=[["Acme", "Shield"]])
+    assert _gaps(monkeypatch, [ours], _unread(1, "Acme", "Shield")) == []  # linked
+    assert _gaps(monkeypatch, [ours], _unread(1, "Acme", "Sword"), _unread(2, "Other", "The Shield")) == []  # another product, another vendor
+    assert _gaps(monkeypatch, [ours], _unread(1, "Acme AG", "Shield Gateway", published="2024-01-01")) == []  # old
+    assert _gaps(monkeypatch, [ours], _unread(1, "Acme AG", "Shield Gateway", status="unaffected")) == []  # the row says: not this one
+    analysed = _cve(1001, "a:acme:gateway", names=(("Acme AG", "Shield Gateway"),))
+    assert _gaps(monkeypatch, [ours], analysed) == []  # the NVD names what it is about
+
+
+@pytest.mark.parametrize("name", ["Terraform Provider for Shield", "Shield SDK for Java", "Shield Plugin for Jenkins", "Ansible Modules for Shield", "Shield Client Library"])
+def test_what_stands_beside_a_product_is_no_gap(monkeypatch, name):
+    assert _gaps(monkeypatch, [_p(cna=[["Acme", "Shield Server"], ["Acme", "Shield"]])], _unread(1, "Acme AG", name)) == []
+
+
+def test_gaps_in_the_rows_others_add(monkeypatch):
+    """A row in the block of another (ADP) counts as well – not for a vendor whose own advisories Vendor News reads."""
+    cve = _unread(1, "Other", "Thing")
+    row = {"vendor": "Acme AG", "product": "Shield Gateway", "defaultStatus": "affected"}
+    cve["cve"]["affected"].append({"source": "134c704f-9b21-4f2e-91b3-4a467353bcc0", "affectedData": [row]})
+    found = _gaps(monkeypatch, [_p(cna=[["Acme", "Shield"]])], cve)
+    own = _gaps(monkeypatch, [_p(cna=[["Acme", "Shield"]], adv="fortinet")], cve)
+    assert ([f[:2] for f in found], own) == ([("shield", "Acme AG / Shield Gateway")], [])
+
+
+def test_a_gap_fails_the_check(monkeypatch, tmp_path, capsys):
+    """Part of --names as well; a reviewed entry with a pattern takes it back."""
+    ours = _p(cpes=["a:acme:shield"], cna=[["Acme", "Shield"]])
+    monkeypatch.setattr(catalog_nvd.catalog, "load", lambda: {"products": [ours]})
+    monkeypatch.setattr(catalog_nvd.vendor, "build_index", lambda: catalog_nvd.vendor.index_of([ours]))
+    monkeypatch.setattr(catalog_nvd, "reviewed", lambda: [])
+    catalog_nvd._heads.cache_clear()
+    now = datetime.now(UTC).date().isoformat()
+    files, _ = _nvd([_cve(1, "a:acme:shield", published=now), _unread(2, "Acme AG", "Shield Gateway", published=now)], [_entry("a:acme:shield")])
+    assert _run(files, [], tmp_path) == 1
+    assert "Acme AG / Shield Gateway" in capsys.readouterr().out
+    monkeypatch.setattr(catalog_nvd, "reviewed", lambda: [{"product": "shield", "value": "Acme* / Shield G*", "reason": "a product of its own"}])
+    assert _run(files, [], tmp_path) == 0
+    catalog_nvd._heads.cache_clear()
 
 
 def test_rejected_records_do_not_count():

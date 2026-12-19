@@ -16,6 +16,9 @@ What it reports, per product:
   none        no CVE at all although the product has CPEs or CNA names
   name        a vendor/product name CNAs use in recent records that reads like the product but is not linked to it
   uncovered   a product without any CPE and CNA name although the NVD has CVEs under its name
+  gap         a name in recent records the NVD has not analysed (no CPE) that reach no product at all, although it has
+              all the words of a product of this vendor – from one record on; a plugin, module, provider or SDK is no such
+              name
 And for the CVEs CISA's catalogue of known exploited ones (KEV) lists, whose vendor the catalogue has a product of:
   kev         one no product is linked to (product "kev", the value is its CPE, else the CNA's name)
   kev-name    one linked only by the NVD's analysis – the name of the CNA's recent record is missing
@@ -30,6 +33,7 @@ when all is well. A line there that nothing matches any more is named at the end
 """
 
 import argparse
+import functools
 import gzip
 import hashlib
 import json
@@ -48,8 +52,9 @@ from pathlib import Path
 
 import yaml
 
-from app import catalog_data, catalog_oracle
+from app import catalog_data, catalog_oracle, vendor, vendor_sources
 from app import vendor_catalog as catalog
+from app.csaf_providers import providers_for
 from app.vendor_match import _cna_names, _names_product, _norm, cpe_fields, name_matches, of_suite
 
 FEEDS = "https://nvd.nist.gov/feeds/json"
@@ -65,6 +70,12 @@ MIN_NAME = 3  # recent records a CNA name needs
 # words that do not tell two products of a vendor apart
 GENERIC = frozenset("a an and the for of os firmware software server client app application platform system suite edition enterprise community standard professional pro".split())
 
+# … and those of something of its own next to a product, in a name that has the product's words too
+BESIDE = frozenset(
+    "addon ansible connector connectors driver drivers exporter extension extensions integration integrations library libraries mcp module modules pack plugin plugins provider "
+    "providers sdk sdks terraform toolkit tools".split()
+)
+
 
 @dataclass
 class Facts:
@@ -76,6 +87,7 @@ class Facts:
     entries: Counter = field(default_factory=Counter)  # part:vendor:product → entries in the dictionary …
     deprecated: Counter = field(default_factory=Counter)  # … how many of them are deprecated …
     kev: dict[str, tuple[set[str], set[tuple[str, str]], str, bool]] = field(default_factory=dict)  # a CVE in the KEV → its CPEs, the CNA's names, its description, recent
+    unread: dict[str, dict] = field(default_factory=dict)  # recent CVEs without any CPE → the record as the app stores it
     successors: dict[str, Counter] = field(default_factory=lambda: defaultdict(Counter))  # … and what replaces them
 
 
@@ -149,6 +161,8 @@ def add_cves(facts: Facts, doc: dict, since: str) -> None:
             continue
         facts.recent.add(cid)
         facts.named[cid] = cpes
+        if not cpes and any(_norm(str(a.get("vendor") or ""))[:1] in _heads() for b in c.get("affected") or [] for a in b.get("affectedData") or []) and (adv := vendor_sources._nvd_one(item, None)) is not None:
+            facts.unread[cid] = adv
         for block in c.get("affected") or []:
             for a in block.get("affectedData") or []:
                 prod = str(a.get("product") or a.get("packageName") or "")
@@ -221,7 +235,7 @@ def check(products: list[dict], facts: Facts) -> Iterator[Finding]:
 
 def _linked(p: dict, first: dict) -> set[tuple[str, str]]:
     names = _cna_names(p)
-    return {pair for w in names for pair in first.get("*" + " ".join(_norm(w[0])) if w[1] == "*" else (_norm(w[1]) or ("",))[0], []) if _names_product(p, names, {"vendor": pair[0], "product": pair[1]})}
+    return {pair for w in names for pair in first.get("*" + " ".join(_norm(w[0])) if w[1].endswith("*") else (_norm(w[1]) or ("",))[0], []) if _names_product(p, names, {"vendor": pair[0], "product": pair[1]})}
 
 
 def _check_one(p: dict, facts: Facts, owners: set[str], by_vendor: dict, by_words: dict, first: dict, linked: set, anywhere: set) -> Iterator[Finding]:
@@ -275,6 +289,61 @@ def _check_one(p: dict, facts: Facts, owners: set[str], by_vendor: dict, by_word
     for (vendor, prod), n in sorted(unnamed.items(), key=lambda x: (-x[1], x[0])):
         if n >= MIN_NAME:
             yield Finding(key, "name", f"{vendor} / {prod}", f"{n} recent records use this name – not linked before the NVD's analysis")
+
+
+def _vendors(p: dict) -> set[tuple[str, ...]]:
+    """The first word of each name the product's vendor goes by: the catalogue's, the CNA names', the CPEs'."""
+    names = (p.get("vendor") or "", *(a for a, _ in p.get("cna") or []), *(c.split(":")[1].replace("_", " ") for c in p.get("cpes") or []))
+    return {n[:1] for v in names if (n := _norm(v)) and n != ("n", "a")}
+
+
+@functools.cache
+def _heads() -> frozenset[tuple[str, ...]]:
+    return frozenset().union(*map(_vendors, catalog.load()["products"]))
+
+
+def _says_affected(a: dict) -> bool:
+    return a.get("defaultStatus") == "affected" or any(isinstance(x, dict) and x.get("status", "affected") == "affected" for x in a.get("versions") or [])
+
+
+def check_gaps(products: list[dict], facts: Facts) -> Iterator[Finding]:
+    """Records without an analysis that reach no product, although a row has the words of one of its names: the vendor
+    writes the name in another way ("ClearPass Policy Manager (CPPM)", "PowerStore 500T"), and the CVE never comes."""
+
+    def core(text: str, vendor: frozenset[str]) -> frozenset[str]:
+        return frozenset(w for w in _words(text) - vendor if not re.fullmatch(r"v?\d+[a-z]?", w))
+
+    wanted: dict[tuple[str, ...], list[tuple[str, frozenset[str], set[frozenset[str]]]]] = defaultdict(list)
+    for p in products:
+        if p.get("scheme") == "distro":
+            continue  # judged by its release line
+        heads = _vendors(p)
+        own = frozenset(w for h in heads for w in h)
+        names = [re.sub(r"\([^)]*\)", "", p["label"]), *(b.rstrip("*") for _, b in _cna_names(p)), *(c.split(":", 2)[2].replace("_", " ") for c in p.get("cpes") or []), *(p.get("aliases") or [])]
+        words = {w for n in names if (w := core(n, own))}
+        for h in heads:
+            wanted[h].append((p["key"], own, words))
+    # … whose advisories Vendor News reads itself: what they add to the records of others (Siemens on its devices with a
+    # Linux inside: hundreds of the kernel's) stands there in one advisory; their own records have to be linked all the same
+    own_source = {p["key"] for p in products if p.get("adv") or providers_for(p)}
+    ix = vendor.build_index()
+    gaps: dict[tuple[str, str], tuple[str, set[str]]] = {}
+    for cid, adv in facts.unread.items():
+        found = {}
+        for third, block in (*((False, b) for b in adv["data"].get("cna") or []), *((True, b) for b in adv["data"].get("adp") or [])):
+            for a in block.get("affectedData") or []:
+                pair = (str(a.get("vendor") or ""), str(a.get("product") or ""))
+                if pair in found or not _says_affected(a):
+                    continue
+                got = _words(pair[1])
+                hits = [(-len(w), key) for key, own, names in wanted.get(_norm(pair[0])[:1], []) for w in names if w <= got and not BESIDE & (got - w)]
+                if hits and not (third and min(hits)[1] in own_source):
+                    found[pair] = min(hits)[1]
+        if found and not vendor.link(adv, ix):
+            for pair, key in found.items():
+                gaps.setdefault(pair, (key, set()))[1].add(cid)
+    for (who, name), (key, cves) in sorted(gaps.items(), key=lambda x: (-len(x[1][1]), x[0])):
+        yield Finding(key, "gap", f"{who} / {name}", f"{len(cves)} recent CVEs reach no product, e.g. {max(cves)}")
 
 
 def check_kev(products: list[dict], facts: Facts) -> Iterator[Finding]:
@@ -368,7 +437,7 @@ def main(argv: list[str] | None = None, fetch=_fetch, pause: float = PAUSE_S) ->
         print(f"no answer from the NVD's feeds – nothing was checked: {e}", file=sys.stderr)
         return 2
     products = [p for p in catalog.load()["products"] if not args.product or p["key"] in args.product]
-    found = [*check(products, facts), *(check_kev(products, facts) if not args.product else ())]
+    found = [*check(products, facts), *check_gaps(products, facts), *(check_kev(products, facts) if not args.product else ())]
     if not args.names:
         against = args.against or catalog_oracle.last_release(REPO)
         if not against:

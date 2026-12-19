@@ -5,7 +5,6 @@
 # ---------------------------------------------------------------- another product (or another scale of versions)
 - {product: apache-http-server, value: "a:oracle:http_server", reason: "Oracle's own product with its own version numbers (12.2.1.4.0)"}
 - {product: cisco-webex, value: "a:cisco:webex_web_app", reason: "the browser version, patched by Cisco on its side – no version to compare"}
-- {product: codesys, value: "CODESYS / CODESYS Control for * SL", reason: "runtimes for single devices with version numbers of their own (4.x)"}
 - {product: dotnet, value: "a:microsoft:.net_framework", reason: "the .NET Framework is a product of its own"}
 - {product: edge, value: "Microsoft / Microsoft Edge for *", reason: "Android and iOS are apps of their own; the desktop names only ever stand next to 'Microsoft Edge (Chromium-based)'"}
 - {product: "firefox*", value: "a:mozilla:firefox_mobile", reason: "the app for Android"}
@@ -30,7 +29,128 @@
 - {product: "*", value: "* / security-advisories", reason: "the repository, not a product – Nextcloud and Kiteworks publish all their apps under it; the NVD's analysis tells them apart"}
 - {product: nagios-xi, value: "Nagios / Host", reason: "three records with a wrong name (2026R1)"}
 - {product: oracle-ebs, value: "Oracle Corporation / *", reason: "Oracle names the single module (about 300 of them) – found by the suite the CVE's description names (the product's field suite)"}
-- {product: "*", value: "Red Hat / *", reason: "rows with package versions (RPM), not with the version of the product"}
+
+# ---------------------------------------------------------------- records without an analysis (check "gap"): another product of the vendor
+- product: "*"
+  value: ["Red Hat / *OpenShift AI*", "Red Hat / *OpenShift Dev Spaces*", "Red Hat / *OpenShift Serverless*", "Red Hat / *OpenShift GitOps*", "Red Hat / *OpenShift Service Mesh*", "Red Hat / *OpenShift Pipelines*", "Red Hat / *Builds*", "Red Hat / *OpenShift distributed tracing*", "Red Hat / *OpenShift sandboxed containers*", "Red Hat / *Data Foundation*", "Red Hat / *OpenShift Lightspeed*", "Red Hat / Logging Subsystem*", "Red Hat / *perator*OpenShift*", "Red Hat / *OpenShift*Operator*", "Red Hat / Cert Manager support*", "Red Hat / mirror registry*", "Red Hat / *OpenShift Update Service*", "Red Hat / *OpenStack Services*", "Red Hat / *ulticluster ?ngine*"]
+  reason: "products and operators of their own on top of OpenShift, with version numbers of their own"
+- product: "*"
+  value: ["Red Hat / Lightspeed Core", "Red Hat / Ansible Automation Orchestrator*", "Red Hat / *JBoss Core Services"]
+  reason: "Red Hat products of their own"
+- product: office
+  value: ["Microsoft / Microsoft Office*for Mac*", "Microsoft / * for Android"]
+  reason: "the editions for Mac and Android with builds of their own – a record that concerns Windows too names it as well"
+- product: "*"
+  value: ["Microsoft / Windows", "Microsoft / Windows OS", "Microsoft / Windows Subsystem for Linux*", "Microsoft / Windows App Client*", "Microsoft / Windows Sysinternals*", "Microsoft / OneDrive for Windows"]
+  reason: "Windows without a release, or an app of its own – no role of Windows Server"
+- product: "*"
+  value: ["Microsoft / Entra Device Registration", "Microsoft / Microsoft Defender for Identity"]
+  reason: "a sensor or service that Microsoft keeps up to date"
+- {product: dotnetfx, value: "Microsoft / Microsoft .NET Framework *", reason: "see a:microsoft:.net_framework – the builds of several branches in one field"}
+- product: "*"
+  value: ["microsoft / OpenAPI.NET", "Microsoft / System.Net.Http.WinHttpHandler", "Microsoft / Microsoft.VisualStudio.Web.Code*", "Microsoft / Microsoft.PowerShell.PlatyPS*"]
+  reason: "libraries with version numbers of their own"
+- {product: visual-studio, value: "Microsoft / Visual Studio Code", reason: "the editor, a product of its own"}
+- {product: azure-devops-server, value: "Microsoft / Azure DevOps", reason: "the cloud service"}
+- product: "ibm-*"
+  value: ["IBM / DB2 Recovery Expert*", "IBM / Db2 Genius Hub", "IBM / Db2 Big SQL*", "IBM / i Access Family", "IBM / Administration Runtime Expert*", "IBM / MQ Operator", "IBM / MQ Agent", "IBM / MQ Appliance", "IBM / supplied MQ Advanced container images", "IBM / Security QRadar EDR"]
+  reason: "products next to Db2, i, MQ and QRadar SIEM with version numbers of their own"
+- {product: websphere, value: "IBM / WebSphere Extreme Scale", reason: "a product of its own (8.6)"}
+- product: "oracle-*"
+  value: ["Oracle Corporation / Oracle Platform Security for Java", "Oracle Corporation / Oracle Autonomous Database Serverless", "Oracle Corporation / Oracle TimesTen*", "Oracle Corporation / PeopleSoft Enterprise FIN *"]
+  reason: "a part of Fusion Middleware, a cloud service, a database of its own, single modules of PeopleSoft (the catalogue has PeopleTools)"
+- {product: mysql, value: "Oracle Corporation / MySQL Cluster", reason: "MySQL NDB Cluster – a record that concerns the server names it as well"}
+- product: rockwell-factorytalk
+  value: ["Rockwell Automation / FactoryTalk*DataMosaix*", "Rockwell Automation / FactoryTalk*Historian*", "Rockwell Automation / FactoryTalk*Analytics*", "Rockwell Automation / FactoryTalk*ThinManager*", "Rockwell Automation / FactoryTalk*ViewPoint*", "Rockwell Automation / FactoryTalk*Manager*", "Rockwell Automation / FactoryTalk*Services Platform*"]
+  reason: "FactoryTalk is a family – the catalogue has View, Linx and AssetCentre"
+- product: "unifi-*"
+  value: ["Ubiquiti Inc / UniFi Play*", "Ubiquiti Inc / UniFi Connect*", "Ubiquiti Inc / UniFi Protect AI Key", "Ubiquiti Inc / UniFi Enterprise Audio/Video Bridge", "Ubiquiti Inc / UniFi Access *", "Ubiquiti Inc / UniFi Talk *"]
+  reason: "single devices with firmware numbers of their own – the catalogue has the applications"
+- {product: edgeos, value: "Ubiquiti Inc / EdgeMAX EdgeSwitch", reason: "the switches with version numbers of their own (1.x)"}
+- {product: fujitsu-eternus, value: "* / ETERNUS SF *", reason: "the management software, not the storage systems' firmware"}
+- {product: lenovo-xcc, value: "Lenovo / XClarity *", reason: "tools next to the controller"}
+- product: hirschmann
+  value: ["Belden / Hirschmann *HiVision", "Belden / Hirschmann EagleSDV", "Belden / Hirschmann Hi[SLE]*"]
+  reason: "HiVision and the systems of the other devices (HiSecOS, HiLCOS, HiEOS) – the catalogue has HiOS"
+- {product: mbconnect24, value: "MB connect line / mbNET*", reason: "the routers' firmware, not the portal"}
+- product: beckhoff-twincat
+  value: ["Beckhoff* / MDP software package *", "Beckhoff* / TwinCAT.*", "Beckhoff* / TE1000*"]
+  reason: "packages and the engineering tool with version numbers of their own – records of the runtime name \"TwinCAT 3\""
+- product: "aruba-*"
+  value: ["Hewlett Packard Enterprise* / HPE Telco *", "Hewlett Packard Enterprise* / HPE Aruba Networking Fabric Composer"]
+  reason: "products of their own"
+- product: "sap-*"
+  value: ["SAP_SE / SAP BusinessObjects Content Administrator workbench", "SAP_SE / SAP HANA JDBC Client", "SAP_SE / SAP NetWeaver (SAP GUI for Java)", "SAP_SE / SAP NetWeaver (remote service for Xcelsius)", "SAP_SE / SAP NetWeaver Business *", "SAP_SE / SAP S/4HANA landscape *"]
+  reason: "clients and add-ons with version numbers of their own (BI-BASE, BC-FES, DW4CORE, ERECRUIT)"
+- product: "*"
+  value: ["Siemens / RUGGEDCOM ROX *", "Siemens / RUGGEDCOM RST2428P", "Siemens / RUGGEDCOM CROSSBOW*", "Siemens / SIMATIC S7-PLCSIM*", "Siemens / SIRIUS *", "Siemens / TIA Portal *", "Siemens / SIMATIC WinCC V[12]?"]
+  reason: "systems next to ROS (ROX, SINEC OS, CROSSBOW), the simulators, options of the TIA Portal, WinCC of the TIA Portal"
+- product: "cisco-*"
+  value: ["Cisco / Cisco Secure Endpoint", "Cisco / Cisco Secure Web Appliance", "Cisco / Cisco Secure Workload", "Cisco / Cisco NX-OS System Software in ACI Mode", "Cisco / Cisco Aironet Access Point Software*"]
+  reason: "products of their own; the fabric switches and access points follow the numbers of their controllers"
+- {product: splunk-soar, value: "Splunk / * for Splunk SOAR", reason: "apps with version numbers of their own"}
+- product: "*"
+  value: ["Palo Alto Networks / Checkov by Prisma Cloud", "Palo Alto Networks / Cortex XDR Broker VM", "Palo Alto Networks / Cortex XS* OS Query"]
+  reason: "tools with version numbers of their own"
+- {product: open-xchange, value: "Open-Xchange GmbH / OX Dovecot Pro", reason: "a product of its own"}
+- product: "*"
+  value: ["SUSE / Container *", "SUSE / Rancher Prime RKE2 ingress-nginx"]
+  reason: "images with package versions, not with the version of the product"
+- {product: "*", value: "[Cc]loud*ypervisor / *", reason: "another project – Citrix' vendor begins with the same word"}
+- product: nvidia-cumulus
+  value: ["NVIDIA / DOCA*", "NVIDIA / Mellanox DPDK*"]
+  reason: "drivers for network cards, not the switch system"
+- product: teamviewer
+  value: ["TeamViewer / *Remote Management*", "TeamViewer / *Patch Management"]
+  reason: "add-ons with version numbers of their own"
+- {product: trellix-ens, value: "Trellix / *HX*", reason: "the former FireEye agent, a product of its own"}
+- {product: silverstripe, value: "silverstripe / silverstripe-*", reason: "parts with patch numbers of their own (see products/web.yaml)"}
+- product: "*"
+  value: ["Broadcom / Symantec Endpoint Protection CleanWipe*", "Broadcom / Symantec Web Security Services Agent"]
+  reason: "tools with version numbers of their own"
+- product: "apache-*"
+  value: ["Apache Software Foundation / Apache Camel *", "Apache Software Foundation / Apache Pulsar Manager"]
+  reason: "projects next to Camel and Pulsar with version numbers of their own"
+- {product: aws-lambda, value: "AWS / *lambda*", reason: "libraries of the developers"}
+- product: "amazon-*"
+  value: ["Amazon / Amazon Aurora PostgreSQL with Babelfish", "Amazon / Amazon OpenSearch Service"]
+  reason: "an extension and a service with version numbers of their own"
+- {product: claude, value: "Anthropic / *", reason: "Claude Code and Cowork, not the desktop app"}
+- product: magento
+  value: ["Adobe / Adobe Commerce GraphQL BFF*", "Adobe / Adobe Commerce Services ID*"]
+  reason: "packages with version numbers of their own"
+- product: drupal
+  value: ["Drupal / Commerce Core", "Drupal / GraphQL Core Schema"]
+  reason: "contributed modules"
+- product: chef-infra-server
+  value: ["Progress Software / Chef Automate", "Progress Software / Chef Inspec"]
+  reason: "products of their own"
+- {product: mfp-konica-minolta, value: "Konica Minolta Japan, Inc. / Multiple MFPs which implement Ricoh*", reason: "devices built by Ricoh"}
+- {product: arista-cloudvision, value: "Arista Networks / CloudVision CUE", reason: "the Wi-Fi service, a product of its own"}
+- {product: watchguard-authpoint, value: "WatchGuard / AuthPoint Authentication Gateway", reason: "the gateway with version numbers of its own (7.x)"}
+- {product: amd-ryzen, value: "AMD / AMD Ryzen™ Master*", reason: "the tuning tool for Windows"}
+- {product: veritas-netbackup, value: "Cohesity / NetBackup Flex OS", reason: "the appliance's system"}
+- {product: looker, value: "Google Cloud / Looker Studio", reason: "the former Data Studio, a cloud service"}
+- {product: parallels-ras, value: "Parallels / RAS Client", reason: "the client with version numbers of its own"}
+- {product: sonarqube-community, value: "SonarSource / sonarqube-scan-action", reason: "a GitHub action"}
+- {product: dbt-core, value: "dbt-labs / dbt-core", reason: "a workflow of the repository, named by its commit"}
+- {product: "firefox*", value: "Mozilla / Firefox for iOS", reason: "an app of its own with version numbers of its own"}
+- {product: ibm-mq, value: "IBM / MQ for HPE NonStop", reason: "a product of its own (8.1)"}
+- {product: dell-openmanage-enterprise, value: "Dell / OpenManage", reason: "the extension for Windows Admin Center"}
+- {product: eclipse-temurin, value: "Eclipse Foundation / Adoptium Temurin", reason: "the project's website"}
+- {product: pixel-watch, value: "Google / Pixel Watch", reason: "no version, and an app of the watch"}
+- {product: google-kubernetes-engine, value: "Google Cloud / GKE Fleet", reason: "a cloud service"}
+- {product: greenbone, value: "Greenbone / gvmd", reason: "one part with version numbers of its own (26.x)"}
+- {product: haproxy-ingress, value: "HAProxy / HAProxy Kubernetes Ingress Controller", reason: "HAProxy's own controller – the catalogue has the community's (haproxy-ingress)"}
+- {product: terraform, value: "HashiCorp / Terraform Enterprise", reason: "the server with version numbers of its own"}
+- {product: icinga-web, value: "Icinga / ipl-web", reason: "a library"}
+- {product: "7-zip", value: "Igor Benic / *", reason: "a plugin for WordPress – the vendor's first name is the one of 7-Zip's author"}
+- {product: kde-plasma, value: "KDE / plasma-login-manager", reason: "a part with version numbers of its own"}
+- {product: n-able-n-central, value: "N-able / N-central Patch Management Component", reason: "a part with version numbers of its own"}
+- {product: raspberry-pi, value: "Raspberry Pi / Raspberry Pi Imager", reason: "the tool that writes SD cards"}
+- {product: samsung-galaxy-watch, value: "Samsung Mobile / WcsExtension for Galaxy Watch", reason: "an app of the watch"}
+- {product: roboform, value: "Siber Systems, Inc. / Android App*", reason: "the app for Android"}
+- {product: tp-link-omada, value: "TP-Link Systems Inc. / TP-Link Tapo App", reason: "the app for home devices"}
 
 # ---------------------------------------------------------------- exploited CVEs (KEV) of vendors in the catalogue that concern no product of it
 - {product: kev, value: "o:dlink:dir-*", reason: "home routers – the catalogue has D-Link's switches"}
@@ -64,7 +184,6 @@
 - {product: kev, value: "a:qnap:hybrid_backup_sync", reason: "an app of the NAS with version numbers of its own"}
 - {product: kev, value: "a:qnap:photo_station", reason: "an app of the NAS with version numbers of its own"}
 - {product: kev, value: "a:owncloud:graph_api", reason: "an app of ownCloud with version numbers of its own"}
-- {product: kev, value: "Samsung Mobile / *", reason: "single phones"}
 - {product: kev, value: "Samsung Electronics / MagicINFO 9 Server", reason: "a product the catalogue does not have"}
 - {product: kev, value: "Facebook / WhatsApp*", reason: "apps from the stores, not in the catalogue"}
 - {product: kev, value: "a:adobe:flash_player*", reason: "discontinued in 2020"}
@@ -216,6 +335,7 @@
 - {product: apache-maven, value: "CVE-2021-26291 both *3.8.1", reason: "the row ends with the fixed release itself; the NVD's range ends before it"}
 - {product: ceph, value: "CVE-2022-0670 both Ceph v 17.2.2", reason: "Red Hat's row names the fixed release; the NVD's range ends before it"}
 - {product: discourse, value: "CVE-2023-36473 both 3.1.0.beta6", reason: "the row names the fixed release ('beta >= 3.1.0.beta6'); the NVD lists the betas up to beta5"}
+- {product: ansible-core, value: ["CVE-2020-10685 both *3.[456].?", "CVE-2020-1746 both *3.[456].?"], reason: "the rows of 'Ansible' name the releases of Ansible Tower as well; ansible-core has no 3.x"}
 - {product: hashicorp-vault, value: "CVE-2024-2048 both *1.15.5", reason: "the row begins at the fixed release; the NVD: 1.15.0 up to, not including 1.15.5"}
 - {product: rocket-chat, value: ["CVE-2023-23917 both *5.2.0", "CVE-2023-23911 both *6.0"], reason: "the rows say 'Fixed Version => 5.2.0' and '=> 6.0'"}
 - {product: papercut, value: ["CVE-2026-5115 cna *25.0.5", "CVE-2026-5115 both *25.0.5"], reason: "the record names a second fix for the devices certified by Konica Minolta, 25.0.9 – which one counts the version does not say"}
@@ -245,3 +365,33 @@
       CVE-2026-105726 rows, CVE-2026-127994 rows, CVE-2026-21537 rows, CVE-2026-45647 rows, CVE-2026-50657 rows,
       CVE-2026-50658 rows, CVE-2026-54123 rows, CVE-2026-56178 rows]
   reason: "Microsoft Defender for Endpoint – linked to defender-endpoint now"
+- product: firefox
+  value: [
+      CVE-2020-12404 rows, CVE-2020-12414 rows, CVE-2020-15651 rows, CVE-2020-15661 rows, CVE-2020-15662 rows,
+      CVE-2020-6830 rows, CVE-2021-29958 rows, CVE-2022-1887 rows, CVE-2022-31746 rows, CVE-2023-37455 rows,
+      CVE-2023-37456 rows, CVE-2023-49060 rows, CVE-2023-49061 rows, CVE-2023-5758 rows, CVE-2024-0953 rows,
+      CVE-2024-26281 rows, CVE-2024-26282 rows, CVE-2024-31393 rows, CVE-2024-38312 rows, CVE-2024-38313 rows,
+      CVE-2024-43111 rows, CVE-2024-43112 rows, CVE-2024-43113 rows, CVE-2024-53975 rows, CVE-2024-53976 rows]
+  reason: "Firefox for iOS – an app of its own with version numbers of its own (its CPE at the NVD: firefox_mobile)"
+- product: firefox-esr
+  value: [
+      CVE-2020-12404, CVE-2020-12414, CVE-2020-15651, CVE-2020-15661, CVE-2020-15662,
+      CVE-2020-6830, CVE-2021-29958, CVE-2022-1887, CVE-2022-31746, CVE-2023-37455,
+      CVE-2023-37456, CVE-2023-49060, CVE-2023-49061, CVE-2023-5758, CVE-2024-0953,
+      CVE-2024-26281, CVE-2024-26282, CVE-2024-31393, CVE-2024-38312, CVE-2024-38313,
+      CVE-2024-43111, CVE-2024-43112, CVE-2024-43113, CVE-2024-53975, CVE-2024-53976]
+  reason: "Firefox for iOS – an app of its own with version numbers of its own (its CPE at the NVD: firefox_mobile)"
+- product: ibm-mq
+  value: [
+      CVE-2020-4352 rows, CVE-2020-4376 rows, CVE-2020-4466 rows, CVE-2021-38950 rows, CVE-2022-22325 rows,
+      CVE-2022-40237 rows, CVE-2026-10744 rows, CVE-2026-10858 rows, CVE-2026-11381 rows, CVE-2026-11716 rows,
+      CVE-2026-11726 rows, CVE-2026-11727 rows]
+  reason: "IBM MQ for HPE NonStop – a product of its own (8.0.4, 8.1.0)"
+- product: qt
+  value: [
+      CVE-2026-19395 rows, CVE-2026-94370 rows, CVE-2026-95509 rows]
+  reason: "Qt for MCUs – a product of its own (2.x)"
+- product: veeam-backup-azure
+  value: [
+      CVE-2025-24287 rows, CVE-2025-64394 rows, CVE-2026-106076 rows, CVE-2026-106077 rows, CVE-2026-106078 rows]
+  reason: "Veeam Backup for Microsoft 365 and the agent for Windows – linked to those products now"
