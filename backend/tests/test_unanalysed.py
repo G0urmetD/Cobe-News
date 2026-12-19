@@ -244,6 +244,109 @@ def test_the_first_affected_release_is_not_the_only_one():
     for source in ("nvd", "cvelist"):
         assert _says("rockwell-controllogix", "33.010", row, source=source, adp=(cisa,))[:2] == ("possible", "cisa_affected")
         assert _says("rockwell-controllogix", "33.017", row, source=source, adp=(cisa,))[0] == "not_affected"
+    # … also next to the NVD's analysis, whose 34.011 is the first affected release of that line, CISA's is 34.0
+    cisa["versions"].append({"version": "34.0", "lessThan": "34.014", "status": "affected"})
+    configs = _nvd("o:rockwellautomation:controllogix_5580_firmware", ("28.011", "33.017"), ("34.011", "34.014"))
+    assert _says("rockwell-controllogix", "34.10", row, adp=(cisa,), configs=configs)[:2] == ("possible", "cisa_affected")
+    assert [_says("rockwell-controllogix", v, row, adp=(cisa,), configs=configs)[0] for v in ("33.010", "33.017", "34.014")] == ["affected", "not_affected", "not_affected"]
+
+
+def test_the_vendors_ranges_in_words_are_no_first_releases():
+    """Confluence CVE-2024-21686: "7.19.0 to 7.19.21" – CISA's one range over all lines begins with one of them."""
+    cisa = {"vendor": "atlassian", "product": "confluence_data_center", "defaultStatus": "unknown", "versions": [{"version": "7.13.0", "lessThan": "8.9.1", "status": "affected"}]}
+    row = _row("Atlassian", "Confluence Data Center", _one("7.13.0"), _one("7.19.0 to 7.19.21"), {"version": "7.19.22 to 7.19.25", "status": "unaffected"})
+    assert _says("confluence", "7.19.22", row, adp=(cisa,), source="cvelist")[0] == "not_affected"
+
+
+def test_a_row_that_names_the_main_line_in_words():
+    """OpenShift CVE-2019-19355: "Openshift 4", and nothing else in the record: 4.22 was "newer than listed"."""
+    for text in ("Openshift 4", "4", "Version 4"):
+        assert _says("red-hat-openshift", "4.22.18", _row("Red Hat", "openshift", _one(text)))[:2] == ("possible", "short_version"), text
+        assert _says("red-hat-openshift", "5.1.0", _row("Red Hat", "openshift", _one(text)))[0] == "not_affected", text
+    assert _says("red-hat-openshift", "4.22.18", _row("Red Hat", "openshift", _one("Openshift 4"), ("4.2.0", "4.2.27")))[0] == "not_affected"  # an end is named
+
+
+def test_wagos_version_without_its_firmware_index():
+    """PFC200 is counted by its index (FW27 is 4.5.10). CVE-2024-1490 "≤ 4.5.10", CVE-2025-0101 "< 04.07.01": 27 was above
+    it, "not affected". "(70)" and "(80)" behind a version name a variant of the firmware, no index."""
+    def said(end: str, kind: str, *versions: str) -> list:
+        return [_says("wago-pfc", v, _row("WAGO", "PFC200 G2 750-821x-xxx-xxx", {"version": "0.0.0", kind: end, "status": "affected"}))[0] for v in versions]
+
+    assert said("4.5.10", "lessThanOrEqual", "FW27", "04.06.03(28)") == ["possible", "possible"]
+    assert said("4.5.10 (FW27)", "lessThanOrEqual", "FW27", "04.06.03(28)") == ["affected", "not_affected"]
+    assert said("3.10.11 (FW22 Patch 2)", "lessThan", "FW22", "FW23") == ["affected", "not_affected"]
+    assert said("04.07.01 (70)", "lessThan", "FW28", "FW29", "04.04.03(70)") == ["possible", "possible", "possible"]
+
+
+# ---------------------------------------------------------------- one product, many models
+
+
+def _nvd(cpe: str, *ranges: tuple) -> list:
+    """The NVD's ranges (start, end) of one CPE; an empty one: the CPE without any version."""
+    keys = ("versionStartIncluding", "versionEndExcluding")
+    return [{"nodes": [{"cpeMatch": [{"vulnerable": True, "criteria": f"cpe:2.3:{cpe}:*:*:*:*:*:*:*:*", **{k: t for k, t in zip(keys, r, strict=False) if t}} for r in ranges]}]}]
+
+
+S7 = "SIMATIC S7-1500 CPU 15{}-1 PN (6ES7511-1AK0{}-0AB0)"
+
+
+def test_the_fix_of_one_model_clears_no_other():
+    """S7-1500 CVE-2023-28831: 60 CPUs are fixed in 2.9.7, 27 others in 3.0.3 – which one is installed nobody says."""
+    rows = [_row("Siemens", S7.format(n, n), ("0", end), default="unknown") for n, end in enumerate(("V2.9.7", "V2.9.7", "V3.0.3"), 1)]
+    for source in ("nvd", "cvelist"):
+        got = {v: _says("siemens-s7-1500", v, *rows, source=source) for v in ("2.9.6", "2.9.7", "3.0.1", "3.0.3")}
+        assert {v: g[0] for v, g in got.items()} == {"2.9.6": "possible", "2.9.7": "possible", "3.0.1": "possible", "3.0.3": "not_affected"}, source
+        # the fix of the installed main line – not the one of another model, and none where two models of it need different ones
+        assert [got[v][2] for v in ("2.9.6", "2.9.7", "3.0.1")] == ["V2.9.7", None, "V3.0.3"], source
+    rows.append(_row("Siemens", S7.format(9, 9), ("0", "V3.1.2"), default="unknown"))
+    assert _says("siemens-s7-1500", "3.0.1", *rows)[2] == "V3.0.3" and _says("siemens-s7-1500", "3.1.0", *rows)[2] == "V3.1.2"
+
+
+def test_the_fix_of_another_scale():
+    """The same CVE: the NVD writes the Software Controller's 21.9.7 at CPUs – 3.0.1 was told to go there."""
+    cpu, soft = "o:siemens:simatic_s7-1500_cpu_1511-1_pn_firmware", "o:siemens:simatic_s7-1500_software_controller_firmware"
+    rows = [_row("Siemens", S7.format(1, 1), ("0", "V3.0.3"), default="unknown")]
+    assert _says("siemens-s7-1500", "3.0.1", *rows, configs=_nvd(cpu, ("", "21.9.7")) + _nvd(soft, ("", "2.9.7"))) == ("affected", "in_range", "V3.0.3")
+    assert _says("siemens-s7-1500", "3.0.1", configs=_nvd(cpu, ("", "21.9.7")))[2] is None
+    assert _says("siemens-s7-1500", "21.9.5", configs=_nvd(cpu, ("", "21.9.7")))[2] == "21.9.7"
+
+
+@pytest.mark.parametrize(
+    ("cisa", "configs", "want"),
+    [
+        ((), _nvd("o:siemens:scalance_m-800_firmware", ("", "6.4")), "not_affected"),
+        ((), _nvd("o:siemens:scalance_m-800_firmware", ("", "6.4")) + _nvd("o:siemens:scalance_w700_firmware", ()), "possible"),  # SCALANCE CVE-2020-28400
+        ((), _nvd("o:siemens:scalance_m-800_firmware", ("", "6.4")) + _nvd("o:siemens:scalance_s615_firmware", ("", "6.6")), "affected"),
+        (({"vendor": "siemens", "product": "scalance_w700_firmware", "defaultStatus": "unknown", "versions": [{"version": "0", "lessThan": "7.0", "status": "affected"}]},), [], "possible"),
+    ],
+)
+def test_every_source_has_to_clear_every_model(cisa, configs, want):
+    """The vendor's rows clear 6.4 – one model CISA calls affected or the NVD does not limit leaves it open."""
+    row = _row("Siemens", "SCALANCE M876-3 (6GK5876-3AA02-2BA2)", ("0", "V6.4"), default="unknown")
+    for source in ("nvd", *(() if configs else ("cvelist",))):
+        assert _says("siemens-scalance", "6.4", row, adp=cisa, configs=configs, source=source)[0] == want, source
+
+
+def test_what_says_nothing_about_a_version_leaves_nothing_open():
+    """Cisco's "N/A" for Meraki MX (CVE-2024-20498), the NVD's CPE "-" of the Software Controller (CVE-2021-44694), Siemens'
+    ">= V2.5 and < V2.8" (CVE-2019-19281) – which is read as the range it is."""
+    mx = [c for k in ("mx64", "mx450") for c in _nvd(f"o:cisco:meraki_{k}_firmware", ("16.2", "18.211.2"))]
+    assert _says("cisco-meraki", "18.211.2", _row("Cisco", "Cisco Meraki MX Firmware", _one("N/A")), configs=mx)[0] == "not_affected"
+    dash = [{"nodes": [{"cpeMatch": [{"vulnerable": True, "criteria": "cpe:2.3:o:siemens:simatic_s7-1500_software_controller_firmware:-:*:*:*:*:*:*:*"}]}]}]
+    cpu = _nvd("o:siemens:simatic_s7-1500_cpu_1511-1_pn_firmware", ("", "3.0.1"))
+    assert _says("siemens-s7-1500", "3.0.1", _row("Siemens", S7.format(1, 1), ("0", "V3.0.1"), default="unknown"), configs=cpu + dash)[0] == "not_affected"
+    row = _row("Siemens", "SIMATIC S7-1500 CPU family", _one("All versions >= V2.5 and < V2.8"))
+    assert [_says("siemens-s7-1500", v, row)[0] for v in ("2.6", "2.8", "2.9")] == ["affected", "not_affected", "not_affected"]
+
+
+def test_each_model_in_the_vendors_own_advisory():
+    """The CSAF document of CVE-2023-28831: an entry a model."""
+    def entry(name: str, fix: str) -> dict:
+        return {"name": name, "vendor": "Siemens", "affected": [{"to": fix, "incl": False}], "fixed": [], "not_affected": []}
+
+    data = {"products": [entry(S7.format(1, 1), "2.9.7"), entry(S7.format(2, 2), "3.0.3"), entry("SIMATIC S7-1500 Software Controller V2", "21.9.7")]}
+    got = {v: evaluate(catalog.product("siemens-s7-1500"), "csaf", data, v) for v in ("2.9.6", "2.9.7", "3.0.1")}
+    assert {v: (g.status, g.fixed) for v, g in got.items()} == {"2.9.6": ("possible", "2.9.7"), "2.9.7": ("possible", None), "3.0.1": ("possible", "3.0.3")}
 
 
 # ---------------------------------------------------------------- a product followed later

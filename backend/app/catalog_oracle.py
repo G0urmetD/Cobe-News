@@ -14,6 +14,8 @@ The matching (app/vendor_match.py) knows dozens of ways CNAs write versions, and
   series      the bare number of a fix, where another series of the same record is fixed later only
   cpe         a vulnerable CPE with a version (and update: "9.3:p1")
   cpe-start   … and the ends of the NVD's ranges in the same way: cpe-last, cpe-below
+  model       of a product with `models`: every version asked for that the row or the CPE of one model takes in, whatever the
+              others say of it – the fix of one may be affected in another (S7-1500 CVE-2023-28831: 2.9.7 and 3.0.3)
   empty       a range whose two ends read the same or the wrong way round ("8.2.0 – < 8.2.0_cbn3"): a suffix nobody read
 
 and the other way round
@@ -27,7 +29,7 @@ Each also as an admin would type it (9.3p1, 9.3 p1, 9.3-p1, v9.3p1, Zyxel's 5.36
 20240808"). Judged by the CNA's rows alone (the days before the NVD's analysis), by the NVD's analysis alone, by CISA's
 rows alone and by all together, none of the first may be "not affected" or not concern the product at all, none of the
 second "affected". What the record contradicts itself – a row that calls exactly this version unaffected, or affected – is
-left out; what is right all the same stands in catalog/nvd_reviewed.yaml with its reason. What is not asked at all is
+left out (of a product with `models` that is no contradiction, and asked as "model"); what is right all the same stands in catalog/nvd_reviewed.yaml with its reason. What is not asked at all is
 counted, with its cause (`Run.left`).
 
 The same run notes which product each record is linked to – with the NVD's analysis and by the CNA's and CISA's rows alone
@@ -48,7 +50,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from app import catalog_corrections, version_input
-from app.vendor_match import _adp_product, _cna_names, _is_commit, _names_product, _read_once, as_installed, cpe_fields, evaluate
+from app.vendor_match import _adp_product, _cna_names, _is_commit, _names_product, _read_once, as_installed, cpe_fields, evaluate, siemens_line
 from app.vendor_versions import V, parse
 
 MAX_CLAIMS = 800  # versions asked for of one record and product; Cisco lists up to 8 200 – then every n-th of them
@@ -411,6 +413,28 @@ def denied(product: dict, blocks: object, v: V) -> bool:
     return False
 
 
+def affirmed_by_a_model(product: dict, blocks: object, v: V) -> bool:
+    """Whether the entry of one model calls exactly this version affected – that another one is fixed there clears nothing."""
+    names = _cna_names(product)
+    for b in blocks if isinstance(blocks, list) else []:
+        for a in (b.get("affectedData") or []) if isinstance(b, dict) else []:
+            if isinstance(a, dict) and _names_product(product, names, a) and not siemens_line(str(a.get("vendor") or ""), str(a.get("product") or ""))[1]:
+                one = [{"affectedData": [a]}]
+                if affirmed(product, one, v) and not denied(product, one, v):
+                    return True
+    return False
+
+
+def _first_releases(product: dict, data: dict) -> bool:
+    """The CNA names single releases and no end, CISA a range that begins with one of them (ControlLogix CVE-2024-6207:
+    "V28.011", "28.011 – < 33.017"): those are the first affected ones, and CISA's ranges count."""
+    rows = [x for _, x in _rows(product, data.get("cna"))]
+    if not rows or any(x.get("status") != "affected" or [(s, e) for s, e, _ in _plain(x)] != [(str(x.get("version") or "").strip(), "")] for x in rows):
+        return False
+    single = {str(x.get("version") or "").strip().lstrip("vV") for x in rows} - OPEN
+    return any(x.get("lessThan") and str(x.get("version") or "") in single for _, x in _rows(_adp_product(product), data.get("adp")))
+
+
 def _unfixed(x: dict, scheme: str, v: V) -> bool:
     """No change inside the row makes the version unaffected."""
     for c in x.get("changes") or []:
@@ -571,6 +595,8 @@ def check(product: dict, cve: str, data: dict, left: Counter | None = None) -> t
     left["more versions than are asked for of one record"] += len(said) - len(said[::step])
     refused: dict[str, str] = {}
     taken: set[str] = set()
+    first = bool(data.get("adp") and product.get("cpes")) and _first_releases(product, data)
+    by_model: set[str] = set()
     for c in said[::step]:
         if c.kind == "empty":
             out.append(Miss(cve, product["key"], c.part, c.kind, c.version, "unread"))
@@ -580,12 +606,23 @@ def check(product: dict, cve: str, data: dict, left: Counter | None = None) -> t
             refused.setdefault(_glued(c.version), got.reason or "not comparable")
             continue
         taken.add(_glued(c.version))
+        if product.get("models") and got.value not in by_model:
+            by_model.add(got.value)
+            says = {
+                "cna": affirmed_by_a_model(product, data.get("cna"), v),
+                "adp": bool(product.get("cpes")) and affirmed_by_a_model(cisa, data.get("adp"), v),
+                "nvd": affirmed_by_nvd(product, data.get("configs"), v),
+            }
+            several = sum(bool(data.get(k)) for k in ("cna", "configs", "adp")) > 1
+            for part in [p for p, yes in says.items() if yes] + (["both"] if several and any(says.values()) else []):
+                if (verdict := ask(part, got.value)[0]).startswith("not_affected"):
+                    out.append(Miss(cve, product["key"], part, "model", c.version, verdict))
         for part in (c.part, "both"):
             if part == "both" and sum(bool(data.get(k)) for k in ("cna", "configs", "adp")) < 2:
                 continue
             if part == "both" and c.kind == "line" and _line_ended(product, data.get("configs"), v):
                 continue  # "17.0.x" of the CNA, and the NVD names the fix of that line
-            if part == "both" and c.part == "adp" and (ask("cna", got.value)[0] != "none" or (c.fixed and ask("nvd", got.value)[0].startswith("affected"))):
+            if part == "both" and c.part == "adp" and not (first and not c.fixed) and (ask("cna", got.value)[0] != "none" or (c.fixed and ask("nvd", got.value)[0].startswith("affected"))):
                 left["CISA's rows where the CNA's decide, or the NVD calls it affected"] += 1
                 continue
             if part == "both" and c.part == "adp" and not c.fixed and _line_ended(product, data.get("configs"), v) and not _cisa_in_line(cisa, data.get("adp"), v):

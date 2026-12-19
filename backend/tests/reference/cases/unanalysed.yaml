@@ -11,7 +11,8 @@
   versions:
     6.12.8: affected
     6.11.14: affected
-    6.12.9: {is: not affected, shown: affected, why: 'the ranges end at 6.12.8, but the default of the record says "affected"', early: the same}
+    6.12.9: {is: not affected, shown: possibly, why: 'the ranges end at 6.12.8, but the default of the record says "affected"'}
+    6.11.16: {is: not affected, shown: possibly, why: 'above 6.11.x as well the record only has its default "affected"'}
 
 - cve: CVE-2026-93641
   products: [zimbra]
@@ -130,3 +131,53 @@
     6.2.0.121: {is: affected, fix: 6.3.2.1205}
     6.3.1.1074: {is: affected, fix: 6.3.2.1205}
     6.3.2.1205: not affected
+
+# ---------------------------------------------------------------- one product, many models
+- cve: CVE-2023-28831
+  products: [siemens-s7-1500]
+  source: https://cert-portal.siemens.com/productcert/html/ssa-711309.html
+  basis: vendor
+  why: 'a row for each CPU: most are fixed in V2.9.7, the newer ones in V3.0.3, the Software Controller in V21.9.7'
+  versions:
+    2.9.6: {is: affected, fix: 2.9.7}
+    2.9.7: {is: affected, shown: possibly, why: 'the fix of most CPUs, but not of those that need V3.0.3'}
+    3.0.1: {is: affected, fix: V3.0.3}
+    3.0.3: {is: not affected, shown: possibly, why: 'the NVD ends the range of two CPUs at the Software Controller''s 21.9.7'}
+
+- cve: CVE-2021-42020
+  products: [siemens-ruggedcom-ros]
+  source: https://cert-portal.siemens.com/productcert/html/ssa-256353.html
+  basis: record
+  why: 'V4.3.8 for the older devices, V5.6.0 for the others; the NVD lists ROS without any version as well'
+  versions:
+    5.5.9: affected
+    5.6.0: {is: not affected, shown: possibly, why: 'the NVD names one CPE without a version'}
+
+# ---------------------------------------------------------------- what the record names is only the beginning
+- cve: CVE-2024-6207
+  products: [rockwell-controllogix]
+  source: https://www.rockwellautomation.com/en-us/trust-center/security-advisories/advisory.SD1707.html
+  basis: record
+  why: 'Rockwell names the first affected release (V28.011), CISA the ranges: 28.011 – < 33.017, 34.0 – < 34.014 …'
+  versions:
+    "28.011": {is: affected, fix: "33.017"}
+    "33.017": not affected
+    "34.10": {is: affected, shown: possibly, why: 'in CISA''s range, below the NVD''s 34.011'}
+    "34.014": not affected
+
+- cve: CVE-2019-19355
+  products: [red-hat-openshift]
+  source: https://access.redhat.com/security/cve/CVE-2019-19355
+  basis: vendor
+  why: '"Openshift 4" is all the record names; Red Hat fixed it in 4.1.41, 4.2.27 and 4.3.5'
+  versions:
+    4.2.20: {is: affected, shown: possibly, why: the record names the main line only}
+    4.22.18: {is: not affected, shown: possibly, why: the same}
+
+- cve: CVE-2024-1490
+  products: [wago-pfc]
+  source: https://certvde.com/de/advisories/VDE-2024-008
+  basis: vendor  # its CSAF document
+  why: 'the version without the firmware index ("≤ 4.5.10"), and PFC is counted by the index (4.5.10 is FW27)'
+  versions:
+    04.05.10(27): {is: affected, shown: possibly, why: 'which index 4.5.10 has, the record does not say'}

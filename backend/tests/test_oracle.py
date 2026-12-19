@@ -406,13 +406,17 @@ def test_an_end_and_everything_from_a_later_line_on():
 
 def test_every_other_version_affected_against_the_nvds_end():
     """EdgeConnect CVE-2025-37181: "9.5.0 ≤ 9.6.0" with every other version "affected" made the later 9.6.1 affected for
-    good, while the NVD ends its list at 9.6.0. One says so by default only, the other by what it lists: possibly."""
+    good, while the NVD ends its list at 9.6.0. One says so by default only, the other by what it lists: possibly – and
+    HPE sets that default in nearly every record: above the last affected release of a line it is no statement about it."""
     name = "EdgeConnect SD-WAN Orchestrator"
     cna = _cna("Hewlett Packard Enterprise (HPE)", name, [_row("9.5.0", lessThanOrEqual="9.6.0"), _row("9.4.0", lessThanOrEqual="9.4.4")], "affected")
     cpe = "a:arubanetworks:edgeconnect_sd-wan_orchestrator"
     configs = _cpe(cpe, {"StartIncluding": "9.4.0", "EndIncluding": "9.4.4"}, {"StartIncluding": "9.5.0", "EndExcluding": "9.5.6"}, ("9.6.0", "*"))
     assert _status("aruba-edgeconnect", cna, configs, "9.6.0", "9.6.1", "9.3.0") == ["affected", "possible", "affected"]
-    assert _status("aruba-edgeconnect", cna, [], "9.6.1") == ["affected"]
+    assert _status("aruba-edgeconnect", cna, [], "9.6.0", "9.6.1", "9.4.5", "9.3.0") == ["affected", "possible", "possible", "affected"]
+    words = _cna("Hewlett Packard Enterprise (HPE)", name, [_row("Orchestrator 9.3.x", lessThanOrEqual="<=9.3.0"), _row("Orchestrator 9.2.x", lessThanOrEqual="<=9.2.5")], "affected")
+    assert _status("aruba-edgeconnect", words, [], "9.2.5", "9.2.6", "9.3.1", "9.1.7") == ["affected", "possible", "possible", "affected"]  # CVE-2023-37421
+    assert _status("ffmpeg", _cna("FFmpeg", "FFmpeg", [_row("8.0", lessThanOrEqual="8.1.2")], "affected"), [], "8.1.3") == ["affected"]  # another CNA's word stays
 
 
 def test_a_whole_line_listed_as_affected():
@@ -730,6 +734,37 @@ def test_the_oracle_sees_the_wrong_verdicts_it_was_built_for(monkeypatch):
     assert {m.version for m in misses} >= {"9.3p1", "9.3 p1", "9.3-p1", "v9.3p1"}
     _, misses = catalog_oracle.check(catalog.product("cisco-nx-os"), "CVE-1", {"cna": [], "configs": _cpe("o:cisco:nx-os", {"StartIncluding": "9.2", "EndExcluding": "9.2\\(2\\)"})})
     assert "9.2(1)" in {m.version for m in misses}
+
+
+def _models(*ends: str, name: str = "SIMATIC S7-1500 CPU 15{}-1 PN", **kw) -> list:
+    """A row of its own for each model: "0 – < V2.9.7", "0 – < V3.0.3"."""
+    rows = [{"vendor": "Siemens", "product": name.format(n), "defaultStatus": "unknown", "versions": [_row("0", lessThan=end)]} for n, end in enumerate(ends, 11)]
+    return [{"source": "cna", "affectedData": rows}]
+
+
+def test_the_oracle_asks_every_model_for_itself(monkeypatch):
+    """S7-1500 CVE-2023-28831: 2.9.7 is the fix of 60 CPUs, 27 others end at 3.0.3. The check took the fix in one row for
+    an answer about all of them, and asked as "affected" only for each row's own beginning and end (2.9.6, 3.0.2)."""
+    monkeypatch.setattr(catalog_oracle, "evaluate", lambda p, s, d, v: Verdict(*(("possible", "unparsed_data") if v.lstrip("vV") in ("2.9.6", "3.0.2") else ("not_affected", "fixed"))))
+    data = {"cna": _models("V2.9.7", "V3.0.3"), "configs": []}
+    _, misses = catalog_oracle.check(catalog.product("siemens-s7-1500"), "CVE-1", data)
+    assert {(m.kind, m.version.lstrip("vV")) for m in misses} == {("model", "2.9.7")}
+    configs = _cpe("o:siemens:simatic_s7-1500_cpu_1511-1_pn_firmware", {"EndExcluding": "2.9.7"}) + _cpe("o:siemens:simatic_s7-1500_cpu_1513-1_pn_firmware", {"EndExcluding": "3.0.3"})
+    _, misses = catalog_oracle.check(catalog.product("siemens-s7-1500"), "CVE-1", {"cna": [], "configs": configs})
+    assert ("nvd", "model", "2.9.7") in {(m.part, m.kind, m.version) for m in misses}
+    _, misses = catalog_oracle.check(catalog.product("siemens-s7-1500"), "CVE-1", {"cna": _models("V2.9.7", "V2.9.7"), "configs": []})
+    assert not misses
+
+
+def test_the_oracle_asks_for_cisas_ranges_next_to_first_releases(monkeypatch):
+    """ControlLogix CVE-2024-6207: the CNA's rows name the product, so CISA's "34.0 – < 34.014" was not asked for."""
+    cisa = _cna("rockwellautomation", "controllogix_5580_firmware", [_row("28.011", lessThan="33.017"), _row("34.0", lessThan="34.014")], "unknown")
+    data = {"cna": _cna("Rockwell Automation", "ControlLogix® 5580", [_row("V28.011")], "unaffected"), "adp": cisa}
+    data["configs"] = _cpe("o:rockwellautomation:controllogix_5580_firmware", {"StartIncluding": "28.011", "EndExcluding": "33.017"}, {"StartIncluding": "34.011", "EndExcluding": "34.014"})
+    product = catalog.product("rockwell-controllogix")
+    assert not [m for m in catalog_oracle.check(product, "CVE-1", data)[1] if m.part == "both"]
+    monkeypatch.setattr(catalog_oracle, "evaluate", lambda *a: Verdict("not_affected", "out_of_range"))
+    assert "34.0" in {m.version for m in catalog_oracle.check(product, "CVE-1", data)[1] if m.part == "both" and m.kind == "start"}
 
 
 def test_the_oracle_asks_the_other_way_round(monkeypatch):

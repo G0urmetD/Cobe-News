@@ -263,10 +263,15 @@ _FWI_ONLY = re.compile(r"^(?:fw\s*)?(\d{1,3})$", re.I)
 _FWI_BARE = re.compile(r"^(?:firmware\s+)?(?:version\s+)?v?(\d{1,2})\.(\d{1,2})\.(\d{1,2})$", re.I)
 
 
+FW_VARIANT = 50  # "04.07.01 (70)", "03.03.08 (80)": a variant of the firmware, no index ("04.07.01 (FW29)" is the same release)
+
+
 def _fw_index(t: str) -> V | None:
     t = t.replace("\\", "")
     if m := _FWI_FULL.match(t):
         a, b, c, idx = (int(x) for x in m.groups())
+        if idx >= FW_VARIANT:
+            return None
         return V((idx,), f"{a:02d}.{b:02d}.{c:02d}({idx})")  # the index is the release (FW23 is 04.02.13(23))
     if m := _FWI_ONLY.match(t):
         return V((int(m.group(1)),), f"FW{int(m.group(1))}")
@@ -512,6 +517,8 @@ def validate(scheme: str, text: str) -> tuple[bool, str, str]:
     v = parse(scheme, t)
     if v is None and scheme == "fw_index" and (m := _FWI_BARE.match(t)):
         return True, ".".join(f"{int(x):02d}" for x in m.groups()), ""  # no index known: stored, compared as unknown
+    if v is None and scheme == "fw_index" and (m := _FWI_FULL.match(t)):
+        return True, "{:02d}.{:02d}.{:02d}({})".format(*(int(x) for x in m.groups())), ""  # a variant (70): the same
     if v is None:
         return False, t, "format"
     if scheme == "generic" and strict_problem(t):
