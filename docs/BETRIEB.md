@@ -1194,7 +1194,9 @@ Ergebnis „möglicherweise“) und `cpe_editions`
 (`[cpe, sw_edition]` – nur diese Editionen einer CPE zählen, Firefox `esr`, Jenkins `lts`), `excluded_names`
 (Produktnamen in CSAF-Dokumenten und CNA-Zeilen, die trotz passender CPE ein anderes Produkt sind – Dovecot:
 `OX Dovecot Pro`), `models: true` (ein Produkt des Katalogs steht für viele Modelle mit eigenen Firmware-Nummern – Moxa
-NPort, SCALANCE: eine Zeile über ein Modell ist nur „möglicherweise“, außer sie nennt die ganze „family“).
+NPort, SCALANCE: eine Zeile über ein Modell ist nur „möglicherweise“, außer sie nennt die ganze „family“; „nicht
+betroffen“ nur, wenn die Zeilen aller Modelle es sagen – beim CNA, bei der CISA und bei der NVD; als Korrektur steht nur
+eine der eigenen Hauptlinie da, nie die eines anderen Modells).
 
 **Namen in CVE-Einträgen (`cna`, `[Hersteller, Produkt]`)** – bis die NVD einen Eintrag analysiert hat (das dauert Wochen,
 oder es geschieht nie), führt nur der Name zum Produkt. Von selbst gelten: der Hersteller vor dem Namen, eine Version
@@ -1339,8 +1341,11 @@ sein: weder nur nach den Zeilen des Herstellers (die Tage vor der NVD-Analyse) n
 Zeilen der CISA oder nach allem zusammen. Die Gegenrichtung ebenso: was ein Eintrag als Korrektur nennt (Ende eines
 Bereichs, Wechsel auf „unaffected“, auch ohne den Build dahinter: QNAP `5.2.0.2851`), darf nicht „betroffen“ sein, und
 jede empfohlene Version nicht selbst betroffen. Ein Bereich, dessen zwei Enden gleich gelesen werden (Fabric OS `8.2.0` –
-`8.2.0_cbn3`), wird gemeldet. Widerspricht sich ein Eintrag selbst, zählt das nicht. Nennt der
-CVE-Eintrag selbst das Produkt nicht, muss auch gelten, was nur die CISA als betroffen nennt: „möglicherweise“ reicht. Was nicht gefragt wurde, steht am Ende
+`8.2.0_cbn3`), wird gemeldet. Widerspricht sich ein Eintrag selbst, zählt das nicht. Bei einem Produkt mit `models` ist es
+kein Widerspruch, wenn eine Version für ein Modell die Korrektur und für ein anderes betroffen ist (S7-1500
+CVE-2023-28831: 2.9.7 und 3.0.3): jede gefragte Version, die die Zeile oder CPE auch nur eines Modells als betroffen nennt,
+darf nicht „nicht betroffen“ sein (`model`). Nennt der CVE-Eintrag selbst das Produkt nicht oder nur die erste betroffene
+Version (ControlLogix CVE-2024-6207), muss auch gelten, was nur die CISA als betroffen nennt: „möglicherweise“ reicht. Was nicht gefragt wurde, steht am Ende
 mit seinem Grund und der Anzahl da (vom Versionsfeld abgelehnt, keine Version unter dem Ende bekannt, …). Danach beantwortet der Code des letzten Release-Tags (`git
 archive` in einen Temp-Ordner; `--against <Tag>` für einen anderen) dieselben Dateien, und jede verlorene Zuordnung
 wird gemeldet. Eine Ausnahme steht wie oben in `nvd_reviewed.yaml`, mit der CVE, der Seite (`cna`, `nvd`, `adp`, `both`) und der
