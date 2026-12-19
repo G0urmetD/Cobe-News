@@ -75,8 +75,8 @@
   vendor: API Platform
 - key: dropwizard
   vendor: Dropwizard
-  cpes: [a:dropwizard:dropwizard]
-  cna: [[dropwizard, Dropwizard]]
+  cpes: [a:dropwizard:dropwizard_validation]  # the only name the NVD has for it
+  cna: [[dropwizard, Dropwizard], [dropwizard, dropwizard-validation]]
 - key: cakephp
   vendor: CakePHP
 - key: ckeditor

@@ -361,7 +361,6 @@
 - {product: freebsd, value: ["CVE-2018-1715[6-9] both *11.2", "CVE-2018-17160 both *11.2"], reason: "FreeBSD's row: 11.2 before its patch (11.2-RELEASE-p5, for -17160 -p6); the NVD's range ends before 11.2"}
 - {product: cisco-ise, value: "CVE-2019-1941 nvd *2.4.0", reason: "the NVD lists 2.4 itself by its build, 2.4(0.902), next to a range that ends before 2.4.0"}
 - {product: linux, value: "CVE-2024-26608 adp *6.7.2", reason: "CISA's copy of the kernel's rows with broken ends ('6.7.3 ≤ 6.7.0'); the kernel's own rows and the NVD decide"}
-- {product: windows, value: "CVE-2026-65672 nvd 10.0.26100.9105", reason: "the NVD names the builds of one release under the CPE of the next; together with Microsoft's rows it is 'possibly'"}
 
 # ---------------------------------------------------------------- links the last release had and that were wrong
 # (out of date, and to be taken out, as soon as the next release is the one compared with)
