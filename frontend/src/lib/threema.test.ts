@@ -19,6 +19,7 @@ import {
   keyInUse,
   keyVerdict,
   normalizeId,
+  parseRecipientList,
   personIdOk,
   privateKeyOk,
   recipientPill,
@@ -93,6 +94,7 @@ describe("Threema states", () => {
     expect(keyVerdict({ ok: false, error: "key_mismatch", key_match: false })?.tone).toBe("bad")
     expect(keyVerdict({ ...ok, key_match: null })?.tone).toBe("unknown")
     expect(keyVerdict({ ...ok, key_match: true })?.tone).toBe("ok")
+    expect(keyVerdict({ ...ok, mode: "basic", key_match: null })).toBeNull() // no key to compare
     expect(keyVerdict({ ok: false, error: "auth" })).toBeNull() // nothing learned about the key
     expect(threemaDe["threema.test.keyMismatch"]).not.toBe(threemaDe["threema.test.keyUnknown"])
   })
@@ -114,6 +116,102 @@ describe("Threema states", () => {
     )
     expect(threemaSummary(t, { type: "threema_bc", bc_kind: "group", bc_target: "g1234", bc_target_name: "SOC" })).toBe("threema.bc.kind.group: SOC")
     expect(threemaSummary(t, { type: "threema_bc", bc_target: "" })).toBe("–")
+  })
+})
+
+describe("a pasted list of recipients", () => {
+  const read = (s: string) => parseRecipientList(s).items.map((x) => `${x.threema_id}|${x.label}`)
+  it("reads an ID per line with its label, whatever separates them", () => {
+    expect(read("ABCD1234\n\n efgh5678 \r\nIJKL9012 Anna Muster\nMNOP3456; Bereitschaft\nQRST7890,Ben\nUVWX1234 - Team B\nYZAB5678\tTab")).toEqual([
+      "ABCD1234|",
+      "EFGH5678|",
+      "IJKL9012|Anna Muster",
+      "MNOP3456|Bereitschaft",
+      "QRST7890|Ben",
+      "UVWX1234|Team B",
+      "YZAB5678|Tab",
+    ])
+  })
+  it("reads the list of a script, the names from its comments", () => {
+    const script = 'THREEMA_RECIPIENTS = [\n# Mia\n    "KLMN2345",\n \n# Ben\n    "PQRS6789"\n]'
+    expect(parseRecipientList(script)).toEqual({
+      items: [
+        { threema_id: "KLMN2345", label: "Mia" },
+        { threema_id: "PQRS6789", label: "Ben" },
+      ],
+      bad: [],
+      twice: [],
+    })
+    expect(read("'ABCD1234',  # Anna\n\"EFGH5678\", // Ben O'Neill")).toEqual(["ABCD1234|Anna", "EFGH5678|Ben O'Neill"])
+    expect(read('["ABCD1234", "EFGH5678"]')).toEqual(["ABCD1234|", "EFGH5678|"])
+    expect(parseRecipientList("# ABCD1234 left the team\nEFGH5678")).toEqual({ items: [{ threema_id: "EFGH5678", label: "" }], bad: [], twice: [] })
+  })
+  it("takes several IDs in one line", () => {
+    expect(read("ABCD1234, EFGH5678;IJKL9012")).toEqual(["ABCD1234|", "EFGH5678|", "IJKL9012|"])
+  })
+  it("never takes a name of eight letters for an ID – a code would go to a stranger", () => {
+    expect(read("ABCD1234 Bernhard\nEFGH5678, Bernhard\nIJKL9012 BERNHARD\nBernhard: MNOP3456\nBERNHARD: UVWX1234\nBernhard QRST7890")).toEqual([
+      "ABCD1234|Bernhard",
+      "EFGH5678|Bernhard",
+      "IJKL9012|BERNHARD",
+      "MNOP3456|Bernhard",
+      "UVWX1234|BERNHARD",
+      "QRST7890|Bernhard",
+    ])
+    expect(parseRecipientList("Security Team:\nStefanie Huber\nPersonen\nanna1234@corp.example\ncontacts: [")).toEqual({ items: [], bad: [1, 2, 3, 4], twice: [] })
+  })
+  it("asks about an ID without a digit", () => {
+    expect(parseRecipientList("KXQWRTZP Anna\nABCD1234, BERNHARD").items).toEqual([
+      { threema_id: "KXQWRTZP", label: "Anna", check: true },
+      { threema_id: "ABCD1234", label: "" },
+      { threema_id: "BERNHARD", label: "", check: true },
+    ])
+  })
+  it("loses no ID of a line with several", () => {
+    expect(read('RECIPIENTS = ["ABCD1234", "EFGH5678"]')).toEqual(["ABCD1234|", "EFGH5678|"])
+    expect(read('"ABCD1234", "EFGH5678",  # Team A')).toEqual(["ABCD1234|Team A", "EFGH5678|Team A"])
+    expect(read("ABCD1234 EFGH5678")).toEqual(["ABCD1234|", "EFGH5678|"])
+    expect(read("abcd1234, efgh5678")).toEqual(["ABCD1234|", "EFGH5678|"])
+    expect(read("Anna, ABCD1234, Ben, EFGH5678")).toEqual(["ABCD1234|Anna", "EFGH5678|Ben"])
+    expect(read("ABCD1234, Anna, EFGH5678, Ben")).toEqual(["ABCD1234|Anna", "EFGH5678|Ben"])
+    expect(read("ABCD1234 Anna, EFGH5678 Ben")).toEqual(["ABCD1234|Anna", "EFGH5678|Ben"])
+    expect(read('{"ABCD1234": "Anna", "EFGH5678": "Ben"}')).toEqual(["ABCD1234|Anna", "EFGH5678|Ben"])
+    // not clear whose name it is: named, not guessed
+    expect(parseRecipientList("ABCD1234, Anna, Team, EFGH5678, Ben")).toEqual({ items: [], bad: [1], twice: [] })
+  })
+  it("names a line whose second ID is not sure, and takes no date or number for one", () => {
+    expect(read("ABCD1234 20240115\nEFGH5678, 20240115")).toEqual(["ABCD1234|20240115", "EFGH5678|20240115"])
+    const lines = ["Tel 12345678", "ABCD1234, efgh5678", "abcd1234, kxqwrtzp", "ABCD1234 Anna, KXQWRTZP Ben", "ABCD1234, KXQWRTZP, Anna"]
+    expect(parseRecipientList(lines.join("\n"))).toEqual({ items: [], bad: [1, 2, 3, 4, 5], twice: [] })
+    expect(parseRecipientList('ABCD1234 = (BERNHARD)\nEFGH5678: {"name": "Ben"},').items.map((x) => x.threema_id)).toEqual(["ABCD1234", "EFGH5678"])
+  })
+  it("keeps labels tidy", () => {
+    expect(read('{"id": "ABCD1234", "name": "Anna"}\nBen <EFGH5678>\nCarl (IJKL9012)\n1. MNOP3456 Dora\n"QRST7890", /* Emil */\n# Frida\n\u200bUVWX1234')).toEqual([
+      "ABCD1234|Anna",
+      "EFGH5678|Ben",
+      "IJKL9012|Carl",
+      "MNOP3456|Dora",
+      "QRST7890|Emil",
+      "UVWX1234|Frida",
+    ])
+  })
+  it("gives a name in a comment to the right ID", () => {
+    expect(read('# Anna\n# "ABCD1234",\n"EFGH5678",')).toEqual(["EFGH5678|"])
+    expect(read("# BERNHARD\nABCD1234")).toEqual(["ABCD1234|BERNHARD"])
+    expect(read('("ABCD1234", "Anna"),\nEFGH5678 Ben (SOC)\nIJKL9012 Team #1')).toEqual(["ABCD1234|Anna", "EFGH5678|Ben (SOC)", "IJKL9012|Team #1"])
+  })
+  it("says which lines have no ID and which ID is there twice (the first one counts)", () => {
+    expect(parseRecipientList("ABCD1234 Anna\nABC\n*COBENWS\nABCD12345\nabcd1234 noch einmal")).toEqual({
+      items: [{ threema_id: "ABCD1234", label: "Anna" }],
+      bad: [2, 3, 4],
+      twice: ["ABCD1234"],
+    })
+    expect(parseRecipientList("")).toEqual({ items: [], bad: [], twice: [] })
+  })
+  it("keeps a label the server takes: at most 80 whole characters", () => {
+    expect(parseRecipientList(`ABCD1234 ${"x".repeat(200)}`).items[0].label).toHaveLength(80)
+    const emoji = parseRecipientList(`ABCD1234 ${"x".repeat(79)}😀y`).items[0].label
+    expect(emoji).toBe("x".repeat(79) + "😀")
   })
 })
 
@@ -163,7 +261,7 @@ describe("Threema texts", () => {
     for (const lang of [de, en]) {
       for (const c of CHANNEL_TYPES) expect(lang[`notify.channel.${c}`], c).toBeTruthy()
       for (const e of ["no_credits", "key_changed", "unknown_id", "no_recipients", "no_threema"]) expect(lang[`notify.err.${e}`], e).toBeTruthy()
-      for (const r of ["key_changed", "unknown_id", "gateway_changed"]) expect(lang[`threema.link.ended.${r}`], r).toBeTruthy()
+      for (const r of ["key_changed", "unknown_id", "gateway_changed", "mode_changed"]) expect(lang[`threema.link.ended.${r}`], r).toBeTruthy()
       expect(lang["personal.threema.title"]).toBeTruthy()
     }
   })

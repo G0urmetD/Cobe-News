@@ -1,6 +1,6 @@
 ---
 title: Benachrichtigungen
-summary: Desktop-Benachrichtigungen im Browser für jede Person, dazu Kanäle (Teams, Slack, Discord, Telegram, Mattermost, ntfy, Gotify, E-Mail, Webhook), Regeln und das Zustellprotokoll für Admins.
+summary: Desktop-Benachrichtigungen im Browser für jede Person, dazu Kanäle (Teams, Slack, Discord, Telegram, Mattermost, ntfy, Gotify, Threema, Threema Broadcast, E-Mail, Webhook), Regeln und das Zustellprotokoll für Admins.
 audience: all
 ---
 
@@ -12,7 +12,7 @@ Cobe News meldet neue Meldungen auf zwei Wegen:
 |---|---|---|
 | Für wen | jede Person für sich (Leser und Admins) | das Team – eingerichtet von Admins |
 | Wo einstellen | *Einstellungen → Benachrichtigungen* | *Einstellungen → Kanäle & Regeln* |
-| Wohin | Systembenachrichtigung dieses Browsers | Teams, Slack, Discord, Telegram, Mattermost, ntfy, Gotify, E-Mail oder ein eigener Webhook |
+| Wohin | Systembenachrichtigung dieses Browsers | Teams, Slack, Discord, Telegram, Mattermost, ntfy, Gotify, Threema, Threema Broadcast, E-Mail oder ein eigener Webhook |
 | Was | neue Security-Meldungen aus dem News-Feed | Security-Meldungen, Vendor News und Zustand der Quellen |
 
 - **Desktop:** Du wählst Schweregrade, Quellen, Themen und auf Wunsch Systeme und Schlagwörter – „nur Palo Alto, nur
@@ -27,7 +27,7 @@ Dazu kommen Wege, die nur dich betreffen:
 
 | Was | Für wen | Wo | Mehr |
 |---|---|---|---|
-| Hersteller-News deiner Produkte – per E-Mail, Desktop-Push oder Microsoft Teams, mit Ruhezeiten, Abwesenheit und Wochenrückblick | Mitglieder eines Teams, wenn ein Admin die Wege freigegeben hat | *Einstellungen → Benachrichtigungen*, Reiter *Hersteller-News meiner Produkte* | [Hersteller-News meiner Produkte](#meine-produkte) |
+| Hersteller-News deiner Produkte – per E-Mail, Desktop-Push, Microsoft Teams oder Threema, mit Ruhezeiten, Abwesenheit und Wochenrückblick | Mitglieder eines Teams, wenn ein Admin die Wege freigegeben hat | *Einstellungen → Benachrichtigungen*, Reiter *Hersteller-News meiner Produkte* | [Hersteller-News meiner Produkte](#meine-produkte) |
 | Security-Meldungen nach eigener Auswahl – per E-Mail, Microsoft Teams oder Threema | jede Person, wenn ein Admin es erlaubt hat | *Einstellungen → Benachrichtigungen*, Reiter *Security-Meldungen* | [Security-Meldungen nur für dich](#security-meldungen) |
 | Neues zu einzelnen CVEs (Fix, KEV, EPSS, zurückgezogen) | jede Person | Stern an einer CVE, Seitenleiste *Beobachtete CVEs* | [CVEs beobachten](#cves-beobachten) |
 | Support-Ende als Kalender-Abo | jede Person (Leser: die Produkte aus dem Team) | *Einstellungen → Benachrichtigungen*, Reiter *Kalender* | [Kalender (iCal)](#kalender-ical) |
@@ -211,15 +211,18 @@ gleich – du brauchst nur deine Threema-ID.
 3. Den Code eintragen und „Verknüpfen“ klicken. Danach steht dort „Verknüpft: ABCD1234“.
 4. Den Weg **Threema** einschalten und „Speichern“. „Testnachricht“ schickt eine Probe.
 
-- Die Nachrichten sind **Ende-zu-Ende verschlüsselt**: Cobe News verschlüsselt jede Nachricht selbst für den Schlüssel
-  deiner ID. Threema sieht nur, dass eine Nachricht an dich geht – nicht, was darin steht.
-- Beim Verknüpfen merkt sich Cobe News den **Schlüssel** deiner ID. Ändert er sich (neues Gerät ohne Backup, eine neue
-  ID), geht nichts mehr hinaus: Die Verknüpfung endet, der Weg zeigt den Grund. Einfach neu verknüpfen.
+- Läuft das Gateway im **End-to-End-Modus**, verschlüsselt Cobe News jede Nachricht selbst für den Schlüssel deiner ID.
+  Threema sieht nur, dass eine Nachricht an dich geht – nicht, was darin steht. Im **Basis-Modus** verschlüsselt Threema
+  und kann den Text dabei lesen. Was gilt, steht beim Weg Threema.
+- Beim Verknüpfen merkt sich Cobe News im End-to-End-Modus den **Schlüssel** deiner ID. Ändert er sich (neues Gerät
+  ohne Backup, eine neue ID), geht nichts mehr hinaus: Die Verknüpfung endet, der Weg zeigt den Grund. Einfach neu
+  verknüpfen.
 - Die Verknüpfung gilt für beides – **Hersteller-News meiner Produkte** und **Security-Meldungen**. „Trennen“ schaltet
   Threema in beiden aus. Beobachtete CVEs kommen über dieselben Wege, also auch per Threema.
 - Eine Threema-ID kann nur mit einem Konto verknüpft sein. Codes gibt es höchstens fünf pro Stunde und Person (und drei
   pro Stunde an dieselbe ID); ein Code gilt 10 Minuten, nach fünf falschen Versuchen ist er ungültig.
-- Wechselt ein Admin die Gateway-ID, enden alle Verknüpfungen – du verknüpfst dann neu.
+- Wechselt ein Admin die Gateway-ID, enden alle Verknüpfungen – du verknüpfst dann neu. Beim Wechsel des Gateways von
+  Basis auf End-to-End enden die im Basis-Modus verknüpften.
 - **Kein Code angekommen?** Ist in der Threema-App *Einstellungen → Datenschutz → Unbekannte blockieren* an (bei Threema
   Work auch von der Firma vorgegeben), verwirft die App Nachrichten der Gateway-ID still – Threema meldet sie Cobe News
   trotzdem als gesendet. Die Gateway-ID (`*` und 7 Zeichen – sie steht beim Weg Threema, solange der Code unterwegs ist)
@@ -329,8 +332,8 @@ verpasste Woche, nie mehrere alte. Ohne eingerichteten E-Mail-Server wird nichts
 
 ## Security-Meldungen nur für dich {#security-meldungen}
 
-Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder deinen eigenen Teams-Webhook – wie eine
-[Regel](#regel-systeme), nur für dich, ohne Admin. Den Reiter *Security-Meldungen* unter
+Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse, deinen eigenen Teams-Webhook oder deine
+Threema-ID – wie eine [Regel](#regel-systeme), nur für dich, ohne Admin. Den Reiter *Security-Meldungen* unter
 [*Einstellungen → Benachrichtigungen*](/settings/notifications?tab=news) gibt es, sobald ein Admin es erlaubt
 ([Einstellungen → Teams](/docs/anmeldung#teams-persoenlich), ab Werk aus) – für jede Person, auch ohne Team.
 
@@ -364,7 +367,7 @@ Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder 
 - **Abwesenheit**: Bist du [abwesend](#abwesenheit) (ohne „Trotzdem auch an mich“), kommt nichts, und nichts wartet auf
   deine Rückkehr – die News-Liste hat alles. Eine Vertretung gibt es hier nicht.
 - **Stummgeschaltet**: Meldungen, deren CVEs du alle [stummgeschaltet](#stummschalten) hast, kommen nicht.
-- **Fehler**: Nimmt der E-Mail-Server gerade nicht an (z. B. Greylisting), antwortet Teams mit einem Fehler oder kommt
+- **Fehler**: Nimmt der E-Mail-Server gerade nicht an (z. B. Greylisting), antworten Teams oder Threema mit einem Fehler oder kommt
   keine Verbindung zustande, versucht Cobe News es später mit wachsender Pause erneut. Lehnt der Mail-Server deine Adresse
   endgültig ab oder blieb nur die Antwort aus (die Nachricht könnte angekommen sein), nicht. Unter dem Weg steht die
   letzte Zustellung oder der letzte Fehler.
@@ -487,7 +490,7 @@ Beim EPSS gilt eine kleine Spanne: Ist das Perzentil einmal über 0,9 gemeldet, 
 nachdem es unter 0,85 gefallen ist – Schwanken um 0,9 erzeugt keine Meldungsserie. Der Anstieg um 0,1 zählt vom
 letzten gemeldeten Wert (oder dem tiefsten Wert seither).
 
-- **Wege.** Die Meldungen kommen über deine [persönlichen Wege](#meine-produkte-einschalten) – E-Mail, Desktop, Teams –,
+- **Wege.** Die Meldungen kommen über deine [persönlichen Wege](#meine-produkte-einschalten) – E-Mail, Desktop, Teams, Threema –,
   mit denselben Regeln: nur Neues, genau einmal, gesammelt pro Runde, begrenzte Runden. Die Filter *Art* und *Schwere*
   gelten für beobachtete CVEs nicht – du hast die CVE ja selbst gewählt.
 - **Ohne Team.** Beobachten geht für jede Person. Wer in keinem Team ist, aber eine CVE beobachtet, sieht den Reiter
@@ -516,7 +519,7 @@ Einsatz), [bestätige](/docs/vendor-news#treffer-bestaetigen) ihn – das gilt f
 
 **Was es bewirkt – nur für dich:**
 
-- **Keine persönlichen Benachrichtigungen** dafür auf deinen Wegen (E-Mail, Desktop-Push, eigener Teams-Webhook):
+- **Keine persönlichen Benachrichtigungen** dafür auf deinen Wegen (E-Mail, Desktop-Push, eigener Teams-Webhook, Threema):
   Vendor News eines stummen Produkts, Befunde, deren CVEs alle stumm sind, und die Meldungen einer stummen
   **beobachteten CVE** – auch die beobachtete CVE war deine Wahl, die neuere gilt bis zu ihrem Ende. Was in der Zeit
   ausfällt, kommt später nicht nach.
@@ -578,8 +581,8 @@ unsere Firewalls, bitte heute patchen“.
    Weiterleitungs-Kanal festgelegt hat.
 3. Optional einen **Kommentar** schreiben (höchstens 1000 Zeichen), **Weiterleiten**.
 
-Die Nachricht geht in den **Kanal des Teams** (Teams, Slack, Discord, Telegram, Mattermost, ntfy, Gotify, E-Mail oder
-Webhook) und enthält: wer weiterleitet, den Titel, einen Link nach Cobe News und – bei einem Befund – die
+Die Nachricht geht in den **Kanal des Teams** (Teams, Slack, Discord, Telegram, Mattermost, ntfy, Gotify, Threema,
+Threema Broadcast, E-Mail oder Webhook) und enthält: wer weiterleitet, den Titel, einen Link nach Cobe News und – bei einem Befund – die
 [Dringlichkeit](/docs/vendor-news#dringlichkeit) und eure Versionen. Bei einer Meldung stehen eure Versionen dabei,
 wenn ihre Details ein gefolgtes Produkt betreffen. In den Chat-Kanälen ist sie dieselbe **Karte** wie eine
 Benachrichtigung ([So sieht eine Nachricht aus](#nachrichten-format)): Produkt (nur wenn sicher bekannt), Quelle,
@@ -606,9 +609,9 @@ Gut zu wissen:
 
 ## Kanäle {#kanaele .admin}
 
-Ein Kanal ist ein Ziel: ein Postfach, ein Teams-, Slack-, Discord- oder Telegram-Chat oder ein eigener
-[Webhook](term:webhook). Du findest die Kanäle unter [*Einstellungen → Kanäle & Regeln*](/settings/rules), Reiter
-„Kanäle“.
+Ein Kanal ist ein Ziel: ein Postfach, ein Chat (Teams, Slack, Discord, Telegram, Mattermost), ein Push-Dienst (ntfy,
+Gotify), Threema oder ein eigener [Webhook](term:webhook). Du findest die Kanäle unter
+[*Einstellungen → Kanäle & Regeln*](/settings/rules), Reiter „Kanäle“.
 
 | Kanal | Ziel | Format |
 |---|---|---|
@@ -620,6 +623,8 @@ Ein Kanal ist ein Ziel: ein Postfach, ein Teams-, Slack-, Discord- oder Telegram
 | Mattermost | Incoming-Webhook-URL `https://…/hooks/…` | Markdown (entschärft), Farbe nach Schwere |
 | ntfy | Server, Thema, optional Zugriffs-Token | reiner Text, Priorität nach Schwere |
 | Gotify | Server und Anwendungs-Token | reiner Text, Priorität nach Schwere |
+| Threema | bis zu 50 Threema-IDs, jede mit Code bestätigt; braucht das [Threema Gateway](#threema-gateway) | Text-Nachricht, höchstens 3500 Bytes |
+| Threema Broadcast | Verteilerliste oder Gruppe einer Broadcast-ID, API-Schlüssel (siehe [Threema Broadcast](#threema-broadcast)) | Text-Nachricht, höchstens 3500 Bytes |
 | Webhook | eigene URL, z. B. ein n8n-Workflow | JSON, Version 1 (siehe [Webhook](#webhook)) |
 
 Text aus den Feeds wird für jedes Format entschärft: kein `@everyone` in Discord, kein `<!channel>` in Slack, keine
@@ -628,7 +633,8 @@ eigenen Links in Teams, kein `@channel` und kein Markdown in Mattermost; Links n
 ### So sieht eine Nachricht aus {#nachrichten-format}
 
 In Teams, Slack, Discord, Mattermost und Telegram ist jede Meldung eine **Karte** mit beschrifteten Feldern; ntfy und
-Gotify bekommen denselben Inhalt als knappen Text. Die Farbe richtet sich nach der Schwere.
+Gotify bekommen denselben Inhalt als knappen Text. Die Farbe richtet sich nach der Schwere. **Threema** (Gateway und
+Broadcast) bekommt die Karte als Text: Titel fett, darunter die Felder, der Link zum Artikel und der Link nach Cobe News.
 
 | Feld | Inhalt |
 |---|---|
@@ -655,7 +661,7 @@ Google hat ein Notfall-Update für Chrome veröffentlicht. Die Lücke CVE-2026-1
 Kommen **mehr als 3** Meldungen auf einmal (eine [Sammelnachricht](#einmal-pro-kanal)), wird daraus eine **kompakte
 Liste**: eine Zeile je Meldung – „Titel · Produkt · Kategorie“, der Titel öffnet die Meldung in Cobe News – und
 „… und N weitere in Cobe News“. So bleibt jede Nachricht unter den Grenzen der Dienste (Discord: ein Embed, Slack:
-höchstens 50 Blöcke, Telegram: unter 4096 Zeichen). Die Sprache der Beschriftungen ist die der Regel. Wie die
+höchstens 50 Blöcke, Telegram: unter 4096 Zeichen, Threema: höchstens 3500 Bytes). Die Sprache der Beschriftungen ist die der Regel. Wie die
 E-Mail aussieht, steht unter [So sieht die E-Mail aus](#mail-format). Der Knopf „Testen“ schickt die neueste Meldung
 (mit ihrem Produkt, wenn bekannt) oder ein Beispiel in genau diesem Aussehen.
 
@@ -878,15 +884,35 @@ geht nur im Header `X-Gotify-Key` mit, nie in der URL.
 
 > [!NOTE]
 > Mattermost, ntfy und Gotify gehen nur über `https://` und durch dieselbe Egress-Prüfung wie alle Webhooks: öffentliche
-> Adressen, interne nur über `WEBHOOK_PRIVATE_NETS`, Loopback, Link-Local, die eigenen Docker-Netze und der Docker-Host
-> nie. Als **persönliche Wege** (Hersteller-News meiner Produkte) gibt es sie bisher nicht – nur als Kanäle für Regeln
+> Adressen; interne, die eigenen Docker-Netze und der Docker-Host nur über `WEBHOOK_PRIVATE_NETS`; Loopback und
+> Link-Local nie. Als **persönliche Wege** (Hersteller-News meiner Produkte) gibt es sie bisher nicht – nur als Kanäle für Regeln
 > und Team-Weiterleitungen.
 
 ### Threema Gateway {#threema-gateway}
 
 Alle Threema-Nachrichten – Kanäle „Threema“, Bestätigungscodes und der persönliche Weg – gehen von **einer Gateway-ID**
-eurer Organisation aus, im **End-to-End-Modus**: Cobe News verschlüsselt jede Nachricht selbst (NaCl), Threema sieht
-den Text nicht. Das Gateway ist ab Werk aus; jede Nachricht kostet Credits (bei Threema zu kaufen).
+eurer Organisation aus. Das Gateway ist ab Werk aus; jede Nachricht kostet Credits (bei Threema zu kaufen).
+
+Threema richtet eine Gateway-ID für einen von zwei Modi ein. In Cobe News muss unter **Modus der Gateway-ID** derselbe
+stehen, sonst lehnt Threema jede Nachricht ab:
+
+| Modus | Was ihr braucht | Wer den Text lesen kann |
+|---|---|---|
+| **End-to-End** (empfohlen) | Gateway-ID, API-Secret und privaten Schlüssel | nur Cobe News und die Empfänger: Cobe News verschlüsselt jede Nachricht selbst (NaCl) |
+| **Basis** | Gateway-ID und API-Secret | auch Threema: Die Nachricht geht über TLS an Threema und wird erst dort verschlüsselt |
+
+Schickt ihr heute schon mit einem eigenen Skript über `send_simple`, ist eure ID im Basis-Modus.
+
+**Basis-Modus einrichten**
+
+1. Unter [*Einstellungen → Kanäle & Regeln*](/settings/rules) in der Zeile **Threema Gateway** auf „Einrichten“
+   klicken und den Modus „Basis“ wählen.
+2. **Gateway-ID** (`*XXXXXXX`) und **API-Secret** eintragen und speichern.
+3. „Prüfen“ mit einer eigenen Threema-ID im Feld „Testnachricht an“. Ohne ID prüft Cobe News nur Zugangsdaten und
+   Credits; ob die ID im Basis-Modus senden darf, zeigt erst die Testnachricht.
+4. **Einschalten** und speichern.
+
+**End-to-End-Modus einrichten**
 
 1. Unter [*Einstellungen → Kanäle & Regeln*](/settings/rules) in der Zeile **Threema Gateway** auf „Einrichten“
    klicken.
@@ -928,6 +954,10 @@ den Text nicht. Das Gateway ist ab Werk aus; jede Nachricht kostet Credits (bei 
   verfällt nach einer Woche.
 - **Gateway-ID wechseln**: Das ist ein neuer Absender. Alle Empfänger der Threema-Kanäle werden pausiert und müssen neu
   bestätigt werden, alle persönlichen Verknüpfungen enden. Das API-Secret ist neu einzutragen.
+- **Modus wechseln** (gleiche Gateway-ID): Von End-to-End auf Basis bleibt alles bestätigt, der private Schlüssel bleibt
+  gespeichert. Von Basis auf End-to-End werden alle pausiert, die im Basis-Modus bestätigt wurden, und ihre persönlichen
+  Verknüpfungen enden – ihr Schlüssel ist noch nicht bestätigt, das holt ein neuer Code nach.
+  Stellt ihr wieder auf Basis, gelten diese Empfänger ohne neuen Code weiter; Personen verknüpfen ihre ID neu.
 - **Proxy**: Ist auf dem Server `HTTPS_PROXY` gesetzt, gehen die Anfragen ab Werk darüber („Über den Proxy“). Der Proxy
   muss `msgapi.threema.ch` (Gateway) und `broadcast.threema.ch` (nur für Threema Broadcast) erlauben, jeweils Port 443.
   Lehnt er ab, ging nichts hinaus: Cobe News zeigt es als Fehler und versucht es später erneut.
@@ -942,6 +972,7 @@ Er braucht das eingerichtete und eingeschaltete [Threema Gateway](#threema-gatew
 
 1. Einen Kanal „Threema“ anlegen, Namen vergeben, speichern.
 2. Unter **Empfänger** die Threema-ID eintragen (z. B. `ABCD1234`, optional eine Bezeichnung) und „Hinzufügen“.
+   Für viele auf einmal: „Mehrere einfügen“ ([unten](#threema-liste)).
 3. „Code senden“: Die Person bekommt eine Threema-Nachricht mit einem sechsstelligen Code und nennt ihn dir.
 4. Den Code eintragen und „Bestätigen“. Erst dann bekommt die ID Meldungen.
 
@@ -950,10 +981,10 @@ blockieren*, bei Threema Work evtl. von der Firma vorgegeben): Sie fügt die Gat
 (Kontakt per Threema-ID), dann einen neuen Code senden. Threema meldet solche Nachrichten als gesendet – Cobe News sieht
 das nicht.
 
-- Beim Bestätigen merkt sich Cobe News den **Schlüssel** der ID. Ändert er sich, geht an diese ID nichts mehr: Sie wird
-  **pausiert** („pausiert – Schlüssel geändert“), bis sie mit einem neuen Code bestätigt ist. Die anderen Empfänger bekommen die
-  Meldung trotzdem. Den aktuellen Schlüssel fragt Cobe News beim Senden höchstens stündlich neu ab – eine Änderung fällt
-  also spätestens nach einer Stunde auf.
+- Beim Bestätigen merkt sich Cobe News im End-to-End-Modus den **Schlüssel** der ID. Ändert er sich, geht an diese ID
+  nichts mehr: Sie wird **pausiert** („pausiert – Schlüssel geändert“), bis sie mit einem neuen Code bestätigt ist.
+  Die anderen Empfänger bekommen die Meldung trotzdem. Den aktuellen Schlüssel fragt Cobe News beim Senden höchstens
+  stündlich neu ab – eine Änderung fällt also spätestens nach einer Stunde auf.
 - Ein Code gilt 10 Minuten; höchstens einer pro Minute und Empfänger und 20 pro Stunde und Kanal; nach fünf falschen
   Versuchen ist er ungültig.
 - **Format**: reiner Text, Threemas eigenes Fett nur für die Überschriften. Was aus Feeds kommt, kann kein
@@ -969,6 +1000,22 @@ das nicht.
 - Bleibt die Antwort nach dem Senden aus oder ist unlesbar (Zeitüberschreitung, abgebrochene Verbindung), ist die
   Nachricht vielleicht angekommen: Cobe News zählt sie dann als gesendet und schickt sie nicht noch einmal (das
   Protokoll des Servers vermerkt es) – lieber eine verlorene als eine doppelte Nachricht.
+
+### Mehrere Empfänger einfügen {#threema-liste}
+
+Eine ID je Zeile, dahinter auf Wunsch eine Bezeichnung. Auch die Liste aus einem Skript geht, mit dem Namen als
+Kommentar:
+
+```
+ABCD1234 Anna
+EFGH5678; Bereitschaft
+# Ben
+"IJKL9012",
+```
+
+Cobe News zeigt vor dem Hinzufügen, welche Empfänger es erkannt hat, und nennt Zeilen, in denen keine ID eindeutig
+zu erkennen ist. Auskommentierte IDs (`# ABCD1234`) lässt es weg. Schon eingetragene IDs bleiben, wie sie sind. Auch hier bestätigt jede Person ihre ID mit einem eigenen Code – ein Tippfehler schickt so
+keine Meldungen an Fremde.
 
 ### Threema Broadcast {#threema-broadcast}
 
@@ -1031,7 +1078,7 @@ Versuch etwas angenommen hat – ein Kanal, der alles ablehnt, verliert keine Me
 | Die Regeln des Kanals ließen sich nicht auswerten | Die Datenbank antwortete nicht rechtzeitig; Cobe News versucht es von selbst erneut. Bleibt es dabei, ins Log schauen. Andere Kanäle sind nicht betroffen. |
 | Keine Threema-Credits mehr | Im Threema Gateway Credits kaufen; Cobe News versucht es später erneut. |
 | Kein bestätigter Empfänger | Im Threema-Kanal mindestens eine ID mit Code bestätigen. |
-| Threema hat das Senden abgelehnt | HTTP 400: Ist die Gateway-ID im End-to-End-Modus eingerichtet? Die Empfänger bleiben bestätigt. |
+| Threema hat das Senden abgelehnt | HTTP 400: Passt der Modus (End-to-End oder Basis) zur Gateway-ID? Im Basis-Modus kann auch die Threema-ID falsch sein. Die Empfänger bleiben bestätigt; wird nur **einer** dauerhaft abgelehnt, während die anderen die Meldungen bekommen, pausiert er. |
 
 Jeder Versuch – auch jeder Test – steht im [Zustellprotokoll](#zustellprotokoll), mit HTTP-Status bzw. SMTP-Code.
 
@@ -1090,7 +1137,7 @@ mit Umlauten im Klartext):
 | Feld | Bedeutung |
 |---|---|
 | `version` | Format-Version, zurzeit `1`. Neue Felder können dazukommen; eine inkompatible Änderung erhöht die Version. |
-| `type` | `news.stories` oder `news.test` (Knopf „Testen“). |
+| `type` | `news.stories`, `news.forward` ([Weiterleitung ans Team](#weiterleiten)) oder `news.test` (Knopf „Testen“). |
 | `id` | Kennung der Nachricht, gleich dem Header `X-Cobe-Delivery`. Dieselbe Nachricht hat beim erneuten Versand dieselbe `id`; ein Test bekommt jedes Mal eine neue. |
 | `sent_at` | Zeitpunkt des Versands (UTC). |
 | `app_url` | Adresse dieser Installation (`BASE_URL`). |
@@ -1139,7 +1186,7 @@ nicht vertrauenswürdig zu behandeln.
 |---|---|
 | `Content-Type` | `application/json` |
 | `User-Agent` | `Cobe-News-Webhook/1` |
-| `X-Cobe-Event` | wie `type`: `news.stories` oder `news.test` |
+| `X-Cobe-Event` | wie `type`: `news.stories`, `news.forward` oder `news.test` |
 | `X-Cobe-Delivery` | wie `id` |
 | `X-Cobe-Timestamp` | Unix-Zeit in Sekunden – nur mit Signatur |
 | `X-Cobe-Signature` | `sha256=` und die HMAC als Hex – nur mit Signatur |
@@ -1343,13 +1390,14 @@ gespeichert waren, behalten ihre Einstellung.
 - **Ein:** Der Aufruf geht über den Proxy, und der Proxy löst den Namen auf. Cobe News prüft dann nur Adressen, die
   direkt in der URL stehen. Richtig für Dienste im Internet, wenn euer Netz nur über den Proxy hinausgeht.
 
-Teams, Slack, Discord und Telegram gehen immer über den Proxy, wenn einer gesetzt ist.
+Teams, Slack, Discord, Telegram, Mattermost, ntfy und Gotify gehen immer über den Proxy, wenn einer gesetzt ist. Das
+Threema Gateway und Threema Broadcast haben einen eigenen Schalter „Über den Proxy“ (ab Werk an).
 
 ### Erlaubte Ziele {#webhook-ziele}
 
 **Teams und Slack** nehmen ab Werk nur URLs auf `hooks.slack.com`, `*.webhook.office.com`, `*.logic.azure.com` und
 `*.powerplatform.com`. Weitere Hosts trägt ein Admin in `WEBHOOK_HOSTS` in der [.env](term:envfile) ein
-(kommagetrennt, genau oder mit `*.` für alle Namen darunter). Discord und Telegram haben feste Hosts; der generische
+(kommagetrennt, genau oder mit `*.` für alle Namen darunter). Discord, Telegram und Threema haben feste Hosts; der generische
 Webhook hat keine Host-Liste.
 
 **Interne Adressen** sind für alle Kanäle ab Werk gesperrt – auch für den Webhook. Erlaubt sind nur öffentliche

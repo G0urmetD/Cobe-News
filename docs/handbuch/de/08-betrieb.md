@@ -27,7 +27,7 @@ Alles, was die Installation selbst betrifft (Adresse, Zertifikat, Netz, Datenban
 | `APP_PORT` | http-Port der App, fest an `127.0.0.1` gebunden: für den Health-Check, Prometheus auf demselben Host ([Metriken](/docs/api#prometheus-konfiguration)) und einen eigenen Reverse Proxy auf demselben Host | `8096` |
 | `COMPOSE_FILE` | `docker-compose.yml:docker-compose.http.yml` schaltet die Umleitung von http auf https ein ([HTTPS](#http-umleitung)) | nicht gesetzt |
 | `HTTP_PORT` | http-Port, der nur auf https umleitet (nur mit `COMPOSE_FILE` wie oben) | `8094` |
-| `COBE_NEWS_VERSION` | die veröffentlichten, signierten Images statt des lokalen Builds (App, Datenbank, Proxy), z. B. `0.1.52` – nur mit `COMPOSE_FILE=docker-compose.yml:docker-compose.image.yml`; Signaturen vorher mit cosign prüfen (docs/BETRIEB.md). Bis 0.1.48 hieß das `COBE_NEWS_IMAGE` (nur die App) | nicht gesetzt (lokaler Build) |
+| `COBE_NEWS_VERSION` | die veröffentlichten, signierten Images statt des lokalen Builds (App, Datenbank, Proxy), z. B. `0.1.62`; eine [Vorabversion](#vorabversion) mit vollem Tag, z. B. `0.1.62-rc.3` – nur mit `COMPOSE_FILE=docker-compose.yml:docker-compose.image.yml`; Signaturen vorher mit cosign prüfen (docs/BETRIEB.md). Bis 0.1.48 hieß das `COBE_NEWS_IMAGE` (nur die App) | nicht gesetzt (lokaler Build) |
 
 ### Zertifikat {#env-zertifikat}
 
@@ -50,7 +50,7 @@ Alles, was die Installation selbst betrifft (Adresse, Zertifikat, Netz, Datenban
 
 | Variable | Bedeutung | Standard |
 |---|---|---|
-| `SECRET_KEY` | [Hauptschlüssel](term:masterkey) für gespeicherte Geheimnisse (Webhook-URLs, SMTP-, LDAP-Passwort, Entra-Geheimnis, TOTP lokaler Konten). Mindestens 32 zufällige Zeichen, z. B. aus `openssl rand -base64 32` – ein kürzerer (oder einer aus nur wenigen verschiedenen Zeichen) startet, gibt aber beim Start eine Warnung aus und steht als Hinweis unter *Einstellungen → HTTPS & Zertifikat*. Nicht mehr ändern, wenn Geheimnisse gespeichert sind | leer: Schlüsseldatei `./data/secret.key` |
+| `SECRET_KEY` | [Hauptschlüssel](term:masterkey) für gespeicherte Geheimnisse (Webhook-URLs, Bot-Tokens, Threema-Schlüssel, SMTP- und LDAP-Passwort, Entra-Geheimnis, NVD-Schlüssel, TOTP lokaler Konten). Mindestens 32 zufällige Zeichen, z. B. aus `openssl rand -base64 32` – ein kürzerer (oder einer aus nur wenigen verschiedenen Zeichen) startet, gibt aber beim Start eine Warnung aus und steht als Hinweis unter *Einstellungen → HTTPS & Zertifikat*. Nicht mehr ändern, wenn Geheimnisse gespeichert sind | leer: Schlüsseldatei `./data/secret.key` |
 | `WEBHOOK_HOSTS` | weitere erlaubte Hosts für Teams- und Slack-Kanäle (neben den Microsoft- und Slack-Hosts), z. B. `chat.corp.example` | leer |
 | `WEBHOOK_PRIVATE_NETS` | private Adressen oder Netze, an die Benachrichtigungskanäle senden dürfen (z. B. ein n8n im Firmennetz), z. B. `10.20.0.0/16,192.168.10.5`; auch die eigenen Docker-Netze und der Docker-Host über seine Adresse. Loopback, Link-Local (`169.254.169.254`), „any“ und Multicast bleiben immer gesperrt ([Erlaubte Ziele](/docs/benachrichtigungen#webhook-ziele)) | leer: nur öffentliche Ziele |
 | `SMTP_ALLOW_INTERNAL` | Adresse eines [SMTP](term:smtp)-Relays, das sonst als intern abgelehnt würde (z. B. auf dem Docker-Host hinter dem Gateway `172.31.250.128`; dann auch per Name wie `host.docker.internal`). Loopback, Link-Local, „any“ und Multicast bleiben immer gesperrt | leer |
@@ -122,7 +122,7 @@ docker compose logs app | grep -A1 "Setup token"
 ```
 
 1. Das Repository nach `/opt/cobe-news` holen und hineinwechseln.
-2. `scripts/setup-env.sh` ausführen. Es legt die `.env` an und erzeugt die beiden Datenbank-Passwörter. Ein zweiter
+2. `scripts/setup-env.sh` ausführen. Es legt die `.env` an und erzeugt die drei Datenbank-Passwörter. Ein zweiter
    Aufruf schadet nicht – er ändert nichts, was schon gesetzt ist.
 3. Die `.env` anpassen, falls nötig. `BIND` bleibt zunächst auf `127.0.0.1`.
 4. Mit `docker compose up -d --build` bauen und starten.
@@ -190,7 +190,8 @@ PROXY_ENABLED=0
 veröffentlichten, signierten Images der Version, aus der die Datei stammt – App, Datenbank und Proxy, genauso gehärtet
 wie die normale Installation – und alle drei Container bleiben laufen; nichts steht als „exited“ rot in der Liste. Die
 Container heißen nach dem Stack (z. B. `news-app-1`), die Daten liegen in benannten Volumes (`news_data`, `news_db18`,
-`news_tls`). Ein Update: die neue Datei einfügen (oder `COBE_NEWS_VERSION` setzen) und *Update the stack*. Wer von der
+`news_tls`). Ein Update: erst sichern, dann die neue Datei einfügen (oder `COBE_NEWS_VERSION` setzen, auch auf eine
+[Vorabversion](#vorabversion)) und *Update the stack*. Wer von der
 Datei aus 0.1.48 kommt, löscht `COBE_NEWS_IMAGE` aus den Variablen und entfernt die beiden beendeten Container
 (`assets`, `db-init`, *Prune services*). Sicherung, Rücksicherungs-Test und Wiederherstellung laufen dort mit
 `docker exec` bzw. einem Wegwerf-Container statt mit `docker compose` – alle Schritte, Variablen und Grenzen:
@@ -207,24 +208,29 @@ der neuen Version (Migrationen) – dafür ist nichts von Hand zu tun.
 
 1. **Sicherung anlegen** – in *Einstellungen → Sicherung & Export* mit „Jetzt sichern“ oder per Befehl (unten). Ist die
    Passphrase nicht in der `.env`, sie wie beim [cron-Job](/docs/sicherung#cron) mitgeben.
-2. **Das laufende Image behalten** – damit gibt es einen schnellen Weg zurück.
+2. **Die laufenden Images behalten** (App, Datenbank, Proxy) und die Sicherung aus Schritt 1 **an einen anderen Ort
+   kopieren** – beides braucht ihr für den Weg zurück. Auf dem Server bleiben nur die letzten 7 Sicherungen.
 3. **Neue Version holen** und in `CHANGELOG.md` die Abschnitte „Betrieb“ der neuen Versionen lesen: dort steht, was
    beim Update zu beachten ist.
 4. **`scripts/setup-env.sh`** erneut ausführen. Es ergänzt Werte, die eine neue Version braucht, und lässt alles
    Bestehende unverändert.
 5. **Bauen und starten.**
-6. **Prüfen**: Zustand der Container, Log der App, und im Benutzermenü unter *Version & Changelog* die neue Nummer.
+6. **Prüfen**: Zustand der Container, Log der App, und im Kontomenü unter *Version & Changelog* die neue Nummer.
 
 ```bash
 cd /opt/cobe-news
 docker compose exec -T app python -m app.cli backup
-docker tag cobe-news:latest cobe-news:before-update
+for i in cobe-news cobe-news-db cobe-news-proxy; do docker tag $i:latest $i:before-update; done
 git pull
 scripts/setup-env.sh
 docker compose up -d --build --remove-orphans
 docker compose ps -a
 docker compose logs --tail 50 app
 ```
+
+Mit den **veröffentlichten Images** (`docker-compose.image.yml`) entfallen Behalten und Bauen: `COBE_NEWS_VERSION` in der
+`.env` auf die neue Version setzen, dann `git pull`, `scripts/setup-env.sh`, `docker compose pull` und
+`docker compose up -d --remove-orphans`. Mit **Portainer**: [siehe oben](#portainer).
 
 Die erste Zeile nach dem Start nennt Version und Adresse: `Cobe News 0.1.x – data in /data, https://…`. Kommt die
 App nicht hoch, steht der Grund im Log von `app` oder `db` ([Logs](#logs)).
@@ -238,36 +244,75 @@ wie sie sind.
 
 Admins sehen oben in der Leiste einen kleinen Hinweis, sobald eine neuere Version veröffentlicht ist: **„Version
 0.1.48 verfügbar – Changelog“**. Der Link öffnet die Release-Seite auf GitHub; das **×** schließt den Hinweis für dich
-und diese Version – erscheint eine noch neuere, kommt er wieder. Leser sehen nichts.
+und diese Version – erscheint eine noch neuere, kommt er wieder. Auf dem Handy steht er im Kontomenü. Leser sehen
+nichts.
 
 - **Woher:** die öffentliche Release-Schnittstelle von GitHub (`api.github.com/repos/G0urmetD/Cobe-News/releases/latest`),
   ohne Anmeldung, höchstens alle 12 Stunden – auch nach einem Fehler –, bedingt (`ETag`: unverändert zählt nicht gegen
   GitHubs Grenze von 60 Anfragen pro Stunde), mit kurzer Wartezeit und Größenlimit, über dieselbe Härtung wie jeder
   Abruf. Gesendet wird nur die Anfrage selbst mit der Kennung `Cobe/<Version>` – nichts über eure Installation.
 - **Was zählt:** nur eine fertige Version `x.y.z`, die höher ist als die laufende. Entwürfe, Vorabversionen
-  (`0.1.48-rc1`) und andere Tags werden übergangen.
-- **Abschalten:** im Benutzermenü *Version & Changelog*, Schalter **„Nach neuen Versionen suchen“** (ab Werk an). Aus:
+  (`0.1.62-rc.3`) und andere Tags werden übergangen.
+- **Abschalten:** im Kontomenü *Version & Changelog*, Schalter **„Nach neuen Versionen suchen“** (ab Werk an). Aus:
   keine Anfrage, kein Hinweis. Dort stehen auch die neueste bekannte Version, wann zuletzt geprüft wurde und ein Fehler.
 - **Überwachung:** `/metrics` meldet `cobe_news_update_available` ([Metriken](/docs/api#metriken)).
 
 Der Hinweis ersetzt das Update nicht – das bleibt ein Schritt von euch ([Update in Schritten](#update-schritte)).
 
+### Vorabversion testen {#vorabversion}
+
+Vor manchen Versionen gibt es Vorabversionen zum Testen, z. B. `0.1.62-rc.3`. Cobe News bietet sie nie von selbst an,
+und `latest` zeigt nie auf sie. Ihr wählt sie von Hand:
+
+1. Eine [Sicherung](/docs/sicherung#jetzt-sichern) anlegen und an einen anderen Ort kopieren – ohne sie gibt es keinen
+   Weg zurück.
+2. Die Vorabversion eintragen und starten:
+   - **Veröffentlichte Images:** in der `.env` `COBE_NEWS_VERSION=0.1.62-rc.3` (der volle Tag), dann
+     `docker compose pull` und `docker compose up -d --remove-orphans`.
+   - **Portainer:** dieselbe Variable im Stack, dann *Update the stack*.
+   - **Lokal gebaut:** `git fetch --tags`, `git checkout v0.1.62-rc.3`, dann
+     `docker compose up -d --build --remove-orphans`.
+3. Ist die fertige Version da, sie genauso von Hand eintragen: Unter *Version & Changelog* steht auch bei einer
+   Vorabversion nur `0.1.62`, deshalb kommt für die fertige 0.1.62 **kein** Update-Hinweis.
+
+`cobe-news:latest` in der `docker-compose.yml` ist nur der Name des selbst gebauten Images – dort steht nie eine
+veröffentlichte Version. Zurück: [Zurück zur alten Version](#update-zurueck).
+
 ### Zurück zur alten Version {#update-zurueck}
+
+Hat das Update die Datenbank migriert, startet die alte Version damit nicht – im Log steht dann `Can't locate revision …`.
+Auch ihr `restore` bricht ab, solange die neue Datenbank da ist. Deshalb: die Datenbank leeren und die Sicherung von
+**vor dem Update** mit der alten Version einspielen. Alles, was seit dieser Sicherung dazukam, fehlt danach. Zwischen
+0.1.59 und 0.1.62 liegen Migrationen (0050 bis 0055) – dort ist das immer nötig.
+
+> [!WARNING]
+> `docker volume rm` löscht die Datenbank endgültig. Vorher prüfen, dass die Sicherung von vor dem Update da ist – mit
+> Passphrase (`.tar.enc`) bzw. mit `SECRET_KEY` oder `data/secret.key` (`.tar`).
+
+**Lokal gebaut:**
 
 ```bash
 cd /opt/cobe-news
-git log --oneline
-git checkout <commit-der-alten-version>
-docker tag cobe-news:before-update cobe-news:latest
+ls -l data/backups                                  # ist die Sicherung von vor dem Update da?
+docker compose down
+docker volume rm cobe-news_db18
+git checkout v0.1.59
+for i in cobe-news cobe-news-db cobe-news-proxy; do docker tag $i:before-update $i:latest; done
+docker compose up -d --no-build --wait db
+docker compose run --rm --no-deps app python -m app.cli restore /data/backups/<sicherung-vor-dem-update>
 docker compose up -d --no-build
 ```
 
-1. Im Git-Verlauf den Stand der alten Version suchen: `git log --oneline` zeigt jede Version als „Version 0.1.x: …“.
-2. Diesen Stand auschecken, das behaltene Image zurück auf `latest` setzen und ohne Neubau starten (Befehle oben).
-3. Hat das Update die Datenbank migriert, passt die alte Version nicht zum neuen Schema. Dann die Sicherung aus
-   Schritt 1 mit der alten Version zurückspielen: App anhalten, wiederherstellen, App starten
-   ([Wiederherstellung](/docs/sicherung#wiederherstellung)).
-4. Später wieder vorwärts: `git checkout main`, dann wie oben.
+Ohne behaltene Images statt der `docker tag`-Zeile `docker compose build`. Eine verschlüsselte Sicherung braucht die
+Passphrase ([Wiederherstellung](/docs/sicherung#wiederherstellung)).
+
+**Veröffentlichte Images:** dieselben Schritte, aber statt der `docker tag`-Zeile in der `.env` `COBE_NEWS_VERSION=0.1.59`
+setzen und `docker compose pull` ausführen; `--no-build` weglassen.
+
+**Portainer:** Schritte in docs/BETRIEB.md, Abschnitt „Portainer (Stack-Editor)“.
+
+Gab es keine Migration zwischen den Versionen (Abschnitt „Betrieb“ im Changelog), bleibt die Datenbank, wie sie ist:
+`docker volume rm` und `restore` weglassen. Später wieder vorwärts: `git checkout main`, dann wie beim Update.
 
 ## HTTPS und Zertifikat {#https}
 
@@ -511,7 +556,7 @@ Die aktuelle Adresse dieser Installation: {{base_url}}
 
 | Wo | Wirkung |
 |---|---|
-| Benachrichtigungen | Links in E-Mail, Teams, Slack, Discord, Telegram und Webhook zeigen auf diese Adresse |
+| Benachrichtigungen | Links in allen Kanälen (E-Mail, Chats, ntfy, Gotify, Threema, Webhook), persönlichen Nachrichten und Desktop-Push zeigen auf diese Adresse |
 | Entra ID | die [Umleitungs-URI](term:redirecturi) ist `BASE_URL` plus `/api/auth/oidc/callback` |
 | Web Push | Kontaktadresse für die Push-Dienste, solange `PUSH_CONTACT` leer ist |
 | Selbstsigniertes Zertifikat | der Name aus `BASE_URL` steht immer darin |
@@ -598,8 +643,9 @@ Für Skripte und cron `exec -T` verwenden (ohne Terminal). Ohne oder mit unbekan
 | `migrate` | das Datenbankschema auf den Stand dieser Version bringen (macht die App bei jedem Start auch selbst) |
 | `migrate-sqlite FILE` | eine SQLite-Datei von Version 0.1.15 (`/data/news.db`) in die leere Datenbank übernehmen; die Datei bleibt unverändert |
 | `backup` | jetzt eine Sicherung anlegen – mit `BACKUP_PASSPHRASE` verschlüsselt und mit dem Schlüssel |
-| `restore FILE` | eine Sicherung zurückspielen, nur mit angehaltener App ([Wiederherstellung](/docs/sicherung#wiederherstellung)); Optionen `--yes`, `--use-backup-key`, `--ignore-key`, `--allow-unsigned` |
+| `restore FILE` | eine Sicherung zurückspielen, nur mit angehaltener App ([Wiederherstellung](/docs/sicherung#wiederherstellung)); Optionen `--yes`, `--use-backup-key`, `--ignore-key`, `--allow-unsigned`, `--allow-superuser` |
 | `restore-test` | die neueste Sicherung zur Probe in die Wegwerf-Datenbank einspielen und prüfen – nie in die Datenbank der App ([Rücksicherungs-Test](/docs/sicherung#ruecksicherungs-test)); Exit-Code 0 bestanden, 1 fehlgeschlagen. Vom Host: `scripts/restore-test.sh` |
+| `verify-audit` | die ganze [Integritätskette](#protokoll-kette) des Protokolls prüfen (Exit-Code 0: unversehrt); `--accept-new-key` verankert sie nach einem neuen Hauptschlüssel neu |
 | `export` | Regeln, Kanäle, Quellen, gefolgte Produkte und Benutzer ohne Geheimnisse; `--format json` oder `csv`, `--out FILE` (ohne: JSON auf die Ausgabe) |
 
 Bei `backup`, `restore` und `restore-test` liest `--passphrase-file F` die Passphrase aus einer Datei statt aus
@@ -706,7 +752,8 @@ und mit dem Datenbank-Image von Cobe News lehnt sie die Datenbank selbst ab ([Da
 Oben stehen **Bereich**, **Wer**, **Zeitraum** und die **Suche** (Name, Ziel, Adresse). Der Zeitraum bietet die letzten
 24 Stunden, 7, 30 oder 90 Tage – oder einen eigenen Zeitraum von Tag zu Tag. **Nur Auffälliges** zeigt die
 [Anomalien](#protokoll-auffaellig) und die sicherheitsrelevanten Aktionen: Sperren nach Fehlversuchen, Rollenwechsel,
-API-Tokens, beendete Sitzungen, eine zurückgespielte Sicherung, ein Export des Protokolls, eine kürzere Aufbewahrung.
+Freigaben, die Einrichtung und neue Setup-Tokens, API-Tokens, beendete Sitzungen, eine heruntergeladene oder
+zurückgespielte Sicherung, ein Problem in der Kette, ein Export des Protokolls, eine kürzere Aufbewahrung.
 
 Neben jedem Wert eines aufgeklappten Eintrags stehen kleine Symbole (beim Darüberfahren oder mit der Tastatur, auf
 Touch-Geräten immer): **+** filtert nach diesem Wert (Konto, Adresse, Sitzung, Aktion, Ziel), der Pfeil öffnet das Ziel
@@ -763,24 +810,29 @@ Markierte Einträge tragen ein Warndreieck, die Gründe stehen unter **Zusammenh
   [Was geprüft wird](/docs/anmeldung#passkeys-pruefung)); beendete Sitzungen – auch unter
   [Meine Sitzungen](/docs/anmeldung#meine-sitzungen) und durch einen Admin, mit Umfang (eine, alle anderen, alle) und
   Anzahl – und eine Sitzung, die nach fünf falschen Codes beim zweiten Faktor oder bei der erneuten Bestätigung endet
-  (mit dem Schritt: Code nach dem Passwort, Einrichtung, Bestätigung, Passwortwechsel).
+  (mit dem Schritt: Code nach dem Passwort, Einrichtung, Bestätigung, Passwortwechsel);
+  [Freigaben](/docs/anmeldung#freigabe) (Konto oder Aufstieg zum Admin wartet, freigegeben, abgelehnt);
+  [gemerkte Geräte](/docs/anmeldung#geraet-merken) (gemerkt, vergessen).
 - **Anmeldung:** Änderungen an AD/LDAP, Entra ID (auch [MFA-Nachweis](/docs/anmeldung#entra-mfa-nachweis) und
   Authentifizierungskontext), [Zweiter Faktor für alle](/docs/anmeldung#zweiter-faktor-alle) und den
   Sitzungs-Zeitlimits, Gruppenzuordnungen, die Einrichtung und ein neues Einrichtungs-Token von der Kommandozeile (nie
   das Token selbst), Anmeldungen von **Admins** mit der Anmeldeart (Passwort, Passwort und TOTP, AD/LDAP, Passkey,
   Entra ID, Entra ID und TOTP), Kontosperren nach Fehlversuchen (mit dem Schritt, in dem sie entstanden) und
-  Adresssperren – auch nach abgelehnten Passkey-Anmeldungen –, und wenn die Fehlversuche beim
+  Adresssperren – auch nach abgelehnten Passkey-Anmeldungen –, eine abgewiesene Anmeldung, weil das Konto auf Freigabe
+  wartet, und wenn die Fehlversuche beim
   [Notfall-Admin](/docs/anmeldung#notfall-admin) das Stunden-Budget überschreiten.
 - **API-Tokens:** erstellt und widerrufen (Name, Rechte, Gültigkeit).
 - **Kanäle & Regeln, Teams, Quellen & Produkte:** angelegt, geändert, gelöscht; bei Teams auch Gruppen, Mitglieder,
   Produkte, Zuteilung, Wochenrückblick, Abwesenheiten und wer einen Team-Abgleich von Hand gestartet hat. Bei Kanälen auch
   ntfy, Gotify und Mattermost (Topic und Tokens nur als „geändert“) und jedes
   [Erneut senden](/docs/benachrichtigungen#erneut-senden) aus dem Zustellprotokoll (Kanal, Zustellung, ob es geklappt
-  hat).
+  hat); das Threema Gateway (Secret und Schlüssel nur als „geändert“) und die Empfänger eines Threema-Kanals
+  (hinzugefügt, bestätigt, fortgesetzt, entfernt – mit Threema-ID).
 - **Versionen und Vorschläge:** [Versionen bestätigt](/docs/vendor-news#versionen-pruefen) – einzeln oder alle eines
   Produkts oder Teams (mit Anzahl), von Admins wie von Lesern im Team des Produkts; Antworten auf
   [Produktvorschläge](/docs/vendor-news#vorschlaege-beantworten): übernommen, abgelehnt, doppelt (mit Produkt und der
-  Antwort, gekürzt auf 200 Zeichen).
+  Antwort, gekürzt auf 200 Zeichen); [Treffer bestätigt](/docs/vendor-news#treffer-bestaetigen), Bestätigung
+  aufgehoben – auch von selbst.
 - **Einstellungen:** Nachrichten, Vendor News (auch das Intervall von „Versionen prüfen“), E-Mail-Versand, Teams,
   Passkeys ein/aus, Sicherung, Rücksicherungs-Test, Protokoll.
 - **Sicherung & Export:** Sicherung erstellt, alte Sicherungen entfernt, Sicherung zurückgespielt (Kommandozeile),
@@ -788,7 +840,8 @@ Markierte Einträge tragen ein Warndreieck, die Gründe stehen unter **Zusammenh
   `python -m app.cli export`), eine SQLite-Datei übernommen (`migrate-sqlite`), Protokoll exportiert, und eine
   [Lücke oder Änderung in der Kette](#protokoll-kette).
 - **Verzeichnis-Sync:** was AD oder Entra ID am Zugang ändern – Konten aus- oder wieder eingeschaltet, Rollen aus der
-  Gruppenzuordnung (bei einer Anmeldung mit deren Adresse), ein Team-Abgleich (eine Zusammenfassung pro Lauf).
+  Gruppenzuordnung (bei einer Anmeldung mit deren Adresse), ein Team-Abgleich (eine Zusammenfassung pro Lauf),
+  Mitglieder zugeordneter Gruppen [vorab geladen](/docs/anmeldung#vorab-laden).
 
 Nicht einzeln protokolliert werden fehlgeschlagene Anmeldungen – mit Passwort wie mit Passkey: die kann jeder von außen
 schicken, und ein ins Namensfeld getipptes Passwort würde sonst im Protokoll landen. Stattdessen steht die Sperre darin,
@@ -804,6 +857,7 @@ Antwort darauf) und das Lesen des Protokolls selbst – sein Export schon.
 
 Kein geheimer Wert – nur, dass er geändert wurde: Passwörter (lokal, Bind-Passwort, SMTP), das Client-Secret von Entra
 ID, Webhook-Adressen (dort steckt das Token im Pfad), Bot-Tokens, ntfy-Topics und -Tokens, Gotify-Tokens,
+API-Secret und privater Schlüssel des Threema Gateways, der API-Schlüssel von Threema Broadcast,
 HMAC-Secrets und Header-Werte (auch ein `Authorization`-Header), der NVD-API-Schlüssel, TOTP-Schlüssel, API-Tokens (auch
 nicht ihr Anfang), die Hashes früherer Passwörter ([Passwort-Regeln](/docs/anmeldung#benutzer-anlegen)) und die
 Passphrase der Sicherung. Adressen erscheinen nur als Schema und Host (`https://hooks.example.com/…`) – bei jedem
@@ -879,7 +933,8 @@ auch das nie Einträge, die jünger als 90 Tage sind – diese Grenze gilt in de
 - **Anzeige:** oben neben der Kette „Datenbank-Sperre: aktiv“ – oder „nicht aktiv“ mit dem Grund, der Hinweis erklärt
   ihn. „ohne Datenbank-Image“: mit einem eigenen PostgreSQL gibt es die Sperre nicht, sonst ändert sich nichts. „ab dem
   nächsten Start der Datenbank“: auf einer neuen Installation legt die App das Protokoll erst bei ihrem ersten Start an –
-  die Sperre greift nach `docker compose restart db` oder dem nächsten Update. Bestehende Installationen sind nach dem
+  der Datenbank-Container sperrt es wenige Sekunden danach von selbst. Bleibt es bei dieser Anzeige:
+  `docker compose restart db`. Bestehende Installationen sind nach dem
   Update auf 0.1.52 sofort gesperrt.
 - **Wiederherstellung:** funktioniert wie bisher. Die Einträge, die vorher im Protokoll standen, werden nicht gelöscht,
   sondern in der Datenbank **beiseitegelegt**; die Seite zeigt ihre Zahl („· n beiseitegelegt“), der Eintrag „Sicherung

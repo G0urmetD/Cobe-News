@@ -389,8 +389,8 @@ class NotifyThreemaRecipient(Base):
     threema_id: Mapped[str] = mapped_column(Text)
     label: Mapped[str] = mapped_column(Text, default="", server_default="")
     state: Mapped[str] = mapped_column(Text, default="new", server_default="new")  # new | verified | paused
-    pause_reason: Mapped[str | None] = mapped_column(Text)  # key_changed | unknown_id | gateway_changed | failing
-    public_key: Mapped[str | None] = mapped_column(Text)
+    pause_reason: Mapped[str | None] = mapped_column(Text)  # key_changed | unknown_id | gateway_changed | mode_changed | failing
+    public_key: Mapped[str | None] = mapped_column(Text)  # "": confirmed in the Gateway's basic mode – no key
     gateway_id: Mapped[str | None] = mapped_column(Text)
     code_hash: Mapped[str | None] = mapped_column(Text)
     code_key: Mapped[str | None] = mapped_column(Text)
@@ -1090,8 +1090,8 @@ class PersonThreema(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     threema_id: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, default="waiting", server_default="waiting")  # waiting | active | ended
-    ended_reason: Mapped[str | None] = mapped_column(Text)  # key_changed | unknown_id | gateway_changed | expired
-    public_key: Mapped[str | None] = mapped_column(Text)
+    ended_reason: Mapped[str | None] = mapped_column(Text)  # key_changed | unknown_id | gateway_changed | mode_changed | expired
+    public_key: Mapped[str | None] = mapped_column(Text)  # "": linked in the Gateway's basic mode – no key
     gateway_id: Mapped[str | None] = mapped_column(Text)
     code_hash: Mapped[str | None] = mapped_column(Text)
     code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)

@@ -9,7 +9,7 @@ const threemaDe: Record<string, string> = {
   "channels.namePlaceholder.threema": "z. B. Threema Bereitschaft",
   "channels.namePlaceholder.threema_bc": "z. B. Threema SOC-Liste",
   "channels.setup.threema":
-    "Ende-zu-Ende verschlüsselt über das Threema Gateway eurer Organisation (oben unter „Kanäle“ einrichten).\n1. Den Kanal speichern.\n2. Die Threema-IDs der Empfänger eintragen (8 Zeichen, steht in der Threema-App unter „Mein Profil“) – Threema und Threema Work.\n3. Je Empfänger einen Bestätigungscode senden; die Person nennt dir den Code, du trägst ihn ein. Erst dann erhält sie Meldungen.",
+    "Über das Threema Gateway eurer Organisation (oben unter „Kanäle“ einrichten).\n1. Den Kanal speichern.\n2. Die Threema-IDs der Empfänger eintragen (8 Zeichen, steht in der Threema-App unter „Mein Profil“) – Threema und Threema Work. „Mehrere einfügen“ nimmt eine ganze Liste.\n3. Je Empfänger einen Bestätigungscode senden; die Person nennt dir den Code, du trägst ihn ein. Erst dann erhält sie Meldungen.",
   "channels.setup.threema_bc":
     "Für Threema Broadcast (Threema Work): eine Verteilerliste oder Gruppe einer Broadcast-ID.\n1. In Threema Broadcast in den Einstellungen unter deinem Profil (Settings › Your profile › API Keys) einen API-Schlüssel erstellen.\n2. Den Schlüssel unten eintragen und „Laden“ wählen.\n3. Broadcast-ID und Verteilerliste oder Gruppe auswählen.\nWer die Meldungen erhält, verwaltet ihr in Threema Broadcast.",
 
@@ -27,6 +27,7 @@ const threemaDe: Record<string, string> = {
   "errors.threema_key_exists": "Es ist schon ein privater Schlüssel gespeichert – ersetzen muss bestätigt werden.",
   "errors.threema_key_invalid": "Kein gültiger privater Schlüssel (64 Hex-Zeichen oder „private:…“).",
   "errors.threema_incomplete": "Zum Einschalten fehlen Gateway-ID, API-Secret oder privater Schlüssel.",
+  "errors.threema_incomplete_basic": "Zum Einschalten fehlen Gateway-ID oder API-Secret.",
   "errors.threema_id_invalid": "Keine gültige Threema-ID (8 Zeichen, A–Z und 0–9).",
   "errors.threema_id_unknown": "Threema kennt diese ID nicht.",
   "errors.threema_id_taken": "Diese Threema-ID ist schon mit einem anderen Konto verknüpft.",
@@ -35,7 +36,8 @@ const threemaDe: Record<string, string> = {
   "errors.threema_no_text": "Diese Threema-ID kann keine Textnachrichten empfangen.",
   "errors.threema_unreachable": "Das Threema Gateway ist gerade nicht erreichbar.",
   "errors.threema_no_credits": "Das Threema Gateway eurer Organisation hat keine Credits mehr. Bitte einem Admin Bescheid geben.",
-  "errors.threema_refused": "Threema hat das Senden abgelehnt – die Gateway-ID ist vielleicht nicht im End-to-End-Modus. Bitte einem Admin Bescheid geben.",
+  "errors.threema_refused":
+    "Threema hat das Senden abgelehnt. Stimmt deine Threema-ID? Wenn ja, passt vielleicht der Modus des Threema Gateways nicht – bitte einem Admin Bescheid geben.",
   "errors.threema_key_in_use": "Der Schlüssel ist bei Threema für diese Gateway-ID bestätigt und in Gebrauch – zuerst das Gateway ausschalten.",
   "errors.not_configured": "Das Threema Gateway ist nicht eingerichtet, ausgeschaltet oder sein Secret ist nicht lesbar.",
   "errors.threema_link_required": "Zuerst die eigene Threema-ID verknüpfen.",
@@ -59,7 +61,7 @@ const threemaDe: Record<string, string> = {
   "threema.err.key_changed": "Der Schlüssel der ID hat sich geändert",
   "threema.err.too_long": "Die Nachricht ist zu lang",
   "threema.err.bad_response": "Unerwartete Antwort von Threema",
-  "threema.err.refused": "Threema hat das Senden abgelehnt – ist die Gateway-ID im End-to-End-Modus eingerichtet?",
+  "threema.err.refused": "Threema hat das Senden abgelehnt – stimmt die Threema-ID, und passt der Modus (End-to-End oder Basis) zur Gateway-ID?",
   "threema.err.no_text": "Die Nachricht ist leer",
   "threema.err.not_configured": "Das Threema Gateway ist nicht eingerichtet oder ausgeschaltet",
   "threema.err.limit": "Höchstzahl der Empfänger erreicht",
@@ -76,7 +78,7 @@ const threemaDe: Record<string, string> = {
 
   // das Gateway
   "threema.gateway.title": "Threema Gateway",
-  "threema.gateway.desc": "Der Absender aller Threema-Nachrichten: eine Gateway-ID im End-to-End-Modus.",
+  "threema.gateway.desc": "Der Absender aller Threema-Nachrichten: die Gateway-ID eurer Organisation.",
   "threema.gateway.on": "eingeschaltet",
   "threema.gateway.off": "ausgeschaltet",
   "threema.gateway.notSetUp": "nicht eingerichtet",
@@ -86,13 +88,27 @@ const threemaDe: Record<string, string> = {
   "threema.gateway.unreadableTitle": "Gespeicherte Geheimnisse nicht lesbar",
   "threema.gateway.unreadableHint":
     "API-Secret oder privater Schlüssel wurden mit einem anderen Hauptschlüssel (SECRET_KEY) gespeichert. Trag beide noch einmal ein – denselben privaten Schlüssel wie vorher, Threema nimmt für die Gateway-ID keinen neuen an.",
+  "threema.gateway.unreadableHintBasic": "Das API-Secret wurde mit einem anderen Hauptschlüssel (SECRET_KEY) gespeichert. Trag es noch einmal ein.",
+  "threema.mode.label": "Modus der Gateway-ID",
+  "threema.mode.explain": "Threema richtet eine Gateway-ID für einen der beiden Modi ein. Der Modus hier muss dazu passen – sonst lehnt Threema jede Nachricht ab.",
+  "threema.mode.e2e": "End-to-End (empfohlen)",
+  "threema.mode.basic": "Basis",
+  "threema.mode.e2eHint": "Cobe News verschlüsselt jede Nachricht selbst, Threema sieht den Text nicht. Braucht einen privaten Schlüssel.",
+  "threema.mode.basicHint": "Gateway-ID und API-Secret reichen. Threema verschlüsselt die Nachrichten auf dem eigenen Server und kann den Text dabei lesen.",
+  "threema.mode.keyKept": "Der gespeicherte private Schlüssel bleibt erhalten, im Basis-Modus benutzt Cobe News ihn nicht.",
+  "threema.mode.toE2eTitle": "Auf End-to-End umstellen?",
+  "threema.mode.toE2eText":
+    "Im Basis-Modus bestätigte Empfänger werden pausiert und persönliche Verknüpfungen von dort enden: Mit einem neuen Code merkt sich Cobe News dann ihren Schlüssel.",
+  "threema.gateway.setupBasic":
+    "1. Gateway-ID (*XXXXXXX) und API-Secret von gateway.threema.ch hier eintragen und speichern.\n2. „Prüfen“ mit einer eigenen Threema-ID: Erst die Testnachricht zeigt, ob die ID im Basis-Modus senden darf.\n3. Einschalten.",
   "threema.gateway.setup":
     "1. Unten „Schlüsselpaar erzeugen“ und den privaten Schlüssel, den Cobe News dabei einmal zeigt, sicher aufbewahren (z. B. im Passwort-Manager).\n2. Unter gateway.threema.ch eine Gateway-ID im End-to-End-Modus beantragen und den öffentlichen Schlüssel angeben. Threema behält diesen Schlüssel für die ID für immer.\n3. Gateway-ID (*XXXXXXX) und API-Secret hier eintragen und speichern.\n4. „Prüfen“ – mit einer eigenen Threema-ID auch als Testnachricht.\n5. Einschalten.",
   "threema.gateway.enable": "Threema Gateway einschalten",
   "threema.gateway.enableHint": "Solange es aus ist, geht keine Threema-Nachricht hinaus.",
   "threema.gateway.enableIncomplete": "Zum Einschalten braucht es Gateway-ID, API-Secret und privaten Schlüssel.",
+  "threema.gateway.enableIncompleteBasic": "Zum Einschalten braucht es Gateway-ID und API-Secret.",
   "threema.gateway.id": "Gateway-ID",
-  "threema.gateway.idHint": "Die ID, mit der Cobe News sendet – sie beginnt mit „*“. Bei Threema im End-to-End-Modus beantragt.",
+  "threema.gateway.idHint": "Die ID, mit der Cobe News sendet – sie beginnt mit „*“.",
   "threema.gateway.idFormat": "„*“ und 7 Zeichen, z. B. *COBENWS",
   "threema.gateway.secret": "API-Secret",
   "threema.gateway.secretHint": "Steht bei der Gateway-ID unter gateway.threema.ch. Wird verschlüsselt gespeichert und nie wieder angezeigt.",
@@ -155,10 +171,12 @@ const threemaDe: Record<string, string> = {
   // Prüfen und Testnachricht
   "threema.test.to": "Testnachricht an (optional)",
   "threema.test.toHint": "Eine Threema-ID – leer: nur Zugangsdaten, Schlüssel und Credits prüfen.",
+  "threema.test.toHintBasic": "Eine Threema-ID – leer: nur Zugangsdaten und Credits prüfen.",
   "threema.test.check": "Prüfen",
   "threema.test.send": "Prüfen und Testnachricht senden",
   "threema.test.ok": "Gateway in Ordnung.",
   "threema.test.okKeyUnknown": "Zugangsdaten in Ordnung.",
+  "threema.test.okBasic": "Zugangsdaten in Ordnung. Ob die ID im Basis-Modus senden darf, zeigt eine Testnachricht.",
   "threema.test.sent": "Testnachricht an {{id}} gesendet.",
   "threema.test.keyMatch": "Der private Schlüssel passt zum bei Threema hinterlegten Schlüssel.",
   "threema.test.keyMismatch":
@@ -177,7 +195,7 @@ const threemaDe: Record<string, string> = {
   // die Empfänger eines Threema-Kanals
   "threema.rcpt.title": "Empfänger",
   "threema.rcpt.explain":
-    "Jede Threema-ID wird mit einem Code bestätigt, den Cobe News an sie sendet. Dabei wird ihr Schlüssel festgehalten – ändert er sich (neues Gerät ohne Backup, eine andere Person), pausiert der Empfänger, bis er neu bestätigt ist.",
+    "Jede Threema-ID wird mit einem Code bestätigt, den Cobe News an sie sendet. Im End-to-End-Modus wird dabei ihr Schlüssel festgehalten – ändert er sich (neues Gerät ohne Backup, eine andere Person), pausiert der Empfänger, bis er neu bestätigt ist.",
   "threema.rcpt.count": "{{n}} von höchstens {{max}}",
   "threema.rcpt.empty": "Noch keine Empfänger.",
   "threema.rcpt.saveFirst": "Nach dem Speichern trägst du hier die Threema-IDs der Empfänger ein und bestätigst sie.",
@@ -185,6 +203,24 @@ const threemaDe: Record<string, string> = {
   "threema.rcpt.label": "Bezeichnung (optional)",
   "threema.rcpt.labelPlaceholder": "z. B. Anna, Bereitschaft",
   "threema.rcpt.add": "Hinzufügen",
+  "threema.rcpt.paste": "Mehrere einfügen",
+  "threema.rcpt.pasteLabel": "Liste der Threema-IDs",
+  "threema.rcpt.pasteHint": "Eine ID je Zeile, dahinter auf Wunsch eine Bezeichnung. Auch eine Liste aus einem Skript geht, mit dem Namen als Kommentar.",
+  "threema.rcpt.pasteFound_one": "{{count}} neuer Empfänger erkannt:",
+  "threema.rcpt.pasteFound_other": "{{count}} neue Empfänger erkannt:",
+  "threema.rcpt.pasteKnown_one": "{{count}} ID ist schon eingetragen und bleibt, wie sie ist.",
+  "threema.rcpt.pasteKnown_other": "{{count}} IDs sind schon eingetragen und bleiben, wie sie sind.",
+  "threema.rcpt.pasteCheck": "ohne Ziffer – ist das wirklich eine Threema-ID?",
+  "threema.rcpt.pasteTwice": "Mehrfach genannt, nur einmal übernommen: {{ids}}",
+  "threema.rcpt.pasteBad_one": "Keine eindeutige Threema-ID, wird ausgelassen: Zeile {{lines}}",
+  "threema.rcpt.pasteBad_other": "Keine eindeutige Threema-ID, werden ausgelassen: Zeilen {{lines}}",
+  "threema.rcpt.pasteTooMany_one": "Zu viele: In diesem Kanal ist noch Platz für {{count}} Empfänger.",
+  "threema.rcpt.pasteTooMany_other": "Zu viele: In diesem Kanal ist noch Platz für {{count}} Empfänger.",
+  "threema.rcpt.pasteAdd_one": "{{count}} hinzufügen",
+  "threema.rcpt.pasteAdd_other": "{{count}} hinzufügen",
+  "threema.rcpt.addedMany_one": "{{count}} Empfänger hinzugefügt – jetzt den Code senden.",
+  "threema.rcpt.addedMany_other": "{{count}} Empfänger hinzugefügt – jetzt die Codes senden.",
+  "threema.rcpt.skipped": "Schon eingetragen: {{ids}}",
   "threema.rcpt.full": "Höchstens {{max}} Empfänger je Kanal.",
   "threema.rcpt.sendCode": "Code senden",
   "threema.rcpt.codeAgain": "Neuer Code",
@@ -206,6 +242,7 @@ const threemaDe: Record<string, string> = {
   "threema.rcpt.status.verified": "bestätigt",
   "threema.rcpt.paused.key_changed": "pausiert – Schlüssel geändert",
   "threema.rcpt.paused.gateway_changed": "pausiert – neue Gateway-ID",
+  "threema.rcpt.paused.mode_changed": "pausiert – Gateway jetzt End-to-End",
   "threema.rcpt.paused.unknown_id": "pausiert – ID unbekannt",
   "threema.rcpt.paused.failing": "pausiert – Zustellung scheitert",
   "threema.summary.none": "Noch keine Empfänger",
@@ -239,6 +276,8 @@ const threemaDe: Record<string, string> = {
   // der persönliche Weg
   "personal.threema.title": "Threema",
   "personal.threema.hint": "An deine verknüpfte Threema-ID, Ende-zu-Ende verschlüsselt.",
+  "personal.threema.hintBasic": "An deine verknüpfte Threema-ID. Threema verschlüsselt die Nachrichten und kann den Text dabei lesen.",
+  "personal.threema.linkFirstBasic": "Zuerst unten deine Threema-ID verknüpfen. Threema verschlüsselt die Nachrichten und kann den Text dabei lesen.",
   "personal.threema.linkFirst": "Zuerst unten deine Threema-ID verknüpfen.",
   "threema.link.id": "Deine Threema-ID",
   "threema.link.idHint": "Steht in der Threema-App unter „Mein Profil“.",
@@ -261,6 +300,8 @@ const threemaDe: Record<string, string> = {
   "threema.link.ended.key_changed": "Die Verknüpfung mit {{id}} wurde beendet: Der Schlüssel der ID hat sich geändert. Neu verknüpfen, wenn es deine ist.",
   "threema.link.ended.unknown_id": "Die Verknüpfung mit {{id}} wurde beendet: Threema kennt die ID nicht mehr.",
   "threema.link.ended.gateway_changed": "Die Verknüpfung mit {{id}} wurde beendet: Cobe News sendet jetzt von einer anderen Gateway-ID. Bitte neu verknüpfen.",
+  "threema.link.ended.mode_changed":
+    "Die Verknüpfung mit {{id}} wurde beendet: Cobe News verschlüsselt jetzt selbst und braucht dafür eine neue Bestätigung. Bitte neu verknüpfen.",
 
   // Teams › Einstellungen
   "teams.personal.threema": "Threema",

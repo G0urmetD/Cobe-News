@@ -26,7 +26,7 @@ Webhook.
 - **Vendor News** – Produkten aus einem kuratierten Katalog oder per CPE folgen, die installierten Versionen eintragen
   und genau sehen, welche Schwachstellen sie betreffen, welche Version sie behebt und wann der Support endet.
   Release-Linien und neue Versionen kommen von endoflife.date, aus den GitHub-Releases des Projekts oder von der
-  Release-Seite des Herstellers.
+  Release- bzw. Support-Seite des Herstellers.
 - **Treffer bestätigen** – einen Treffer gemeinsam als „Nicht betroffen“, „Maßnahme umgesetzt“ oder „Risiko
   akzeptiert“ bewerten, mit Begründung; er zählt dann nicht mehr als offen und meldet sich erst wieder, wenn sich
   Wesentliches ändert (ausgenutzt, höher eingestuft, neue CVEs). Stummschalten bleibt daneben die persönliche Pause.
@@ -36,7 +36,7 @@ Webhook.
 - **Teams und Zuständigkeit** – Teams aus AD- oder Entra-ID-Gruppen, Produkte je Team, Benachrichtigungen an die
   Zuständigen.
 - **Benachrichtigungen** – E-Mail, Microsoft Teams, Slack, Discord, Mattermost, Telegram, Threema (über ein eigenes
-  Threema Gateway, Ende-zu-Ende-verschlüsselt, auch Threema Work), Threema Broadcast, ntfy, Gotify, signierte generische
+  Threema Gateway, auf Wunsch Ende-zu-Ende-verschlüsselt, auch Threema Work), Threema Broadcast, ntfy, Gotify, signierte generische
   Webhooks und Desktop-Push, mit Regeln nach Schwere, Quelle, Thema, Team, Systemen (Hersteller, einzelne Produkte oder
   „Unsere Produkte“ aus Vendor News) und Schlagwörtern. Dazu persönliche Benachrichtigungen je Person per E-Mail,
   Teams, Threema oder Desktop-Push – mit Ruhezeiten, Abwesenheit und Vertretung; die Links führen direkt zum Treffer.

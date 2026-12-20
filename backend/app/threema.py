@@ -1,4 +1,5 @@
-"""Threema Gateway in end-to-end mode: Cobe News sends Threema messages from the organisation's Gateway ID (*XXXXXXX).
+"""Threema Gateway: Cobe News sends Threema messages from the organisation's Gateway ID (*XXXXXXX) – in end-to-end mode
+or, for an ID set up that way at Threema, in basic mode (0.1.62).
 
 Who uses it: the channel type "threema" (app/threema_channel.py – a list of verified Threema IDs) and the personal way
 "threema" (app/threema_link.py – a person links their own Threema ID). Threema (private) and Threema Work users are
@@ -12,6 +13,10 @@ callback, Cobe News is not reachable from outside; so no delivery receipts eithe
   end-to-end ID's key for good: a lost private key loses the ID). A replaced key holds every send (key_replaced) until
   the admin's check saw it match the key registered at Threema; the confirmed key of a switched-on Gateway is never
   replaced (threema_api).
+- **Two modes** (settings `mode`; Threema ties the mode to the ID, the other mode's calls are refused with HTTP 400):
+  "e2e" – as described below – and "basic": only Gateway ID and secret, one send_simple per recipient, the text goes to
+  Threema over TLS and Threema encrypts it for the recipient – so Threema can read it. No key is looked up or pinned in
+  basic mode (the server holds the keys); a stored private key is kept, unused.
 - **End-to-end.** Every message is encrypted here (NaCl crypto_box: our private key, the recipient's public key, a random
   24-byte nonce). Threema's servers only see who sends to whom and when – not the text. The container is the type byte
   0x01 (text) + the UTF-8 text + PKCS#7 padding of a random 1..255 bytes, raised so text + padding are at least 32 bytes.
@@ -70,6 +75,8 @@ SECRET = re.compile(r"^[\x21-\x7e]{8,64}$")  # printable ASCII, no blank – the
 TEXT_MAX = 3500  # bytes of UTF-8 text in one message
 BOX_MAX = 7812  # what the API takes for `box` (hex characters)
 BULK_MAX = 1000  # messages per send_e2e_bulk request
+MODES = ("e2e", "basic")
+SIMPLE_AT_ONCE = 5  # basic mode has no bulk call: this many send_simple requests at the same time
 NONCE_SIZE = Box.NONCE_SIZE  # 24
 TYPE_TEXT = 0x01
 PAD_MIN_TOTAL = 32
@@ -234,16 +241,22 @@ async def config(db: AsyncSession) -> dict:
     return await settings_store.get(db, SECTION)
 
 
+def basic(cfg: dict) -> bool:
+    """Basic mode: Threema encrypts (send_simple). Without a stored mode: end-to-end, as before 0.1.62."""
+    return cfg.get("mode") == "basic"
+
+
 def complete(cfg: dict) -> bool:
-    """Gateway ID, secret and private key are stored (whether switched on or not)."""
-    return bool(gateway_id_ok(cfg.get("gateway_id") or "") and cfg.get("secret_enc") and cfg.get("private_key_enc"))
+    """Gateway ID and secret – and in end-to-end mode the private key – are stored (whether switched on or not)."""
+    return bool(gateway_id_ok(cfg.get("gateway_id") or "") and cfg.get("secret_enc") and (basic(cfg) or cfg.get("private_key_enc")))
 
 
 def ready(cfg: dict) -> bool:
     """Set up and switched on – the channels and the personal way send only then. A replaced private key holds every
     send until "Prüfen" ran (key_replaced), a key "Prüfen" saw not to belong to the Gateway ID until it is the right one
-    (key_mismatch): nobody could read the messages, and each costs a credit. A key Threema does not name holds nothing."""
-    return bool(cfg.get("enabled")) and complete(cfg) and not cfg.get("key_replaced") and not key_mismatch(cfg)
+    (key_mismatch): nobody could read the messages, and each costs a credit. A key Threema does not name holds nothing.
+    Basic mode uses no key of ours: none of that counts."""
+    return bool(cfg.get("enabled")) and complete(cfg) and (basic(cfg) or not cfg.get("key_replaced") and not key_mismatch(cfg))
 
 
 def key_tag(cfg: dict) -> str:
@@ -272,7 +285,7 @@ def readable(enc: object) -> bool:
 
 def unreadable(cfg: dict) -> bool:
     """The secret or the private key is stored, but not readable with this server's key: the admin enters both again."""
-    return any(cfg.get(k) and not readable(cfg[k]) for k in ("secret_enc", "private_key_enc"))
+    return any(cfg.get(k) and not readable(cfg[k]) for k in (("secret_enc",) if basic(cfg) else ("secret_enc", "private_key_enc")))
 
 
 def key_in_use(cfg: dict) -> bool:
@@ -290,29 +303,32 @@ def credit_warn(cfg: dict) -> int:
 
 @dataclass(repr=False)
 class Gateway:
-    """The Gateway ready to send: its secret and private key decrypted (only in memory, only for this round)."""
+    """The Gateway ready to send: its secret and private key decrypted (only in memory, only for this round). In basic
+    mode `private_key` is empty."""
 
     gateway_id: str
     secret: str
     private_key: bytes
     use_proxy: bool = True
+    basic: bool = False
     credits_zero: list[bool] = field(default_factory=list)  # a send refused with 402 (the caller notes it)
 
     def secrets(self) -> tuple[str, ...]:
         """What must never show up in a stored error text (delivery_log.sanitize)."""
-        return (self.secret, self.private_key.hex())
+        return (self.secret, self.private_key.hex()) if self.private_key else (self.secret,)
 
 
 def gateway_of(cfg: dict, *, enabled_only: bool = True) -> Gateway:
     gw = gateway_id_ok(cfg.get("gateway_id") or "")
-    if (enabled_only and not ready(cfg)) or gw is None or not cfg.get("secret_enc") or not cfg.get("private_key_enc"):
+    if (enabled_only and not ready(cfg)) or gw is None or not complete(cfg):
         held = enabled_only and complete(cfg)
         raise ThreemaError("not_configured", "key_mismatch" if held and key_mismatch(cfg) else "key_unconfirmed" if held and cfg.get("key_replaced") else "")
     try:
-        secret, priv = decrypt_str(cfg["secret_enc"]), parse_private_key(decrypt_str(cfg["private_key_enc"]))
+        secret = decrypt_str(cfg["secret_enc"])
+        priv = b"" if basic(cfg) else parse_private_key(decrypt_str(cfg["private_key_enc"]))
     except Exception:  # noqa: BLE001 - another master key (or a broken value): the admin enters them again
         raise ThreemaError("not_configured", "secret_unreadable") from None
-    return Gateway(gw, secret, priv, bool(cfg.get("use_proxy", True)))
+    return Gateway(gw, secret, priv, bool(cfg.get("use_proxy", True)), basic(cfg))
 
 
 async def gateway(db: AsyncSession, *, enabled_only: bool = True) -> Gateway:
@@ -451,8 +467,11 @@ async def check(gw: Gateway) -> dict:
     """The admin's test: the credentials (via /credits) and whether our private key belongs to the public key registered
     for the Gateway ID (/pubkeys/<gateway id>): True, False – or None when Threema does not say (its documentation does
     not tell whether a Gateway ID can be looked up). Raises ThreemaError for the credentials, and when the lookup got no
-    proper answer (no connection, throttled, HTTP 5xx): asked again later, not "cannot be checked"."""
+    proper answer (no connection, throttled, HTTP 5xx): asked again later, not "cannot be checked". Basic mode has no key
+    to compare: only the credentials (whether the ID may send in basic mode shows only a message)."""
     n = await credits(gw)
+    if gw.basic:
+        return {"credits": n, "key_match": None}
     try:
         registered = await public_key(gw, gw.gateway_id, fresh=True)
         match: bool | None = hmac.compare_digest(registered, public_of(gw.private_key))
@@ -523,6 +542,8 @@ async def _prepare(gw: Gateway, threema_id: str, text: str, expected: bytes | No
     tid = valid_id(threema_id)
     if tid is None:
         raise ThreemaError("invalid_id")
+    if expected == b"":  # confirmed in basic mode, without a key – never encrypted to a key nobody confirmed
+        raise ThreemaError("not_configured", "no pinned key")
     container = text_container(text)
     current = await public_key(gw, tid, max_age=PINNED_TTL if expected is not None else PUBKEY_TTL)
     if expected is not None and not hmac.compare_digest(current, expected):
@@ -535,17 +556,25 @@ async def _prepare(gw: Gateway, threema_id: str, text: str, expected: bytes | No
     return tid, nonce, box
 
 
-async def send_text(gw: Gateway, threema_id: str, text: str, *, expected_key: bytes | None = None) -> SendResult:
-    """One end-to-end text message (send_e2e). `expected_key`: the recipient's pinned key – a different current key is
-    refused with "key_changed" (nothing is sent). Never raises for Gateway problems: the code is in SendResult.error.
-    A failure before the send (the key lookup – also its read timeout) is never "maybe": nothing went out yet."""
+async def send_text(gw: Gateway, threema_id: str, text: str, *, expected_key: bytes | None = None, wire: netaddr.Wire | None = None) -> SendResult:
+    """One text message: end-to-end (send_e2e) or, in basic mode, send_simple. `expected_key`: the recipient's pinned key
+    – a different current key is refused with "key_changed" (nothing is sent); basic mode knows no keys and ignores it.
+    Never raises for Gateway problems: the code is in SendResult.error. A failure before the send (the key lookup – also
+    its read timeout) is never "maybe": nothing went out yet."""
     try:
-        try:
-            tid, nonce, box = await _prepare(gw, threema_id, cut_text(text), expected_key)
-        except ThreemaError as exc:
-            exc.maybe = False  # only the lookup was asked – the message itself was not sent
-            raise
-        status, data = await _request(gw, "POST", "/send_e2e", form={"to": tid, "nonce": nonce.hex(), "box": box.hex(), "noDeliveryReceipts": "1"})
+        if gw.basic:
+            tid = valid_id(threema_id)
+            if tid is None:
+                raise ThreemaError("invalid_id")
+            path, form = "/send_simple", {"to": tid, "text": cut_text(text)}
+        else:
+            try:
+                tid, nonce, box = await _prepare(gw, threema_id, cut_text(text), expected_key)
+            except ThreemaError as exc:
+                exc.maybe = False  # only the lookup was asked – the message itself was not sent
+                raise
+            path, form = "/send_e2e", {"to": tid, "nonce": nonce.hex(), "box": box.hex(), "noDeliveryReceipts": "1"}
+        status, data = await _request(gw, "POST", path, form=form, wire=wire)
         if status != 200:
             raise _error(status)
         mid = _text(data).lower()
@@ -576,6 +605,46 @@ def _error_code(v: object) -> int | None:
 START_MARGIN = (TIMEOUT.connect or 10.0) + 2.0
 
 
+# what one answer says about the whole Gateway or the connection: the items not started yet would fail the same way
+_STOPPING = frozenset({"auth", "no_credits", "rate_limited", "proxy", "connection", "forbidden_target"})
+
+
+async def _send_each(gw: Gateway, items: list[tuple[str, str]], progress: dict[int, SendResult | None], deadline: float | None) -> list[SendResult]:
+    """send_bulk in basic mode: one send_simple per item, at most SIMPLE_AT_ONCE at a time – `progress` and `deadline` as
+    there. After a refusal that concerns all (_STOPPING), a connection that cannot be made or an answer that is missing
+    (the Gateway hangs: the few requests that are out may arrive), nothing more is started: the rest has that error, was
+    certainly not sent and is tried again later. HTTP 400 is an answer for that one recipient (`own`)."""
+    out: list[SendResult | None] = [None] * len(items)
+    gate, loop = asyncio.Semaphore(SIMPLE_AT_ONCE), asyncio.get_running_loop()
+    stopped: list[SendResult] = []
+
+    async def one(i: int, threema_id: str, text: str) -> None:
+        async with gate:
+            if stopped:
+                first = stopped[0]
+                res = SendResult(False, None, first.error, first.detail, first.status)
+            elif deadline is not None and loop.time() + START_MARGIN > deadline:
+                res = SendResult(False, None, "timeout", "deadline")
+            else:
+                progress[i] = None  # out: may arrive from here on
+                wire = netaddr.Wire()
+                try:
+                    res = await send_text(gw, threema_id, text, wire=wire)
+                except asyncio.CancelledError:
+                    if not wire.written:  # cut off while still connecting: certainly not sent
+                        progress[i] = SendResult(False, None, "timeout", "deadline")
+                    raise
+                res.own = res.error in ("refused", "too_long", "http") and res.status is not None
+                if res.maybe or res.error in _STOPPING or res.error == "timeout":
+                    stopped.append(res)
+            out[i] = progress[i] = res
+
+    async with asyncio.TaskGroup() as tg:
+        for i, (threema_id, text) in enumerate(items):
+            tg.create_task(one(i, threema_id, text))
+    return [r if r is not None else SendResult(False, None, "bad_response") for r in out]
+
+
 async def send_bulk(
     gw: Gateway,
     items: list[tuple[str, str]],
@@ -588,7 +657,10 @@ async def send_bulk(
     item, in order. `expected_keys` by Threema ID: pinned keys as in send_text.
     `progress` (for a caller that may be cancelled – its deadline): each item's result as soon as it is certain, None
     while its request is out (it may arrive); an item not in it was not sent. `deadline` (the event loop's clock): no
-    request is started with less than START_MARGIN left – those items are "timeout" (not sent, tried again later)."""
+    request is started with less than START_MARGIN left – those items are "timeout" (not sent, tried again later).
+    Basic mode: one send_simple per item (_send_each)."""
+    if gw.basic:
+        return await _send_each(gw, items, progress if progress is not None else {}, deadline)
     out: list[SendResult | None] = [None] * len(items)
     pinned = {(valid_id(k) or k): v for k, v in (expected_keys or {}).items()}
     ready_items: list[tuple[int, dict]] = []

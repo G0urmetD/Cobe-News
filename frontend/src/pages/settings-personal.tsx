@@ -30,6 +30,7 @@ import { errorCategoryText } from "@/lib/channels"
 import { deputyOut } from "@/lib/delivery-api"
 import { errorText } from "@/lib/errors"
 import { PERSONAL_KINDS, type PersonalKind, type PersonalNotify, type WayState, personalFormKey, upcoming, usePersonalNotify, wayState } from "@/lib/teams-api"
+import { useThreemaLink } from "@/lib/threema"
 import { SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 import { AbsencePart, QuietPart, WeeklyPart } from "@/pages/settings-delivery"
 import { isoList } from "@/lib/bidi"
@@ -340,11 +341,13 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
 /** The Threema way: its toggle (on only once the own ID is linked) and the link itself (one for both cards). */
 export function ThreemaWayRow({ linked, checked, onCheckedChange }: { linked: boolean; checked: boolean; onCheckedChange: (x: boolean) => void }) {
   const { t } = useTranslation()
+  const e2e = useThreemaLink().data?.e2e // in the Gateway's basic mode Threema can read the text: never called end-to-end
+  const hint = e2e === undefined ? undefined : t(e2e ? "personal.threema.hint" : "personal.threema.hintBasic")
   return (
     <>
       <ToggleRow
         label={<WayLabel icon={ChatLock20Regular} text={t("personal.threema.title")} />}
-        description={linked ? t("personal.threema.hint") : t("personal.threema.linkFirst")}
+        description={linked ? hint : t(e2e === false ? "personal.threema.linkFirstBasic" : "personal.threema.linkFirst")}
         checked={checked}
         disabled={!linked && !checked}
         onCheckedChange={onCheckedChange}

@@ -10,11 +10,13 @@ audience: all
 
 - If the page says "News are switched off", nobody has switched the news on yet. Only an admin can do that – ask one.
   Out of the box the news are off, so the server fetches nothing before someone has chosen the sources.
-- If it says "Nothing new", you have read everything. Read stories are in the "Read" tab.
-- If a filter or a search is active, the page shows only matching stories. "Reset filter" shows all again.
+- If it says "Nothing new", you have read everything. Switch "Unread only" off to see the read stories as
+  well.
+- If a filter or a search is active, the page shows only matching stories. "Reset filter" and an empty search box
+  show all again.
 - Right after switching on, stories appear only after the first fetch round.
 
-More: [Reading news](/docs/news-quellen#news-lesen) and [New and Read](/docs/erste-schritte#gelesen).
+More: [Reading news](/docs/news-quellen#news-lesen) and [Read and unread](/docs/erste-schritte#gelesen).
 
 ### Why is a story "High" or "Critical"? {#warum-hoch}
 
@@ -71,6 +73,9 @@ Nobody confirmed or changed the version for longer than the set period (90 days 
 whether it still runs – only you do. If it still runs like this: “Confirm”. Otherwise change the version. The members
 of the product's teams and the admins may confirm. More: [Reviewing versions](/docs/vendor-news#versionen-pruefen).
 
+If it says “Version unknown”, no source knows this version: correct the typo or confirm it with “Version is right”
+([Unknown versions](/docs/vendor-news#unbekannte-versionen)).
+
 ### A product is missing from the catalogue {#produkt-fehlt}
 
 *Vendor News* → **⋯ → Suggest a product** (or “Product missing? Suggest it” in the catalogue) – an admin adds it. More:
@@ -110,11 +115,16 @@ Check in this order, under *Settings → Notifications*:
 3. **"Switched off by the admin"** at a way: an admin has not allowed this way.
 4. **Way switched on and saved?** E-mail needs an address in your account. Desktop needs "Push with the tab closed" in
    at least one browser (tab *New stories*). Teams needs a workflow URL – "Send test" shows whether it works.
+   Threema needs your linked Threema ID ([linking](/docs/benachrichtigungen#meine-produkte-threema)). If Cobe News says
+   it was sent but nothing arrives: save the gateway ID in Threema as a contact – otherwise the app drops the messages
+   when it blocks unknown senders.
 5. **Only what is new:** older messages, the first check of a product and anything your filter (kind, severity) left
    out never come.
 6. **Quiet hours or "Collected at …":** normal messages wait until the quiet hours end or until that time.
 7. **Absence:** in that time everything goes to the deputy – unless "Also to me" is on or the deputy cannot get it.
    What the deputy has [muted](/docs/benachrichtigungen#stummschalten) does not come to you either.
+   Your own filter counts here. If "Do not apply the deputy's filter" is switched off, the deputy's filter counts –
+   what it does not let through comes to you ([Absence](/docs/benachrichtigungen#abwesenheit)).
 
 Under each way you see when something was last delivered, or the last error with the next attempt.
 
@@ -209,8 +219,8 @@ More: [Redirect URI](/docs/anmeldung#entra-redirect-uri).
 
 In *Settings → Integrations → Health* a click on the source shows its history and the last error. If many sources are
 affected at once, the cause is usually the outbound network (proxy, firewall, DNS) – see
-[outbound data](/docs/integrationen#ausgehende-daten). A single dead source has often changed its address: adjust an
-own source or switch it off.
+[outbound data](/docs/integrationen#ausgehende-daten). A single dead source has often changed its address:
+remove an own source and add it again with the new address, switch a built-in one off.
 
 More: [Source health](/docs/news-quellen#quellen-gesundheit).
 
@@ -262,6 +272,14 @@ offline, e.g. in a password vault.
    `host.docker.internal`) into `SMTP_ALLOW_INTERNAL`, then `docker compose up -d`. `127.0.0.1` never works – that
    would be the container itself.
 5. Check the recipients' spam folder.
+6. If the channel or the [delivery log](/docs/benachrichtigungen#zustellprotokoll) says "Partly delivered", the mail
+   server refused single recipients. Its answer is shown there; the others got the mail.
+
+### After the update there are many new findings {#viele-neue-befunde}
+
+This is intended: an update can improve the matching, and then vulnerabilities that have existed for longer appear too.
+They show up at the products at once, but are not sent one by one. More:
+[After an update](/docs/vendor-news#nach-update).
 
 ### Vendor News shows nothing {#vendor-news-leer}
 
@@ -270,6 +288,12 @@ offline, e.g. in a password vault.
 - The first fetch takes a while. Without an NVD API key the [NVD](term:nvd) allows only few requests; a free key
   speeds this up ([Setting up Vendor News](/docs/integrationen#vendor-news)).
 - Look in *Settings → Integrations → Health* whether the Vendor News queries work.
+
+### How do I get a pre-release (RC)? {#vorabversion-faq}
+
+Cobe News never offers pre-releases by itself, not in the update notice either, and the image `latest` never points to
+one. You choose it by hand with its version number, e.g. `0.1.62-rc.1` – make a backup first. How it works:
+[Pre-release](/docs/betrieb#vorabversion).
 
 ### I changed the .env, but nothing happens {#env-wirkt-nicht}
 
@@ -283,6 +307,9 @@ folder. `docker compose restart` keeps the old values.
    fails, the app does not start. Most common reason: `POSTGRES_APP_PASSWORD` is missing or shorter than 16
    characters ([Database](/docs/betrieb#db-rollen)).
 3. `docker compose logs --tail 100 app` – after an update it shows e.g. an error in the migration.
+4. If `cobe-news-app` keeps restarting on Linux ("container cobe-news-app is unhealthy"), the folder `data/` usually does
+   not belong to the app (UID 10001): in the install folder `sudo chown -R 10001:10001 data`, then
+   `docker compose up -d`. During setup `scripts/setup-env.sh` does this and asks for the sudo password.
 
 ### Where do I find the logs? {#wo-logs}
 
@@ -333,7 +360,7 @@ More: [Errors and limits](/docs/api#fehler).
 
 These details help the search:
 
-- the version from the user menu, *Version & changelog* (here: {{version}}),
+- the version from the account menu, *Version & changelog* (here: {{version}}),
 - what you did and what you expected,
 - time and text of the error message,
 - the matching lines from `docker compose logs --since 1h app`.

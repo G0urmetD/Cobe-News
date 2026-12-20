@@ -14,7 +14,10 @@ A changed key (new phone without a backup, or somebody else behind the ID) pause
 Threema no longer knows as well ("unknown_id"), and another Gateway ID pauses them all ("gateway_changed"): each gets
 messages again only after a new verification.
 
-Sending: one send_e2e_bulk per message to the verified recipients that do not have it yet. Each recipient keeps hashes
+In the Gateway's basic mode (0.1.62) Threema holds the keys: a code confirms the ID the same way, but no key is looked up
+or pinned (`public_key` ""). Switching the Gateway to end-to-end mode pauses these recipients ("mode_changed").
+
+Sending: one send_e2e_bulk (basic mode: one send_simple per recipient) per message to the verified recipients that do not have it yet. Each recipient keeps hashes
 of the last SENT_KEEP stories / events it got (`sent` – per story, not per message: until the retry more stories may have
 arrived, and the single messages of the first try are one summary now): a failure that certainly reached nobody of the rest (rate limit, HTTP,
 no credits, no connection) fails the channel – the usual backoff – and its retry sends only to those still missing it.
@@ -174,6 +177,34 @@ async def counts(db: AsyncSession, channel_ids: list[uuid.UUID] | None = None) -
     return res
 
 
+async def add_many(db: AsyncSession, ch: NotifyChannel, items: list[tuple[str, str]]) -> tuple[list[NotifyThreemaRecipient], list[str]]:
+    """Several (Threema ID, label) at once, all or none: (the new recipients, the IDs that were there already – left as
+    they are, also one named twice). An invalid ID or more than MAX_RECIPIENTS: ChannelError, nothing is added."""
+    have = {r.threema_id for r in await recipients(db, ch.id)}
+    new: dict[str, str] = {}
+    skipped: list[str] = []
+    for raw, label in items:
+        tid = threema.person_id(raw)
+        if tid is None:
+            raise ChannelError("invalid_id")
+        if tid in have or tid in new:
+            skipped.append(tid)
+        else:
+            new[tid] = label
+    if len(have) + len(new) > MAX_RECIPIENTS:
+        raise ChannelError("limit")
+    start = datetime.now(UTC)  # the list shows them in the order given (one transaction: now() is the same for all)
+    rows = [
+        NotifyThreemaRecipient(
+            id=uuid.uuid4(), channel_id=ch.id, threema_id=tid, label=" ".join(label.split())[:LABEL_MAX], state="new", code_tries=0, sent=[], created_at=start + timedelta(microseconds=n)
+        )
+        for n, (tid, label) in enumerate(new.items())
+    ]
+    db.add_all(rows)
+    await db.flush()
+    return rows, skipped
+
+
 async def add(db: AsyncSession, ch: NotifyChannel, raw_id: str, label: str) -> NotifyThreemaRecipient:
     """A new, unverified recipient – the caller commits (a parallel add of the same ID: IntegrityError, 409)."""
     tid = threema.person_id(raw_id)
@@ -232,7 +263,8 @@ async def send_code(db: AsyncSession, ch: NotifyChannel, r: NotifyThreemaRecipie
     except threema.ThreemaError:
         raise ChannelError("not_configured", 409) from None
     try:
-        pk = await threema.public_key(gw, r.threema_id, fresh=True)  # the key the code goes to is pinned – not a cached one
+        # the key the code goes to is pinned – not a cached one (basic mode: no keys)
+        pk = b"" if gw.basic else await threema.public_key(gw, r.threema_id, fresh=True)
     except threema.ThreemaError as exc:
         raise ChannelError(exc.code, 502 if exc.code not in ("unknown_id", "invalid_id") else 422) from None
     if not _budget(ch.id):
@@ -269,18 +301,18 @@ async def verify(db: AsyncSession, r: NotifyThreemaRecipient, code: str, user_id
     try:
         gw = threema.gateway_of(cfg)
         # the key the code went to is still the ID's key – else the code proved nothing about who reads the messages now
-        pk = await threema.public_key(gw, r.threema_id, fresh=True)
+        pk = None if gw.basic else await threema.public_key(gw, r.threema_id, fresh=True)
     except threema.ThreemaError as exc:
         raise ChannelError(exc.code, 409 if exc.code == "not_configured" else 502) from None
-    if r.code_gateway and r.code_gateway != gw.gateway_id:
+    if r.code_gateway and r.code_gateway != gw.gateway_id or pk is not None and not r.code_key:
         # the Gateway ID changed while the code was on its way (gateway_changed could not see it yet): the person
-        # confirmed another sender
+        # confirmed another sender – or the code went out in basic mode, without a key to pin
         _clear_code(r)
         raise ChannelError("code_expired")
-    if not hmac.compare_digest(pk.hex(), r.code_key or ""):
+    if pk is not None and not hmac.compare_digest(pk.hex(), r.code_key or ""):
         _clear_code(r)
         raise ChannelError("key_changed", 409)
-    r.public_key, r.gateway_id, r.state, r.pause_reason = r.code_key, gw.gateway_id, "verified", None
+    r.public_key, r.gateway_id, r.state, r.pause_reason = r.code_key or "", gw.gateway_id, "verified", None
     r.verified_at, r.verified_by, r.last_error, r.last_error_at = now, user_id, None, None
     r.sent = []
     r.failures, r.failing_since = 0, None
@@ -291,26 +323,65 @@ async def resume(db: AsyncSession, r: NotifyThreemaRecipient) -> None:
     """A recipient paused because the sending to it kept failing ("failing") gets messages again – no new code: its key
     and the Gateway ID are the confirmed ones (a changed one pauses with its own reason). What went out to the channel
     meanwhile is not sent later. The caller commits."""
-    gw = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "")
-    if r.state != "paused" or r.pause_reason != "failing" or not r.public_key or r.gateway_id != gw:
+    cfg = await threema.config(db)
+    if r.state != "paused" or r.pause_reason != "failing" or not usable(r, cfg):
         raise ChannelError("not_failing", 409)
     r.state, r.pause_reason, r.failures, r.failing_since, r.last_error, r.last_error_at = "verified", None, 0, None, None, None
+
+
+def usable(r: NotifyThreemaRecipient, cfg: dict) -> bool:
+    """Confirmed for the Gateway ID set now – in end-to-end mode with a pinned key."""
+    gw = threema.gateway_id_ok(cfg.get("gateway_id") or "")
+    return gw is not None and r.gateway_id == gw and r.public_key is not None and (threema.basic(cfg) or bool(threema.HEX_KEY.match(r.public_key)))
+
+
+async def mode_changed(db: AsyncSession) -> int:
+    """From basic to end-to-end mode (the same Gateway ID): whoever was confirmed without a key is paused until a new
+    code pins one; codes that went out without a key end. How many paused. Not committed. (The other way round every
+    recipient stays: basic mode needs no key.)"""
+    # codes first: this waits for a confirmation just being written – the pause below then sees that recipient
+    await db.execute(
+        update(NotifyThreemaRecipient)
+        .where(NotifyThreemaRecipient.code_hash.is_not(None), NotifyThreemaRecipient.code_key == "")
+        .values(code_hash=None, code_key=None, code_gateway=None, code_expires_at=None, code_tries=0)
+        .execution_options(synchronize_session=False)
+    )
+    res = await db.execute(
+        update(NotifyThreemaRecipient)
+        .where(NotifyThreemaRecipient.state.in_(("verified", "paused")), NotifyThreemaRecipient.public_key == "", NotifyThreemaRecipient.pause_reason.is_distinct_from("gateway_changed"))
+        .values(state="paused", pause_reason="mode_changed")
+        .execution_options(synchronize_session=False)
+    )
+    return res.rowcount or 0
+
+
+async def mode_restored(db: AsyncSession, gateway_id: str) -> int:
+    """Back to basic mode (the same Gateway ID): whoever only that change had paused is confirmed as before. How many.
+    Not committed."""
+    res = await db.execute(
+        update(NotifyThreemaRecipient)
+        .where(NotifyThreemaRecipient.state == "paused", NotifyThreemaRecipient.pause_reason == "mode_changed", NotifyThreemaRecipient.public_key == "", NotifyThreemaRecipient.gateway_id == gateway_id)
+        .values(state="verified", pause_reason=None, failures=0, failing_since=None, last_error=None, last_error_at=None)
+        .execution_options(synchronize_session=False)
+    )
+    return res.rowcount or 0
 
 
 async def gateway_changed(db: AsyncSession) -> int:
     """Another Gateway ID (or none): the people confirmed codes from the old sender, so every verified recipient is
     paused until it is verified again. Codes still waiting came from the old sender too: they end. How many recipients
     paused – the caller records it with the settings change. Not committed."""
-    res = await db.execute(
-        update(NotifyThreemaRecipient)
-        .where(NotifyThreemaRecipient.state.in_(("verified", "paused")), NotifyThreemaRecipient.pause_reason.is_distinct_from("gateway_changed"))
-        .values(state="paused", pause_reason="gateway_changed")
-        .execution_options(synchronize_session=False)
-    )
+    # codes first: this waits for a confirmation just being written – the pause below then sees that recipient
     await db.execute(
         update(NotifyThreemaRecipient)
         .where(NotifyThreemaRecipient.code_hash.is_not(None))
         .values(code_hash=None, code_key=None, code_gateway=None, code_expires_at=None, code_tries=0)
+        .execution_options(synchronize_session=False)
+    )
+    res = await db.execute(
+        update(NotifyThreemaRecipient)
+        .where(NotifyThreemaRecipient.state.in_(("verified", "paused")), NotifyThreemaRecipient.pause_reason.is_distinct_from("gateway_changed"))
+        .values(state="paused", pause_reason="gateway_changed")
         .execution_options(synchronize_session=False)
     )
     return res.rowcount or 0
@@ -338,7 +409,7 @@ def zero_statement():  # noqa: ANN201
 class Recipient:
     id: uuid.UUID
     threema_id: str
-    key: bytes
+    key: bytes  # the pinned key – b"" when confirmed in basic mode
     sent: list[str] = field(default_factory=list)
     label: str = ""
 
@@ -357,16 +428,17 @@ async def load(db: AsyncSession, t) -> None:  # noqa: ANN001 - a notify.Target
     set now. The Gateway off or incomplete: NotifyError("not_configured")."""
     from app.notify import NotifyError
 
+    cfg = await threema.config(db)
     try:
-        gw = await threema.gateway(db)
+        gw = threema.gateway_of(cfg)
     except threema.ThreemaError as exc:
         raise NotifyError("not_configured", exc.detail or "gateway") from None
     t.gateway = gw
     rows = await recipients(db, t.id)
     t.threema = [
-        Recipient(r.id, r.threema_id, bytes.fromhex(r.public_key), [str(x) for x in r.sent or []], r.label or "")
+        Recipient(r.id, r.threema_id, bytes.fromhex(r.public_key or ""), [str(x) for x in r.sent or []], r.label or "")
         for r in rows
-        if r.state == "verified" and r.public_key and threema.HEX_KEY.match(r.public_key) and r.gateway_id == gw.gateway_id
+        if r.state == "verified" and usable(r, cfg)
     ]
 
 
@@ -383,7 +455,9 @@ def _record(t, targets: list[Recipient], results: list[threema.SendResult], mark
     """Each recipient's outcome on the target (for settle): (the failures worth a retry, reached, of those maybe)."""
     retry: list[threema.SendResult] = []
     reached = maybe = 0
-    others = len(targets) < len(t.threema) or any(x.ok or x.maybe for x in results)  # somebody has the message: the request itself is fine
+    # somebody has the message: the request itself is fine. In basic mode every recipient is a request of its own, and an
+    # outage or a wrong mode answers like one wrong ID: only who was served in this very attempt shows that it works
+    others = any(x.ok for x in results) if t.gateway.basic else len(targets) < len(t.threema) or any(x.ok or x.maybe for x in results)
     for r, res in zip(targets, results, strict=True):
         ok = res.ok or res.maybe  # maybe sent: counted as reached – a retry would send a second copy
         t.outcomes.append(Outcome(r, ok, res.error, marks, lasting=others and res.own and res.error in LASTING))
@@ -456,7 +530,11 @@ async def send(t, text: str, key: str, rest: Callable[[set[str]], str] | None = 
         detail = f"{len(retry)}/{len(targets)}" + (f" {first.detail}" if first.detail else "")
         err = _error(first.error or "http", first.detail, first.status, wait)
         err.detail = detail if err.category not in ("dns", "tls") else f"{len(retry)}/{len(targets)}"
-        err.partial = bool(reached or len(targets) < len(t.threema))
+        # basic mode: what stopped the rest concerns the whole Gateway (no credits, an outage …) – the channel waits, as
+        # it does when a bulk request is refused, and the story is never given up for those still missing it
+        err.whole = gw.basic and any(not x.own or (x.error == "http" and not any(y.ok for y in results)) for x in retry)
+        err.served = err.whole and bool(reached or len(targets) < len(t.threema))  # others have it: no long pause for them
+        err.partial = not err.whole and bool(reached or len(targets) < len(t.threema))
         raise err
     already = len(t.threema) - len(targets)
     if not reached and not already:

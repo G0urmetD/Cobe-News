@@ -21,7 +21,7 @@ Each tile shows:
   [Concerns our products](#unsere-produkte)), the [topics](#themen), the CVE mentioned (or "3 CVEs") and the age of the
   story.
 
-Critical stories have a red border. Unread ones have a dot in front of a bold title; muted ones (visible only with
+Unread stories have a blue bar on the left edge and a bold title; muted ones (visible only with
 "Show muted") are pale and say "Muted".
 
 ### Opening a story {#schublade}
@@ -32,11 +32,12 @@ A click on the tile opens the story in a drawer on the right:
 |---|---|
 | Header | source, time, "also at …" (further sources with the same story), title |
 | Rating | the severity and "Estimated by rules" – the reasons for it, see [Severity](#schwere) |
+| Topics | what it is about and how that was recognised, see [Topics](#themen) |
 | Affects your systems | only when you follow the product in Vendor News and an entered version is affected |
 | Affected versions | details from the advisory, see [Details from the source](#details-aus-der-quelle) |
 | Changes | only when the advisory behind it changed afterwards – what changed, see [Changes to advisories](/docs/vendor-news#aenderungen) |
 | Text | summary and article text, cleaned by the server (structure and links, no images, no scripts) |
-| CVEs mentioned | each CVE, ready to copy, with a star to [watch](/docs/benachrichtigungen#cves-beobachten) it |
+| CVEs mentioned | each CVE, ready to copy, with a star to [watch](/docs/benachrichtigungen#cves-beobachten) it, plus public exploits, if known |
 
 Opening marks the story as read ([Read and unread](/docs/erste-schritte#gelesen)). At the bottom: "Forward to
 team" (only in a team, see [Forwarding](/docs/benachrichtigungen#weiterleiten)), "Mute" (the story's CVEs and the
@@ -115,7 +116,7 @@ the new version; the severity can only rise, new CVEs are added.
 ### When nothing appears {#keine-news}
 
 - "News are switched off": an admin has to switch the news on first ([Setting up news](/docs/integrationen#news)).
-- "Nothing new" in the **New** tab: everything is read – or a filter hides the stories.
+- "Nothing new" with **Unread only** switched on: everything is read – or a filter hides the stories.
 - Stories disappear after the retention time (90 days by default), read and unread alike.
 
 ## Severity {#schwere}
@@ -394,6 +395,11 @@ switch "Fetch news" (off by default), the fetch interval per source (15–1440 m
 | No connection (network, proxy or DNS?) | name not resolvable, proxy missing, target blocked |
 | The source refuses automatic fetches (403) | the website's bot protection – Cobe News does not work around it |
 | The site asks for a pause (too many requests) | HTTP 429 – try again later |
+| The site answers with an error (HTTP …) | wrong address or page gone, e.g. 404 |
+| Server error at the source (HTTP …) – usually temporary | HTTP 5xx – try again later |
+| The source's certificate or TLS connection is not in order | certificate expired, wrong or self-signed |
+| Answer not readable (broken compression) | the server sends damaged data |
+| Fetch failed | another error |
 
 ## Source health {#quellen-gesundheit .admin}
 
@@ -402,7 +408,7 @@ shown under *Settings → Integrations → Health* ([The health view](/docs/inte
 dead, *Integrations* shows the number in the navigation.
 
 Every news source, every source family of Vendor News and each of the [more sources](/docs/integrationen#weitere-quellen)
-(CSAF providers, cvelistV5, EPSS, OSV) gets a state. The first one that fits applies:
+(CSAF providers, cvelistV5, EPSS, OSV, exploit hints) gets a state. The first one that fits applies:
 
 | State | When |
 |---|---|

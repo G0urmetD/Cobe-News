@@ -380,9 +380,9 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], top: int, now: datet
     people = {p.user_id: (p, email, sched, url) for p, email, sched, url in await db.execute(q)}
     links: dict[uuid.UUID, tuple[str, str]] = {}
     if any(w == "threema" for _, w in picked):
-        gw_id = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "") or ""
+        gateway_cfg = await threema.config(db)
         rows = await db.scalars(select(PersonThreema).where(PersonThreema.user_id.in_([u for u, w in picked if w == "threema"])))
-        links = {x.user_id: (x.threema_id, x.public_key or "") for x in rows if threema_link.active(x, gw_id)}  # plain values: a rollback expires nothing
+        links = {x.user_id: (x.threema_id, x.public_key or "") for x in rows if threema_link.active(x, gateway_cfg)}  # plain values: a rollback expires nothing
     away = set(await db.scalars(select(PersonAbsence.user_id).where(PersonAbsence.user_id.in_(uids), PersonAbsence.starts_at <= now, PersonAbsence.ends_at > now, PersonAbsence.also_me.is_(False))))
     mutes = await reader.mutes_for(db, uids, now)  # the running mutes of all of them: one query, not one per person-way
     # every person-way picked is looked at now – the next round starts with the others

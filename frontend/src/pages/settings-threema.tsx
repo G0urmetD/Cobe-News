@@ -13,6 +13,7 @@ import { Key16Regular } from "@fluentui/react-icons/headless/svg/key"
 import { Link16Regular } from "@fluentui/react-icons/headless/svg/link"
 import { LinkDismiss16Regular } from "@fluentui/react-icons/headless/svg/link-dismiss"
 import { LockClosedKey16Regular } from "@fluentui/react-icons/headless/svg/lock-closed-key"
+import { PeopleAdd16Regular } from "@fluentui/react-icons/headless/svg/people-add"
 import { PersonAdd16Regular } from "@fluentui/react-icons/headless/svg/person-add"
 import { Send16Regular } from "@fluentui/react-icons/headless/svg/send"
 import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
 import { Tone } from "@/components/cobe/badges"
 import { confirmAction } from "@/components/cobe/confirm"
 import { Explained } from "@/components/cobe/explained"
@@ -36,10 +38,12 @@ import {
   type BroadcastLookup,
   GATEWAY_KEY,
   type GatewayIn,
+  type GatewayMode,
   type GatewayTest,
   type GeneratedKeypair,
   LINK_KEY,
   type RecipientList,
+  type RecipientsAdded,
   type ThreemaGateway,
   type ThreemaLink,
   broadcastKeyOk,
@@ -52,6 +56,7 @@ import {
   keyInUse,
   keyVerdict,
   normalizeId,
+  parseRecipientList,
   personIdOk,
   privateKeyOk,
   recipientPill,
@@ -92,6 +97,7 @@ export function ThreemaGatewayLine({ needed, onEdit }: { needed: boolean; onEdit
       <LockClosedKey16Regular className="size-4 shrink-0 text-muted-foreground" />
       <span className="text-sm font-medium">{t("threema.gateway.title")}</span>
       {g.gateway_id && <span className="font-mono text-xs text-muted-foreground">{g.gateway_id}</span>}
+      {g.gateway_id && g.mode === "basic" && <span className="text-xs text-muted-foreground">{t("threema.mode.basic")}</span>}
       <Tone color={st.tone === "ok" ? "--success" : needed || st.tone === "warn" ? "--warning" : "--muted-foreground"} dot>
         {t(st.key)}
       </Tone>
@@ -125,13 +131,14 @@ export function ThreemaGatewayPane() {
   )
 }
 
-type GwForm = { enabled: boolean; gateway_id: string; secret: string; private_key: string; use_proxy: boolean; credit_warn: string }
+type GwForm = { enabled: boolean; mode: GatewayMode; gateway_id: string; secret: string; private_key: string; use_proxy: boolean; credit_warn: string }
 
 function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGateway; onReload: () => void; onGenerated: (privateKey: string) => void }) {
   const { t, i18n } = useTranslation()
   const qc = useQueryClient()
   const first: GwForm = {
     enabled: initial.enabled,
+    mode: initial.mode,
     gateway_id: initial.gateway_id,
     secret: "",
     private_key: "",
@@ -148,14 +155,16 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
   const dirty = JSON.stringify(v) !== JSON.stringify(first)
   const id = normalizeId(v.gateway_id)
   const idChanged = !!initial.gateway_id && id !== initial.gateway_id
+  const basic = v.mode === "basic"
   const warn = Number(v.credit_warn)
   const problems = {
     gateway_id: id && !gatewayIdOk(id) ? "threema.check.gatewayId" : undefined,
     secret: v.secret.trim() ? (gatewaySecretOk(v.secret) ? undefined : "threema.check.secret") : id && idChanged && initial.secret_set ? "threema.check.secretAgain" : undefined,
-    private_key: v.private_key.trim() && !privateKeyOk(v.private_key) ? "threema.check.privateKey" : undefined,
+    private_key: !basic && v.private_key.trim() && !privateKeyOk(v.private_key) ? "threema.check.privateKey" : undefined,
     credit_warn: !/^\d{1,8}$/.test(v.credit_warn.trim()) ? "threema.check.creditWarn" : undefined,
   }
-  const complete = !!id && (initial.secret_set || !!v.secret.trim()) && (initial.private_key_set || !!v.private_key.trim())
+  const complete = !!id && (initial.secret_set || !!v.secret.trim()) && (basic || initial.private_key_set || !!v.private_key.trim())
+  const incomplete = t(basic ? "threema.gateway.enableIncompleteBasic" : "threema.gateway.enableIncomplete")
   const valid = Object.values(problems).every((x) => !x) && (!v.enabled || complete)
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: GATEWAY_KEY })
@@ -165,7 +174,7 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
   const save = async () => {
     let replace = false
     // an unreadable key is repaired, not replaced: the server asks (threema_key_exists) only when it is another one
-    if (v.private_key.trim() && initial.private_key_set && !initial.unreadable) {
+    if (!basic && v.private_key.trim() && initial.private_key_set && !initial.unreadable) {
       if (!(await confirmAction({ title: t("threema.key.replaceTitle"), text: t("threema.key.replaceText"), confirm: t("threema.key.replace") }))) return
       replace = true
     }
@@ -174,13 +183,23 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
       !(await confirmAction({ title: t("threema.gateway.idChangeTitle"), text: t("threema.gateway.idChangeText", { old: initial.gateway_id, id }), confirm: t("common.save") }))
     )
       return
+    // confirmed without a key: they need a new code once Cobe News encrypts itself
+    if (
+      initial.gateway_id &&
+      !idChanged &&
+      initial.mode === "basic" &&
+      !basic &&
+      !(await confirmAction({ title: t("threema.mode.toE2eTitle"), text: t("threema.mode.toE2eText"), confirm: t("common.save") }))
+    )
+      return
     setBusy("save")
     try {
       const body: GatewayIn = {
         enabled: v.enabled,
+        mode: v.mode,
         gateway_id: id,
         secret: v.secret.trim(),
-        private_key: v.private_key.trim(),
+        private_key: basic ? "" : v.private_key.trim(),
         replace_key: replace,
         use_proxy: v.use_proxy,
         credit_warn: warn,
@@ -231,7 +250,12 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
       const r = await api.post<GatewayTest>("/api/admin/notify/threema/test", { to: normalizeId(to), lang: uiLang(i18n.language) })
       setChecked(r)
       // a key Threema does not name is no "all fine": the line below says what is known and how to find out
-      if (r.ok) toast.success(r.sent ? t("threema.test.sent", { id: normalizeId(to) }) : t(r.key_match === null ? "threema.test.okKeyUnknown" : "threema.test.ok"))
+      if (r.ok)
+        toast.success(
+          r.sent
+            ? t("threema.test.sent", { id: normalizeId(to) })
+            : t(r.mode === "basic" ? "threema.test.okBasic" : r.key_match === null ? "threema.test.okKeyUnknown" : "threema.test.ok"),
+        )
       else toast.error(gwError(t, r.error, r.detail))
       void qc.invalidateQueries({ queryKey: GATEWAY_KEY })
     } catch (e) {
@@ -247,19 +271,34 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
     <>
       <SheetBody>
         {stale && <StaleNotice onReload={onReload} />}
-        {initial.unreadable && <MessageBar title={t("threema.gateway.unreadableTitle")}>{t("threema.gateway.unreadableHint")}</MessageBar>}
+        {initial.unreadable && (
+          <MessageBar title={t("threema.gateway.unreadableTitle")}>
+            {t(initial.mode === "basic" ? "threema.gateway.unreadableHintBasic" : "threema.gateway.unreadableHint")}
+          </MessageBar>
+        )}
+        <Field label={<Explained label={t("threema.mode.label")} text={t("threema.mode.explain")} />} hint={t(basic ? "threema.mode.basicHint" : "threema.mode.e2eHint")}>
+          <Select value={v.mode} onValueChange={(x) => set({ mode: x as GatewayMode })}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              <SelectItem value="e2e">{t("threema.mode.e2e")}</SelectItem>
+              <SelectItem value="basic">{t("threema.mode.basic")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
         <section className="space-y-1 text-xs">
           <p className="text-sm font-semibold">{t("channels.setupTitle")}</p>
-          <p className="leading-relaxed whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">{t("threema.gateway.setup")}</p>
+          <p className="leading-relaxed whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">{t(basic ? "threema.gateway.setupBasic" : "threema.gateway.setup")}</p>
         </section>
         <EnableCard
           label={t("threema.gateway.enable")}
-          description={complete ? t("threema.gateway.enableHint") : t("threema.gateway.enableIncomplete")}
+          description={complete ? t("threema.gateway.enableHint") : incomplete}
           checked={v.enabled}
           onCheckedChange={(x) => set({ enabled: x })}
           lockHint={false}
         />
-        {v.enabled && !complete && <MessageBar>{t("threema.gateway.enableIncomplete")}</MessageBar>}
+        {v.enabled && !complete && <MessageBar>{incomplete}</MessageBar>}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={<Explained label={t("threema.gateway.id")} text={t("threema.gateway.idHint")} />} hint={err("gateway_id") ?? t("threema.gateway.idFormat")}>
             <Input
@@ -287,55 +326,58 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
         </div>
         {idChanged && <MessageBar>{t("threema.gateway.idChangeHint")}</MessageBar>}
 
-        <section aria-labelledby="threema-key" className="space-y-3 border-t pt-4">
-          <p id="threema-key" className="text-sm font-semibold">
-            <Explained label={t("threema.key.title")} text={t("threema.key.explain")} />
-          </p>
-          {initial.public_key ? (
-            <div className="space-y-1.5">
-              <p className="text-xs text-muted-foreground">{t("threema.key.public")}</p>
-              <div className="flex items-start gap-2">
-                <code className="min-w-0 flex-1 rounded-md border bg-surface-2 p-2 font-mono text-[11px] leading-relaxed [overflow-wrap:anywhere]">
-                  {keyGroups(initial.public_key)}
-                </code>
-                <Button variant="outline" size="icon-sm" aria-label={t("common.copy")} title={t("common.copy")} onClick={() => void copyWithToast(initial.public_key)}>
-                  <Copy16Regular />
-                </Button>
+        {basic && initial.private_key_set && <Note>{t("threema.mode.keyKept")}</Note>}
+        {!basic && (
+          <section aria-labelledby="threema-key" className="space-y-3 border-t pt-4">
+            <p id="threema-key" className="text-sm font-semibold">
+              <Explained label={t("threema.key.title")} text={t("threema.key.explain")} />
+            </p>
+            {initial.public_key ? (
+              <div className="space-y-1.5">
+                <p className="text-xs text-muted-foreground">{t("threema.key.public")}</p>
+                <div className="flex items-start gap-2">
+                  <code className="min-w-0 flex-1 rounded-md border bg-surface-2 p-2 font-mono text-[11px] leading-relaxed [overflow-wrap:anywhere]">
+                    {keyGroups(initial.public_key)}
+                  </code>
+                  <Button variant="outline" size="icon-sm" aria-label={t("common.copy")} title={t("common.copy")} onClick={() => void copyWithToast(initial.public_key)}>
+                    <Copy16Regular />
+                  </Button>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">{t("threema.key.publicHint")}</p>
               </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">{t("threema.key.publicHint")}</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">{t("threema.key.none")}</p>
+            )}
+            {inUse && <Note>{t("threema.key.inUse")}</Note>}
+            {initial.key_mismatch ? <MessageBar>{t("threema.key.mismatch")}</MessageBar> : initial.key_replaced && <MessageBar>{t("threema.key.held")}</MessageBar>}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy !== null || dirty || inUse}
+                title={dirty ? t("threema.saveFirst") : inUse ? t("threema.key.inUse") : undefined}
+                onClick={() => void generate()}
+              >
+                {busy === "key" ? <SpinnerIos16Regular className="animate-spin" /> : <Key16Regular />}{" "}
+                {initial.private_key_set ? t("threema.key.generateNew") : t("threema.key.generate")}
+              </Button>
+              <span className="text-xs text-muted-foreground">{t("threema.key.or")}</span>
             </div>
-          ) : (
-            <p className="text-xs text-muted-foreground">{t("threema.key.none")}</p>
-          )}
-          {inUse && <Note>{t("threema.key.inUse")}</Note>}
-          {initial.key_mismatch ? <MessageBar>{t("threema.key.mismatch")}</MessageBar> : initial.key_replaced && <MessageBar>{t("threema.key.held")}</MessageBar>}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busy !== null || dirty || inUse}
-              title={dirty ? t("threema.saveFirst") : inUse ? t("threema.key.inUse") : undefined}
-              onClick={() => void generate()}
-            >
-              {busy === "key" ? <SpinnerIos16Regular className="animate-spin" /> : <Key16Regular />}{" "}
-              {initial.private_key_set ? t("threema.key.generateNew") : t("threema.key.generate")}
-            </Button>
-            <span className="text-xs text-muted-foreground">{t("threema.key.or")}</span>
-          </div>
-          <Field label={t("threema.key.private")} hint={err("private_key") ?? (initial.private_key_set ? t("threema.key.privateKept") : t("threema.key.privateHint"))}>
-            <Input
-              type="password"
-              autoComplete="off"
-              value={v.private_key}
-              onChange={(e) => set({ private_key: e.target.value })}
-              placeholder={initial.private_key_set ? t("channels.keepPlaceholder") : "private:…"}
-              aria-invalid={!!problems.private_key}
-              disabled={inUse}
-              className="font-mono text-xs"
-            />
-          </Field>
-          {v.private_key.trim() && initial.private_key_set && !initial.unreadable && <MessageBar>{t("threema.key.replaceWarn")}</MessageBar>}
-        </section>
+            <Field label={t("threema.key.private")} hint={err("private_key") ?? (initial.private_key_set ? t("threema.key.privateKept") : t("threema.key.privateHint"))}>
+              <Input
+                type="password"
+                autoComplete="off"
+                value={v.private_key}
+                onChange={(e) => set({ private_key: e.target.value })}
+                placeholder={initial.private_key_set ? t("channels.keepPlaceholder") : "private:…"}
+                aria-invalid={!!problems.private_key}
+                disabled={inUse}
+                className="font-mono text-xs"
+              />
+            </Field>
+            {v.private_key.trim() && initial.private_key_set && !initial.unreadable && <MessageBar>{t("threema.key.replaceWarn")}</MessageBar>}
+          </section>
+        )}
 
         <ToggleRow
           label={<Explained label={t("channels.useProxy")} text={t("threema.proxyExplained")} />}
@@ -373,7 +415,10 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
         </section>
 
         <div className="space-y-2 border-t pt-4">
-          <Field label={t("threema.test.to")} hint={to && !personIdOk(to) ? <span className="text-destructive">{t("threema.check.id")}</span> : t("threema.test.toHint")}>
+          <Field
+            label={t("threema.test.to")}
+            hint={to && !personIdOk(to) ? <span className="text-destructive">{t("threema.check.id")}</span> : t(basic ? "threema.test.toHintBasic" : "threema.test.toHint")}
+          >
             <Input value={to} onChange={(e) => setTo(e.target.value.toUpperCase().trim())} placeholder="ECHOECHO" maxLength={8} autoComplete="off" className="font-mono text-xs" />
           </Field>
           {verdict && (
@@ -387,7 +432,7 @@ function GatewayForm({ initial, onReload, onGenerated }: { initial: ThreemaGatew
         <Button
           variant="outline"
           disabled={busy !== null || dirty || !initial.complete || (!!to && !personIdOk(to))}
-          title={dirty ? t("threema.saveFirst") : !initial.complete ? t("threema.gateway.enableIncomplete") : undefined}
+          title={dirty ? t("threema.saveFirst") : !initial.complete ? incomplete : undefined}
           onClick={() => void test()}
         >
           {busy === "test" ? <SpinnerIos16Regular className="animate-spin" /> : <Beaker16Regular />} {to ? t("threema.test.send") : t("threema.test.check")}
@@ -463,6 +508,7 @@ function Recipients({ channel }: { channel: NotifyChannel }) {
   const q = useThreemaRecipients(channel.id)
   const [id, setId] = useState("")
   const [label, setLabel] = useState("")
+  const [pasted, setPasted] = useState<string | null>(null) // a list is being pasted: its text – null: one at a time
   const [codes, setCodes] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const base = `/api/admin/notify/channels/${channel.id}/threema`
@@ -491,6 +537,12 @@ function Recipients({ channel }: { channel: NotifyChannel }) {
       setId("")
       setLabel("")
     }
+  }
+  const addList = async (items: { threema_id: string; label: string }[]) => {
+    let got: RecipientsAdded | undefined
+    if (!(await run("add", async () => (got = await api.post<RecipientsAdded>(`${base}/bulk`, { items })))) || !got) return
+    setPasted(null)
+    toast.success(t("threema.rcpt.addedMany", { count: got.added }), got.skipped.length ? { description: t("threema.rcpt.skipped", { ids: got.skipped.join(", ") }) } : undefined)
   }
   const remove = async (rid: string, tid: string) => {
     if (!(await confirmAction({ title: t("threema.rcpt.removeTitle"), text: t("threema.rcpt.removeText", { id: tid }), confirm: t("common.remove") }))) return
@@ -546,7 +598,7 @@ function Recipients({ channel }: { channel: NotifyChannel }) {
                 )}
                 {r.last_error && (
                   <p className="text-xs text-warning">
-                    {errorCategoryText(t, r.last_error)}
+                    {gwError(t, r.last_error)}
                     {r.last_error_at && (
                       <>
                         {" "}
@@ -599,31 +651,115 @@ function Recipients({ channel }: { channel: NotifyChannel }) {
           })}
         </ul>
       )}
-      {!full ? (
-        <div className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
-          <Field label={t("threema.rcpt.id")} hint={id && !personIdOk(id) ? <span className="text-destructive">{t("threema.check.id")}</span> : undefined}>
-            <Input
-              value={id}
-              onChange={(e) => setId(e.target.value.toUpperCase().trim())}
-              placeholder="ABCD1234"
-              maxLength={8}
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={!!id && !personIdOk(id)}
-              className="font-mono text-xs"
-            />
-          </Field>
-          <Field label={t("threema.rcpt.label")}>
-            <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("threema.rcpt.labelPlaceholder")} maxLength={80} autoComplete="off" />
-          </Field>
-          <Button variant="outline" disabled={busy !== null || !personIdOk(id)} onClick={() => void add()}>
-            {busy === "add" ? <SpinnerIos16Regular className="animate-spin" /> : <PersonAdd16Regular />} {t("threema.rcpt.add")}
+      {pasted !== null && !full ? (
+        <PasteRecipients
+          text={pasted}
+          onText={setPasted}
+          have={list.items.map((r) => r.threema_id)}
+          free={list.max - list.items.length}
+          busy={busy === "add"}
+          onCancel={() => setPasted(null)}
+          onAdd={(items) => void addList(items)}
+        />
+      ) : !full ? (
+        <div className="space-y-2">
+          <div className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end">
+            <Field label={t("threema.rcpt.id")} hint={id && !personIdOk(id) ? <span className="text-destructive">{t("threema.check.id")}</span> : undefined}>
+              <Input
+                value={id}
+                onChange={(e) => setId(e.target.value.toUpperCase().trim())}
+                placeholder="ABCD1234"
+                maxLength={8}
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={!!id && !personIdOk(id)}
+                className="font-mono text-xs"
+              />
+            </Field>
+            <Field label={t("threema.rcpt.label")}>
+              <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("threema.rcpt.labelPlaceholder")} maxLength={80} autoComplete="off" />
+            </Field>
+            <Button variant="outline" disabled={busy !== null || !personIdOk(id)} onClick={() => void add()}>
+              {busy === "add" ? <SpinnerIos16Regular className="animate-spin" /> : <PersonAdd16Regular />} {t("threema.rcpt.add")}
+            </Button>
+          </div>
+          <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => setPasted("")}>
+            <PeopleAdd16Regular /> {t("threema.rcpt.paste")}
           </Button>
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">{t("threema.rcpt.full", { max: list.max })}</p>
       )}
     </section>
+  )
+}
+
+/** Several recipients at once: a pasted list, read line by line – what will be added is shown before it is. */
+function PasteRecipients({
+  text,
+  onText,
+  have,
+  free,
+  busy,
+  onCancel,
+  onAdd,
+}: {
+  text: string
+  onText: (s: string) => void
+  have: string[]
+  free: number
+  busy: boolean
+  onCancel: () => void
+  onAdd: (items: { threema_id: string; label: string }[]) => void
+}) {
+  const { t } = useTranslation()
+  const { items, bad, twice } = parseRecipientList(text)
+  const fresh = items.filter((x) => !have.includes(x.threema_id))
+  const known = items.length - fresh.length
+  const tooMany = fresh.length > free
+  return (
+    <div className="space-y-3">
+      <Field label={t("threema.rcpt.pasteLabel")} hint={t("threema.rcpt.pasteHint")}>
+        <Textarea
+          value={text}
+          onChange={(e) => onText(e.target.value)}
+          placeholder={"ABCD1234 Anna\nEFGH5678 Bereitschaft"}
+          rows={4}
+          spellCheck={false}
+          autoComplete="off"
+          autoFocus
+          className="font-mono text-xs"
+        />
+      </Field>
+      {items.length > 0 && (
+        <div className="space-y-1.5" aria-live="polite">
+          <p className="text-xs text-muted-foreground">{t("threema.rcpt.pasteFound", { count: fresh.length })}</p>
+          <ul className="max-h-48 divide-y overflow-y-auto border-y">
+            {fresh.map((x) => (
+              <li key={x.threema_id} className="flex flex-wrap items-baseline gap-x-3 py-1.5">
+                <span className="font-mono text-xs">{x.threema_id}</span>
+                {x.label && <bdi className="min-w-0 text-xs [overflow-wrap:anywhere] text-muted-foreground">{x.label}</bdi>}
+                {x.check && <span className="text-xs text-warning">{t("threema.rcpt.pasteCheck")}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {twice.length > 0 && <p className="text-xs text-muted-foreground">{t("threema.rcpt.pasteTwice", { ids: twice.join(", ") })}</p>}
+      {known > 0 && <p className="text-xs text-muted-foreground">{t("threema.rcpt.pasteKnown", { count: known })}</p>}
+      {bad.length > 0 && (
+        <p className="text-xs text-warning">{t("threema.rcpt.pasteBad", { count: bad.length, lines: bad.slice(0, 10).join(", ") + (bad.length > 10 ? " …" : "") })}</p>
+      )}
+      {tooMany && <p className="text-xs text-destructive">{t("threema.rcpt.pasteTooMany", { count: free })}</p>}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
+          {t("common.cancel")}
+        </Button>
+        <Button size="sm" disabled={busy || fresh.length === 0 || tooMany} onClick={() => onAdd(fresh.map(({ threema_id, label }) => ({ threema_id, label })))}>
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <PeopleAdd16Regular />} {t("threema.rcpt.pasteAdd", { count: fresh.length })}
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -809,9 +945,9 @@ export function ThreemaLinkPanel() {
   const test = async () => {
     setBusy("test")
     try {
-      const r = await api.post<{ ok: boolean; error?: string; detail?: string }>("/api/me/threema/test", { lang })
+      const r = await api.post<{ ok: boolean; error?: string; detail?: string; status?: number | null }>("/api/me/threema/test", { lang })
       if (r.ok) toast.success(t("threema.link.testSent"))
-      else toast.error(t("threema.link.testFailed"), { description: errorCategoryText(t, r.error ?? "") })
+      else toast.error(t("threema.link.testFailed"), { description: r.status === 400 ? t("threema.err.refused") : errorCategoryText(t, r.error ?? "") })
     } catch (e) {
       toast.error(t("threema.link.testFailed"), { description: errorText(t, e) })
     } finally {

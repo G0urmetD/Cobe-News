@@ -21,8 +21,8 @@ Jede Kachel zeigt:
   [Betrifft unsere Produkte](#unsere-produkte)), die [Themen](#themen), die genannte CVE (oder „3 CVEs“) und das Alter
   der Meldung.
 
-Kritische Meldungen haben einen roten Rand. Ungelesene haben einen Punkt vor dem fett gesetzten Titel; stummgeschaltete
-(nur mit „Stummgeschaltete zeigen“ zu sehen) sind blass und tragen „Stumm“.
+Ungelesene Meldungen haben einen blauen Balken am linken Rand und einen fett gesetzten Titel; stummgeschaltete (nur
+mit „Stummgeschaltete zeigen“ zu sehen) sind blass und tragen „Stumm“.
 
 ### Die Meldung öffnen {#schublade}
 
@@ -32,11 +32,12 @@ Ein Klick auf die Kachel öffnet die Meldung rechts in einer Schublade:
 |---|---|
 | Kopf | Quelle, Zeitpunkt, „auch bei …“ (weitere Quellen mit derselben Meldung), Titel |
 | Einschätzung | die Schwere und „Einschätzung nach Regeln“ – die Gründe dafür, siehe [Schwere](#schwere) |
+| Themen | worum es geht und woran das erkannt wurde, siehe [Themen](#themen) |
 | Betrifft deine Systeme | nur wenn ihr dem Produkt in Vendor News folgt und eine eingetragene Version betroffen ist |
 | Betroffene Versionen | Details aus dem Advisory, siehe [Details aus der Quelle](#details-aus-der-quelle) |
 | Änderungen | nur wenn sich das Advisory dahinter nachträglich geändert hat – was sich geändert hat, siehe [Änderungen an Advisories](/docs/vendor-news#aenderungen) |
 | Text | Zusammenfassung und Artikeltext, vom Server bereinigt (Struktur und Links, keine Bilder, keine Skripte) |
-| Genannte CVEs | jede CVE zum Kopieren, mit Stern zum [Beobachten](/docs/benachrichtigungen#cves-beobachten) |
+| Genannte CVEs | jede CVE zum Kopieren, mit Stern zum [Beobachten](/docs/benachrichtigungen#cves-beobachten), dazu öffentliche Exploits, falls bekannt |
 
 Das Öffnen markiert die Meldung als gelesen ([Gelesen und ungelesen](/docs/erste-schritte#gelesen)). Unten: „Ans
 Team weiterleiten“ (nur in einem Team, siehe [Weiterleiten](/docs/benachrichtigungen#weiterleiten)), „Stummschalten“
@@ -120,7 +121,7 @@ für jede davon – im Quellenfilter und in Benachrichtigungen. Aktualisiert ein
 ### Wenn nichts erscheint {#keine-news}
 
 - „News sind ausgeschaltet“: Ein Admin muss die News erst einschalten ([News einrichten](/docs/integrationen#news)).
-- „Nichts Neues“ im Reiter **Neu**: Alles ist gelesen – oder ein Filter blendet die Meldungen aus.
+- „Nichts Neues“ bei eingeschaltetem **Nur ungelesene**: Alles ist gelesen – oder ein Filter blendet die Meldungen aus.
 - Meldungen verschwinden nach der Aufbewahrungszeit (ab Werk 90 Tage), gelesene wie ungelesene.
 
 ## Schwere {#schwere}
@@ -401,6 +402,11 @@ Hauptschalter „News abrufen“ (ab Werk aus), Abrufintervall je Quelle (15–1
 | Keine Verbindung (Netz, Proxy oder DNS?) | Name nicht auflösbar, Proxy fehlt, Ziel gesperrt |
 | Die Quelle lehnt automatische Abrufe ab (403) | Bot-Schutz der Website – Cobe News umgeht ihn nicht |
 | Die Seite bittet um Pause (zu viele Anfragen) | HTTP 429 – später erneut |
+| Die Seite antwortet mit einem Fehler (HTTP …) | Adresse falsch oder Seite entfernt, z. B. 404 |
+| Serverfehler bei der Quelle (HTTP …) – meist vorübergehend | HTTP 5xx – später erneut |
+| Zertifikat oder TLS-Verbindung der Quelle nicht in Ordnung | Zertifikat abgelaufen, falsch oder selbst signiert |
+| Antwort nicht lesbar (fehlerhaft komprimiert) | der Server schickt beschädigte Daten |
+| Abruf fehlgeschlagen | ein anderer Fehler |
 
 ## Quellen-Gesundheit {#quellen-gesundheit .admin}
 
@@ -410,7 +416,7 @@ fehlen. Zu sehen unter *Einstellungen → Integrationen → Gesundheit*
 Navigation die Anzahl.
 
 Jede News-Quelle, jede Quellen-Familie von Vendor News und jede der [weiteren Quellen](/docs/integrationen#weitere-quellen)
-(CSAF-Anbieter, cvelistV5, EPSS, OSV) bekommt einen Zustand. Es gilt der erste, der passt:
+(CSAF-Anbieter, cvelistV5, EPSS, OSV, Exploit-Hinweise) bekommt einen Zustand. Es gilt der erste, der passt:
 
 | Zustand | Wann |
 |---|---|

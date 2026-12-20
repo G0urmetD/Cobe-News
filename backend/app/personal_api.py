@@ -81,8 +81,7 @@ async def threema_link_out(db: Db, user_id: uuid.UUID) -> dict:
     """The person's Threema link as the ways show it: linked (usable now – the Gateway ID it went through still set) and
     the ID – never the key."""
     link = await threema_link.link_of(db, user_id)
-    gw_id = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "") or ""
-    return {"linked": threema_link.active(link, gw_id), "threema_id": link.threema_id if threema_link.state(link) == "active" else None}
+    return {"linked": threema_link.active(link, await threema.config(db)), "threema_id": link.threema_id if threema_link.state(link) == "active" else None}
 
 
 async def threema_linked(db: Db, user_id: uuid.UUID) -> bool:

@@ -324,7 +324,7 @@ versions, your inventory or host names.
 
 | Source | Targets | What is sent |
 |---|---|---|
-| CSAF providers | `wid.cert-bund.de` (the BSI's provider list), `cert-portal.siemens.com`, `www.cisco.com`, `www.se.com` | fetches of the public CSAF addresses |
+| CSAF providers | `wid.cert-bund.de` (the BSI's provider list), `cert-portal.siemens.com`, `www.cisco.com`, `www.se.com`, `www.open-xchange.com`, `documentation.open-xchange.com` | fetches of the public CSAF addresses |
 | cvelistV5 | `api.github.com`, `github.com` (and GitHub's download servers), `raw.githubusercontent.com` | fetches of public files without sign-in; for single records the CVE number in the path |
 | EPSS | `api.first.org` | CVE numbers |
 | OSV | `api.osv.dev` | CVE and advisory numbers in the path |
@@ -431,11 +431,11 @@ Cobe News only fetches data – it reports no usage data anywhere. What does lea
 | **Details from the source** | `services.nvd.nist.gov` and the advisories' hosts (`wid.cert-bund.de`, `cert-portal.siemens.com`, `sec.cloudapps.cisco.com`, `filestore.fortinet.com`, `security.paloaltonetworks.com`) | advisory identifiers and CVE numbers from public stories |
 | **Vendor News** (only with a followed product; the KEV catalogue from `www.cisa.gov` or its mirror also without one while the news are on) | `services.nvd.nist.gov`, `endoflife.date`, `www.cisa.gov`; with products of these vendors also `security.paloaltonetworks.com`, `filestore.fortinet.com`, `www.veeam.com`; for followed products without endoflife.date data their release source: `github.com` (the project's releases feed and Git tags) or the vendor's page (e.g. `passwork.pro`, for ServiceDesk Plus and ADSelfService Plus `www.manageengine.com`) | the CPE names and product names of the **followed** products (so the NVD learns which products you watch), the NVD key as a header. Your **versions** stay on the server – the comparison is local. The CPE search under "Not in the catalogue?" sends the search term to the NVD. |
 | **Catalogue care** | `services.nvd.nist.gov` | CPE names of the catalogue, at most 20 requests per hour – only with Vendor News on and a followed product |
-| **More sources** (CSAF providers, cvelistV5, EPSS, OSV) | `wid.cert-bund.de`, `cert-portal.siemens.com`, `www.cisco.com`, `www.se.com`, `api.github.com`, `github.com`, `raw.githubusercontent.com`, `api.first.org`, `api.osv.dev` | only fetches of public addresses and CVE or vulnerability numbers – never products, versions or host names ([What leaves the server](#weitere-quellen-daten)) |
+| **More sources** (CSAF providers, cvelistV5, EPSS, OSV; exploit hints in the next row) | `wid.cert-bund.de`, `cert-portal.siemens.com`, `www.cisco.com`, `www.se.com`, `www.open-xchange.com`, `documentation.open-xchange.com`, `api.github.com`, `github.com`, `raw.githubusercontent.com`, `api.first.org`, `api.osv.dev` | only fetches of public addresses and CVE or vulnerability numbers – never products, versions or host names ([What leaves the server](#weitere-quellen-daten)) |
 | **Exploit hints** (Metasploit and nuclei on by default, Exploit-DB off) | `raw.githubusercontent.com`, `gitlab.com` (Exploit-DB only) | nothing – at most once a day the same fetch of a public file for everyone, conditional ([Exploit hints](#exploit-hinweise)) |
 | **Update notice** (**on** by default, switch off under *Version & changelog*) | `api.github.com` (`/repos/G0urmetD/Cobe-News/releases/latest`) | one fetch without sign-in at most every 12 hours, conditional (`ETag`), with the user agent `Cobe/<version>` – nothing else about your installation ([Update notice](/docs/betrieb#update-hinweis)) |
-| **Notification channels** | the respective service (Teams, Slack, Discord, Telegram, your mail server, your own webhook) | title, summary, severity, source, CVEs and links of the stories, the channel's and rule's name; for Vendor News rules also **product and version** of your systems ([Channels](/docs/benachrichtigungen#kanaele)) |
-| **Personal notifications** (only once an admin allows the ways) | your mail server; for a person's own Teams webhook `*.logic.azure.com`, `*.powerplatform.com` or `*.webhook.office.com`; desktop through Web Push | the Vendor News messages of that person's products, as with the Vendor News rules with **product and version**; plus the weekly review and the welcome mail by e-mail ([Personal notifications](/docs/anmeldung#teams-persoenlich)) |
+| **Notification channels** | the respective service (Teams, Slack, Discord, Telegram, Mattermost, ntfy, Gotify, your mail server, your own webhook); Threema: `msgapi.threema.ch` (also the credits every 6 hours), Threema Broadcast: `broadcast.threema.ch` | title, summary, severity, source, CVEs and links of the stories, the channel's and rule's name; for Vendor News rules also **product and version** of your systems ([Channels](/docs/benachrichtigungen#kanaele)) |
+| **Personal notifications** (only once an admin allows the ways) | your mail server; for a person's own Teams webhook `*.logic.azure.com`, `*.powerplatform.com` or `*.webhook.office.com`; Threema: `msgapi.threema.ch`; desktop through Web Push | the Vendor News messages of that person's products, as with the Vendor News rules with **product and version**; plus the security stories the person chose, the weekly review and the welcome mail by e-mail ([Personal notifications](/docs/anmeldung#teams-persoenlich)) |
 | **Forwarding to the team** | the team's forward channel | who forwards, the comment, title and link, for a finding the urgency and your versions ([Forwarding](/docs/benachrichtigungen#weiterleiten)) |
 | **Web Push** | the browsers' push services | title, severity and source – end-to-end encrypted; `PUSH_CONTACT` |
 | **Sign-in** | your domain controllers or `login.microsoftonline.com` and `graph.microsoft.com` | only when set up ([Sign-in](/docs/anmeldung#ueberblick)) |
@@ -457,6 +457,8 @@ HTTPS_PROXY=http://proxy.corp.example:3128
   the proxy itself has to block internal targets behind names.
 - A webhook into your own network (e.g. n8n) can bypass the proxy: switch off "Through the proxy (HTTPS_PROXY)" in
   the channel ([Webhook options](/docs/benachrichtigungen#webhook-optionen)).
+- The Threema Gateway and Threema Broadcast have their own switch "Through the proxy". The proxy has to allow
+  `msgapi.threema.ch` and `broadcast.threema.ch`.
 
 ### Own CA (CA_FILE) {#ca-file}
 
@@ -481,7 +483,7 @@ All variables with their defaults: [Operations → environment variables](/docs/
 
 *Integrations → Health* ([open](/settings/integrations?view=health)) shows how well each source is fetched: every news
 source, every source family of Vendor News (NVD, Palo Alto Networks, Fortinet PSIRT, Veeam KB, CISA KEV,
-endoflife.date) and, as the kind "More sources (Vendor News)", each of the [more sources](#weitere-quellen). The rules
+endoflife.date, release sources) and, as the kind "More sources (Vendor News)", each of the [more sources](#weitere-quellen). The rules
 for the states: [Source health](/docs/news-quellen#quellen-gesundheit). When sources are disturbed or dead, the
 **Health** tab carries a marker.
 

@@ -10,11 +10,13 @@ audience: all
 
 - Steht auf der Seite „News sind ausgeschaltet“, hat noch niemand die News eingeschaltet. Das kann nur ein Admin –
   sprecht ihn an. Ab Werk sind die News aus, damit der Server nichts abruft, bevor jemand die Quellen gewählt hat.
-- Steht dort „Nichts Neues“, habt ihr alles gelesen. Gelesene Meldungen stehen im Reiter „Gelesen“.
-- Ist ein Filter oder eine Suche aktiv, zeigt die Seite nur passende Meldungen. „Filter zurücksetzen“ zeigt wieder alle.
+- Steht dort „Nichts Neues“, habt ihr alles gelesen. Schaltet „Nur ungelesene“ aus, dann stehen auch die
+  gelesenen Meldungen da.
+- Ist ein Filter oder eine Suche aktiv, zeigt die Seite nur passende Meldungen. „Filter zurücksetzen“ und ein
+  leeres Suchfeld zeigen wieder alle.
 - Direkt nach dem Einschalten dauert es bis zur ersten Abrufrunde, bis Meldungen erscheinen.
 
-Mehr dazu: [News lesen](/docs/news-quellen#news-lesen) und [Neu und Gelesen](/docs/erste-schritte#gelesen).
+Mehr dazu: [News lesen](/docs/news-quellen#news-lesen) und [Gelesen und ungelesen](/docs/erste-schritte#gelesen).
 
 ### Warum ist eine Meldung „Hoch“ oder „Kritisch“? {#warum-hoch}
 
@@ -72,6 +74,9 @@ Die Version hat länger als die eingestellte Frist (Standard 90 Tage) niemand be
 nicht, ob sie noch läuft – nur ihr wisst das. Läuft sie noch so: „Bestätigen“. Sonst die Version ändern. Bestätigen
 dürfen die Mitglieder der Teams des Produkts und die Admins. Mehr: [Versionen prüfen](/docs/vendor-news#versionen-pruefen).
 
+Steht dort „Version unbekannt“, kennt keine Quelle diese Version: den Tippfehler korrigieren oder mit „Version stimmt“
+bestätigen ([Unbekannte Versionen](/docs/vendor-news#unbekannte-versionen)).
+
 ### Ein Produkt fehlt im Katalog {#produkt-fehlt}
 
 *Vendor News* → **⋯ → Produkt vorschlagen** (oder „Produkt fehlt? Vorschlagen“ im Katalog) – ein Admin nimmt es auf. Mehr:
@@ -113,12 +118,17 @@ Der Reihe nach prüfen, unter *Einstellungen → Benachrichtigungen*:
 3. **„Vom Admin ausgeschaltet“** an einem Weg: Diesen Weg hat ein Admin nicht freigegeben.
 4. **Weg eingeschaltet und gespeichert?** E-Mail braucht eine Adresse im Konto. Desktop braucht in mindestens einem
    Browser „Push bei geschlossenem Tab“ (Reiter *Neue Meldungen*). Teams braucht eine Workflow-URL – „Test senden“
-   zeigt, ob sie stimmt.
+   zeigt, ob sie stimmt. Threema braucht eure verknüpfte Threema-ID
+   ([verknüpfen](/docs/benachrichtigungen#meine-produkte-threema)). Meldet Cobe News „gesendet“, aber es kommt nichts
+   an: die Gateway-ID in Threema als Kontakt speichern – sonst verwirft die App die Nachrichten, wenn sie unbekannte
+   Absender blockiert.
 5. **Nur Neues:** Ältere Meldungen, das erste Prüfen eines Produkts und alles, was euer Filter (Art, Schwere)
    ausgelassen hat, kommen nie.
 6. **Ruhezeiten oder „Gesammelt um …“:** Normales wartet bis zum Ende der Ruhezeit bzw. bis zur Uhrzeit.
 7. **Abwesenheit:** In der Zeit geht alles an die Vertretung – außer mit „Trotzdem auch an mich“ oder wenn sie
-   es nicht bekommen kann. Was sie [stummgeschaltet](/docs/benachrichtigungen#stummschalten) hat, kommt auch nicht an dich.
+   es nicht bekommen kann. Was sie [stummgeschaltet](/docs/benachrichtigungen#stummschalten) hat, kommt auch nicht an euch.
+   Dabei zählt euer eigener Filter. Ist „Filter der Vertretung nicht anwenden“ ausgeschaltet, zählt der Filter der
+   Vertretung – was er nicht durchlässt, kommt an euch ([Abwesenheit](/docs/benachrichtigungen#abwesenheit)).
 
 Unter jedem Weg steht, wann zuletzt etwas zugestellt wurde, oder der letzte Fehler mit dem nächsten Versuch.
 
@@ -214,7 +224,7 @@ Mehr dazu: [Umleitungs-URI](/docs/anmeldung#entra-redirect-uri).
 In *Einstellungen → Integrationen → Gesundheit* zeigt ein Klick auf die Quelle den Verlauf und den letzten Fehler.
 Betrifft es viele Quellen gleichzeitig, liegt es meist am ausgehenden Netz (Proxy, Firewall, DNS) – siehe
 [ausgehende Daten](/docs/integrationen#ausgehende-daten). Eine einzelne tote Quelle hat oft ihre Adresse geändert:
-eine eigene Quelle anpassen oder ausschalten.
+eine eigene Quelle entfernen und mit der neuen Adresse neu hinzufügen, eine eingebaute ausschalten.
 
 Mehr dazu: [Quellen-Gesundheit](/docs/news-quellen#quellen-gesundheit).
 
@@ -266,6 +276,14 @@ Zugangsdaten offline aufbewahren, z. B. in einem Passwort-Tresor.
    `host.docker.internal`) in `SMTP_ALLOW_INTERNAL` eintragen, dann `docker compose up -d`. `127.0.0.1` geht nie –
    das wäre der Container selbst.
 5. Den Spam-Ordner der Empfänger prüfen.
+6. Steht am Kanal oder im [Zustellprotokoll](/docs/benachrichtigungen#zustellprotokoll) „Teilweise zugestellt“, hat der
+   Mail-Server einzelne Empfänger abgelehnt. Seine Antwort steht dabei; die übrigen haben die Mail bekommen.
+
+### Nach dem Update stehen viele neue Befunde da {#viele-neue-befunde}
+
+Das ist gewollt: Ein Update kann den Abgleich verbessern, dann erscheinen auch Schwachstellen, die es länger gibt. Sie
+stehen sofort bei den Produkten, werden aber nicht einzeln verschickt. Mehr:
+[Nach einem Update](/docs/vendor-news#nach-update).
 
 ### Vendor News zeigt nichts {#vendor-news-leer}
 
@@ -274,6 +292,12 @@ Zugangsdaten offline aufbewahren, z. B. in einem Passwort-Tresor.
 - Der erste Abruf dauert. Ohne NVD-API-Schlüssel erlaubt die [NVD](term:nvd) nur wenige Anfragen; ein kostenloser
   Schlüssel beschleunigt das ([Vendor News einrichten](/docs/integrationen#vendor-news)).
 - In *Einstellungen → Integrationen → Gesundheit* nachsehen, ob die Abfragen von Vendor News klappen.
+
+### Wie bekomme ich eine Vorabversion (RC)? {#vorabversion-faq}
+
+Cobe News bietet Vorabversionen nie von sich aus an, auch nicht im Update-Hinweis, und das Image `latest` zeigt nie auf
+eine. Ihr wählt sie von Hand über die Versionsnummer, z. B. `0.1.62-rc.1` – vorher eine Sicherung anlegen. So geht es:
+[Vorabversion](/docs/betrieb#vorabversion).
 
 ### Ich habe die .env geändert, aber nichts passiert {#env-wirkt-nicht}
 
@@ -287,6 +311,10 @@ Installationsordner. `docker compose restart` behält die alten Werte.
    scheitert das, startet die App nicht. Häufigster Grund: `POSTGRES_APP_PASSWORD` fehlt oder ist kürzer als 16
    Zeichen ([Datenbank](/docs/betrieb#db-rollen)).
 3. `docker compose logs --tail 100 app` – nach einem Update steht dort z. B. ein Fehler bei der Migration.
+4. Startet `cobe-news-app` unter Linux immer wieder neu („container cobe-news-app is unhealthy“), gehört der Ordner
+   `data/` meist nicht der App (UID 10001): im Installationsordner `sudo chown -R 10001:10001 data`, dann
+   `docker compose up -d`. Bei der Einrichtung erledigt das `scripts/setup-env.sh` und fragt dafür nach dem
+   sudo-Passwort.
 
 ### Wo finde ich die Logs? {#wo-logs}
 
@@ -337,7 +365,7 @@ Mehr dazu: [Fehler und Grenzen](/docs/api#fehler).
 
 Diese Angaben helfen bei der Suche:
 
-- die Version aus dem Benutzermenü, *Version & Changelog* (hier: {{version}}),
+- die Version aus dem Kontomenü, *Version & Changelog* (hier: {{version}}),
 - was ihr getan habt und was ihr erwartet habt,
 - Uhrzeit und Text der Fehlermeldung,
 - die passenden Zeilen aus `docker compose logs --since 1h app`.

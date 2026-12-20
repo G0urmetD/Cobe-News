@@ -5,14 +5,18 @@ import { api } from "@/lib/api"
 // The Gateway (admin), the recipients of a "threema" channel, the picker of a "threema_bc" channel and a person's own
 // link. The checks here only spare a round trip – the server checks everything again.
 
+/** How Threema set up the Gateway ID: Cobe News encrypts ("e2e") – or Threema does, only ID and secret are needed ("basic"). */
+export type GatewayMode = "e2e" | "basic"
+
 /** The Threema Gateway as the server shows it – the secret and the private key never, only whether they are stored. */
 export interface ThreemaGateway {
   enabled: boolean
   /** set up and on: messages can go out */
   ready: boolean
+  mode: GatewayMode
   /** secret or private key stored, but not readable with the server's key (a restore): both are entered again */
   unreadable?: boolean
-  /** Gateway ID, secret and private key stored */
+  /** Gateway ID and secret stored – end-to-end also the private key */
   complete: boolean
   gateway_id: string
   secret_set: boolean
@@ -39,6 +43,7 @@ export interface ThreemaGateway {
 
 export interface GatewayIn {
   enabled: boolean
+  mode: GatewayMode
   gateway_id: string
   /** "" keeps the stored one */
   secret: string
@@ -51,8 +56,8 @@ export interface GatewayIn {
 }
 
 export type GatewayTest =
-  | { ok: true; credits: number; key_match: boolean | null; sent: boolean | null; key_replaced?: boolean }
-  | { ok: false; error: string; detail?: string; credits?: number; key_match?: boolean | null }
+  | { ok: true; mode?: GatewayMode; credits: number; key_match: boolean | null; sent: boolean | null; key_replaced?: boolean }
+  | { ok: false; mode?: GatewayMode; error: string; detail?: string; credits?: number; key_match?: boolean | null }
 
 /** The answer to "Generate key pair": the only time the private key leaves the server. */
 export type GeneratedKeypair = ThreemaGateway & { private_key: string }
@@ -77,7 +82,7 @@ export function gatewayState(g: Pick<ThreemaGateway, "enabled" | "ready" | "comp
 /** What "Check" found about the key: proven wrong (nothing is sent), not told by Threema (nothing held back), or right. */
 export function keyVerdict(r: GatewayTest): { key: string; tone: "bad" | "unknown" | "ok" } | null {
   if (r.key_match === false) return { key: "threema.test.keyMismatch", tone: "bad" }
-  if (!r.ok) return null
+  if (!r.ok || r.mode === "basic") return null // basic mode has no key to compare
   return r.key_match === null ? { key: "threema.test.keyUnknown", tone: "unknown" } : { key: "threema.test.keyMatch", tone: "ok" }
 }
 
@@ -93,7 +98,7 @@ export interface ThreemaRecipient {
   threema_id: string
   label: string
   status: RecipientStatus
-  pause_reason: "key_changed" | "gateway_changed" | "unknown_id" | "failing" | null
+  pause_reason: "key_changed" | "gateway_changed" | "mode_changed" | "unknown_id" | "failing" | null
   code_expires_at: string | null
   verified_at: string | null
   last_ok_at: string | null
@@ -106,6 +111,9 @@ export interface RecipientList {
   max: number
   items: ThreemaRecipient[]
 }
+
+/** The answer to a pasted list: the recipients now, how many are new, which were there already. */
+export type RecipientsAdded = RecipientList & { added: number; skipped: string[] }
 
 export const recipientsKey = (channelId: string) => ["admin", "threema", "recipients", channelId] as const
 export const useThreemaRecipients = (channelId: string) =>
@@ -122,11 +130,13 @@ export interface ThreemaLink {
   reason: "teams_off" | "way_off" | "not_set_up" | null
   /** the Gateway ID the messages come from – to be saved as a contact when the app blocks unknown senders */
   sender: string | null
+  /** Cobe News encrypts itself – false: the Gateway runs in basic mode, Threema encrypts and can read the text */
+  e2e?: boolean
   state: "none" | "waiting" | "expired" | "active" | "ended"
   threema_id: string | null
   code_expires_at: string | null
   linked_at: string | null
-  ended_reason: "key_changed" | "unknown_id" | "gateway_changed" | null
+  ended_reason: "key_changed" | "unknown_id" | "gateway_changed" | "mode_changed" | null
 }
 
 export const LINK_KEY = ["me", "threema"] as const
@@ -150,6 +160,129 @@ export function privateKeyOk(s: string): boolean {
   let k = s.replace(/\s+/g, "").toLowerCase()
   if (k.startsWith("private:")) k = k.slice("private:".length)
   return /^[0-9a-f]{64}$/.test(k) && !/^0+$/.test(k)
+}
+
+export interface PastedRecipient {
+  threema_id: string
+  label: string
+  /** looks like an ID but may be a word (no digit in it) – shown with a note */
+  check?: boolean
+}
+export interface PastedRecipients {
+  items: PastedRecipient[]
+  /** line numbers (from 1) with text but no Threema ID, or with more than one reading – shown, not added */
+  bad: number[]
+  /** IDs named more than once: the first one counts */
+  twice: string[]
+}
+
+const LABEL_MAX = 80
+const QUOTES = /["“”„`]|(?<![\p{L}\p{N}])'|'(?![\p{L}\p{N}])/gu
+function cleanLabel(s: string): string {
+  let x = s
+    .replace(QUOTES, " ")
+    .replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, (c) => (c === "\u200d" ? c : " ")) // the joiner inside an emoji stays
+    .replace(/\/\*|\*\//g, " ")
+    .replace(/(?<![\p{L}\p{N}_])(?:threema[ _-]?id|id|name|label)\s*[:=]/giu, " ") // keys of a JSON list
+    .replace(/<\s*>|\(\s*\)|\[\s*\]/g, " ")
+    .replace(/^\s*\d{1,3}[.)]\s+/, "")
+    .replace(/^[\s,;:=–—#/[({|-]+|[\s,;:=–—[\]{}|-]+$/gu, "")
+  if (!x.includes("(")) x = x.replace(/[\s,;)]+$/, "")
+  // whole characters, not halves of one (an emoji at the limit)
+  return Array.from(x.replace(/\s+/g, " ")).slice(0, LABEL_MAX).join("").trim()
+}
+
+const WORD = /(?<![\p{L}\p{N}_@*.])[A-Za-z0-9]{8}(?![\p{L}\p{N}_@])/gu
+const UPPER = /^(?!\d+$)[A-Z0-9]{8}$/
+/** The words of a text that are Threema IDs, the surest kind there is: in capitals with a digit, in small letters with a
+ *  digit, mixed with a digit – and, as about one ID in fourteen has no digit, at last capitals without one. */
+function idsIn(s: string): { words: string[]; check: boolean } {
+  const all = s.match(WORD) ?? []
+  const digit = all.filter((w) => /\d/.test(w) && /[A-Za-z]/.test(w)) // only digits: a date or a phone number
+  const upper = digit.filter((w) => UPPER.test(w))
+  if (upper.length) return { words: upper, check: false }
+  const lower = digit.filter((w) => w === w.toLowerCase())
+  if (lower.length) return { words: lower, check: false }
+  if (digit.length) return { words: digit, check: true }
+  return { words: all.filter((w) => UPPER.test(w)), check: true }
+}
+const without = (s: string, words: string[]) => words.reduce((x, w) => x.replace(new RegExp(`(?<![\\p{L}\\p{N}_@*.])${w}(?![\\p{L}\\p{N}_@])`, "u"), " "), s)
+
+/** One line's recipients – null: no ID in it, or not clear which word belongs to which ID. */
+function readLine(line: string): PastedRecipient[] | null {
+  const at = line.search(/\s(?:#|\/\/)|[,;](?:#|\/\/)/)
+  const code = at < 0 ? line : line.slice(0, at)
+  const { words, check } = idsIn(code)
+  if (!words.length) return null
+  const note = cleanLabel(at < 0 ? "" : line.slice(at))
+  const parts = code
+    .split(/[,;|\t]/)
+    .map((x) => cleanLabel(x))
+    .filter(Boolean)
+  // another field that looks like an ID as well, less surely: not guessed
+  const lower = words.every((w) => w === w.toLowerCase())
+  const unsure = (x: string) =>
+    words.every((w) => without(x, [w]) === x) &&
+    ((/^[A-Za-z0-9]{8}$/.test(x) && /[A-Za-z]/.test(x) && (/\d/.test(x) || UPPER.test(x) || (lower && x === x.toLowerCase()))) ||
+      /^[A-Z]{8}(?![\p{L}\p{N}_])|(?<![\p{L}\p{N}_])[A-Z]{8}$/u.test(x))
+  // a plain list of IDs – among them may be one without a digit
+  if (parts.length > 1 && parts.every((x) => UPPER.test(x))) return parts.map((x) => ({ threema_id: x, label: note, ...(/\d/.test(x) ? {} : { check: true }) }))
+  if (parts.length > 1 && parts.some(unsure)) return null
+  const item = (w: string, label: string): PastedRecipient => ({ threema_id: normalizeId(w), label, ...(check ? { check: true } : {}) })
+  const rest = cleanLabel(without(code, words))
+  if (words.length === 1) {
+    if (check) {
+      // a word without a digit is an ID only at the start or the end of the line
+      const text = cleanLabel(code)
+      if (!text.startsWith(words[0]) && !text.endsWith(words[0])) return null
+    }
+    return [item(words[0], rest ? cleanLabel(without(line, words)) : note)]
+  }
+  if (!rest) return words.map((w) => item(w, note))
+  // several with names: "ID Anna, ID Ben" – or ID and name in turn
+  const per = parts.map((x) => words.filter((w) => without(x, [w]) !== x))
+  if (per.every((w) => w.length === 1)) return parts.map((x, i) => item(per[i][0], cleanLabel(without(x, per[i]))))
+  const isId = parts.map((x) => words.includes(x))
+  if (parts.length === 2 * words.length && isId.every((x, i) => x === (i % 2 === 0 ? isId[0] : !isId[0]))) return words.map((w, i) => item(w, parts[2 * i + (isId[0] ? 1 : 0)]))
+  return null
+}
+
+/**
+ * A pasted list of recipients: one per line – "ABCD1234", "ABCD1234 Anna", "ABCD1234; Anna", "Anna: ABCD1234" –, several
+ * in one line ("ABCD1234, EFGH5678"), or a list out of a script (in quotes, with the name as a comment behind the ID or
+ * in the line above: "# Anna"). What is not clear is named in `bad`, never guessed: a code would go to a stranger.
+ */
+export function parseRecipientList(text: string): PastedRecipients {
+  const found: PastedRecipient[] = []
+  const bad: number[] = []
+  let above = ""
+  text.split(/\r\n|\r|\n/).forEach((raw, i) => {
+    // the start of a list: "RECIPIENTS = [", also with its first entries behind it
+    const line = raw
+      .replace(QUOTES, " ")
+      .trim()
+      .replace(/^[\p{L}\p{N}_.\s]+[:=]\s*[[({]+/u, (x) => (idsIn(x).words.some((w) => /\d/.test(w)) ? x : ""))
+      .trim()
+    if (!/[\p{L}\p{N}*]/u.test(line)) return // empty, or only brackets
+    const comment = /^(?:#|\/\/)\s*(.*)$/.exec(line)
+    if (comment) {
+      const ids = idsIn(comment[1])
+      above = ids.words.length && !ids.check ? "" : cleanLabel(comment[1]) // an ID switched off takes its name along
+      return
+    }
+    const got = readLine(line)
+    if (!got) bad.push(i + 1)
+    else if (got.length === 1) found.push({ ...got[0], label: got[0].label || above })
+    else found.push(...got)
+    above = ""
+  })
+  const items: PastedRecipient[] = []
+  const twice = new Set<string>()
+  for (const x of found) {
+    if (items.some((y) => y.threema_id === x.threema_id)) twice.add(x.threema_id)
+    else items.push(x)
+  }
+  return { items, bad, twice: [...twice] }
 }
 
 /** A Broadcast API key (an HTTP header value) and a Broadcast uid (an ID, list or group). */

@@ -17,7 +17,8 @@ The page shows the followed products and how they stand. From top to bottom:
   an admin, the **Suggestions** button with their number stands next to it.
 - **Status row** with four fields and their numbers: **Action needed** (with "· 2 Now" inside, see
   [Urgency](#dringlichkeit)), **Possibly**, **Up to date** and **All**. A click shows only these products; the chosen
-  field is highlighted. With the keyboard: Tab reaches the chosen field, the arrow keys move.
+  field is highlighted. With the keyboard: Tab reaches the chosen field, the arrow keys move. A product followed just now
+  shows "Loading data" and counts under **Possibly** until its sources have answered once.
 - **Tool row:** the search, **Filters** (with the number switched on), **View** (your [saved views](#vendor-lesen),
   "Default" without one) and a button that switches between cards and **list** (columns product, versions, target
   version, affected, critical, exploited, support until, urgency – every column sortable).
@@ -34,17 +35,22 @@ top; the overview's search and filters stay as they were.
 
 Each **card** shows for one product:
 
-- how many vulnerabilities affect your versions ("3 affect you"), how many possibly do ("2 possibly"), and of those
-  how many are critical and actively exploited,
-- the target version (see [Target version](#zielversion)), "Update available", "Support ends soon" or
-  "Support ended",
-- the most important vulnerabilities – a click opens the drawer right at that entry.
+- what to do: the [target version](#zielversion) ("Updating to … fixes all 3 vulnerabilities"), "Newer line needed: …",
+  "Add a version for an exact check" or a hint on the end of support – below it how many vulnerabilities are actively
+  exploited and how many are critical,
+- the entered versions with their state (orange: affected, grey: possibly, green: not affected), and "Support ends soon"
+  or "No support any more",
+- the most important vulnerabilities – a click opens the drawer right at that entry –, below them how many more there
+  are ("+ 4 more · 2 possibly").
 
-A click on the card opens the product's **drawer** with the tabs "Vulnerabilities", "Versions" and "News", plus the
-release lines, notes and tags.
+Products with nothing to do are small cards under "All up to date".
 
-**The number on the menu item** "Vendor News" counts the products where at least one vulnerability **affects** an
-entered version (not "possibly"). It is orange, and red as soon as one of them is actively exploited.
+A click on the card opens the product's **drawer** with the tabs "Vulnerabilities", "Versions" (with the release lines,
+notes and tags), "News" and "Changes".
+
+**The number on the menu item** "Vendor News" shows your unread findings. When nothing is unread, it shows the number of
+products with a vulnerability that **affects** an entered version (not "possibly"). Orange means a product is affected,
+red that one of the vulnerabilities is actively exploited.
 
 > [!NOTE]
 > If the page says "Vendor News is switched off", an admin has turned the feature off under *Settings →
@@ -65,7 +71,12 @@ backup, databases …). On the left are the categories with "followed / total" c
 
 1. Open the catalogue with **⋯ → Add product** and search the product.
 2. Switch on **"Follow"** on the right of the row.
-3. In the drawer, under "Versions", enter the versions you run (see [Versions](#versionen)).
+3. In the message that appears, choose "Add version" – the product opens right at the tab "Versions". Enter the versions
+   you run there (see [Versions](#versionen)). Cloud services have no version.
+
+**Newly followed – no version yet:** above the overview, admins see the products followed in the last 14 days that have
+no version yet – whatever the filters and the status row show. A click opens the version form; with the first version
+the product disappears there.
 
 Readers see the same list but cannot use the switch ("Only admins decide which products are followed.").
 
@@ -527,7 +538,7 @@ exploited in the [EUVD](term:euvd) (from the news, when that source is switched 
 advisory. It then carries "actively exploited", counts as at least high, and a KEV entry linked to ransomware shows
 "ransomware" as well.
 
-Actively exploited vulnerabilities that affect your versions put the card first (red edge, "… actively exploited")
+Actively exploited vulnerabilities that affect your versions put the card first (red bar on the left, "… actively exploited")
 and turn the number on the menu item red – update these first.
 
 **Notification:** the rule kind "Vulnerability affects one of our systems" reports each vulnerability **once per
@@ -707,7 +718,7 @@ Good to know:
 
 ### Where it shows {#dringlichkeit-anzeige}
 
-- **A product's card:** the number of its most urgent finding, top right.
+- **A product's card:** the number of its most urgent finding, next to the name (below it on a narrow card).
 - **List:** the *Urgency* column – a click sorts by it (most urgent first).
 - **Status row above the overview:** “· N Now” in the “Action needed” field – how many of the products that need
   action have a finding marked “Now”.
@@ -724,7 +735,7 @@ followed product (the same CVE on two products is two findings, as you check it 
 - **New** is a finding reported as news – or again, e.g. because it is now actively exploited or rated higher – that you have not
   opened since. What was there at a product's first fetch ([First fetch](#erstabruf)) is not new; what came more than
   30 days ago counts as read.
-- The tile says "3 new", the lines of the worst findings carry a dot. **Opening** the drawer marks the product's
+- The tile says "3 new", the lines of unread findings carry a blue bar. **Opening** the drawer marks the product's
   findings as read; there the ones unread before keep "New" until you close it. On a finding, "Mark as unread" sets it
   back.
 - **Unread only** (under *Filters*, with the number of unread findings) shows only products with new findings.
@@ -787,9 +798,8 @@ team" then shows as a chip under the tool row (× switches to *All*):
 - **All** shows every followed product.
 
 This browser remembers your choice for you. It starts at *My team*. If no product is assigned to your team yet, the list
-is empty – *Show all* takes you back. The number at "Vendor News" in the sidebar counts your unread findings in the same
-choice; its colour (or a dot when nothing is unread) shows whether a followed product is affected (red: actively
-exploited).
+is empty – *Show all* takes you back. The [number at "Vendor News"](#ueberblick) in the navigation follows the same
+choice.
 
 ## Products outside the catalogue {#eigene-produkte}
 
@@ -845,6 +855,7 @@ A suggestion is answered exactly once. Addresses are only shown as text and link
 | CISA [KEV](term:kev) | "actively exploited" |
 | endoflife.date | release lines, latest version per line, end of support |
 | GitHub releases, vendors' release notes | release lines and latest version for products without endoflife.date ([release data](#release-daten)) – no end of support |
+| Vendors' support pages (stored in the catalogue, with link and date of the check) | release lines and end of support where no other source names them ([release data](#release-daten)) – nothing is fetched |
 | ENISA [EUVD](term:euvd) | "actively exploited" – from the news, when that source is switched on |
 | CSAF providers (Siemens, Cisco, Schneider Electric, Open-Xchange) | the [CSAF](term:csaf) advisories straight from the vendor: affected ranges and fixed versions per product |
 | CVE list (cvelistV5) | the vendor's data on a CVE and CISA's assessment ([SSVC](term:ssvc)) – above all while the NVD has not analysed a CVE yet |

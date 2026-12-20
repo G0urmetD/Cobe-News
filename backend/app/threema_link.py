@@ -14,6 +14,8 @@ Linking needs no inbound connection to Cobe News – the code goes out:
 3. A later key change (new phone without a backup, a re-created ID) stops the sending ("key_changed": nothing is
    encrypted to a key nobody confirmed) and ends the link; an ID Threema no longer knows ends it too; another Gateway ID
    ends every link (the people confirmed a code from the old sender). The person sees why and links again.
+In the Gateway's basic mode (0.1.62) Threema encrypts: the code confirms the ID the same way, but no key is looked up or
+pinned (`public_key` ""); switching the Gateway to end-to-end mode ends such a link ("mode_changed").
 "Trennen" removes the link and switches the Threema way off. A deleted account takes its link along (foreign key).
 """
 
@@ -25,7 +27,7 @@ import uuid
 from collections import deque
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import select, true, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -132,9 +134,15 @@ def out(p: PersonThreema | None) -> dict:
     }
 
 
-def active(p: PersonThreema | None, gateway_id: str) -> bool:
-    """The link a message may go to: active, its key pinned, linked through the Gateway ID set now."""
-    return bool(p is not None and p.status == "active" and p.public_key and threema.HEX_KEY.match(p.public_key) and p.gateway_id == gateway_id)
+def active(p: PersonThreema | None, cfg: dict) -> bool:
+    """The link a message may go to: active, linked through the Gateway ID set now (`cfg`: the Gateway's settings) and, in
+    end-to-end mode, its key pinned."""
+    return p is not None and p.status == "active" and _fits(p, cfg)
+
+
+def _fits(p: PersonThreema, cfg: dict) -> bool:
+    gw = threema.gateway_id_ok(cfg.get("gateway_id") or "")
+    return gw is not None and p.gateway_id == gw and p.public_key is not None and (threema.basic(cfg) or bool(threema.HEX_KEY.match(p.public_key)))
 
 
 async def start(db: AsyncSession, user_id: uuid.UUID, lang: str, raw_id: str) -> PersonThreema:
@@ -150,8 +158,9 @@ async def start(db: AsyncSession, user_id: uuid.UUID, lang: str, raw_id: str) ->
         raise LinkError("threema_id_taken", 409)
     try:
         gw = await threema.gateway(db)
-        pub = await threema.public_key(gw, tid, fresh=True)
-        caps = await threema.capabilities(gw, tid)
+        # basic mode: Threema holds the keys – nothing to look up, the code shows whether the ID is right
+        pub = b"" if gw.basic else await threema.public_key(gw, tid, fresh=True)
+        caps = {"text"} if gw.basic else await threema.capabilities(gw, tid)
     except threema.ThreemaError as exc:
         raise _gateway_error(exc.code) from None
     if "text" not in caps:
@@ -184,8 +193,8 @@ async def confirm(db: AsyncSession, user_id: uuid.UUID, code: str) -> PersonThre
     if p is None or state(p) != "waiting" or not p.code_hash:
         raise LinkError("nothing_to_confirm", 409)
     cfg = await threema.config(db)
-    if not threema.ready(cfg) or p.gateway_id != threema.gateway_id_ok(cfg.get("gateway_id") or "") or not p.public_key:
-        raise LinkError("nothing_to_confirm", 409)  # the Gateway was switched off or its ID changed meanwhile
+    if not threema.ready(cfg) or not _fits(p, cfg):
+        raise LinkError("nothing_to_confirm", 409)  # the Gateway was switched off, its ID or mode changed meanwhile
     if not hmac.compare_digest(_hash(user_id, _digits(code)), p.code_hash):
         p.code_tries = (p.code_tries or 0) + 1
         if p.code_tries >= CODE_TRIES:
@@ -214,12 +223,13 @@ async def unlink(db: AsyncSession, user_id: uuid.UUID) -> None:
     await db.execute(update(PersonNews).where(PersonNews.user_id == user_id).values(threema_on=False, state_threema={}).execution_options(synchronize_session=False))
 
 
-async def end_all(db: AsyncSession, reason: str) -> int:
+async def end_all(db: AsyncSession, reason: str, *, unpinned_only: bool = False) -> int:
     """Another Gateway ID (or none): every link and waiting code ends – the people confirmed messages from the old
-    sender. How many. Not committed."""
+    sender. `unpinned_only` (the Gateway now sends end-to-end): only those confirmed in basic mode, without a key. How
+    many. Not committed."""
     res = await db.execute(
         update(PersonThreema)
-        .where(PersonThreema.status.in_(("waiting", "active")))
+        .where(PersonThreema.status.in_(("waiting", "active")), PersonThreema.public_key == "" if unpinned_only else true())
         .values(status="ended", ended_reason=reason, code_hash=None, code_expires_at=None, updated_at=datetime.now(UTC))
         .execution_options(synchronize_session=False)
     )
@@ -243,7 +253,7 @@ ENDING = {"key_changed": "key_changed", "unknown_id": "unknown_id", "invalid_id"
 
 
 async def send(gw: threema.Gateway, threema_id: str, key_hex: str, text: str):  # noqa: ANN201 - notify.NotifyError | None
-    """One message to a person's linked ID, encrypted only to the pinned key – None when it went out, else the
+    """One message to a person's linked ID, in end-to-end mode encrypted only to the pinned key – None when it went out, else the
     notify.NotifyError (its category decides about a retry: personal.RETRY)."""
     from app import notify, threema_channel
 
@@ -268,7 +278,7 @@ async def send_test(db: AsyncSession, user_id: uuid.UUID, lang: str):  # noqa: A
 
     cfg = await threema.config(db)
     p = await link_of(db, user_id)
-    if not threema.ready(cfg) or not active(p, threema.gateway_id_ok(cfg.get("gateway_id") or "") or ""):
+    if not threema.ready(cfg) or not active(p, cfg):
         return notify.NotifyError("no_threema")
     try:
         gw = threema.gateway_of(cfg)

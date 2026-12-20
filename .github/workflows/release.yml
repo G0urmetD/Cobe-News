@@ -387,6 +387,7 @@ jobs:
           DB_DIGEST: ${{ needs.image.outputs.db-digest }}
           PROXY_DIGEST: ${{ needs.image.outputs.proxy-digest }}
           LATEST: ${{ needs.publish.outputs.latest }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           v="${TAG#v}" # the image tag – for a pre-release the full tag (0.1.62-rc.1)
@@ -395,7 +396,12 @@ jobs:
             $0 ~ "^## " v " – " { on = 1; sub(/^## /, "# "); print; next }
             on && /^## / { exit }
             on { print }
-          ' CHANGELOG.md > notes.md
+          ' CHANGELOG.md > section.md
+          # versions that were never released on their own (0.1.60, 0.1.61): named right below the heading
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --exclude-drafts --exclude-pre-releases \
+            --json tagName --jq '.[].tagName' > released.txt
+          also=$(scripts/release-includes.sh "$base" CHANGELOG.md released.txt)
+          { head -n 1 section.md; if [ -n "$also" ]; then printf '\n%s\n' "$also"; fi; tail -n +2 section.md; } > notes.md
           {
             echo
             echo "## Images"

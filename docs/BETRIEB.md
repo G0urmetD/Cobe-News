@@ -5,9 +5,9 @@ PostgreSQL, Sicherung und Entwicklung. Überblick und Schnellstart: [README](../
 [`SICHERHEIT-SCANS.md`](SICHERHEIT-SCANS.md).
 
 Cobe News sammelt Security-Nachrichten aus öffentlichen RSS-/Atom-Feeds von Presse, Behörden/CERTs, Herstellern (PSIRT)
-und Research sowie aus den Katalogen ausgenutzter Schwachstellen (CISA KEV, ENISA EUVD, Microsoft Patchday) – 46
+und Research sowie aus den Katalogen ausgenutzter Schwachstellen (CISA KEV, ENISA EUVD, Microsoft Patchday) – 44
 eingebaute Quellen, siehe [Quellen](#quellen) – mit Anmeldung (lokal, Active Directory, Entra ID), HTTPS und
-Push-Benachrichtigungen (E-Mail, Teams, Slack, Discord, Telegram, eigener Webhook, Desktop).
+Push-Benachrichtigungen (E-Mail, Teams, Slack, Discord, Telegram, Mattermost, ntfy, Gotify, Threema, eigener Webhook, Desktop).
 
 - Kacheln mit Quelle, Schwere-Einstufung (Regeln: CVSS-Wert, Einstufung von BSI/Hersteller, „aktiv ausgenutzt“, Ransomware …), CVEs
 - Drawer mit Artikeltext (serverseitig bereinigt, keine Bilder), Begründung der Einstufung, Link zum Artikel
@@ -19,7 +19,7 @@ Push-Benachrichtigungen (E-Mail, Teams, Slack, Discord, Telegram, eigener Webhoo
   kommt, passende News; siehe [Vendor News](#vendor-news)
 - Deutsch / Englisch, Hell / Dunkel / Wie System
 
-**Handbuch in der App:** Benutzermenü unten links → *Dokumentation* (`/docs`) – Einrichtung und Bedienung Schritt für
+**Handbuch in der App:** Kontomenü oben rechts → *Dokumentation* (`/docs`) – Einrichtung und Bedienung Schritt für
 Schritt (Anmeldung mit Entra ID/AD, Kanäle und Webhooks, Regeln, Sicherung, Betrieb, FAQ), Deutsch und Englisch, mit
 Suche und Links direkt aus den Einstellungen („Hilfe“). Leser sehen nur ihre Kapitel; die Admin-Kapitel liefert der
 Server nur an Admins aus. Die Texte liegen als Markdown in [`docs/handbuch/`](handbuch/README.md) (Format und
@@ -29,7 +29,7 @@ Regeln dort) und kommen mit dem Image.
 
 ```bash
 cd cobe-news
-scripts/setup-env.sh             # einmal: .env anlegen, Datenbank-Passwort erzeugen (schadet auch später nicht)
+scripts/setup-env.sh             # einmal: .env anlegen, Datenbank-Passwörter erzeugen (schadet auch später nicht)
 docker compose up -d --build     # bauen und starten (App + PostgreSQL + nginx)
 docker compose logs -f app       # Logs der App (dort steht beim ersten Start das Setup-Token)
 docker compose down              # stoppen (Daten bleiben im Volume db18 und in ./data, das Zertifikat im Volume tls)
@@ -60,8 +60,9 @@ leer setzen) – sonst sieht die App weiter jede Anfrage vom Gateway `172.31.250
 Image muss vorher behalten worden sein (`docker tag cobe-news:latest cobe-news:before-update` vor dem Update, Handbuch
 *Betrieb → Update*). Dann: `git checkout <Stand von 0.1.48>`, `docker tag cobe-news:before-update cobe-news:latest`,
 `docker compose up -d --no-build --remove-orphans` – das legt `db-init` wieder an (Datenbank und Proxy wieder direkt aus
-den Basis-Images), dieselben Volumes. Brachte das Update eine Migration mit, vorher die Sicherung mit der alten Version
-zurückspielen. Ohne behaltenes Image: `git checkout <Stand von 0.1.48>` und `docker compose up -d --build` baut sie neu.
+den Basis-Images), dieselben Volumes. Brachte das Update eine Migration mit, startet die alte Version mit
+der neuen Datenbank nicht und kann auch nichts einspielen: erst die Datenbank leeren, dann die Sicherung von vor dem
+Update mit der alten Version einspielen (Handbuch *Betrieb → Zurück zur alten Version*). Ohne behaltenes Image: `git checkout <Stand von 0.1.48>` und `docker compose up -d --build` baut sie neu.
 
 ### Veröffentlichtes Image statt lokalem Build
 
@@ -97,8 +98,10 @@ docker compose config --images          # zeigt, welche Images Compose nimmt
 `cosign verify` gibt den Digest aus, den die Signatur abdeckt; wer ihn übernimmt (`…:0.1.55@sha256:<digest>` in der
 jeweiligen Image-Variable), startet genau das geprüfte Image, auch wenn der Tag später anders zeigen sollte. Ein Update:
 `COBE_NEWS_VERSION` auf die neue Version setzen, Signaturen prüfen, `docker compose pull && docker compose up -d
---remove-orphans` (die Migrationen laufen beim Start wie beim lokalen Build). Zurück zum lokalen Build: die beiden Zeilen
-aus `.env` nehmen und `docker compose up -d --build`.
+--remove-orphans` (die Migrationen laufen beim Start wie beim lokalen Build). Zurück zu einer älteren Version:
+`COBE_NEWS_VERSION` auf sie setzen und `docker compose pull` – lag eine Migration dazwischen, dazu die Datenbank leeren
+und die Sicherung von vor dem Update einspielen (Handbuch *Betrieb → Zurück zur alten Version*). Zurück zum lokalen
+Build: die beiden Zeilen aus `.env` nehmen und `docker compose up -d --build`.
 
 ### Portainer (Stack-Editor)
 
@@ -175,8 +178,20 @@ von `depends_on`, `security_opt`, `mem_limit`, `scale` und `ipv4_address`.
 **Update:** Signaturen der neuen Version prüfen ([cosign](#veröffentlichtes-image-statt-lokalem-build)), die neue
 `docker-compose.portainer.yml` in den Editor einfügen (oder nur `COBE_NEWS_VERSION` auf die neue Version setzen, wenn
 sich die Datei nicht geändert hat), *Update the stack* mit *Re-pull image*. Die Migrationen laufen beim Start der App.
-Zurück: die alte Version eintragen und wieder *Update the stack* (brachte das Update eine Migration mit, vorher die
-Sicherung zurückspielen).
+Vorher eine Sicherung anlegen und aus dem Volume herauskopieren – ohne sie gibt es nach einer Migration keinen Weg zurück.
+
+**Zurück** ohne Migration dazwischen: die alte Version eintragen und *Update the stack*. **Mit Migration** (z. B. von
+0.1.62 auf 0.1.59) startet die alte Version mit der neuen Datenbank nicht, und eine Wiederherstellung mit der neuen
+Version hebt das Schema gleich wieder an. Deshalb, auf dem Host:
+
+1. Prüfen, dass die Sicherung von vor dem Update da ist, und sie herauskopieren
+   (`docker cp news-app-1:/data/backups/<Datei> .`).
+2. `docker rm -f news-proxy-1 news-app-1`, `docker stop news-db-1 && docker rm news-db-1`, `docker volume rm news_db18` –
+   das löscht die Datenbank endgültig; `news_data` (Schlüssel, Sicherungen) bleibt.
+3. `COBE_NEWS_VERSION` auf die alte Version setzen (z. B. `0.1.59`), *Update the stack* – sie startet mit einer leeren
+   Datenbank.
+4. Die Sicherung einspielen wie unten unter **Sicherung** beschrieben: erst die App anhalten, dann der
+   Wegwerf-Container. In der laufenden App bricht `restore` ab.
 
 **Update von der Datei aus 0.1.48** (mit `assets` und `db-init`): die neue Datei einfügen, in den Environment variables
 `COBE_NEWS_IMAGE` **löschen** (sonst bliebe die App auf 0.1.48 – die Version kommt jetzt aus `COBE_NEWS_VERSION` bzw. der
@@ -330,7 +345,8 @@ nächste Zeile mit. Kein Protokolleintrag (niemand angemeldet, keine Aktion an e
 
 **Erneut bestätigen** – heikle Änderungen verlangen, dass sich der Admin in den letzten 10 Minuten ausgewiesen hat (die
 Anmeldung selbst zählt): Anmelde-Einstellungen (AD, Entra, Sitzungen), Rollen-Zuordnungen, einen Admin anlegen, eine
-Rolle ändern, Passwort/TOTP eines anderen zurücksetzen, ein Konto löschen. Sonst fragt ein Dialog nach dem Passwort und
+Rolle ändern, Passwort/TOTP eines anderen zurücksetzen, ein Konto löschen … (vollständige Liste: Handbuch
+*Anmeldung → Erneut bestätigen*). Sonst fragt ein Dialog nach dem Passwort und
 dem aktuellen TOTP-Code (AD-Konten: AD-Passwort + Code) und führt die Änderung danach aus; Entra-Konten bestätigen bei
 Microsoft (erneute Anmeldung erzwungen, die Antwort muss für dasselbe Konto und frisch sein) und machen die Änderung
 danach noch einmal. Fünf falsche Bestätigungen beenden die Sitzung (das Konto selbst wird dadurch nicht gesperrt).
@@ -350,7 +366,7 @@ gespeichert ist die Vergabezeit (`users.temp_password_at`, Migration 0029 – Ko
 Passwortänderung warten, zählen ab dem Update). Danach lehnt die Anmeldung das richtige temporäre Passwort mit
 `temp_password_expired` ab („Startpasswort abgelaufen – Admin um ein neues bitten“, keine Sitzung, kein Fehlversuch);
 die Benutzerliste zeigt „Startpasswort läuft ab am …“ bzw. „Startpasswort abgelaufen“. Die Einstellung gilt für schon
-vergebene Passwörter mit (gerechnet ab ihrer Vergabe); ihre Änderung steht im Protokoll (`signin.config_changed`). Admins müssen TOTP einrichten, für Reader ist es freiwillig (*Profil & Sicherheit* im Benutzermenü unten links).
+vergebene Passwörter mit (gerechnet ab ihrer Vergabe); ihre Änderung steht im Protokoll (`signin.config_changed`). Admins müssen TOTP einrichten, für Reader ist es freiwillig (*Profil & Sicherheit* im Kontomenü oben rechts).
 Admins können Konten deaktivieren, die Rolle ändern, Passwort und/oder TOTP zurücksetzen, entsperren und löschen.
 
 ### Active Directory (LDAP)
@@ -669,14 +685,15 @@ hier deshalb auch nicht von selbst, siehe [HTTPS](#https), 3.).
 
 ## Einstellungen (Admins)
 
-*Einstellungen* unten in der Seitenleiste (links die Bereiche, rechts Karten mit Speichern unten):
+*Einstellungen* über das Zahnrad oben rechts (auf dem Handy im Kontomenü; auf breiten Bildschirmen links die Bereiche,
+sonst eine Auswahl darüber):
 
 - **Integrationen → News** (Kachel, „Einrichten“ öffnet die Schublade; der Knopf „Quellen“ auf der News-Seite führt
   direkt dorthin) – Hauptschalter (**ab Werk aus**: solange er aus ist, geht keine Anfrage nach außen), Abrufintervall
   (15–1440 Min.), Aufbewahrung (7–365 Tage), Quellen ein/aus, eigene Feeds (nur `https://`, vorher testen), „Jetzt abrufen“.
 - **Integrationen → Vendor News** – an/aus, Abrufintervalle, optionaler NVD-API-Schlüssel, „Jetzt abrufen“,
   „Katalog aktualisieren“, Zustand jeder Abfrage; Unter-Reiter **Weitere Quellen** (CSAF-Anbieter, cvelistV5, EPSS,
-  OSV – je ein Schalter) und **Katalog-Pflege** – siehe [Vendor News](#vendor-news), [Weitere Quellen](#weitere-quellen-csaf-anbieter-cvelistv5-epss-osv)
+  OSV, Exploit-Hinweise – je ein Schalter) und **Katalog-Pflege** – siehe [Vendor News](#vendor-news), [Weitere Quellen](#weitere-quellen-csaf-anbieter-cvelistv5-epss-osv)
   und [Katalog pflegen](#katalog-pflegen).
 - **Integrationen → Gesundheit** (Unter-Reiter, `?view=health`) – wie gut jede Quelle abgerufen wird, siehe
   [Quellen-Gesundheit](#quellen-gesundheit). Ist eine Quelle tot, zeigt *Integrationen* in der Navigation die Anzahl.
@@ -685,7 +702,11 @@ hier deshalb auch nicht von selbst, siehe [HTTPS](#https), 3.).
 - **HTTPS & Zertifikat** – Zertifikat.
 - **API & Metriken** (`/settings/api`) – API-Tokens für die Lese-API und `/metrics`, siehe
   [API-Tokens und Metriken](#api-tokens-und-metriken).
-- Für alle: **Profil & Sicherheit** (Sprache, Darstellung, Passwort, TOTP) und **Benachrichtigungen** (Desktop).
+- **Teams** – Teams, Gruppen, Produkte je Team, persönliche Wege.
+- **Protokoll** – wer was geändert hat.
+- **Sicherung & Export** – siehe [Sicherung](#sicherung-wiederherstellung-export).
+- Für alle: **Profil & Sicherheit** (Passwort, TOTP, Passkeys, Sitzungen) und **Benachrichtigungen** (Desktop, persönliche
+  Wege, Kalender). Sprache und Darstellung stehen im Kontomenü.
 
 ### Quellen
 
@@ -770,10 +791,10 @@ ist). Den Platz gelöschter Meldungen nutzt PostgreSQL wieder (autovacuum).
 ### Quellen-Gesundheit
 
 *Einstellungen → Integrationen → Gesundheit* zeigt für jede News-Quelle, jede Quellen-Familie von Vendor News
-(NVD, Palo Alto Networks, Fortinet PSIRT, Veeam KB, CISA KEV, endoflife.date – die vielen NVD-Abfragen je CPE stehen in
+(NVD, Palo Alto Networks, Fortinet PSIRT, Veeam KB, CISA KEV, endoflife.date, Release-Quellen – die vielen NVD-Abfragen je CPE stehen in
 einer Zeile, die Schublade listet sie einzeln) und jede der [weiteren Quellen](#weitere-quellen-csaf-anbieter-cvelistv5-epss-osv)
 als eigene Art „Weitere Quelle“ (CSAF-Anbieter – je Anbieter und die Liste des BSI eine Abfrage –, cvelistV5, FIRST
-EPSS, OSV.dev) den Zustand, den letzten Erfolg, den letzten Fehler, neue Einträge je
+EPSS, OSV.dev, Exploit-Hinweise) den Zustand, den letzten Erfolg, den letzten Fehler, neue Einträge je
 Woche der letzten 4 Wochen und die mittlere Antwortzeit. „Nur Probleme“ blendet alles aus, was nicht gestört oder tot
 ist. Ein Klick öffnet die Schublade mit den letzten 50 Abrufen (Zeit, Status, Dauer, Größe, neue Einträge, Fehler),
 den letzten Fehlern, den Zustandswechseln, ob die Quelle bedingte Abrufe kann (`ETag`/`Last-Modified` → 304) und der
@@ -808,7 +829,7 @@ Pause bis zum nächsten Versuch.
 Seitenpunkt **Vendor News**: zu den Produkten und Versionen, die ihr einsetzt, die Schwachstellen, die **genau diese
 Versionen** betreffen, neue Versionen, Support-Ende und passende News.
 
-- **Katalog** (⋯ → „Produkt hinzufügen“): rund 830 Produkte in Kategorien (Firewalls & VPN, Switches/Router/WLAN,
+- **Katalog** (⋯ → „Produkt hinzufügen“): über 900 Produkte in Kategorien (Firewalls & VPN, Switches/Router/WLAN,
   Betriebssysteme, Virtualisierung, Storage & Backup, Microsoft-Server, ERP, Collaboration, Web-/App-Server &
   Laufzeiten, Datenbanken, Security/Endpoint, Passwortmanager & Zugangsverwaltung, Fernzugriff/IT-Management,
   Browser & Clients, Cloud-Dienste …) mit
@@ -983,7 +1004,8 @@ SSVC und „Erstabruf“ unter *Vendor News & Katalog* (`/docs/vendor-news#epss-
   Gelesen werden nur ROLIE-Feeds mit TLP:WHITE/CLEAR und Verzeichnisse (`changes.csv`); Adressen außerhalb der Domain
   des Herstellers werden abgelehnt.
 - **Nur öffentlich**: Ein Dokument mit TLP-Kennzeichnung muss TLP:WHITE oder TLP:CLEAR sein; eines ohne Kennzeichnung
-  (Cisco kennzeichnet nicht) nur aus einer nicht anders gekennzeichneten Verteilung. GREEN, AMBER, RED: übergangen.
+  (Cisco kennzeichnet nicht) nur aus einer nicht anders gekennzeichneten Verteilung. GREEN nur, wenn ein Admin es für diesen Anbieter
+  zulässt (unten); AMBER und RED: übergangen.
 - **Unverfälscht**: Die Prüfsumme (`.sha512`, sonst `.sha256`) jedes Dokuments muss stimmen, wo der Hersteller eine
   anbietet – sonst wird das Dokument übergangen (zählt unter *Gesundheit* als unlesbar). Nennt der Feed eine Prüfsumme,
   die sich gerade nicht abrufen lässt, wird das Dokument in dieser Runde nicht übernommen (später erneut versucht);
@@ -1564,6 +1586,11 @@ Regel-Version (`news_topics_v` 2) berechnet der Themen-Job alle gespeicherten Me
 | Slack | Incoming-Webhook-URL (`https://hooks.slack.com/services/…`) | Block Kit |
 | Discord | Webhook-URL (`https://discord.com/api/webhooks/…`, auch `discordapp.com`) | Embeds, `allowed_mentions: {parse: []}` |
 | Telegram | Bot-Token (@BotFather) + Chat-ID (`-100…` für Kanäle/Supergruppen, `-…` für Gruppen oder `@name`) | `sendMessage`, `parse_mode` HTML |
+| Mattermost | Incoming-Webhook-URL (`https://…/hooks/…`) | Markdown (entschärft) |
+| ntfy | Server und Thema, optional Zugriffs-Token | Text, Priorität nach Schwere |
+| Gotify | Server und Anwendungs-Token | Text, Priorität nach Schwere |
+| Threema | bis zu 50 bestätigte Threema-IDs, über das Threema Gateway | Text, höchstens 3500 Bytes |
+| Threema Broadcast | Verteilerliste oder Gruppe einer Broadcast-ID, API-Schlüssel | Text, höchstens 3500 Bytes |
 | Webhook | eigene URL (z. B. n8n), optional HMAC-Signatur und eigener Auth-Header | JSON, Version 1 (unten) |
 
 - Nach jeder Abrufrunde: jede Meldung **höchstens einmal pro Kanal** – auch wenn zwei Regeln sie an denselben Kanal
@@ -1571,11 +1598,8 @@ Regel-Version (`news_topics_v` 2) berechnet der Themen-Job alle gespeicherten Me
   nur für Meldungen, die **danach** eintreffen – kein Schwall alter Meldungen. Ausnahme je Regel
   (`notify_rules.older_exploited`, ab Werk an, Migration `0052_notify_exploited_partial`): eine ältere Meldung, die KEV
   oder EUVD danach neu als ausgenutzt führt, kommt – alle anderen Filter der Regel gelten, höchstens einmal je Meldung
-  und
-  Kanal (`notify_deliveries.exploited`: als ausgenutzt verschickt). Persönliche Security-Meldungen verhalten sich
-  ebenso,
-  ohne Schalter. Ebenso eine Regel, deren Filter erweitert
-  wird (mehr Schweregrade, Quellen, Themen oder Arten): was erst dadurch passt, kommt ab der Änderung (Eingangsnummer der
+  und Kanal (`notify_deliveries.exploited`: als ausgenutzt verschickt). Persönliche Security-Meldungen verhalten sich
+  ebenso, ohne Schalter. Ebenso eine Regel, deren Filter erweitert wird (mehr Schweregrade, Quellen, Themen oder Arten): was erst dadurch passt, kommt ab der Änderung (Eingangsnummer der
   Meldung, bei Vendor News der Zeitpunkt); was schon vorher passte und noch offen ist, kommt weiterhin. Ändert sich eine
   ältere Meldung danach laut, wird je Merkmal geprüft (`news_items.changes`: Anstieg der Schwere mit der Schwere davor,
   frühere Suchtexte bei geändertem Titel/Teaser, Zeit je laut gewonnenem Thema und System;
@@ -1595,8 +1619,8 @@ Regel-Version (`news_topics_v` 2) berechnet der Themen-Job alle gespeicherten Me
   Ereignis „Jetzt höher eingestuft“ (`rated:<Schwere>:<Scope>:<Befund>`) – nur nach oben, je Stufe einmal, still wie
   ein neues (Erstabruf, älter als 30 Tage, Erstbefüllung). Die erste Prüfung nach dem Update auf 0.1.53 merkt sich die
   Einstufungen nur, ohne zu senden – je Produkt bei dessen erster Prüfung (Zähler `vendor_rated_primed:<Produkt>`; ein
-Produkt, dessen Quellen noch nicht geantwortet haben, wird erst dann vorbereitet). Eine Regel, die beide Stufen abdeckt,
-bekommt so eine zweite Nachricht zum selben Befund.
+  Produkt, dessen Quellen noch nicht geantwortet haben, wird erst dann vorbereitet). Eine Regel, die beide Stufen abdeckt,
+  bekommt so eine zweite Nachricht zum selben Befund.
 - Jede Runde schaut nur nach, wenn sich etwas getan hat: eine neue Meldung oder ein neues Vendor-News-Ereignis, ein
   geänderter Kanal, eine geänderte Regel oder der E-Mail-Server, geänderte Themen einer Meldung (eine Regel mit Themen
   verschickt eine Meldung, die ihr Thema erst später bekommt, dann – einmal), oder die Pause eines Kanals ist um. Sonst kostet sie
@@ -1607,10 +1631,8 @@ bekommt so eine zweite Nachricht zum selben Befund.
 - Die Kanäle werden nebeneinander beliefert, jeder mit eigener Frist (Timeouts überall, nichts blockiert die App): ein
   langsamer oder kaputter Kanal hält die anderen nie auf. Fehlschlag: die Meldungen bleiben für diesen Kanal offen,
   neuer Versuch nach wachsender Pause (2 Min. … 6 Std.); verlangt der Dienst mit HTTP 429 oder 503 eine Wartezeit
-  (Discord
-  `retry_after`, Telegram `parameters.retry_after`, sonst `Retry-After` als Sekunden oder Datum), wartet Cobe News
-  mindestens so lange – bis
-  5 Sekunden direkt, sonst bis zur nächsten Runde. „Testen“ schickt sofort eine Testnachricht und markiert nichts als
+  (Discord `retry_after`, Telegram `parameters.retry_after`, sonst `Retry-After` als Sekunden oder Datum), wartet Cobe
+  News mindestens so lange – bis 5 Sekunden direkt, sonst bis zur nächsten Runde. „Testen“ schickt sofort eine Testnachricht und markiert nichts als
   verschickt; kommt sie an, verschwinden der alte Fehler und die Pause (was auf den neuen Versuch wartet, geht in der
   nächsten Runde raus). Ein „nächster Versuch“ wird nur angezeigt, solange er in der Zukunft liegt. Speichern des
   E-Mail-Servers startet die E-Mail-Kanäle ohne Pause und ohne alten Fehler neu.
@@ -1633,18 +1655,14 @@ bekommt so eine zweite Nachricht zum selben Befund.
   `partial`); Adresse, Code und Antwort stehen in `notify_channels.refused` und `delivery_log.refused`. Ein 4xx heißt in der
   Oberfläche „vorübergehend“; wiederholt wird die Mail auch dann nicht (die anderen hätten sie doppelt).
 - **Regeln nicht auswertbar** (z. B. `statement_timeout`): nur dieser Kanal pausiert, zeigt „Die Regeln des Kanals
-ließen
-  sich nicht auswerten“ und hat einen Eintrag im Protokoll; die anderen werden beliefert.
+  ließen sich nicht auswerten“ und hat einen Eintrag im Protokoll; die anderen werden beliefert.
 - **Ein Sender je Kanal**: Runde, „Erneut senden“, „Testen“ und „An mein Team weiterleiten“ warten aufeinander – die
   beiden letzten höchstens 8 Sekunden, dann „Der Kanal sendet gerade“ (im Prozess – die App läuft mit einem Worker)
-und
-  lesen danach neu, was der Kanal schon hat.
+  und lesen danach neu, was der Kanal schon hat.
 - **Mindestens einmal**: Jede Nachricht wird direkt nach dem Versand in einer eigenen kurzen Transaktion als verschickt
   vermerkt, jeder Kanal für sich. Eine Meldung, eine Regel oder ein Kanal, die währenddessen gelöscht werden, oder ein
   Schreibfehler bei einem Kanal machen nichts bei den anderen rückgängig. Ein 2xx zählt als zugestellt, auch wenn der
-  Rest
-  der Antwort abbricht. Stirbt der Prozess oder scheitert die
-  Datenbank genau zwischen Versand und Vermerk, kommt die Nachricht beim nächsten Mal noch einmal – der Webhook behält
+  Rest der Antwort abbricht. Stirbt der Prozess oder scheitert die Datenbank genau zwischen Versand und Vermerk, kommt die Nachricht beim nächsten Mal noch einmal – der Webhook behält
   dafür dieselbe `id` (unten).
 - **Geheimnisse** – Webhook-URLs, das Telegram-Bot-Token, HMAC-Geheimnis und Wert des Auth-Headers, das SMTP-Passwort,
   API-Secret und privater Schlüssel des Threema Gateways, der API-Schlüssel von Threema Broadcast:
@@ -1657,7 +1675,8 @@ und
   nur `http(s)`, Sonderzeichen darin prozentkodiert.
 - **Ziele:** Teams/Slack nur per https an `hooks.slack.com`, `*.webhook.office.com`, `*.logic.azure.com`,
   `*.powerplatform.com` (eigene Hosts: `WEBHOOK_HOSTS`); Discord nur `discord.com`/`discordapp.com` mit Pfad
-  `/api/webhooks/…`; Telegram nur `api.telegram.org`. Alle Kanäle (auch der **Webhook**) gehen ab Werk nur an
+  `/api/webhooks/…`; Telegram nur `api.telegram.org`; Threema nur `msgapi.threema.ch` bzw. `broadcast.threema.ch`;
+  Mattermost, ntfy und Gotify jeder Host über https. Alle Kanäle (auch der **Webhook**) gehen ab Werk nur an
   **öffentliche** Adressen. `WEBHOOK_PRIVATE_NETS` (kommagetrennt, Adressen oder Netze, z. B.
   `10.20.0.0/16,192.168.10.5`) erlaubt zusätzlich: private Adressen (RFC 1918, IPv6-ULA …, z. B. n8n nebenan), die
   eigenen Docker-Netze (aus `/proc/net/route`; z. B. ein Empfänger im Netz `edge`: `WEBHOOK_PRIVATE_NETS=172.31.250.50`)
@@ -1690,7 +1709,7 @@ und
   der `.env` eintragen und `docker compose up -d` (die Schublade des Kanals zeigt den Fehler, „Testen“ prüft es).
 - **Threema** (0.1.61, `app/threema.py`, `app/threema_broadcast.py`, `app/threema_channel.py`, `app/threema_link.py`,
   `app/threema_api.py`, Migrationen `0050`, `0053`): Kanalarten `threema` (Threema Gateway im End-to-End-Modus, PyNaCl
-  `crypto_box`, Container-Typ 0x01 mit PKCS#7-Auffüllung, höchstens 3500 Bytes Text) und `threema_bc` (Threema Broadcast
+  `crypto_box`, Container-Typ 0x01 mit PKCS#7-Auffüllung, höchstens 3500 Bytes Text, oder im Basis-Modus, unten) und `threema_bc` (Threema Broadcast
   API v1, `X-API-Key`, Verteilerliste oder Gruppe), dazu der persönliche Weg `threema` (Hersteller-News meiner Produkte,
   beobachtete CVEs, Security-Meldungen). Das Gateway ist ein Abschnitt `threema` in `settings` (Gateway-ID, an/aus,
   Proxy, Warngrenze der Credits; die zuletzt gelesenen Credits in `threema_state`); API-Secret und privater Schlüssel
@@ -1736,6 +1755,18 @@ und
   alle sechs Stunden (bei 0 Credits und nach einem Fehlversuch alle 15 Minuten) und nur bei eingeschaltetem Gateway;
   unter der Warngrenze ein Hinweis in der Oberfläche und eine Warnung im Log. Kein Rückkanal (keine Callback-URL, keine
   Lesebestätigungen).
+  **Basis-Modus** (seit 0.1.62, `mode: "basic"` im Abschnitt `threema`, ohne Eintrag gilt `e2e`; keine Migration): nur
+  Gateway-ID und Secret, je Empfänger ein `POST /send_simple` (Text und Secret im Body, höchstens fünf gleichzeitig) –
+  Threema verschlüsselt und kann den Text lesen. `/pubkeys` und `/capabilities` werden nicht gefragt, `public_key` der
+  Empfänger und Verknüpfungen ist leer. Gilt ein Fehler
+  für alle (401, 402, 429, keine Verbindung, Proxy) oder bleibt eine Antwort aus, beginnt keine weitere Anfrage; der
+  Kanal wartet wie nach einem abgelehnten Sammelversand, und die übrigen Empfänger bekommen die Meldung beim nächsten
+  Versuch (zählt nicht gegen die acht Versuche einer Teilzustellung). HTTP 400 heißt hier „Empfänger ungültig oder ID
+  nicht im Basis-Modus“: Es zählt nur dann gegen den Empfänger (`failing` nach fünf Malen über eine Stunde), wenn im
+  selben Versuch ein anderer die Nachricht bekam. Eine gelöschte Threema-ID ist davon nicht zu unterscheiden: Ist sie der
+  einzige Empfänger oder persönlich verknüpft, scheitert der Versand weiter, bis jemand sie entfernt. Wechsel zurück auf `e2e`: ohne Schlüssel Bestätigte werden pausiert, ihre
+  Verknüpfungen enden (`mode_changed`). Eine Version vor 0.1.62-rc.3 kennt den Basis-Modus nicht: Das Gateway gilt dort
+  ohne privaten Schlüssel als nicht eingerichtet.
 - **SMTP-Server** (*Kanäle → E-Mail-Server*): ein Relay im Firmennetz ist in Ordnung, aber nie Loopback,
   Link-Local/Cloud-Metadaten, „any“, Multicast (das auch nicht mit `SMTP_ALLOW_INTERNAL`), die eigenen Docker-Netze oder
   der Docker-Host; der Name wird einmal aufgelöst, geprüft und genau diese Adresse verbunden (TLS prüft weiter den
@@ -1774,8 +1805,8 @@ und
 }
 ```
 
-- `type`: `news.stories` oder `news.test` (Knopf „Testen“); `total` Meldungen insgesamt, `stories` höchstens 10,
-  `more` der Rest. Neue Felder können hinzukommen; eine inkompatible Änderung erhöht `version`.
+- `type`: `news.stories`, `news.forward` (Weiterleitung ans Team) oder `news.test` (Knopf „Testen“); `total` Meldungen
+  insgesamt, `stories` höchstens 10, `more` der Rest. Neue Felder können hinzukommen; eine inkompatible Änderung erhöht `version`.
 - `id` (= Header `X-Cobe-Delivery`) hängt am Kanal und an den Meldungen der Nachricht: dieselbe Nachricht, noch einmal
   geschickt (neuer Versuch nach einem Fehler, Antwort unterwegs verloren), hat dieselbe `id` – ein Empfänger, der sich
   die `id` merkt, verwirft die zweite. Testnachrichten bekommen jedes Mal eine neue.
@@ -2407,6 +2438,8 @@ Widerrufene und abgelaufene bleiben 30 Tage in der Liste.
 - **`/metrics`:** Prometheus-Textformat 0.0.4, 30 s zwischengespeichert: Zustand der Quellen, Kanäle (nur ID und Typ),
   persönliche Zustellungen, Sicherung, Rücksicherungs-Test, Größe der Datenbank, `cobe_news_update_available` – keine
   personenbezogenen Daten.
+  `prometheus.yml`: `scheme: https`, `authorization: {type: Bearer, credentials_file: …}`, `tls_config: {ca_file: …}`
+  beim selbstsignierten Zertifikat; auf demselben Host auch `http://127.0.0.1:8096`.
 
 ## Update-Hinweis
 
@@ -2415,12 +2448,10 @@ nennt (`https://api.github.com/repos/G0urmetD/Cobe-News/releases/latest`, ohne A
 auch nach Fehlern; ETag; 10 s Zeitlimit, 256 KB; über `news.download` mit Egress-Wächter, Weiterleitungen nur auf
 `api.github.com`). Nur fertige `x.y.z` höher als `app.__version__` zählen (Entwürfe, Vorabversionen, andere Tags nicht);
 der Link wird aus dem geprüften Tag gebaut, nie aus der Antwort übernommen. Schließen gilt je Admin und Version
-(`update_dismissals`). Schalter: Abschnitt `updates` `{"check": true}` (ab Werk an), im Benutzermenü *Version &
+(`update_dismissals`). Schalter: Abschnitt `updates` `{"check": true}` (ab Werk an), im Kontomenü *Version &
 Changelog*; aus: keine Anfrage, kein Hinweis. Zustand der letzten Prüfung in `settings` `updates_state`. Leser sehen
 nichts (die API `/api/admin/update` nur für Admins). `/metrics`: `cobe_news_update_available` (1/0, NaN aus oder ohne
 Antwort).
-  `prometheus.yml`: `scheme: https`, `authorization: {type: Bearer, credentials_file: …}`, `tls_config: {ca_file: …}`
-  beim selbstsignierten Zertifikat; auf demselben Host auch `http://127.0.0.1:8096`.
 
 Beispiele (curl, PowerShell, Paging), alle Metriken und Alarm-Regeln: Handbuch, Kapitel *API & Metriken*.
 
@@ -2483,7 +2514,8 @@ backend/app/auth_api.py       Setup, Anmeldung, TOTP, Entra-OIDC, eigenes Konto
 backend/app/auth/             Passwörter, TOTP, Sitzungen, Sperren, AD/LDAP, Entra, Abgleich
 backend/app/admin_api.py      Benutzer, Anmeldung, Gruppen → Rollen, HTTPS-Status
 backend/app/teams*.py         Teams: Gruppen laden (AD/Entra, verschachtelt), Mitglieder, Produkte, Willkommens-Mail
-backend/app/notify*.py        Kanäle, Regeln, Versand: Mail/Teams/Slack/Discord/Telegram/Webhook
+backend/app/notify*.py        Kanäle, Regeln, Versand: Mail/Teams/Slack/Discord/Telegram/Mattermost/ntfy/Gotify/Webhook
+backend/app/threema*.py       Threema: Gateway, Broadcast, Empfänger, Verknüpfung je Person
 backend/app/vendor*.py        Vendor News: Katalog, Versionsvergleich, Abgleich, Quellen, Abruf, API
 backend/app/docs.py           Handbuch (/api/docs): Kapitel aus docs/handbuch/<sprache>/, Admin-Teile nur für Admins
 backend/app/catalog/          Katalogdaten (YAML je Kategorie, Kategorien, Texte, Schema) – geprüft von app/catalog_data.py
@@ -2548,8 +2580,10 @@ Digests – ohne Neubau: `ghcr.io/g0urmetd/cobe-news:<Version>`, `ghcr.io/g0urme
 `ghcr.io/g0urmetd/cobe-news-proxy:<Version>`, und `:latest` nur, wenn der Tag das höchste Release ist (ein Backport auf
 eine ältere Linie schiebt `latest` nie zurück; nie zwei Releases gleichzeitig). Scheitert vorher etwas, bleibt kein Tag
 zurück – nur Digests ohne Tag –, `latest` zeigt weiter auf das vorige vollständige Release. Weil die Signatur den Digest
-abdeckt, gilt sie für jeden Tag darauf. Zuletzt schreibt sie den GitHub-Release mit dem Text aus dem Changelog, den
-drei Digests und den Berichten des Scans. Neue Pakete auf ghcr.io sind zuerst privat: nach dem ersten Release mit
+abdeckt, gilt sie für jeden Tag darauf. Zuletzt schreibt sie den GitHub-Release mit dem Text aus dem Changelog und den
+drei Digests. Für Versionen, die nie einzeln veröffentlicht wurden (z. B. 0.1.60 und 0.1.61), setzt der Lauf unter die
+Überschrift der Notizen selbst „Enthält auch die Versionen …“ ([`scripts/release-includes.sh`](../scripts/release-includes.sh),
+aus `CHANGELOG.md` und der Liste der Releases) – von Hand schreibt das niemand. Neue Pakete auf ghcr.io sind zuerst privat: nach dem ersten Release mit
 `cobe-news-db` und `cobe-news-proxy` beide unter *Packages → Package settings* auf *Public* stellen (wie `cobe-news`),
 sonst scheitert das Holen ohne Anmeldung (Portainer: „unauthorized“).
 
@@ -2557,14 +2591,14 @@ sonst scheitert das Holen ohne Anmeldung (Portainer: „unauthorized“).
 echten Gateway-Konto), gibt es einen Vorab-Tag mit `-rc.<n>` hinter der Version:
 
 ```bash
-git tag v0.1.62-rc.1 && git push origin v0.1.62-rc.1   # Versionsdateien und CHANGELOG sagen 0.1.62
+git tag v0.1.62-rc.3 && git push origin v0.1.62-rc.3   # Versionsdateien und CHANGELOG sagen 0.1.62
 ```
 
-Dieselbe Pipeline mit denselben Prüfungen, Scans und Signaturen – nur: die Images heißen `…:0.1.62-rc.1` (nie `:0.1.62`,
+Dieselbe Pipeline mit denselben Prüfungen, Scans und Signaturen – nur: die Images heißen `…:0.1.62-rc.3` (nie `:0.1.62`,
 nie `:latest`), der Text kommt aus dem Abschnitt `## 0.1.62 – …`, und der GitHub-Release ist als **Pre-release**
-markiert. Wer `latest` oder eine feste Version nutzt, bekommt sie nicht; zum Testen `COBE_NEWS_VERSION=0.1.62-rc.1`. Passt
+markiert. Wer `latest` oder eine feste Version nutzt, bekommt sie nicht; zum Testen `COBE_NEWS_VERSION=0.1.62-rc.3`. Passt
 alles, wird derselbe Commit danach als `v0.1.62` getaggt (die Images werden dafür neu gebaut und signiert); braucht es
-Korrekturen, folgen `-rc.2` usw. auf dem Release-Branch.
+Korrekturen, folgen `-rc.4` usw. auf dem Release-Branch.
 
 Prüfen der Signaturen (die Images `-db` und `-proxy` gibt es ab 0.1.49):
 
@@ -2648,6 +2682,6 @@ Die Images statt eines lokalen Builds betreiben: [Veröffentlichtes Image statt 
   14G und 15G/16G in einer Zeile „iDRAC9“ mit je eigener Grenze – ein 14G-Build über 7.00.00.18x gilt dort als betroffen
   bis zur 15G/16G-Grenze (eine Generation steht nicht in der Version).
 - Weitere Quellen: OpenPGP-Signaturen der CSAF-Dokumente werden nicht geprüft (nur die Prüfsumme); Microsofts CSAF/VEX
-  nicht eingetragen; gespeicherte Einträge von cvelistV5 und OSV werden (wie die der NVD) nicht aufgeräumt, wenn einem
-  Produkt nicht mehr gefolgt wird; fehlen der App mehr als 3 Tage, holt cvelistV5 die Tage davor nicht nach (die NVD
+  nicht eingetragen; gespeicherte Einträge von cvelistV5 und OSV, die niemand mehr braucht, gehen (wie die der NVD)
+  erst nach einem Jahr (siehe Aufbewahrung); fehlen der App mehr als 3 Tage, holt cvelistV5 die Tage davor nicht nach (die NVD
   bringt sie).

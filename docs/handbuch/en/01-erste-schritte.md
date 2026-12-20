@@ -27,10 +27,10 @@ What Cobe News does for you:
 - **Rates the severity** – every story gets a level from *Info* to *Critical*, with the reasons
   ([how it is rated](/docs/news-quellen#schwere)).
 - **Merges duplicates** – the same story from several sources appears once, with "also at …".
-- **Remembers what you have read** – per person, see [New and Read](#gelesen).
+- **Remembers what you have read** – per person, see [Read and unread](#gelesen).
 - **Notifies** – as a desktop notification in the browser or (set up by admins) by e-mail, Teams, Slack, Discord,
-  Telegram or webhook, see [Notifications](/docs/benachrichtigungen#ueberblick). If you are in a team, also personally
-  with the vendor news of your products.
+  Mattermost, Telegram, Threema, ntfy, Gotify or webhook, see [Notifications](/docs/benachrichtigungen#ueberblick). If
+  you are in a team, also personally with the vendor news of your products.
 - **Checks your systems** – in [Vendor News](/docs/vendor-news#ueberblick), the vulnerabilities that affect exactly
   the products and versions you run.
 
@@ -40,15 +40,15 @@ What Cobe News does for you:
 
 ## News and Vendor News {#news-und-vendor-news}
 
-The sidebar has the two main pages under *Analysis & knowledge*:
+The navigation on the left has the two main pages under *Analysis & knowledge*:
 
 | | News | Vendor News |
 |---|---|---|
 | Question | What is happening in the security world right now? | Does a vulnerability affect our systems? |
 | Content | Stories of all switched-on sources | Vulnerabilities, new versions and end of support for the products you follow |
 | Based on | Feeds and catalogs | Vendor advisories, [NVD](term:nvd), CISA KEV, endoflife.date |
-| Number in the sidebar | unread stories (your own) | products a vulnerability affects (red: one of them is actively exploited) |
-| Read state | per person | – |
+| Number in the navigation | your unread stories | your unread findings; when nothing is unread, the number of affected products (orange: affected, red: actively exploited) |
+| Read state | per person | per person |
 
 **News** is the broad overview: everything the sources publish. **Vendor News** is the focused view of your own
 environment: an admin picks the products you run from the catalogue and enters the versions, and Cobe News checks
@@ -62,7 +62,7 @@ team and without a followed product ([Watching CVEs](/docs/benachrichtigungen#cv
 
 ## Roles {#rollen}
 
-There are two roles. Yours is shown at the bottom of the sidebar under your name.
+There are two roles. Yours is shown in the account menu at the top right, under your name.
 
 | Role | may |
 |---|---|
@@ -70,8 +70,8 @@ There are two roles. Yours is shown at the bottom of the sidebar under your name
 | **Admin** | in addition everything under *Settings*: sources and integrations, following products in Vendor News and entering versions, notification channels and rules, users and roles, teams, sign-in (AD, Entra ID), HTTPS, backup, API tokens and metrics |
 
 - A second factor ([TOTP](term:totp)) is required for admins, optional but recommended for readers.
-- Readers see no *Settings* entry in the sidebar. They reach their personal pages through the user menu:
-  *Profile & security* opens the settings, and *Notifications* sits next to it on the left under *Personal*.
+- Readers see no gear for the *Settings*. They reach their personal pages through the account menu at the top right:
+  *Profile & security* opens the settings, and *Notifications* sits next to it under *Personal*.
 - What you get through a team is only there once an admin has switched *Teams* on and put you in a team (usually
   through a group in the directory).
 - If you sign in with Active Directory or Entra ID, your group in the directory decides the role
@@ -83,8 +83,8 @@ Whether you have read a story counts **per person** – what you read stays unre
 the stories under *News* and for the findings under *Vendor News*
 ([Vendor News: read, muted, views](/docs/vendor-news#vendor-lesen)).
 
-- **Unread** shows as a dot in front of the title and a bold title.
-- **Opening marks it read.** The story stays in the list, only the dot goes.
+- **Unread** shows as a blue bar on the left edge and a bold title.
+- **Opening marks it read.** The story stays in the list, only the bar goes.
 - The tick at the top right of the tile (or "Mark as read" in the story) marks it without opening. Once read, the same
   button (the arrow) sets it back with **"Mark as unread"**. A notice at the bottom offers "Undo".
 - The switch **"Unread only"** hides everything read – work through the list like an inbox.
@@ -100,43 +100,51 @@ also when it is older.
 > Filter by severity first (e.g. *Info* and *Low*), then "Mark all read" – that clears away the unimportant ones and
 > the important stories stay.
 
-The numbers next to *News* and *Vendor News* in the sidebar show your unread stories and findings (from 100 on as
-"99+"). What you [muted](/docs/benachrichtigungen#stummschalten) does not count there.
+The numbers next to *News* and *Vendor News* in the navigation show your unread stories and findings (from 100 on as
+"99+"). What you [muted](/docs/benachrichtigungen#stummschalten) does not count there. When nothing is unread in Vendor
+News, the number of affected products is shown there.
 
 ## Interface {#oberflaeche}
 
-### Sidebar {#seitenleiste}
+### Header and navigation {#seitenleiste}
 
-- **News**, **Vendor News** and **Watched CVEs** at the top, **Settings** at the bottom (admins only), your **user
-  menu** at the very bottom.
-- The button at the top left of the header collapses and expands the sidebar (keyboard: Ctrl+B or ⌘+B). Collapsed,
-  only the icons remain.
+- In the **header** at the top: the logo on the left (leads to the news), your **account menu** on the right. Admins
+  also see the bell with the *Notices*, the gear for the *Settings* and a hint when a new version is out.
+- On the left, the **navigation**: **News**, **Vendor News** and **Watched CVEs**. The button at its top collapses and
+  expands it (keyboard: Ctrl+B or ⌘+B). Collapsed, only the icons remain.
+- On a phone, the button on the left of the header opens the navigation; the *Settings* are in the account menu there.
 
 ### Notices {#meldungen .admin}
 
-Above *Settings*, a **Notices** box shows the three latest events of the app itself (not news): who signed in, who
-follows a product or added one to Vendor News, who is waiting for approval, who created, approved, declined or
+The **bell** on the right of the header opens the **Notices**: the three latest events of the app itself (not news) – who
+signed in, who follows a product or added one to Vendor News, who is waiting for approval, who created, approved, declined or
 deactivated an account or made someone an admin, a restored backup. Your own actions are left out; sign-ins close
 together become one line ("Anna and 2 others signed in"). Anyone waiting for approval is highlighted. A click leads to
 the matching place – the product, *Users & roles* or the [audit log](/docs/betrieb#protokoll), filtered to the entry;
-**All in the audit log** opens all of it. The box checks again every minute while the tab is visible. Collapsed, a bell
-remains (with a dot while someone waits for approval) that opens the list. Only admins see it.
+**All in the audit log** opens all of it. The bell checks again every minute while the tab is visible and
+carries a mark while someone waits for approval. Only admins see it.
 
-### User menu {#benutzermenue}
+### Account menu {#benutzermenue}
 
-A click on your name at the bottom of the sidebar opens:
+A click on your picture (or your initials) at the top right of the header opens the account menu. At the top are your
+name, your e-mail address and your role, below them:
 
 | Entry | What for |
 |---|---|
 | *Profile & security* | name, password, second factor – see [Your account](#eigenes-konto) |
+| *Settings* | on a phone and for admins only – otherwise the gear in the header |
 | *Language* | Deutsch or English |
 | *Appearance* | Light, Dark or System (follows the operating system's setting) |
 | *Documentation* | this handbook – chapters and sections for admins are shown to admins only |
-| *Version & changelog* | which version is running and what has changed |
+| *Version & changelog* | which version is running (the number is next to it) and what has changed |
 | *Sign out* | ends the session in this browser |
 
 Language and appearance are remembered by the **browser**, not your account. On another computer you choose them
 again. Cobe News does not translate the stories themselves – they appear in the source's language.
+
+You can change both under *Profile & security* as well. The sign-in page has no switches for them: if you have not
+chosen anything in this browser yet, it uses the browser's language (English for English browsers, otherwise German) and
+the system's appearance.
 
 > [!TIP]
 > Mention the number from *Version & changelog* when something behaves differently after an update. This installation
@@ -148,8 +156,12 @@ Above the tiles of the news page:
 
 - **Search box** ("Title, text, CVE …") – searches title, summary and CVE numbers; upper/lower case and accents do not
   matter.
-- **Source** and **Severity** – multiple choice, e.g. only *Critical* and *High* from two particular sources.
-  "Reset filter" clears both.
+- **Source**, **Severity** and **Topic** – multiple choice, e.g. only *Critical* and *High* from two particular sources.
+- **Systems** – only stories on particular vendors or products; **Without** – hide stories with certain words; and the
+  **Time range**.
+- **Quick filters** below: "Actively exploited", "Zero-day", "No patch" and, when you follow products, "Concerns our
+  products".
+- "Reset filter" clears all of these filters, the search stays.
 - **Unread only** and **Show muted** – two switches below.
 - The filters are part of the page's address: a bookmark or a shared link opens exactly this choice.
 
@@ -164,7 +176,7 @@ A filter choice you need often is saved as a **view** – on *News* and on *Vend
 |---|---|
 | Enter a name, *Save* | the current filters under this name |
 | Click on the name | apply the view's filters |
-| Star | this page's **default**: opens when you open the page without a filter (e.g. from the sidebar) |
+| Star | this page's **default**: opens when you open the page without a filter (e.g. from the navigation) |
 | Pencil, bin | rename, delete |
 | *Copy link* | the address with the filters – whoever opens it sees the same filters |
 
@@ -183,7 +195,7 @@ signed in) sees the same story. Desktop notifications and links in e-mails open 
 
 ## Your account {#eigenes-konto}
 
-Under *Profile & security* (user menu or [directly](/settings/profile)) you manage your account.
+Under *Profile & security* (account menu at the top right or [directly](/settings/profile)) you manage your account.
 
 ### Change your password {#passwort}
 
@@ -236,7 +248,7 @@ that passkey. The passkey stays stored on the device itself until you delete it 
 
 ### Signing out and sessions {#abmelden}
 
-- *Sign out* in the user menu ends the session in this browser. If you switched on "Push with the tab closed" there,
+- *Sign out* in the account menu ends the session in this browser. If you switched on "Push with the tab closed" there,
   that ends for this browser too.
 - A session ends when you do nothing for a while (60 minutes by default) and at the latest after a fixed time
   (12 hours by default). Then you sign in again. An admin sets these times ([Sessions](/docs/anmeldung#sitzungen)).
@@ -247,40 +259,54 @@ that passkey. The passkey stays stored on the device itself until you delete it 
 - After several wrong passwords the account is locked for a few minutes. The message at sign-in says how many attempts
   are left.
 - **My sessions** (*Profile & security*, tab *My sessions*) shows where your account is signed in right now: browser
-  and system (roughly read from the browser, otherwise *Unknown device*), the sign-in method (password, password + TOTP,
-  passkey, Active Directory, Microsoft), since when, last active (only updated every few minutes) and the full IP
-  address. *This session* is the one you are in. "Sign out" ends another session at once, "Sign out all others" all but
+  and system (roughly read from the browser, otherwise *Unknown device*), the sign-in method (password, passkey,
+  Active Directory or Microsoft – with "+ TOTP" when a code was entered, or "(remembered device)" when it was skipped
+  there), since when, last active (only updated every few minutes) and the full IP address. *This session* is the one you are in. "Sign out" ends another session at once, "Sign out all others" all but
   this one. *Sign-in not finished* means: your password was entered there, the code is still missing – if that was not
   you, change your password.
+- Below, if there are any, are your **remembered devices**, which need no code
+  ([more](/docs/anmeldung#geraet-merken)). "Forget" ends that. "Sign out all others" covers them too: they ask for the
+  code again.
 
 ### Desktop notifications {#desktop-kurz}
 
 Under [*Settings → Notifications*](/settings/notifications) you choose what reaches you – this applies to you only. The
-page has up to three tabs:
+page has up to five tabs:
 
 | Tab | What for |
 |---|---|
 | *New stories* | whether and for which stories your browser notifies you – [Desktop notifications](/docs/benachrichtigungen#desktop) |
-| *Vendor news of my products* | only in a team (or with a watched CVE): Vendor News of your products by e-mail, desktop push or Microsoft Teams, with quiet hours, absence and weekly review – [more](/docs/benachrichtigungen#meine-produkte) |
+| *Security stories* | only when an admin has allowed it: news stories by your own filter through your personal ways – [more](/docs/benachrichtigungen#security-meldungen) |
+| *Vendor news of my products* | only in a team (or with a watched CVE): Vendor News of your products by e-mail, desktop push, Microsoft Teams or Threema, with quiet hours, absence and weekly review – [more](/docs/benachrichtigungen#meine-produkte) |
 | *Calendar* | the end of support of your versions as a calendar subscription – [Calendar (iCal)](/docs/benachrichtigungen#kalender-ical) |
+| *Mutes* | what you muted and for how much longer – [Mute](/docs/benachrichtigungen#stummschalten) |
 
 ## What's new {#was-ist-neu}
 
 The most important features of the recent versions at a glance, each with the section that explains it. Every detail
-of every version is in the user menu under *Version & changelog*.
+of every version is in the account menu under *Version & changelog*.
 
 | Since | Feature | Where | More |
 |---|---|---|---|
 | 0.1.26 | **EPSS and SSVC** – how likely a vulnerability is to be exploited, CISA's assessment | findings in Vendor News, a story's details | [EPSS and SSVC](/docs/vendor-news#epss-ssvc) |
-| 0.1.28 | **My team / All** – only the products you get through your team | Vendor News, above the overview | [My team](/docs/vendor-news#mein-team) |
+| 0.1.28 | **My team / All** – only the products you get through your team | Vendor News, under *Filters* | [My team](/docs/vendor-news#mein-team) |
 | 0.1.30 | **Vendor news of my products** – by e-mail, desktop push or your own Teams webhook | *Settings → Notifications* | [Vendor news of my products](/docs/benachrichtigungen#meine-produkte) |
 | 0.1.33 | **Advisory changes** – what a vendor changed afterwards, with the effect on your versions | Vendor News, tab *Changes* in the product | [Changes to advisories](/docs/vendor-news#aenderungen) |
-| 0.1.34 | **Watching CVEs** – follow single CVEs, even without a team | star next to the CVE, sidebar *Watched CVEs* | [Watching CVEs](/docs/benachrichtigungen#cves-beobachten) |
+| 0.1.34 | **Watching CVEs** – follow single CVEs, even without a team | star next to the CVE, navigation *Watched CVEs* | [Watching CVEs](/docs/benachrichtigungen#cves-beobachten) |
 | 0.1.34 | **End-of-support warning** – 90 and 30 days ahead | rules and personal ways with *Versions & EOL* | [Warning](/docs/vendor-news#eol-vorwarnung) |
 | 0.1.34 | **Calendar (iCal)** – subscribe to the end of support in Outlook & co. | *Settings → Notifications → Calendar* | [Calendar (iCal)](/docs/benachrichtigungen#kalender-ical) |
 | 0.1.36 | **Urgency** – a number from 0 to 100 with the level *Now*, *Soon*, *Watch* | cards, list and drawer in Vendor News | [Urgency](/docs/vendor-news#dringlichkeit) |
 | 0.1.36 | **Forward to my team** – a story or a finding with a comment | "Forward to team" in a story and a finding | [Forwarding](/docs/benachrichtigungen#weiterleiten) |
 | 0.1.36 | **Quiet hours**, **absence with a deputy**, **weekly review** | *Vendor news of my products*, own tabs | [Quiet hours](/docs/benachrichtigungen#ruhezeiten), [Absence](/docs/benachrichtigungen#abwesenheit), [Weekly review](/docs/benachrichtigungen#wochenrueckblick) |
+| 0.1.40 | **Passkeys** – signing in without a password | *Profile & security*, tab *Sign-in & security* | [Passkeys](#passkeys) |
+| 0.1.41 | **Read, mute, views** – in Vendor News too | menus of stories and findings, *Views* next to the filters | [Read and unread](#gelesen), [Mute](/docs/benachrichtigungen#stummschalten), [Views](#ansichten) |
+| 0.1.46 | **Topics** – exploited, zero-day, no patch … | News, filter *Topic* | [Topics](/docs/news-quellen#themen) |
+| 0.1.54 | **Security stories just for you** – by your own filter | *Settings → Notifications*, tab *Security stories* | [Security stories](/docs/benachrichtigungen#security-meldungen) |
+| 0.1.56 | **Confirming a finding** – "Not affected", "Mitigation in place" or "Risk accepted" | findings in Vendor News | [Confirming a finding](/docs/vendor-news#treffer-bestaetigen) |
+| 0.1.61 | **Threema** as a personal way | *Settings → Notifications* | [Linking a Threema ID](/docs/benachrichtigungen#meine-produkte-threema) |
+| 0.1.62 | **New look** – header with the account menu, navigation on the left | everywhere | [Interface](#oberflaeche) |
+| 0.1.62 | **Version lines for every product** | Vendor News, tab *Versions* in the product | [Release data](/docs/vendor-news#release-daten) |
+| 0.1.62 | **Absence: whose filter counts** | *Vendor news of my products*, tab *Absence* | [Absence](/docs/benachrichtigungen#abwesenheit) |
 
 ### New for admins {#was-ist-neu-admin .admin}
 
@@ -295,3 +321,12 @@ of every version is in the user menu under *Version & changelog*.
 | 0.1.36 | **Forward channel** and **weekly review** per team, the members' absences | team → *General*, *Weekly review*, *Members* | [Forward channel](/docs/anmeldung#teams-weiterleiten), [Weekly review](/docs/anmeldung#teams-wochenrueckblick) |
 | 0.1.37 | **API tokens**, **API reference** and **metrics for Prometheus** | *Settings → API & metrics* | [API & metrics](/docs/api#ueberblick) |
 | 0.1.37 | **Restore test** – restore the newest backup weekly as a test | *Backup & export → Restore test* | [Restore test](/docs/sicherung#ruecksicherungs-test) |
+| 0.1.40 | **Reviewing versions** and the **delivery log** | Vendor News, under *Filters*; *Channels & rules → Delivery log* | [Reviewing versions](/docs/vendor-news#versionen-pruefen), [Delivery log](/docs/benachrichtigungen#zustellprotokoll) |
+| 0.1.52 | **Approval for AD/Entra accounts** | *Settings → Sign-in* (switch), *Users & roles* (approving) | [Approval](/docs/anmeldung#freigabe) |
+| 0.1.53 | **Rules by systems and keywords** | *Channels & rules → Rules* | [Systems and keywords](/docs/benachrichtigungen#regel-systeme) |
+| 0.1.56 | **Remembering the second factor on a device** | *Settings → Sign-in*, card *Second factor* | [Remembering a device](/docs/anmeldung#geraet-merken) |
+| 0.1.60 | **Add version** right after following | catalogue and overview in Vendor News | [Following products](/docs/vendor-news#produkten-folgen) |
+| 0.1.61 | **Threema Gateway**, channels **Threema** and **Threema Broadcast** | *Channels & rules → Channels* | [Threema Gateway](/docs/benachrichtigungen#threema-gateway), [Threema](/docs/benachrichtigungen#threema), [Threema Broadcast](/docs/benachrichtigungen#threema-broadcast) |
+| 0.1.62 | **Threema in basic mode**, several recipients at once | *Channels & rules → Channels* | [Threema Gateway](/docs/benachrichtigungen#threema-gateway), [Pasting several](/docs/benachrichtigungen#threema-liste) |
+| 0.1.62 | **Report older stories once they are actively exploited** | switch in the rule | [Only new stories](/docs/benachrichtigungen#nur-neues) |
+| 0.1.62 | **Unknown versions** stand out | version form in Vendor News | [Unknown versions](/docs/vendor-news#unbekannte-versionen) |

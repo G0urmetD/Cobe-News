@@ -1079,9 +1079,9 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
     no: dict[str, list[tuple[uuid.UUID, str]]] = {"no_address": [], "no_device": [], "no_url": [], "no_threema": []}
     links: dict[uuid.UUID, PersonThreema] = {}
     if any(way == "threema" for _, way in still):
-        gw_id = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "") or ""
+        gateway_cfg = await threema.config(db)
         want_links = sorted({uid for uid, way in still if way == "threema"})
-        links = {p.user_id: p for p in await db.scalars(select(PersonThreema).where(PersonThreema.user_id.in_(want_links))) if threema_link.active(p, gw_id)}
+        links = {p.user_id: p for p in await db.scalars(select(PersonThreema).where(PersonThreema.user_id.in_(want_links))) if threema_link.active(p, gateway_cfg)}
     desktop = sorted({uid for uid, way in still if way == "desktop"})
     subs: dict[uuid.UUID, list[PushSubscription]] = {}
     if desktop:

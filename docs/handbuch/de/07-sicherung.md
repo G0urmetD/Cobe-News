@@ -60,7 +60,7 @@ Seite nennen den echten Namen.
 |---|---|
 | die Sicherungsdatei | Schritt 2 unten – eine Kopie außerhalb des Servers |
 | bei `.tar.enc`: die **Passphrase** | entschlüsselt die Datei; der Hauptschlüssel steckt darin. Aufbewahren im Passwort-Manager, nicht auf demselben Server |
-| bei `.tar`: eine Kopie des **Hauptschlüssels** | nur auf einem **neuen** Server – auf demselben Server ist er schon da. Ohne ihn ist alles da, nur die gespeicherten Geheimnisse (Webhook-URLs, SMTP-/LDAP-Passwörter, Entra-Geheimnis, TOTP) sind neu einzugeben |
+| bei `.tar`: eine Kopie des **Hauptschlüssels** | nur auf einem **neuen** Server – auf demselben Server ist er schon da. Ohne ihn ist alles da, nur die gespeicherten Geheimnisse (Webhook-URLs, Bot-Tokens, Threema-Schlüssel, SMTP-/LDAP-Passwörter, Entra-Geheimnis, NVD-Schlüssel, TOTP) sind neu einzugeben |
 | das Passwort der Datenbankrolle | lokal steht es in der `.env`; bei Portainer braucht der Wegwerf-Container `POSTGRES_APP_PASSWORD` aus den Variablen des Stacks |
 | dieselbe oder eine neuere Cobe News | eine ältere Sicherung wird auf den Stand der Version gebracht, die einer **neueren** Version abgelehnt. Die Version steht in der Ausgabe (`Backup of … – Cobe News 0.1.50 …`) |
 
@@ -159,7 +159,8 @@ docker compose up -d
 
 Bei `.tar.enc` vorher `read -rs BACKUP_PASSPHRASE && export BACKUP_PASSPHRASE`; `--use-backup-key` übernimmt den
 Schlüssel aus der Sicherung. Bei `.tar` ohne `-e BACKUP_PASSPHRASE` und ohne `--use-backup-key` – der Schlüssel liegt
-schon in `data/`. Mehr: [Neuer Server](#neuer-server).
+schon in `data/`. Mit den veröffentlichten Images statt `docker compose build`: `docker compose pull`. Mehr:
+[Neuer Server](#neuer-server).
 
 ### Portainer-Stack {#schritte-portainer}
 
@@ -253,7 +254,6 @@ und der technischen Meldung. Häufige Gründe:
 | Die Passphrase ist zu kurz | mindestens 12 Zeichen verwenden |
 | pg_dump hat nicht rechtzeitig geantwortet | Datenbank und Speicher prüfen, erneut versuchen |
 | pg_dump ist fehlgeschlagen | technische Meldung und `docker compose logs app` lesen |
-
 | Die Passphrase-Datei (BACKUP_PASSPHRASE_FILE) ließ sich nicht lesen | der Kasten über der Liste nennt den Grund – [Passphrase-Datei](#passphrase-datei) |
 
 Darunter steht die Liste der Sicherungen auf dem Server (Datei, Erstellt, Größe, Verschlüsselung, Herunterladen), die
@@ -288,8 +288,8 @@ Die Ausgabe nennt Datei, Größe, Zeilen, Dauer und ob verschlüsselt. Exit-Code
 
 ## Verschlüsselung und Schlüssel {#verschluesselung}
 
-Cobe News speichert Geheimnisse (Webhook-URLs, SMTP- und LDAP-Passwort, Entra-Geheimnis, NVD-Schlüssel, TOTP lokaler
-Konten) verschlüsselt in der Datenbank. Der **Hauptschlüssel** dafür ist `SECRET_KEY` in der
+Cobe News speichert Geheimnisse (Webhook-URLs, Bot-Tokens, Threema-Schlüssel, SMTP- und LDAP-Passwort, Entra-Geheimnis,
+NVD-Schlüssel, TOTP lokaler Konten) verschlüsselt in der Datenbank. Der **Hauptschlüssel** dafür ist `SECRET_KEY` in der
 [.env](term:envfile) oder, wenn der leer ist, die Datei `data/secret.key`.
 
 | | ohne Passphrase (`.tar`) | mit Passphrase (`.tar.enc`) |
@@ -477,6 +477,7 @@ zurückgerollt – die Datenbank bleibt, wie sie war.
 | `--use-backup-key` | übernimmt den Hauptschlüssel aus einer **verschlüsselten** Sicherung nach `data/secret.key`; der alte bleibt daneben liegen |
 | `--ignore-key` | stellt trotz anderem Schlüssel her – gespeicherte Geheimnisse sind danach unlesbar und neu einzugeben |
 | `--allow-unsigned` | stellt eine unverschlüsselte Sicherung **ohne** Signatur (vor Version 0.1.22) oder mit dem Schlüssel einer anderen Installation her |
+| `--allow-superuser` | nur für ein eigenes PostgreSQL ohne eigene Rolle für Cobe News: stellt auch als Superuser her |
 | `--passphrase-file DATEI` | Passphrase aus einer Datei (Pfad im Container) statt aus `BACKUP_PASSPHRASE` |
 
 Wurde die Sicherung mit einem anderen Hauptschlüssel erstellt, bricht der Befehl mit Erklärung ab. Dann entweder
@@ -662,6 +663,8 @@ sudo chown -R 10001 data
 ```bash
 docker compose build && docker compose up -d --wait db
 ```
+
+Mit den veröffentlichten Images statt `docker compose build`: `docker compose pull`.
 
 **4. Einspielen** – mit `--use-backup-key`, damit der Schlüssel aus der Sicherung übernommen wird:
 

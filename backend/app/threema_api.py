@@ -65,6 +65,7 @@ async def _gateway_out(db: Db, cfg: dict) -> dict:
     return {
         "enabled": bool(cfg.get("enabled")),
         "ready": threema.ready(cfg) and not unreadable,
+        "mode": "basic" if threema.basic(cfg) else "e2e",
         "unreadable": unreadable,  # stored with another SECRET_KEY: secret and private key are entered again
         "complete": threema.complete(cfg),
         "gateway_id": str(cfg.get("gateway_id") or ""),
@@ -93,6 +94,8 @@ async def get_gateway(admin: Admin, db: Db) -> dict:
 
 class GatewayIn(_M):
     enabled: bool = False
+    # how the Gateway ID was set up at Threema: "e2e" (Cobe News encrypts) or "basic" (Threema encrypts) – None: as stored
+    mode: Literal["e2e", "basic"] | None = None
     gateway_id: str = Field(default="", max_length=16)
     secret: str = Field(default="", max_length=64)  # empty: keep the stored one
     private_key: str = Field(default="", max_length=80)  # empty: keep; 64 hex characters or "private:<hex>"
@@ -102,13 +105,18 @@ class GatewayIn(_M):
     rev: int | None = None
 
 
-async def _after_id_change(db: Db, old: str, new: str) -> dict:
-    """Another Gateway ID: the channel recipients pause, the personal links end (both confirmed the old sender)."""
-    if not old or old == new:
-        return {}
-    paused = await threema_channel.gateway_changed(db)
-    ended = await threema_link.end_all(db, "gateway_changed")
-    return {"recipients_paused": paused, "links_ended": ended}
+async def _after_change(db: Db, before: dict, after: dict) -> dict:
+    """Another Gateway ID: the channel recipients pause, the personal links end (both confirmed the old sender). The same
+    ID, now end-to-end instead of basic: so do those confirmed without a key – back in basic mode, these recipients are
+    confirmed again (a person links an ended ID anew)."""
+    old, new = str(before.get("gateway_id") or ""), after["gateway_id"]
+    if old and old != new:
+        return {"recipients_paused": await threema_channel.gateway_changed(db), "links_ended": await threema_link.end_all(db, "gateway_changed")}
+    if threema.basic(before) and not threema.basic(after):
+        return {"recipients_paused": await threema_channel.mode_changed(db), "links_ended": await threema_link.end_all(db, "mode_changed", unpinned_only=True)}
+    if threema.basic(after) and not threema.basic(before) and (n := await threema_channel.mode_restored(db, new)):
+        return {"recipients_resumed": n}
+    return {}
 
 
 @router.put("/threema")
@@ -121,6 +129,7 @@ async def put_gateway(body: GatewayIn, admin: Admin, db: Db) -> dict:
             raise api_error(422, "threema_gateway_id_invalid")
     old = str(current.get("gateway_id") or "")
     data = {k: current.get(k) for k in ("secret_enc", "private_key_enc", "public_key", "key_confirmed", "key_replaced", "key_mismatch")}
+    data["mode"] = body.mode or ("basic" if threema.basic(current) else "e2e")
     data |= {"gateway_id": gw, "use_proxy": body.use_proxy, "credit_warn": body.credit_warn}
     if body.secret:
         if not threema.SECRET.match(body.secret):
@@ -145,10 +154,12 @@ async def put_gateway(body: GatewayIn, admin: Admin, db: Db) -> dict:
             data["key_replaced"], data["key_confirmed"] = bool(current.get("private_key_enc")), ""
     data["enabled"] = body.enabled
     if body.enabled and not threema.complete(data):
-        raise api_error(422, "threema_incomplete")
+        raise api_error(422, "threema_incomplete_basic" if threema.basic(data) else "threema_incomplete")
     if changes := audit.diff(current, data, [k for k in data if k not in ("rev", "key_confirmed", "key_replaced", "key_mismatch")]):
+        if "mode" in changes:  # its own name in the log ("mode" is already how a backup ran)
+            changes["threema_mode"] = changes.pop("mode")
         details: dict = {"changes": changes}
-        if extra := await _after_id_change(db, old, gw):
+        if extra := await _after_change(db, current, data):
             details |= extra
         audit.record(db, admin, "settings.changed", audit.target("settings", threema.SECTION, threema.SECTION), details)
     out = await settings_store.put_rev(db, threema.SECTION, data, body.rev)
@@ -230,6 +241,7 @@ async def gateway_test(body: GatewayTestIn, admin: Admin, db: Db) -> dict:
     same = threema.key_tag(cur) == threema.key_tag(cfg)
     match = result["key_match"]
     new = dict(cur)
+    same = same and not gw.basic  # basic mode looked at no key: what is noted about it stays
     if same and match is not None:
         new |= {"key_confirmed": threema.key_tag(cur) if match else "", "key_mismatch": "" if match else threema.key_tag(cur)}
     if same and match is not False:  # only a proven mismatch holds a replaced key – not that Threema does not name the key
@@ -240,7 +252,7 @@ async def gateway_test(body: GatewayTestIn, admin: Admin, db: Db) -> dict:
     await db.commit()
     if threema.ready(new) != threema.ready(cur):
         notify.changed()  # the Threema channels: sending again (or held)
-    out = {"ok": match is not False, "credits": result["credits"], "key_match": match, "sent": None, "key_replaced": bool(new.get("key_replaced"))}
+    out = {"ok": match is not False, "mode": "basic" if gw.basic else "e2e", "credits": result["credits"], "key_match": match, "sent": None, "key_replaced": bool(new.get("key_replaced"))}
     if match is False:
         return {**out, "error": "key_mismatch", "detail": ""}  # no test message: nobody could read it
     if to:
@@ -344,6 +356,31 @@ async def add_recipient(cid: uuid.UUID, body: RecipientIn, admin: Admin, db: Db)
     return await _list(db, ch)
 
 
+class RecipientsIn(_M):
+    items: list[RecipientIn] = Field(min_length=1, max_length=200)
+
+
+@router.post("/channels/{cid}/threema/bulk")
+async def add_recipients(cid: uuid.UUID, body: RecipientsIn, admin: Admin, db: Db) -> dict:
+    """Several recipients at once (a pasted list): the channel's list, how many are new and which were there already.
+    All unverified – each still confirms its own code."""
+    ch = await _threema_channel(db, cid)
+    try:
+        new, skipped = await threema_channel.add_many(db, ch, [(x.threema_id, x.label) for x in body.items])
+        if new:
+            audit.record(db, admin, "channel.changed", _target(ch), {"type": ch.type, "recipients_added": [r.threema_id for r in new]})
+        n = len(new)
+        await db.commit()
+    except threema_channel.ChannelError as exc:
+        await db.rollback()
+        raise api_error(exc.status, f"threema_{exc.code}") from None
+    except IntegrityError:  # another admin added one of them a moment ago
+        await db.rollback()
+        raise api_error(409, "stale") from None
+    notify.changed()
+    return {**(await _list(db, ch)), "added": n, "skipped": skipped}
+
+
 @router.delete("/channels/{cid}/threema/{rid}")
 async def remove_recipient(cid: uuid.UUID, rid: uuid.UUID, admin: Admin, db: Db) -> dict:
     ch = await _threema_channel(db, cid)
@@ -427,8 +464,10 @@ async def _me_out(db: Db, user) -> dict:  # noqa: ANN001
     why = await _usable(db)
     # `sender`: the Gateway ID the messages come from (no secret – the app shows it): an app that blocks unknown senders
     # drops them silently (Threema still answers "sent") – the person saves this ID as a contact
-    sender = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "") if why is None else None
-    return {"available": why is None, "reason": why, "sender": sender, **threema_link.out(await threema_link.link_of(db, user.id))}
+    cfg = await threema.config(db)
+    sender = threema.gateway_id_ok(cfg.get("gateway_id") or "") if why is None else None
+    # `e2e`: whether Cobe News encrypts itself – in basic mode Threema does and can read the text: the page says so
+    return {"available": why is None, "reason": why, "sender": sender, "e2e": not threema.basic(cfg), **threema_link.out(await threema_link.link_of(db, user.id))}
 
 
 @me.get("")
@@ -510,6 +549,7 @@ async def link_test(user: Reader, db: Db, body: MeTestIn | None = None) -> dict:
     if err is not None and err.category == "not_configured":
         raise api_error(409, "not_configured")
     if err is not None:
-        return {"ok": False, "error": err.category, "detail": err.detail}
+        # status 400: the ID or the Gateway's mode – "refused" as a category means no connection
+        return {"ok": False, "error": err.category, "detail": err.detail, "status": err.code}
     return {"ok": True}
 

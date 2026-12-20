@@ -1126,7 +1126,7 @@ const de: Record<string, string> = {
   "users.tempText": "Dieses temporäre Passwort wird nur jetzt angezeigt. Gib es auf sicherem Weg weiter – bei der ersten Anmeldung wird es ersetzt.",
   "users.totpReset": "Zweiter Faktor zurückgesetzt.",
   "users.unlock": "Sperre aufheben",
-  "users.useAccount": "Für das eigene Konto: im Benutzermenü unten links unter „Profil & Sicherheit“.",
+  "users.useAccount": "Für das eigene Konto: im Kontomenü oben rechts unter „Profil & Sicherheit“.",
   "users.username": "Benutzername",
   "users.you": "Du",
   // ---- front fix round: news list, deleted stories, desktop test feedback

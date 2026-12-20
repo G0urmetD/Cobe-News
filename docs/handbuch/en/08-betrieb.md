@@ -27,7 +27,7 @@ Everything about the installation itself (address, certificate, network, databas
 | `APP_PORT` | http port of the app, always bound to `127.0.0.1`: for the health check, Prometheus on the same host ([Metrics](/docs/api#prometheus-konfiguration)) and your own reverse proxy on the same host | `8096` |
 | `COMPOSE_FILE` | `docker-compose.yml:docker-compose.http.yml` switches on the redirect from http to https ([HTTPS](#http-umleitung)) | not set |
 | `HTTP_PORT` | http port that only redirects to https (only with `COMPOSE_FILE` as above) | `8094` |
-| `COBE_NEWS_VERSION` | the released, signed images instead of the local build (app, database, proxy), e.g. `0.1.52` – only with `COMPOSE_FILE=docker-compose.yml:docker-compose.image.yml`; verify the signatures with cosign first (docs/BETRIEB.md). Up to 0.1.48 this was `COBE_NEWS_IMAGE` (the app only) | not set (local build) |
+| `COBE_NEWS_VERSION` | the released, signed images instead of the local build (app, database, proxy), e.g. `0.1.62`; a [pre-release](#vorabversion) by its full tag, e.g. `0.1.62-rc.3` – only with `COMPOSE_FILE=docker-compose.yml:docker-compose.image.yml`; verify the signatures with cosign first (docs/BETRIEB.md). Up to 0.1.48 this was `COBE_NEWS_IMAGE` (the app only) | not set (local build) |
 
 ### Certificate {#env-zertifikat}
 
@@ -50,7 +50,7 @@ Everything about the installation itself (address, certificate, network, databas
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `SECRET_KEY` | [master key](term:masterkey) for stored secrets (webhook URLs, SMTP and LDAP password, Entra secret, TOTP of local accounts). At least 32 random characters, e.g. from `openssl rand -base64 32` – a shorter one (or one of only a few different characters) starts, but logs a warning at the start and shows a notice under *Settings → HTTPS & certificate*. Do not change it once secrets are stored | empty: key file `./data/secret.key` |
+| `SECRET_KEY` | [master key](term:masterkey) for stored secrets (webhook URLs, bot tokens, Threema keys, SMTP and LDAP passwords, the Entra secret, the NVD key, TOTP of local accounts). At least 32 random characters, e.g. from `openssl rand -base64 32` – a shorter one (or one of only a few different characters) starts, but logs a warning at the start and shows a notice under *Settings → HTTPS & certificate*. Do not change it once secrets are stored | empty: key file `./data/secret.key` |
 | `WEBHOOK_HOSTS` | more allowed hosts for Teams and Slack channels (besides the Microsoft and Slack hosts), e.g. `chat.corp.example` | empty |
 | `WEBHOOK_PRIVATE_NETS` | private addresses or networks notification channels may post to (e.g. an n8n in the company network), e.g. `10.20.0.0/16,192.168.10.5`; also the own Docker networks and the Docker host by its address. Loopback, link-local (`169.254.169.254`), "any" and multicast stay blocked always ([Allowed targets](/docs/benachrichtigungen#webhook-ziele)) | empty: public targets only |
 | `SMTP_ALLOW_INTERNAL` | address of an [SMTP](term:smtp) relay that would otherwise be refused as internal (e.g. on the Docker host behind the gateway `172.31.250.128`; then also by a name like `host.docker.internal`). Loopback, link-local, "any" and multicast stay blocked always | empty |
@@ -122,7 +122,7 @@ docker compose logs app | grep -A1 "Setup token"
 ```
 
 1. Get the repository into `/opt/cobe-news` and change into it.
-2. Run `scripts/setup-env.sh`. It creates the `.env` and generates both database passwords. Running it again does no
+2. Run `scripts/setup-env.sh`. It creates the `.env` and generates the three database passwords. Running it again does no
    harm – it changes nothing that is already set.
 3. Adjust the `.env` if needed. Leave `BIND` at `127.0.0.1` for now.
 4. Build and start with `docker compose up -d --build`.
@@ -190,7 +190,8 @@ PROXY_ENABLED=0
 released, signed images of the version the file comes from – app, database and proxy, hardened just like the normal
 installation – and all three containers keep running; nothing shows as a red "exited" in the list. The containers are
 named after the stack (e.g. `news-app-1`), the data lives in named volumes (`news_data`, `news_db18`, `news_tls`). An
-update: paste the new file (or set `COBE_NEWS_VERSION`) and *Update the stack*. Coming from the file of 0.1.48, delete
+update: back up first, then paste the new file (or set `COBE_NEWS_VERSION`, also to a [pre-release](#vorabversion)) and
+*Update the stack*. Coming from the file of 0.1.48, delete
 `COBE_NEWS_IMAGE` from the variables and remove the two finished containers (`assets`, `db-init`, *Prune services*).
 Backup, restore test and restore run there with `docker exec` or a throwaway container instead of `docker compose` – all
 steps, variables and limits: docs/BETRIEB.md, section "Portainer (Stack-Editor)". Docker Standalone environments only,
@@ -206,23 +207,28 @@ the start (migrations) – nothing to do by hand.
 
 1. **Make a backup** – in *Settings → Backup & export* with "Back up now", or by command (below). If the passphrase
    is not in the `.env`, pass it as for the [cron job](/docs/sicherung#cron).
-2. **Keep the running image** – that gives you a quick way back.
+2. **Keep the running images** (app, database, proxy) and **copy the backup from step 1 to another place** – you need
+   both for the way back. The server only keeps the last 7 backups.
 3. **Get the new version** and read the "Betrieb" (operations) sections of the new versions in `CHANGELOG.md`: they
    say what to watch out for when updating.
 4. Run **`scripts/setup-env.sh`** again. It adds values a new version needs and leaves everything existing unchanged.
 5. **Build and start.**
-6. **Check**: the containers' status, the app's log, and the new number under *Version & changelog* in the user menu.
+6. **Check**: the containers' status, the app's log, and the new number under *Version & changelog* in the account menu.
 
 ```bash
 cd /opt/cobe-news
 docker compose exec -T app python -m app.cli backup
-docker tag cobe-news:latest cobe-news:before-update
+for i in cobe-news cobe-news-db cobe-news-proxy; do docker tag $i:latest $i:before-update; done
 git pull
 scripts/setup-env.sh
 docker compose up -d --build --remove-orphans
 docker compose ps -a
 docker compose logs --tail 50 app
 ```
+
+With the **released images** (`docker-compose.image.yml`) there is nothing to keep or build: set `COBE_NEWS_VERSION` in
+the `.env` to the new version, then `git pull`, `scripts/setup-env.sh`, `docker compose pull` and
+`docker compose up -d --remove-orphans`. With **Portainer**: [see above](#portainer).
 
 The first line after the start names version and address: `Cobe News 0.1.x – data in /data, https://…`. If the app
 does not come up, the reason is in the log of `app` or `db` ([Logs](#logs)).
@@ -235,36 +241,73 @@ does not come up, the reason is in the log of `app` or `db` ([Logs](#logs)).
 
 Admins see a small notice in the top bar as soon as a newer version is published: **“Version 0.1.48 available –
 changelog”**. The link opens the release page on GitHub; the **×** closes the notice for you and this version – when an
-even newer one appears, it comes back. Readers see nothing.
+even newer one appears, it comes back. On a phone it is in the account menu. Readers see nothing.
 
 - **Where from:** GitHub's public release API (`api.github.com/repos/G0urmetD/Cobe-News/releases/latest`), without
   sign-in, at most every 12 hours – also after an error –, conditional (`ETag`: unchanged does not count against
   GitHub's limit of 60 requests an hour), with a short timeout and a size limit, through the same hardening as every
   fetch. Only the request itself is sent, with the user agent `Cobe/<version>` – nothing about your installation.
-- **What counts:** only a final `x.y.z` version higher than the running one. Drafts, pre-releases (`0.1.48-rc1`) and
+- **What counts:** only a final `x.y.z` version higher than the running one. Drafts, pre-releases (`0.1.62-rc.3`) and
   other tags are skipped.
-- **Switch off:** in the user menu *Version & changelog*, switch **“Check for new versions”** (on by default). Off: no
+- **Switch off:** in the account menu *Version & changelog*, switch **“Check for new versions”** (on by default). Off: no
   request, no notice. That page also shows the latest known version, when it was last checked and an error.
 - **Monitoring:** `/metrics` reports `cobe_news_update_available` ([Metrics](/docs/api#metriken)).
 
 The notice does not replace the update – that stays your step ([Update step by step](#update-schritte)).
 
+### Trying a pre-release {#vorabversion}
+
+Some versions have pre-releases for testing, e.g. `0.1.62-rc.3`. Cobe News never offers them by itself, and `latest`
+never points to them. You choose them by hand:
+
+1. Make a [backup](/docs/sicherung#jetzt-sichern) and copy it to another place – without it there is no way back.
+2. Enter the pre-release and start it:
+   - **Released images:** in the `.env` `COBE_NEWS_VERSION=0.1.62-rc.3` (the full tag), then `docker compose pull` and
+     `docker compose up -d --remove-orphans`.
+   - **Portainer:** the same variable in the stack, then *Update the stack*.
+   - **Built locally:** `git fetch --tags`, `git checkout v0.1.62-rc.3`, then
+     `docker compose up -d --build --remove-orphans`.
+3. Once the final version is out, enter it by hand the same way: *Version & changelog* shows just `0.1.62` for a
+   pre-release too, so there is **no** update notice for the final 0.1.62.
+
+`cobe-news:latest` in `docker-compose.yml` is only the name of the image you built yourself – never a released version.
+Back: [Back to the old version](#update-zurueck).
+
 ### Back to the old version {#update-zurueck}
+
+If the update migrated the database, the old version does not start with it – the log then says `Can't locate revision …`.
+Its `restore` stops as well as long as the new database is there. So: empty the database and restore the backup from
+**before the update** with the old version. Everything added since that backup is missing afterwards. There are
+migrations between 0.1.59 and 0.1.62 (0050 to 0055) – there this is always needed.
+
+> [!WARNING]
+> `docker volume rm` deletes the database for good. First check that the backup from before the update is there – with
+> its passphrase (`.tar.enc`), or with `SECRET_KEY` or `data/secret.key` (`.tar`).
+
+**Built locally:**
 
 ```bash
 cd /opt/cobe-news
-git log --oneline
-git checkout <commit-of-the-old-version>
-docker tag cobe-news:before-update cobe-news:latest
+ls -l data/backups                                  # is the backup from before the update there?
+docker compose down
+docker volume rm cobe-news_db18
+git checkout v0.1.59
+for i in cobe-news cobe-news-db cobe-news-proxy; do docker tag $i:before-update $i:latest; done
+docker compose up -d --no-build --wait db
+docker compose run --rm --no-deps app python -m app.cli restore /data/backups/<backup-before-the-update>
 docker compose up -d --no-build
 ```
 
-1. Find the old version in the Git history: `git log --oneline` shows every version as "Version 0.1.x: …".
-2. Check out that state, set the kept image back to `latest` and start without a rebuild (commands above).
-3. If the update migrated the database, the old version does not fit the new schema. Then restore the backup from
-   step 1 with the old version: stop the app, restore, start the app
-   ([Restore](/docs/sicherung#wiederherstellung)).
-4. To move forward again later: `git checkout main`, then as above.
+Without kept images run `docker compose build` instead of the `docker tag` line. An encrypted backup needs the
+passphrase ([Restore](/docs/sicherung#wiederherstellung)).
+
+**Released images:** the same steps, but instead of the `docker tag` line set `COBE_NEWS_VERSION=0.1.59` in the `.env`
+and run `docker compose pull`; leave out `--no-build`.
+
+**Portainer:** steps in docs/BETRIEB.md, section "Portainer (Stack-Editor)".
+
+If there was no migration between the versions (section "Betrieb" in the changelog), the database stays as it is: leave
+out `docker volume rm` and `restore`. To move forward again later: `git checkout main`, then as for the update.
 
 ## HTTPS and certificate {#https}
 
@@ -505,7 +548,7 @@ The current address of this installation: {{base_url}}
 
 | Where | Effect |
 |---|---|
-| Notifications | links in email, Teams, Slack, Discord, Telegram and webhook point to this address |
+| Notifications | links in all channels (email, chats, ntfy, Gotify, Threema, webhook), personal messages and desktop push point to this address |
 | Entra ID | the [redirect URI](term:redirecturi) is `BASE_URL` plus `/api/auth/oidc/callback` |
 | Web Push | contact address for the push services, as long as `PUSH_CONTACT` is empty |
 | Self-signed certificate | the name from `BASE_URL` is always in it |
@@ -592,8 +635,9 @@ For scripts and cron use `exec -T` (no terminal). Without a command, or with an 
 | `migrate` | bring the database schema to this version's state (the app also does this at every start) |
 | `migrate-sqlite FILE` | move a SQLite file of version 0.1.15 (`/data/news.db`) into the empty database; the file stays unchanged |
 | `backup` | make a backup now – with `BACKUP_PASSPHRASE` encrypted and with the key |
-| `restore FILE` | restore a backup, only with the app stopped ([Restore](/docs/sicherung#wiederherstellung)); options `--yes`, `--use-backup-key`, `--ignore-key`, `--allow-unsigned` |
+| `restore FILE` | restore a backup, only with the app stopped ([Restore](/docs/sicherung#wiederherstellung)); options `--yes`, `--use-backup-key`, `--ignore-key`, `--allow-unsigned`, `--allow-superuser` |
 | `restore-test` | restore the newest backup on trial into the throwaway database and check it – never into the app's database ([Restore test](/docs/sicherung#ruecksicherungs-test)); exit code 0 passed, 1 failed. From the host: `scripts/restore-test.sh` |
+| `verify-audit` | check the whole [integrity chain](#protokoll-kette) of the audit log (exit code 0: intact); `--accept-new-key` anchors it anew after a new master key |
 | `export` | rules, channels, sources, followed products and users without secrets; `--format json` or `csv`, `--out FILE` (without: JSON to the output) |
 
 With `backup`, `restore` and `restore-test`, `--passphrase-file F` reads the passphrase from a file instead of
@@ -698,8 +742,9 @@ database image the database itself refuses it ([database lock](#protokoll-sperre
 
 At the top are **Area**, **Who**, **Time range** and the **search** (name, target, address). The time range offers the
 last 24 hours, 7, 30 or 90 days – or a custom range from day to day. **Notable only** shows the
-[anomalies](#protokoll-auffaellig) and the security-relevant actions: locks after failed attempts, role changes, API
-tokens, ended sessions, a restored backup, an export of the audit log, a shorter retention.
+[anomalies](#protokoll-auffaellig) and the security-relevant actions: locks after failed attempts, role changes,
+approvals, the setup and new setup tokens, API tokens, ended sessions, a downloaded or restored backup, a problem in the
+chain, an export of the audit log, a shorter retention.
 
 Next to each value of an expanded entry are small icons (on hover or with the keyboard, always on touch devices):
 **+** filters by this value (account, address, session, action, target), the arrow opens the target in the app (rule,
@@ -752,29 +797,34 @@ Marked entries carry a warning triangle; the reasons are under **Context → Hin
   a passkey whose counter went back (a possible clone, [What is checked](/docs/anmeldung#passkeys-pruefung)); ended
   sessions – also under [My sessions](/docs/anmeldung#meine-sitzungen) and by an admin, with the scope (one, all others,
   all) and the number – and a session that ends after five wrong codes at the second factor or the re-confirmation
-  (with the step: code after the password, set-up, confirmation, password change).
+  (with the step: code after the password, set-up, confirmation, password change); [approvals](/docs/anmeldung#freigabe)
+  (account or raise to admin waiting, approved, declined); [remembered devices](/docs/anmeldung#geraet-merken)
+  (remembered, forgotten).
 - **Sign-in:** changes to AD/LDAP, Entra ID (also the [MFA proof](/docs/anmeldung#entra-mfa-nachweis) and the
   authentication context), [Second factor for everyone](/docs/anmeldung#zweiter-faktor-alle) and the session limits,
   group mappings, the setup and a new setup token from the command line (never the token itself), sign-ins of
   **admins** with the method (password, password and TOTP, AD/LDAP, passkey, Entra ID, Entra ID and TOTP), account locks
   after failed attempts (with the step they happened at) and address blocks – also after refused passkey sign-ins –,
-  and when the failed attempts of the [emergency admin](/docs/anmeldung#notfall-admin) exceed the hourly budget.
+  a sign-in refused because the account waits for approval, and when the failed attempts of the [emergency admin](/docs/anmeldung#notfall-admin) exceed the hourly budget.
 - **API tokens:** created and revoked (name, scopes, validity).
 - **Channels & rules, teams, sources & products:** created, changed, deleted; for teams also groups, members, products,
   assignment, weekly review, absences and who started a team load by hand. For channels also ntfy, Gotify and
   Mattermost (topic and tokens as "changed" only) and every [resend](/docs/benachrichtigungen#erneut-senden) from the
-  delivery log (channel, delivery, whether it worked).
+  delivery log (channel, delivery, whether it worked); the Threema Gateway (secret and key as "changed" only) and the
+  recipients of a Threema channel (added, confirmed, resumed, removed – with the Threema ID).
 - **Versions and suggestions:** [versions confirmed](/docs/vendor-news#versionen-pruefen) – one at a time or all of a
   product or team (with the number), by admins and by readers in the product's team; answers to
   [product suggestions](/docs/vendor-news#vorschlaege-beantworten): accepted, rejected, duplicate (with the product and
-  the answer, cut to 200 characters).
+  the answer, cut to 200 characters); [findings confirmed](/docs/vendor-news#treffer-bestaetigen), confirmation undone –
+  also by itself.
 - **Settings:** news, Vendor News (including the "review versions" interval), e-mail delivery, teams, passkeys on/off,
   backup, restore test, audit log.
 - **Backup & export:** backup made, old backups removed, backup restored (command line), restore test started (in the
   app) and run with its result (command line), an encrypted backup downloaded (in the app, with file and size – under "notable"), export downloaded (in the app and with `python -m app.cli export`), a SQLite file
   imported (`migrate-sqlite`), audit log exported, and a [gap or change in the chain](#protokoll-kette).
 - **Directory sync:** what AD or Entra ID change about access – accounts switched off or on again, roles from the group
-  mapping (at a sign-in with its address), a team load (one summary per run).
+  mapping (at a sign-in with its address), a team load (one summary per run), members of mapped groups
+  [loaded in advance](/docs/anmeldung#vorab-laden).
 
 Failed sign-ins are not logged one by one – with a password or with a passkey: anyone can send them from outside, and a
 password typed into the name field would otherwise end up in the log. The lock they cause is logged instead
@@ -788,7 +838,8 @@ suggestion (only the answer to it) and reading the audit log itself – exportin
 ### What is never in it {#protokoll-geheimnisse}
 
 No secret value – only that it changed: passwords (local, bind password, SMTP), the Entra ID client secret, webhook
-addresses (their token is in the path), bot tokens, ntfy topics and tokens, Gotify tokens, HMAC secrets and header
+addresses (their token is in the path), bot tokens, ntfy topics and tokens, Gotify tokens, the Threema Gateway's API secret
+and private key, the Threema Broadcast API key, HMAC secrets and header
 values (also an `Authorization` header), the NVD API key, TOTP keys, API tokens (not even their beginning), the hashes of
 earlier passwords ([password rules](/docs/anmeldung#benutzer-anlegen)) and the backup passphrase. Addresses appear as
 scheme and host only (`https://hooks.example.com/…`) – for any scheme (`socks5://`, `postgresql://` …) and also in the
@@ -855,8 +906,8 @@ database, whatever is set.
 
 - **Shown:** at the top beside the chain, "Database lock: active" – or "not active" with the reason, explained in the
   hint. "without the database image": with a PostgreSQL of your own there is no lock, nothing else changes. "from the
-  next database start": on a new installation the app makes the audit log at its first start – the lock takes hold after
-  `docker compose restart db` or the next update. Existing installations are locked right after the update to 0.1.52.
+  next database start": on a new installation the app makes the audit log at its first start – the database container
+  locks it by itself a few seconds later. If it keeps saying so: `docker compose restart db`. Existing installations are locked right after the update to 0.1.52.
 - **Restore:** works as before. The entries that were in the log are not deleted but **set aside** in the database; the
   page shows how many ("· n set aside"), and so does the entry "Backup restored". Afterwards the lock is still active.
   Backups never carry the lock – they restore anywhere.

@@ -64,7 +64,8 @@ DEFAULTS: dict[str, dict] = {
     # the Threema Gateway (app/threema.py, 0.1.61): off until an admin enters the Gateway ID, its secret and private key
     # (both encrypted, never returned) and switches it on; `use_proxy`: through HTTPS_PROXY when one is set;
     # `credit_warn`: the warning below this many credits
-    "threema": {"enabled": False, "gateway_id": "", "secret_enc": "", "private_key_enc": "", "public_key": "", "use_proxy": True, "credit_warn": 500},
+    # `mode` (0.1.62): "e2e" – Cobe News encrypts – or "basic" – Threema does, only ID and secret are needed
+    "threema": {"enabled": False, "mode": "e2e", "gateway_id": "", "secret_enc": "", "private_key_enc": "", "public_key": "", "use_proxy": True, "credit_warn": 500},
     # the last known credits of the Gateway account ({credits, credits_at}) – written by the checks, not a form
     "threema_state": {},
     # when a personal way allowed by an admin could not send (the Gateway not ready) – written by the rounds

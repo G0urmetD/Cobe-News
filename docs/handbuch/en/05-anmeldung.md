@@ -46,7 +46,8 @@ Details: [Emergency admin](#notfall-admin).
 ## Local users {#lokale-benutzer}
 
 You manage local accounts under [Settings → Users & roles](/settings/users), tab *Users*. AD and Entra users appear in
-the same list once they have signed in (with their origin *Local*, *Active Directory* or *Entra ID*).
+the same list as soon as they are in a mapped group – also before their first sign-in
+([loaded in advance](#vorab-laden); with their origin *Local*, *Active Directory* or *Entra ID*).
 
 ### Create {#benutzer-anlegen}
 
@@ -75,7 +76,7 @@ again. Local accounts only; AD and Entra passwords are the directory's business.
 
 - **Admins** (local and AD) must set up an authenticator app at their first sign-in ("Set up a second factor": scan
   the QR code, enter the 6-digit code). They cannot continue without it.
-- **Readers** may set up TOTP voluntarily – in the user menu at the bottom left under *Profile & security*. With
+- **Readers** may set up TOTP voluntarily – in the account menu at the top right under *Profile & security*. With
   [Second factor for everyone](#zweiter-faktor-alle) on it is required for them too.
 - **Entra accounts** get TOTP in Cobe News only where a second factor is required and Microsoft's token does not prove
   it – set up at the sign-in ([MFA proof](#entra-mfa-nachweis)). Otherwise Microsoft asks for the second factor.
@@ -862,7 +863,7 @@ by default**:
 | E-mail | a mail to the address of the account | a [mail server](/docs/benachrichtigungen#e-mail) set up |
 | Desktop | a push to the person's browsers, also with the tab closed | Web Push on the server (`WEB_PUSH`) |
 | Microsoft Teams | a card to the person's own Workflows webhook | outgoing https to Microsoft |
-| Threema | an end-to-end encrypted message to the person's own Threema ID, linked with a code | a [Threema Gateway](/docs/benachrichtigungen#threema-gateway) set up and switched on |
+| Threema | a message to the person's own Threema ID, linked with a code (end-to-end encrypted in the gateway's end-to-end mode) | a [Threema Gateway](/docs/benachrichtigungen#threema-gateway) set up and switched on |
 
 - While a way is off, nobody gets anything through it; the person sees "Switched off by the admin". What came meanwhile
   is not sent when it is switched on. The same goes for an account switched off: active again, it gets only what comes
@@ -983,15 +984,16 @@ sign-in asks for no code after the password – with "This device", since when, 
 Sensitive changes require that you proved who you are within the last **10 minutes** – the sign-in itself counts (not
 one on a [remembered device](#geraet-merken) without the code). This applies to:
 
-- **Sign-in and accounts:** sign-in settings (AD, Entra, sessions), role mappings, creating an admin, changing a role,
-  enabling or disabling an admin account or changing its e-mail address, resetting someone else's password or TOTP,
+- **Sign-in and accounts:** sign-in settings (AD, Entra, sessions, second factor for everyone, automatic sign-in, passkeys
+  on/off), role mappings, creating an admin, changing a role, approving an account or switching one back on,
+  disabling an admin account or changing its e-mail address, resetting someone else's password or TOTP,
   [blocking an account permanently](#benutzer-verwalten) or lifting the block, deleting an account, adding or removing a
-  passkey, ending someone else's sessions.
+  passkey, ending someone else's sessions or remembered devices.
 - **[Teams](#teams):** switching Teams on or off, binding a group to a team or unbinding it, deleting a team with bound
   groups.
 - **Operations:** creating or revoking [API tokens](/docs/api#token-anlegen), downloading the
   [export](/docs/sicherung#export), keeping fewer backups under [retention](/docs/sicherung#aufbewahrung) (older ones are
-  deleted at once).
+  deleted at once), downloading an encrypted backup, shortening the audit log's retention.
 
 - **Local and AD accounts**: a dialog "Confirm it is you" asks for the password and – if set up – the current code from
   the app. The change is then carried out.

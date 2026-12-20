@@ -1109,7 +1109,7 @@ const en: Record<string, string> = {
   "users.tempText": "This temporary password is shown only now. Hand it over safely – it is replaced at the first sign-in.",
   "users.totpReset": "Second factor reset.",
   "users.unlock": "Unlock",
-  "users.useAccount": "For your own account: in the user menu at the bottom left under “Profile & security”.",
+  "users.useAccount": "For your own account: in the account menu at the top right under “Profile & security”.",
   "users.username": "User name",
   "users.you": "You",
   // ---- front fix round: news list, deleted stories, desktop test feedback

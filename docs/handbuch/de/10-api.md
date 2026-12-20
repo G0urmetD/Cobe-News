@@ -17,7 +17,8 @@ Cobe News hat eine kleine, dokumentierte **API nur zum Lesen** – für Skripte,
 
 - Nur **lesen**: Ein Token kann nichts ändern, nichts anlegen und nichts löschen.
 - Nur diese zwei Bereiche: Die Endpunkte der Oberfläche und der Admin-Seiten erreicht ein Token nie.
-- Nichts Persönliches: keine Gelesen-Markierungen, keine Notizen, keine Benutzernamen.
+- Nichts Persönliches: keine Gelesen-Markierungen, keine Notizen, keine Benutzernamen. Einzige Ausnahme ist ein
+  [bestätigter Treffer](/docs/vendor-news#treffer-bestaetigen): Er nennt, wer ihn bestätigt hat, und die Begründung.
 - Die genaue Beschreibung aller Felder steht im Reiter **„Referenz“** als [OpenAPI](term:openapi)-Datei zum
   Herunterladen. Eine öffentliche Seite `/docs` oder `/openapi.json` gibt es nicht.
 
@@ -312,7 +313,7 @@ ist trotzdem nötig.
 
 ### Die Metriken {#metriken-liste}
 
-Alle Metriken sind vom Typ `gauge`. Zeiten sind Unix-Sekunden. `NaN` heißt „noch nichts da“, z. B. vor der ersten
+Alle Metriken sind vom Typ `gauge`, nur `cobe_news_delivery_attempts_total` ist ein `counter`. Zeiten sind Unix-Sekunden. `NaN` heißt „noch nichts da“, z. B. vor der ersten
 Sicherung.
 
 | Metrik | Labels | Bedeutung |
@@ -334,7 +335,7 @@ Sicherung.
 | `cobe_news_channel_delivery_attempts_24h` | `channel_id`, `type` | Zustellversuche eines Kanals in den letzten 24 Stunden ([Zustellprotokoll](/docs/benachrichtigungen#zustellprotokoll), ohne Tests) |
 | `cobe_news_channel_delivery_failures_24h` | `channel_id`, `type` | davon fehlgeschlagen |
 | `cobe_news_delivery_attempts_total` | `kind`, `type`, `outcome` | Zähler seit dem Start: Versuche nach Art (`rule`, `forward`, `weekly`, `test`, `personal`), Kanaltyp bzw. persönlichem Weg und Ergebnis (`ok`, `partial`, `http`, `timeout`, `blocked`, `smtp`, `error`) |
-| `cobe_news_personal_deliveries` | `status`, `way` | persönliche Zustellungen von Vendor News nach Zustand (`pending`, `sending`, `failed`) und Weg (`email`, `desktop`, `teams`) |
+| `cobe_news_personal_deliveries` | `status`, `way` | persönliche Zustellungen von Vendor News nach Zustand (`pending`, `sending`, `failed`) und Weg (`email`, `desktop`, `teams`, `threema`) |
 | `cobe_news_personal_backlog` | – | 1, wenn die letzte Runde persönlicher Zustellungen mit Rest aufhören musste |
 | `cobe_news_backup_last_ok` | – | 1: letzter Sicherungsversuch geklappt, 0: fehlgeschlagen |
 | `cobe_news_backup_last_attempt_timestamp_seconds` | – | Zeit des letzten Sicherungsversuchs |

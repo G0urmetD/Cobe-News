@@ -18,6 +18,8 @@ Die Seite zeigt die gefolgten Produkte mit ihrem Stand. Von oben nach unten:
 - **Statuszeile** mit vier Feldern und ihren Zahlen: **Handlungsbedarf** (darin „· 2 Sofort“, siehe
   [Dringlichkeit](#dringlichkeit)), **Möglicherweise**, **Aktuell** und **Alle**. Ein Klick zeigt nur diese Produkte,
   das gewählte Feld ist hervorgehoben. Mit der Tastatur: Tab erreicht das gewählte Feld, die Pfeiltasten wechseln.
+  Ein gerade gefolgtes Produkt zeigt „Daten werden geladen“ und zählt unter **Möglicherweise**, bis seine Quellen
+  einmal geantwortet haben.
 - **Werkzeugzeile:** die Suche, **Filter** (mit der Zahl der eingeschalteten), **Ansicht** (deine
   [gespeicherten Ansichten](#vendor-lesen), „Standard“ ohne) und ein Knopf, der zwischen Kacheln und **Liste** wechselt
   (Spalten Produkt, Versionen, Zielversion, betroffen, kritisch, ausgenutzt, Support bis, Dringlichkeit – jede Spalte
@@ -35,18 +37,22 @@ hinzufügen** (Leser: „Katalog ansehen“), die **Vorschläge** über ⋯ oder
 
 Jede **Karte** zeigt für ein Produkt:
 
-- wie viele Schwachstellen eure Versionen betreffen („3 betreffen euch“), wie viele vielleicht („2 möglicherweise“),
-  davon kritisch und aktiv ausgenutzt,
-- die Zielversion (siehe [Zielversion](#zielversion)), „Update verfügbar“, „Support endet bald“ oder
-  „Support beendet“,
-- die wichtigsten Schwachstellen – ein Klick öffnet die Schublade genau bei diesem Eintrag.
+- was zu tun ist: die [Zielversion](#zielversion) („Update auf … behebt alle 3 Lücken“), „Neuere Linie nötig: …“,
+  „Version eintragen für genaue Prüfung“ oder ein Hinweis zum Support-Ende – darunter, wie viele Lücken aktiv ausgenutzt
+  und wie viele kritisch sind,
+- die eingetragenen Versionen mit ihrem Stand (orange: betroffen, grau: möglicherweise, grün: nicht betroffen), dazu
+  „Support endet bald“ oder „Kein Support mehr“,
+- die wichtigsten Schwachstellen – ein Klick öffnet die Schublade genau bei diesem Eintrag –, darunter, wie viele es
+  noch gibt („+ 4 weitere · 2 möglicherweise“).
 
-Ein Klick auf die Karte öffnet die **Schublade** des Produkts mit den Reitern „Schwachstellen“, „Versionen“ und
-„News“, dazu die Release-Linien, Notizen und Tags.
+Produkte ohne Handlungsbedarf stehen als kleine Karten unter „Alles aktuell“.
 
-**Die Zahl am Seitenpunkt** „Vendor News“ zählt die Produkte, bei denen mindestens eine Schwachstelle eine
-eingetragene Version **betrifft** (nicht „möglicherweise“). Sie ist orange, und rot, sobald eine davon aktiv
-ausgenutzt wird.
+Ein Klick auf die Karte öffnet die **Schublade** des Produkts mit den Reitern „Schwachstellen“, „Versionen“ (dort auch
+Release-Linien, Notizen und Tags), „News“ und „Änderungen“.
+
+**Die Zahl am Seitenpunkt** „Vendor News“ zeigt deine ungelesenen Befunde. Ist nichts ungelesen, zeigt sie die Zahl der
+Produkte mit einer Schwachstelle, die eine eingetragene Version **betrifft** (nicht „möglicherweise“). Orange heißt: ein
+Produkt ist betroffen, rot: eine der Lücken wird aktiv ausgenutzt.
 
 > [!NOTE]
 > Steht auf der Seite „Vendor News ist ausgeschaltet“, hat ein Admin die Funktion unter *Einstellungen →
@@ -69,7 +75,13 @@ Storage & Backup, Datenbanken …). Links stehen die Kategorien mit Zählern „
 
 1. Über **⋯ → Produkt hinzufügen** den Katalog öffnen und das Produkt suchen.
 2. Den Schalter **„Folgen“** rechts in der Zeile einschalten.
-3. In der Schublade unter „Versionen“ die eingesetzten Versionen eintragen (siehe [Versionen](#versionen)).
+3. In der Meldung, die danach erscheint, „Version eintragen“ wählen – das Produkt öffnet sich gleich im Reiter
+   „Versionen“. Dort die eingesetzten Versionen eintragen (siehe [Versionen](#versionen)). Cloud-Dienste haben keine
+   Version.
+
+**Neu gefolgt – noch ohne Version:** Über der Übersicht stehen für Admins die Produkte, denen in den letzten 14 Tagen
+gefolgt wurde und die noch keine Version haben – unabhängig von Filtern und Statuszeile. Ein Klick öffnet das
+Versionsformular; mit der ersten Version verschwindet das Produkt dort.
 
 Leser sehen dieselbe Liste, können den Schalter aber nicht bedienen („Nur Admins legen fest, welchen Produkten
 gefolgt wird.“).
@@ -544,7 +556,7 @@ Eine Schwachstelle gilt als **aktiv ausgenutzt**, wenn sie im [KEV](term:kev)-Ka
 es in seinem Hinweis sagt. Sie trägt dann „aktiv ausgenutzt“, gilt mindestens als hoch, und bei einem KEV-Eintrag
 mit Ransomware-Bezug steht „Ransomware“ dabei.
 
-Aktiv ausgenutzte Lücken, die eure Versionen betreffen, stellen die Karte nach vorn (roter Rand, „… aktiv
+Aktiv ausgenutzte Lücken, die eure Versionen betreffen, stellen die Karte nach vorn (roter Balken links, „… aktiv
 ausgenutzt“) und färben die Zahl am Seitenpunkt rot – diese zuerst updaten.
 
 **Benachrichtigung:** Die Regelart „Schwachstelle betrifft eines unserer Systeme“ meldet jede Schwachstelle **einmal
@@ -728,7 +740,7 @@ Gut zu wissen:
 
 ### Wo sie steht {#dringlichkeit-anzeige}
 
-- **Karte eines Produkts:** die Zahl seines dringendsten Befunds, oben rechts.
+- **Karte eines Produkts:** die Zahl seines dringendsten Befunds, neben dem Namen (bei schmaler Karte darunter).
 - **Liste:** die Spalte *Dringlichkeit* – ein Klick sortiert danach (die dringendsten zuerst).
 - **Statuszeile über der Übersicht:** im Feld „Handlungsbedarf“ „· N Sofort“ – wie viele der Produkte mit
   Handlungsbedarf einen Befund mit „Sofort“ haben.
@@ -746,7 +758,7 @@ Produkt).
 - **Neu** ist ein Befund, der als Neuigkeit gemeldet wurde – oder erneut, z. B. weil er jetzt aktiv ausgenutzt oder höher eingestuft wird – und
   den du seitdem nicht geöffnet hast. Was beim ersten Abruf eines Produkts schon da war ([Erstabruf](#erstabruf)), ist
   nicht neu; was vor mehr als 30 Tagen kam, zählt als gelesen.
-- Die Kachel zeigt „3 neu“, die Zeilen der schlimmsten Befunde einen Punkt. **Öffnen** der Schublade markiert die Befunde
+- Die Kachel zeigt „3 neu“, die Zeilen ungelesener Befunde tragen einen blauen Balken. **Öffnen** der Schublade markiert die Befunde
   des Produkts als gelesen; dort tragen die zuvor ungelesenen bis zum Schließen „Neu“. Am Befund setzt „Als ungelesen
   markieren“ ihn zurück.
 - **Nur ungelesene** (unter *Filter*, mit der Zahl der ungelesenen Befunde) zeigt nur Produkte mit neuen Befunden.
@@ -811,9 +823,8 @@ Hat ein Admin *Teams* eingeschaltet und gehörst du zu einem Team, steht unter *
 - **Alle** zeigt alle gefolgten Produkte.
 
 Deine Wahl merkt sich dieser Browser für dich. Zuerst steht er auf *Mein Team*. Ist deinem Team noch kein Produkt
-zugeordnet, ist die Liste leer – mit *Alle zeigen* geht es zurück. Die Zahl an „Vendor News“ in der Seitenleiste zählt
-deine ungelesenen Befunde in derselben Wahl; ihre Farbe (oder ein Punkt, wenn nichts ungelesen ist) zeigt, ob ein
-gefolgtes Produkt betroffen ist (rot: aktiv ausgenutzt).
+zugeordnet, ist die Liste leer – mit *Alle zeigen* geht es zurück. Die [Zahl an „Vendor News“](#ueberblick) in der
+Navigation folgt derselben Wahl.
 
 ## Produkte außerhalb des Katalogs {#eigene-produkte}
 
@@ -871,6 +882,7 @@ Ein Vorschlag wird genau einmal beantwortet. Adressen werden nur als Text und Li
 | CISA [KEV](term:kev) | „aktiv ausgenutzt“ |
 | endoflife.date | Release-Linien, aktuellste Version je Linie, Support-Ende |
 | GitHub-Releases, Release Notes der Hersteller | Release-Linien und aktuellste Version für Produkte ohne endoflife.date ([Release-Daten](#release-daten)) – kein Support-Ende |
+| Support-Seiten der Hersteller (im Katalog hinterlegt, mit Link und Prüfdatum) | Release-Linien und Support-Ende, wo keine andere Quelle sie nennt ([Release-Daten](#release-daten)) – kein Abruf |
 | ENISA [EUVD](term:euvd) | „aktiv ausgenutzt“ – aus den News, wenn die Quelle eingeschaltet ist |
 | CSAF-Anbieter (Siemens, Cisco, Schneider Electric, Open-Xchange) | die [CSAF](term:csaf)-Hinweise direkt vom Hersteller: betroffene Bereiche und Fix-Versionen je Produkt |
 | CVE-Liste (cvelistV5) | die Angaben des Herstellers zu einer CVE und die Einstufung der CISA ([SSVC](term:ssvc)) – vor allem, solange die NVD eine CVE noch nicht analysiert hat |

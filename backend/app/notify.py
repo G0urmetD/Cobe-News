@@ -257,6 +257,8 @@ class NotifyError(Exception):
         self.scope = scope
         self.refused = refused or []
         self.partial = False
+        self.whole = False
+        self.served = False
         self.maybe = maybe
 
 
@@ -2987,8 +2989,8 @@ def _failure(failures: int, exc: NotifyError, now: datetime) -> dict:
     """A channel's state after a failed round: a growing pause (at least what the service asked for) and the error."""
     failures += 1
     wait = _pause(failures)
-    if exc.scope == "message":
-        wait = min(wait, ALONE_PAUSE_MAX)
+    if exc.scope == "message" or getattr(exc, "served", False):
+        wait = min(wait, ALONE_PAUSE_MAX)  # served: some recipients got it – new stories do not wait hours for the others
     if exc.retry_after:
         wait = max(wait, timedelta(seconds=exc.retry_after))
     return {"failures": failures, "next_try_at": now + wait, "last_error": _error_text(exc), "last_error_at": now}
@@ -3172,6 +3174,8 @@ def _scope(t: Target | None, exc: NotifyError) -> str | None:
     channel ("recipients": others got it, now or before) – or the channel (None)."""
     if getattr(exc, "partial", False):
         return "recipients"
+    if getattr(exc, "whole", False):
+        return None  # some may have it, but what failed is the Gateway: nothing is given up, the others get it later
     # cut off by the round's deadline: what is certain of each recipient is in the outcomes
     if t is not None and t.outcomes and (any(o.ok for o in t.outcomes) or len(t.outcomes) < len(t.threema)):
         return "recipients"

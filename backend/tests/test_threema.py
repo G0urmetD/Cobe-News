@@ -50,6 +50,7 @@ class FakeGateway:
         # a key lookup that times out (read timeout) for this ID after this many answered ones (0: every one)
         self.lookup_timeout: dict[str, int] = {}
         self.lookups: dict[str, int] = {}
+        self.basic = False  # the account is set up for basic mode (send_simple) – not end-to-end
 
     def person(self, tid: str) -> PrivateKey:
         self.people[tid] = PrivateKey.generate()
@@ -85,8 +86,20 @@ class FakeGateway:
             return httpx.Response(200, text=self.caps.get(tid, "text,image,file")) if tid in self.people else httpx.Response(404)
         if path == "/credits":
             return httpx.Response(200, text=str(self.credits))
-        if path in ("/send_e2e", "/send_e2e_bulk") and self.answer == "refused":
+        if path in ("/send_e2e", "/send_e2e_bulk", "/send_simple") and self.answer == "refused":
             raise httpx.ConnectError("connection refused")
+        if path in ("/send_e2e", "/send_e2e_bulk") and self.basic or path == "/send_simple" and not self.basic:
+            return httpx.Response(400)  # "… or the account is not set up for … mode"
+        if path == "/send_simple":
+            form = {k: v[0] for k, v in parse_qs(req.content.decode()).items()}
+            if form.get("from") != GW_ID or form.get("secret") != SECRET:
+                return httpx.Response(401)
+            if self.status or form["to"] in self.bulk_errors:
+                return httpx.Response(self.status or self.bulk_errors[form["to"]])
+            if form["to"] not in self.people:
+                return httpx.Response(400)
+            self.received.append((form["to"], form["text"]))
+            return self._lost() or httpx.Response(200, text=uuid.uuid4().hex[:16])
         if path == "/send_e2e":
             form = {k: v[0] for k, v in parse_qs(req.content.decode()).items()}
             if form.get("from") != GW_ID or form.get("secret") != SECRET:
@@ -296,7 +309,7 @@ async def test_the_gateway_check_asks_credits_compares_the_key_and_sends_a_test(
     gw.person(ANNA)
     await _set_up(admin_client, gw, credit_warn=2000)
     r = await admin_client.post("/api/admin/notify/threema/test", json={})
-    assert r.json() == {"ok": True, "credits": 1000, "key_match": True, "sent": None, "key_replaced": False}
+    assert r.json() == {"ok": True, "mode": "e2e", "credits": 1000, "key_match": True, "sent": None, "key_replaced": False}
     g = (await admin_client.get("/api/admin/notify/threema")).json()
     assert g["credits"] == 1000 and g["credits_low"] is True  # below the admin's threshold
     threema_api.reset()
