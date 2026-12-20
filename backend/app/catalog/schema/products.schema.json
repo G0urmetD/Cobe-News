@@ -26,6 +26,83 @@
       "title": "Belongs",
       "type": "object"
     },
+    "CatalogLines": {
+      "additionalProperties": false,
+      "description": "Release lines kept in the catalogue, for a product no machine-readable source names them of – or, beside `releases`,\nonly for the support dates of its lines. Shown with their source and the day they were checked; a newer version in\nhere is never announced (it is as old as the catalogue).",
+      "properties": {
+        "checked": {
+          "description": "When they were last compared with that page.",
+          "pattern": "^20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$",
+          "title": "Checked",
+          "type": "string"
+        },
+        "rows": {
+          "description": "Newest first.",
+          "items": {
+            "$ref": "#/$defs/ReleaseLine"
+          },
+          "maxItems": 40,
+          "minItems": 1,
+          "title": "Rows",
+          "type": "array"
+        },
+        "source": {
+          "description": "The vendor's page the lines are from.",
+          "maxLength": 320,
+          "pattern": "^https://[a-z0-9.-]+(?::\\d{2,5})?/[^\\s]{0,300}$",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "checked",
+        "rows"
+      ],
+      "title": "CatalogLines",
+      "type": "object"
+    },
+    "CpeLine": {
+      "additionalProperties": false,
+      "description": "An NVD product name that stands for one release of the product (a:microsoft:sql_server_2019, SharePoint-like): its\nopen-ended ranges (\"< 15.0.2220.5\") say nothing about the builds of another release.",
+      "properties": {
+        "below": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "First version after the release (none: open).",
+          "title": "Below"
+        },
+        "cpe": {
+          "description": "One of the product's CPEs.",
+          "maxLength": 200,
+          "pattern": "^[aoh]:(?:[^:\\s*?\\\\]|\\\\.)+:(?:[^:\\s*?\\\\]|\\\\.)+$",
+          "title": "Cpe",
+          "type": "string"
+        },
+        "from": {
+          "description": "First version of the release, e.g. 15.0.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "From",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cpe",
+        "from"
+      ],
+      "title": "CpeLine",
+      "type": "object"
+    },
     "Edition": {
       "additionalProperties": false,
       "description": "One edition of a product whose editions share version numbers (SharePoint 2016/2019/SE are all 16.0.x): a CVE\nrecord's row for an edition – its product name contains all words of `name` – only speaks for builds in its range.",
@@ -175,6 +252,25 @@
           "description": "[vendor, product] in the CNA data of CVE records.",
           "title": "Cna"
         },
+        "components": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 6,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The components whose release the installed version is, where the CVE records name components (SAP: SAP_BASIS 758) – rows about others (KERNEL 7.93) decide nothing: 'possibly'.",
+          "title": "Components"
+        },
         "cpe_editions": {
           "anyOf": [
             {
@@ -199,6 +295,23 @@
           "description": "[cpe, sw_edition]: only NVD CPE matches of these editions count for that CPE (Firefox '-' vs 'esr', Jenkins 'lts').",
           "title": "Cpe Editions"
         },
+        "cpe_lines": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/CpeLine"
+              },
+              "maxItems": 12,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CPEs that stand for one release each: they count only for versions of that release (SQL Server, Configuration Manager).",
+          "title": "Cpe Lines"
+        },
         "cpes": {
           "default": [],
           "description": "NVD CPE short form part:vendor:product, e.g. o:fortinet:fortios.",
@@ -207,7 +320,7 @@
             "pattern": "^[aoh]:(?:[^:\\s*?\\\\]|\\\\.)+:(?:[^:\\s*?\\\\]|\\\\.)+$",
             "type": "string"
           },
-          "maxItems": 8,
+          "maxItems": 12,
           "title": "Cpes",
           "type": "array"
         },
@@ -280,7 +393,7 @@
                 "minLength": 1,
                 "type": "string"
               },
-              "maxItems": 8,
+              "maxItems": 40,
               "type": "array"
             },
             {
@@ -363,7 +476,7 @@
           "anyOf": [
             {
               "maximum": 6,
-              "minimum": 2,
+              "minimum": 1,
               "type": "integer"
             },
             {
@@ -371,15 +484,28 @@
             }
           ],
           "default": null,
-          "description": "Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15).",
+          "description": "Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15; CODESYS: 3 and 4).",
           "title": "Line Depth"
+        },
+        "lines": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatalogLines"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Release lines from the vendor's support page, where no source above names them; beside `releases`: their support dates."
         },
         "lines_only": {
           "anyOf": [
             {
               "enum": [
                 "lts",
-                "all"
+                "all",
+                "regular"
               ],
               "type": "string"
             },
@@ -390,6 +516,19 @@
           "default": null,
           "description": "Only some release lines are the product's (Firefox ESR, Jenkins LTS: 'lts' – the lines endoflife.date marks LTS; 'all': every listed line): a typed version between them on none of them is refused.",
           "title": "Lines Only"
+        },
+        "models": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "One product for many models whose firmware numbers have nothing to do with each other (printers, device servers): the installed version does not say which model it is, so a CVE record's row for one of them is 'possibly', not 'affected'.",
+          "title": "Models"
         },
         "names": {
           "anyOf": [
@@ -409,6 +548,26 @@
           "description": "Product names in the vendor's advisories.",
           "title": "Names"
         },
+        "no_lines": {
+          "anyOf": [
+            {
+              "enum": [
+                "rolling",
+                "models",
+                "service",
+                "ended",
+                "unsourced"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why the product has no release lines: rolling (one version at a time), models (one number per model), service (nothing installed), ended (discontinued), unsourced (no page names them that can be read without a login – lines are then made of the vulnerability records). Every product has a source of release lines or this (tests/test_catalog_lines.py).",
+          "title": "No Lines"
+        },
         "normalize": {
           "anyOf": [
             {
@@ -422,7 +581,10 @@
                   "checkpoint",
                   "horizon_yymm",
                   "leading_zeros",
-                  "ipfire_core"
+                  "ipfire_core",
+                  "dash_beta",
+                  "year_update",
+                  "build_part"
                 ],
                 "type": "string"
               },
@@ -435,6 +597,35 @@
           "default": null,
           "description": "Rules that turn display forms into the compared form (app/version_input.py).",
           "title": "Normalize"
+        },
+        "numbers_before": {
+          "anyOf": [
+            {
+              "maximum": 99,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The highest major version before the product's numbers made a jump (Nagios XI: 5, then 2024R1; Gitea: 1, then 28) – where no release lines say so. A record with numbers from before it is about older releases, not about another scale.",
+          "title": "Numbers Before"
+        },
+        "older_unsaid": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "eol",
+              "type": "string"
+            }
+          ],
+          "default": false,
+          "description": "The vendor's CVE records do not mention end-of-life lines although they are vulnerable: true (Citrix) – versions below every named line stay 'possibly'; eol (Broadcom, Spring) – those of a line out of support when the newest named one came out, or soon after.",
+          "title": "Older Unsaid"
         },
         "osv": {
           "anyOf": [
@@ -535,6 +726,8 @@
                 "sap",
                 "build",
                 "fw_index",
+                "agesa",
+                "fos",
                 "distro",
                 "cloud",
                 "generic"
@@ -548,6 +741,21 @@
           "default": null,
           "description": "Version scheme (app/vendor_versions.py); default generic.",
           "title": "Scheme"
+        },
+        "suite": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A suite whose vendor names the single module as the product of a CVE: the suite's name as the CVE's description writes it after 'product of' (Oracle E-Business Suite). With cna: [[vendor, …]] (whose word it is) and kw (the NVD search that brings them).",
+          "title": "Suite"
         },
         "vendor": {
           "anyOf": [
@@ -598,6 +806,93 @@
         "key"
       ],
       "title": "Product",
+      "type": "object"
+    },
+    "ReleaseLine": {
+      "additionalProperties": false,
+      "description": "A release line as the vendor's support page lists it.",
+      "properties": {
+        "eoas": {
+          "anyOf": [
+            {
+              "pattern": "^20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "End of active support (only security fixes after it).",
+          "title": "Eoas"
+        },
+        "eol": {
+          "anyOf": [
+            {
+              "pattern": "^20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "End of support.",
+          "title": "Eol"
+        },
+        "latest": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its newest version on the day it was checked.",
+          "title": "Latest"
+        },
+        "lts": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lts"
+        },
+        "name": {
+          "description": "The line as versions begin: 15, 7.4, 2022.",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "released": {
+          "anyOf": [
+            {
+              "pattern": "^20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When the line came out.",
+          "title": "Released"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ReleaseLine",
       "type": "object"
     },
     "ReleaseSource": {

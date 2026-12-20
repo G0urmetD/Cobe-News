@@ -2,12 +2,23 @@ import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import { BellRing, Boxes, CalendarClock, Loader2, Mail, MessageSquare, MonitorSmartphone, MoonStar, Newspaper, Send, Trash2 } from "lucide-react"
+import { AlertOn20Regular } from "@fluentui/react-icons/headless/svg/alert-on"
+import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-multiple"
+import { CalendarClock20Regular } from "@fluentui/react-icons/headless/svg/calendar-clock"
+import { ChatLock20Regular } from "@fluentui/react-icons/headless/svg/chat-lock"
+import { Comment20Regular } from "@fluentui/react-icons/headless/svg/comment"
+import { DarkTheme20Regular } from "@fluentui/react-icons/headless/svg/dark-theme"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Mail20Regular } from "@fluentui/react-icons/headless/svg/mail"
+import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { PhoneDesktop20Regular } from "@fluentui/react-icons/headless/svg/phone-desktop"
+import { Send16Regular } from "@fluentui/react-icons/headless/svg/send"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Pill } from "@/components/cobe/badges"
+import { Tone } from "@/components/cobe/badges"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
 import { Field, ToggleRow } from "@/components/cobe/form"
@@ -16,13 +27,16 @@ import { SubTabs } from "@/components/cobe/sub-tabs"
 import { Ts } from "@/components/cobe/time"
 import { api } from "@/lib/api"
 import { errorCategoryText } from "@/lib/channels"
+import { deputyOut } from "@/lib/delivery-api"
 import { errorText } from "@/lib/errors"
-import { PERSONAL_KINDS, type PersonalKind, type PersonalNotify, type WayState, upcoming, usePersonalNotify, wayState } from "@/lib/teams-api"
+import { PERSONAL_KINDS, type PersonalKind, type PersonalNotify, type WayState, personalFormKey, upcoming, usePersonalNotify, wayState } from "@/lib/teams-api"
 import { SaveBar, SettingsCard, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 import { AbsencePart, QuietPart, WeeklyPart } from "@/pages/settings-delivery"
 import { isoList } from "@/lib/bidi"
 import { type RuleSystem, useCatalogVendors, vendorsOf } from "@/lib/rule-filters"
 import { SystemsPicker } from "@/components/cobe/systems-picker"
+import { Note } from "@/components/cobe/common"
+import { ThreemaLinkPanel } from "@/pages/settings-threema"
 
 const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const
 
@@ -36,12 +50,12 @@ export function PersonalVendorCard() {
   // sub-tabs instead of one long page: the ways and what | quiet hours | absence | weekly review (`?part=`) – the last
   // two need a team (a person who only watches CVEs has neither)
   const parts = [
-    { key: "ways" as const, icon: BellRing, label: t("delivery.part.ways") },
-    { key: "quiet" as const, icon: MoonStar, label: t("delivery.part.quiet") },
+    { key: "ways" as const, icon: AlertOn20Regular, label: t("delivery.part.ways") },
+    { key: "quiet" as const, icon: DarkTheme20Regular, label: t("delivery.part.quiet") },
     ...(d?.in_team
       ? [
-          { key: "absence" as const, icon: CalendarClock, label: t("delivery.part.absence"), alert: !!d.absence?.deputy_absent || d.covering.length > 0 },
-          { key: "weekly" as const, icon: Newspaper, label: t("delivery.part.weekly") },
+          { key: "absence" as const, icon: CalendarClock20Regular, label: t("delivery.part.absence"), alert: (!!d.absence && deputyOut(d.absence)) || d.covering.length > 0 },
+          { key: "weekly" as const, icon: News20Regular, label: t("delivery.part.weekly") },
         ]
       : []),
   ]
@@ -75,7 +89,7 @@ export function PersonalVendorCard() {
           ) : part === "weekly" ? (
             <WeeklyPart key={JSON.stringify(d.weekly)} initial={d} />
           ) : (
-            <PersonalForm key={JSON.stringify(d)} initial={d} />
+            <PersonalForm key={personalFormKey(d)} initial={d} />
           )}
         </>
       )}
@@ -83,7 +97,15 @@ export function PersonalVendorCard() {
   )
 }
 
-type Form = { email_on: boolean; desktop_on: boolean; teams_on: boolean; kinds: PersonalKind[]; min_severity: PersonalNotify["min_severity"]; systems: RuleSystem[] }
+type Form = {
+  email_on: boolean
+  desktop_on: boolean
+  teams_on: boolean
+  threema_on: boolean
+  kinds: PersonalKind[]
+  min_severity: PersonalNotify["min_severity"]
+  systems: RuleSystem[]
+}
 
 function PersonalForm({ initial }: { initial: PersonalNotify }) {
   const { t, i18n } = useTranslation()
@@ -92,6 +114,7 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
     email_on: initial.email.on,
     desktop_on: initial.desktop.on,
     teams_on: initial.teams.on,
+    threema_on: !!initial.threema?.on,
     kinds: initial.kinds,
     min_severity: initial.min_severity,
     systems: initial.systems ?? [],
@@ -151,30 +174,28 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
     <>
       <SheetBody>
         <section aria-labelledby="personal-products" className="space-y-2">
-          <p id="personal-products" className="text-sm font-medium">
+          <p id="personal-products" className="text-sm font-semibold">
             <Explained label={t("personal.products")} text={t("personal.productsExplain")} />
           </p>
           {initial.products.length === 0 ? (
-            <p className="flex items-center gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-              <Boxes className="size-4 shrink-0" /> {initial.in_team === false ? t("personal.noTeamWatch") : t("personal.noProducts")}
-            </p>
+            <Note icon={BoxMultiple20Regular}>{initial.in_team === false ? t("personal.noTeamWatch") : t("personal.noProducts")}</Note>
           ) : (
             <ul className="flex flex-wrap gap-1.5">
               {initial.products.map((p) => (
                 <li key={p.key}>
-                  <Pill color="--primary" title={t("personal.fromTeams", { teams: isoList(p.teams) })} className="h-auto max-w-full py-0.5 whitespace-normal">
+                  <Tone color="--primary" title={t("personal.fromTeams", { teams: isoList(p.teams) })} className="h-auto max-w-full py-0.5 whitespace-normal">
                     <span className="[overflow-wrap:anywhere]">{p.label}</span>
-                  </Pill>
+                  </Tone>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <section aria-label={t("personal.ways")} className="divide-y rounded-lg border px-3">
-          <Way icon={Mail} title={t("personal.email.title")} allowed={allowed.email} state={initial.email.state} on={initial.email.on}>
+        <section aria-label={t("personal.ways")} className="divide-y border-y">
+          <Way icon={Mail20Regular} title={t("personal.email.title")} allowed={allowed.email} state={initial.email.state} on={initial.email.on}>
             <ToggleRow
-              label={<WayLabel icon={Mail} text={t("personal.email.title")} />}
+              label={<WayLabel icon={Mail20Regular} text={t("personal.email.title")} />}
               description={initial.email.address_ok ? t("personal.email.to", { address: initial.email.address }) : t("personal.email.noAddress")}
               checked={v.email_on}
               disabled={!initial.email.address_ok && !v.email_on}
@@ -182,7 +203,7 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
             />
           </Way>
           <Way
-            icon={MonitorSmartphone}
+            icon={PhoneDesktop20Regular}
             title={t("personal.desktop.title")}
             allowed={allowed.desktop}
             offText={initial.web_push ? undefined : t("personal.desktop.noPush")}
@@ -190,15 +211,15 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
             on={initial.desktop.on}
           >
             <ToggleRow
-              label={<WayLabel icon={MonitorSmartphone} text={t("personal.desktop.title")} />}
+              label={<WayLabel icon={PhoneDesktop20Regular} text={t("personal.desktop.title")} />}
               description={initial.desktop.devices > 0 ? t("personal.desktop.devices", { count: initial.desktop.devices }) : t("personal.desktop.noDevice")}
               checked={v.desktop_on}
               onCheckedChange={(x) => setV({ ...v, desktop_on: x })}
             />
           </Way>
-          <Way icon={MessageSquare} title={t("personal.teams.title")} allowed={allowed.teams} state={initial.teams.state} on={initial.teams.on}>
+          <Way icon={Comment20Regular} title={t("personal.teams.title")} allowed={allowed.teams} state={initial.teams.state} on={initial.teams.on}>
             <ToggleRow
-              label={<WayLabel icon={MessageSquare} text={t("personal.teams.title")} />}
+              label={<WayLabel icon={Comment20Regular} text={t("personal.teams.title")} />}
               description={
                 <>
                   {t("personal.teams.hintBefore")} <Term k="webhook">{t("personal.teams.webhook")}</Term> {t("personal.teams.hintAfter")}
@@ -224,7 +245,7 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
                 {initial.teams.url_set && (
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" disabled={testing || busy || dirty} onClick={() => void test()} title={dirty ? t("personal.teams.saveFirst") : undefined}>
-                      {testing ? <Loader2 className="animate-spin" /> : <Send />} {t("personal.teams.test")}
+                      {testing ? <SpinnerIos16Regular className="animate-spin" /> : <Send16Regular />} {t("personal.teams.test")}
                     </Button>
                     <Button
                       size="sm"
@@ -234,17 +255,22 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
                       title={t("personal.teams.removeShared")}
                       onClick={() => void put({ teams_on: false, teams_url: "" })}
                     >
-                      <Trash2 /> {t("personal.teams.remove")}
+                      <Delete16Regular /> {t("personal.teams.remove")}
                     </Button>
                   </div>
                 )}
               </div>
             )}
           </Way>
+          {initial.threema && (
+            <Way icon={ChatLock20Regular} title={t("personal.threema.title")} allowed={!!allowed.threema} state={initial.threema.state} on={initial.threema.on}>
+              <ThreemaWayRow linked={initial.threema.linked} checked={v.threema_on} onCheckedChange={(x) => setV({ ...v, threema_on: x })} />
+            </Way>
+          )}
         </section>
 
-        <section aria-labelledby="personal-what" className="rounded-lg border px-3">
-          <p id="personal-what" className="pt-3 text-sm font-medium">
+        <section aria-labelledby="personal-what" className="border-y">
+          <p id="personal-what" className="pt-3 text-sm font-semibold">
             {t("personal.what")}
           </p>
           <div className="divide-y">
@@ -301,12 +327,29 @@ function PersonalForm({ initial }: { initial: PersonalNotify }) {
             </div>
           )}
         </section>
-        <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">{t("personal.onlyNew")}</p>
+        <Note>{t("personal.onlyNew")}</Note>
       </SheetBody>
       <SheetActions>
         <span className="text-xs text-muted-foreground">{t("personal.digest")}</span>
         <SaveBar busy={busy} dirty={dirty} disabled={!valid} onSave={() => void put()} />
       </SheetActions>
+    </>
+  )
+}
+
+/** The Threema way: its toggle (on only once the own ID is linked) and the link itself (one for both cards). */
+export function ThreemaWayRow({ linked, checked, onCheckedChange }: { linked: boolean; checked: boolean; onCheckedChange: (x: boolean) => void }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <ToggleRow
+        label={<WayLabel icon={ChatLock20Regular} text={t("personal.threema.title")} />}
+        description={linked ? t("personal.threema.hint") : t("personal.threema.linkFirst")}
+        checked={checked}
+        disabled={!linked && !checked}
+        onCheckedChange={onCheckedChange}
+      />
+      <ThreemaLinkPanel />
     </>
   )
 }
@@ -345,7 +388,9 @@ function Way({
           <WayLabel icon={Icon} text={title} />
         </span>
         <span className="flex min-w-0 flex-col items-end gap-1 text-right">
-          <Pill color="--muted-foreground">{t("personal.adminOff")}</Pill>
+          <Tone color="--muted-foreground" dot>
+            {t("personal.adminOff")}
+          </Tone>
           <span className="text-xs text-muted-foreground">{offText ?? t("personal.adminOffHint")}</span>
         </span>
       </div>

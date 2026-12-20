@@ -280,7 +280,7 @@ async def test_a_coordinators_document_is_rated_by_the_cnas_of_its_cves(admin_cl
     wid = story_details.csaf_advisory(d, "https://wid.cert-bund.de/x")
     wid["severity"] = "critical"  # as if the document said "kritisch"
     nvd = _nvd()
-    other = {**nvd["CVE-2026-4523"], "data": {**nvd["CVE-2026-4523"]["data"], "configs": []}, "names": []}  # not linked to GitLab
+    other = {**nvd["CVE-2026-4523"], "data": {**nvd["CVE-2026-4523"]["data"], "configs": [], "cna": []}, "names": []}  # not linked to GitLab
     await _store(wid, nvd["CVE-2026-10518"], other)
     async with db.session() as s:
         linked = set(await s.scalars(text("SELECT advisory_id FROM vendor_advisory_products WHERE product = 'gitlab'")))

@@ -32,6 +32,9 @@
   cpes: [a:openbsd:openssh]
   kw: [OpenSSH]
   example: 9.8p1
+  # openssh.com redirects to openssh.org; only the newest release is maintained, the major is the line; portable
+  # suffixes (p1, p2) cannot be read.
+  releases: {page: 'https://www.openssh.org/releasenotes.html', pattern: 'OpenSSH (?P<version>\d+\.\d+(?:\.\d+)?)/\d[\d.]*p\d+ \((?P<date>\d{4}-\d\d-\d\d)\)', lines: 1}
 - key: openssl
   label: OpenSSL
   vendor: OpenSSL
@@ -56,8 +59,8 @@
 - key: dotnet
   label: Microsoft .NET
   vendor: Microsoft
-  cpes: []
-  cna: [[Microsoft, .NET]]
+  cpes: [a:microsoft:.net_core]
+  cna: [[Microsoft, ".NET"], [Microsoft, ASP.NET Core]]
   kw: [.NET]
   example: 8.0.11
   version_cmd: dotnet --list-runtimes
@@ -103,26 +106,36 @@
   cna: [[Oracle Corporation, WebLogic Server]]
   kw: [WebLogic]
   example: 14.1.1.0.0
+  # Oracle's list of WebLogic releases; its lifetime support policy names months only (26.1 until 2029-12, 15.1.1 until
+  # 2028-10, 14.1 until 2030-12, 12.2.1 until 2026-12).
+  releases: {page: 'https://docs.oracle.com/en/middleware/standalone/weblogic-server/', pattern: 'WebLogic Server (?P<version>\d+\.\d+\.\d+\.\d+(?:\.\d+)?)', lines: 3}
 - key: websphere
   label: IBM WebSphere Application Server
   vendor: IBM
   cpes: [a:ibm:websphere_application_server]
-  cna: [[IBM, WebSphere Application Server]]
+  cna: [[IBM, WebSphere Application Server], [IBM, WebSphere Application Server - Liberty], [IBM, WebSphere Application Server Liberty]]
   kw: [WebSphere]
   example: 9.0.5.22
+  # Fix packs of the traditional server (not Liberty); IBM names no end of support for 9.0.5 and 8.5.5.
+  releases: {page: 'https://www.ibm.com/support/pages/recommended-updates-websphere-application-server', pattern: 'Fix list for (?:WebSphere Application Server V)?(?P<version>\d\.\d\.\d\.\d+)', lines: 3}
 - key: coldfusion
+  normalize: [year_update]  # "2025 Update 14" (release notes, NVD) → 2025.0.14 (Adobe's records, endoflife.date)
 - key: log4j
   vendor: Apache Software Foundation
   cpes: [a:apache:log4j]
+  cna: [[Apache Software Foundation, Apache Log4j Core], [Apache Software Foundation, Apache Log4j2], [apache, log4j]]
   osv: [[Maven, org.apache.logging.log4j:log4j-core]]
 - key: spring-framework
   vendor: Broadcom (Spring)
   cpes: [a:vmware:spring_framework]
+  cna: [[Spring, Spring Framework], [vmware, spring framework]]
   osv: [[Maven, org.springframework:spring-core], [Maven, org.springframework:spring-web], [Maven, org.springframework:spring-webmvc]]
+  older_unsaid: eol
 - key: ruby
   vendor: Ruby
 - key: go
   cpes: [a:golang:go]
+  cna: [[Go standard library, "*"], [Go toolchain, "*"], [Golang, Go]]
   osv: [[Go, stdlib]]
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
@@ -140,6 +153,7 @@
   vendor: Caddy
 - key: eclipse-jetty
   vendor: Eclipse Foundation
+  cna: [[Eclipse Foundation, Eclipse Jetty], [Eclipse Foundation, Jetty], [Eclipse Jetty, Jetty], [eclipse, jetty], [eclipse, jetty.project], [Eclipse Foundation, "org.eclipse.jetty*"]]
 - key: ghc
   vendor: Haskell.org
 - key: idl
@@ -148,10 +162,12 @@
   vendor: Julia
 - key: kong-gateway
   vendor: KongHQ
+  cna: [[konghq, kong gateway], [Kong, Kong Gateway], [Kong, Kong Enterprise Gateway], [Kong Inc., Kong Gateway Enterprise]]
 - key: mandrel
   vendor: Red Hat
 - key: redhat-build-of-openjdk
   vendor: Red Hat
+  cna: [[Red Hat, Red Hat build of OpenJDK]]
 - key: rust
   vendor: Rust Project
 - key: sapmachine
@@ -160,7 +176,29 @@
   vendor: Scala
 - key: vinyl-cache
   vendor: Varnish Cache Project
+  cpes: [a:vinyl-cache:vinyl_cache]
+  cna: [[varnish cache project, varnish cache], [vinyl-cache, vinyl cache], [The Vinyl Cache Project, Vinyl Cache], [The Vinyl Cache Project, Varnish Cache (pre split)], [Varnish Software, Varnish Cache], [Varnish Software, Varnish Cache by Varnish Software], [varnish-software, Varnish Cache]]
 - key: visual-cobol
   vendor: Rocket Software
+  cpes: [a:microfocus:visual_cobol]
 - key: weakforced
   vendor: PowerDNS
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: erlang
+  cna: [[Erlang, OTP], [erlang, erlang/otp]]
+- key: oracle-graalvm
+  cpes: [a:oracle:graalvm_for_jdk, a:oracle:graalvm]
+  cna: [[Oracle Corporation, Oracle GraalVM for JDK], [Oracle Corporation, Oracle GraalVM Enterprise Edition], [Oracle Corporation, Oracle GraalVM]]
+- key: kotlin
+  cpes: [a:jetbrains:kotlin]
+  cna: [[JetBrains, Kotlin]]
+- key: jruby
+  cpes: [a:jruby:jruby]
+  cna: [[jruby, jruby]]
+- key: thumbor
+  cna: [[thumbor, thumbor]]
+- key: ibm-semeru-runtime
+  cpes: [a:ibm:semeru_runtime]
+  cna: [[IBM, Semeru Runtime]]
+- key: elixir
+  cna: [[elixir-lang, elixir]]

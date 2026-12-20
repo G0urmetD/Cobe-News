@@ -1,10 +1,13 @@
-import type { ChannelIn, ChannelType, NotifyChannel, SendResult, SmtpSettings } from "@/lib/admin-api"
+import type { ChannelIn, ChannelType, NotifyChannel, RefusedRecipient, SendResult, SmtpSettings } from "@/lib/admin-api"
+import { iso } from "@/lib/bidi"
+import { broadcastKeyOk, broadcastUidOk } from "@/lib/threema"
 
 // Pure helpers of the channel editor (settings → Channels & rules): what the form checks before it saves. The server
 // checks everything again – these only spare a round trip and say which field is wrong.
 
 export const MAX_RECIPIENTS = 20
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+// as the server takes an address it can send to (backend notify.MAIL_ADDRESS)
+const EMAIL = /^[^@\s,;<>"()]{1,64}@[^@\s,;<>"()]+\.[^@\s,;<>"()]+$/
 
 /** Types whose target is a secret URL (stored encrypted, only its host is shown again). */
 export const URL_TYPES: ChannelType[] = ["teams", "slack", "discord", "webhook", "mattermost"]
@@ -87,6 +90,9 @@ export const headerNameOk = (name: string) => {
   return /^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(n) && !RESERVED_HEADERS.has(lower) && !lower.startsWith("x-cobe-")
 }
 
+/** A header value that can be sent: visible ASCII signs and blanks (backend notify.header_value_ok). */
+export const headerValueOk = (value: string) => /^[\x20-\x7e]*$/.test(value.trim())
+
 export const HMAC_MIN = 16
 
 /** A random secret for the HMAC signature: 32 bytes, base64url without padding (43 characters). */
@@ -140,10 +146,17 @@ export interface ChannelForm {
   token_on: boolean
   /** ntfy: the tags as typed */
   tags: string
+  /** threema_bc: the API key (empty = keep), the Broadcast ID and the target picked */
+  api_key: string
+  bc_identity: string
+  bc_kind: "" | "list" | "group"
+  bc_target: string
+  bc_target_name: string
 }
 
-/** What the editor starts with: the stored channel (secrets empty = keep), or an empty one. */
-export function initialForm(c?: NotifyChannel | null): ChannelForm {
+/** What the editor starts with: the stored channel (secrets empty = keep), or an empty one (a new Threema Broadcast
+ * channel goes through the proxy, as the Gateway does – when one is set). */
+export function initialForm(c?: NotifyChannel | null, type?: ChannelType): ChannelForm {
   return {
     name: c?.name ?? "",
     recipients: c?.recipients.join("\n") ?? "",
@@ -151,7 +164,7 @@ export function initialForm(c?: NotifyChannel | null): ChannelForm {
     bot_token: "",
     chat_id: c?.chat_id ?? "",
     allow_http: c?.allow_http ?? false,
-    use_proxy: c?.use_proxy ?? false,
+    use_proxy: c?.use_proxy ?? type === "threema_bc",
     hmac_on: c?.hmac_set ?? false,
     hmac_secret: "",
     header_on: c?.header_set ?? false,
@@ -162,12 +175,18 @@ export function initialForm(c?: NotifyChannel | null): ChannelForm {
     token: "",
     token_on: c?.type === "ntfy" ? !!c.token_set : false,
     tags: (c?.tags ?? []).join(", "),
+    api_key: "",
+    bc_identity: c?.bc_identity ?? "",
+    bc_kind: c?.bc_kind ?? "",
+    bc_target: c?.bc_target ?? "",
+    bc_target_name: c?.bc_target_name ?? "",
   }
 }
 
 /** The request body – fields of other types empty, a switched-off signature/header of a stored channel cleared. */
 export function toChannelIn(type: ChannelType, f: ChannelForm, c?: NotifyChannel | null): ChannelIn {
   const hook = type === "webhook"
+  const bc = type === "threema_bc"
   return {
     name: f.name.trim(),
     type,
@@ -176,7 +195,7 @@ export function toChannelIn(type: ChannelType, f: ChannelForm, c?: NotifyChannel
     bot_token: type === "telegram" ? f.bot_token.trim() : "",
     chat_id: type === "telegram" ? f.chat_id.trim() : "",
     allow_http: hook && f.allow_http,
-    use_proxy: hook && f.use_proxy,
+    use_proxy: (hook || bc) && f.use_proxy,
     hmac_secret: hook && f.hmac_on ? f.hmac_secret.trim() : "",
     clear_hmac: hook && !f.hmac_on && !!c?.hmac_set,
     header_name: hook && f.header_on ? f.header_name.trim() : "",
@@ -187,10 +206,30 @@ export function toChannelIn(type: ChannelType, f: ChannelForm, c?: NotifyChannel
     token: type === "gotify" || (type === "ntfy" && f.token_on) ? f.token.trim() : "",
     clear_token: type === "ntfy" && !f.token_on && !!c?.token_set,
     tags: type === "ntfy" ? parseTags(f.tags) : [],
+    api_key: bc ? f.api_key.trim() : "",
+    bc_identity: bc ? f.bc_identity : "",
+    bc_kind: bc ? f.bc_kind : "",
+    bc_target: bc ? f.bc_target : "",
+    bc_target_name: bc ? f.bc_target_name : "",
   }
 }
 
-export type ChannelField = "name" | "recipients" | "url" | "bot_token" | "chat_id" | "hmac_secret" | "header_name" | "header_value" | "server_url" | "topic" | "token" | "tags"
+export type ChannelField =
+  | "name"
+  | "recipients"
+  | "url"
+  | "bot_token"
+  | "chat_id"
+  | "hmac_secret"
+  | "header_name"
+  | "header_value"
+  | "server_url"
+  | "topic"
+  | "token"
+  | "tags"
+  | "api_key"
+  | "bc_identity"
+  | "bc_target"
 
 /**
  * Problems per field as i18n keys (empty object = can be saved). A secret left empty is fine when one is stored –
@@ -230,6 +269,13 @@ export function channelProblems(type: ChannelType, f: ChannelForm, c?: NotifyCha
     } else if (!c?.topic_set) p.topic = "errors.topic_missing"
     if (!tagsOk(parseTags(f.tags))) p.tags = "errors.tags_invalid"
   }
+  if (type === "threema_bc") {
+    if (f.api_key.trim()) {
+      if (!broadcastKeyOk(f.api_key)) p.api_key = "errors.api_key_invalid"
+    } else if (!c?.api_key_set) p.api_key = "errors.api_key_missing"
+    if (!broadcastUidOk(f.bc_identity)) p.bc_identity = "threema.bc.check.identity"
+    if (!f.bc_kind || !broadcastUidOk(f.bc_target)) p.bc_target = "threema.bc.check.target"
+  }
   if (type === "webhook") {
     if (f.hmac_on) {
       if (f.hmac_secret.trim()) {
@@ -239,6 +285,7 @@ export function channelProblems(type: ChannelType, f: ChannelForm, c?: NotifyCha
     if (f.header_on) {
       if (!headerNameOk(f.header_name)) p.header_name = "errors.header_name_invalid"
       if (!f.header_value.trim() && !c?.header_set) p.header_value = "channels.check.headerValueMissing"
+      else if (!headerValueOk(f.header_value)) p.header_value = "errors.header_value_invalid"
     }
   }
   return p
@@ -286,11 +333,28 @@ type T = (key: string, opts?: Record<string, unknown>) => string
 /** "rate_limited: 429" → the text of the category (the stored error is "<category>[: detail]"). */
 export const errorCategoryText = (t: T, error: string) => t(`notify.err.${error.split(":")[0]}`, { defaultValue: error })
 
+/** "a@corp.example (550: no such user here)" – an address the mail server did not take, with its answer; a 4xx ("try
+ *  later") is named as temporary. */
+export function refusedText(t: T, x: RefusedRecipient): string {
+  const why = [x.code, x.answer].filter(Boolean).join(": ")
+  const later = x.code && x.code >= 400 && x.code < 500 ? `${t("channels.temporary")}, ` : ""
+  return why ? `${iso(x.address)} (${later}${iso(why)})` : iso(x.address)
+}
+
+/** What is wrong with a channel as its list and the rules show it – null: nothing. Single messages or recipients
+ *  (`partly`): said as such, everything else goes out. */
+export function channelProblem(t: T, c: Pick<NotifyChannel, "last_error" | "partly" | "refused">): string | null {
+  if (c.last_error) return c.partly ? t("channels.partly", { error: errorCategoryText(t, c.last_error) }) : errorCategoryText(t, c.last_error)
+  if (c.refused?.length) return t("channels.refused", { names: c.refused.map((x) => refusedText(t, x)).join(", ") })
+  return null
+}
+
 /** The text of a failed test send. */
 export function sendError(t: T, r: SendResult): string {
   if (r.ok) return ""
   const base = t(`notify.err.${r.error}`, { defaultValue: r.error })
-  return r.detail ? `${base} (${r.detail})` : base
+  const text = r.detail ? `${base} (${r.detail})` : base
+  return r.refused?.length ? `${text} – ${r.refused.map((x) => refusedText(t, x)).join(", ")}` : text
 }
 
 /** The UI language as the server takes it for texts ("de" | "en"). */

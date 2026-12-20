@@ -1,6 +1,7 @@
 import { useRef } from "react"
 import { useTranslation } from "react-i18next"
-import { ChevronDown, X } from "lucide-react"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -79,10 +80,10 @@ export function MultiSelect({
     <Popover>
       <PopoverTrigger asChild>
         {variant === "filter" ? (
-          <Button variant="outline" className={cn("border-dashed", value.length && "border-solid", className)}>
+          <Button variant="outline" className={cn("font-normal", value.length && "border-stroke-acc bg-selected", className)}>
             {label}
-            {value.length > 0 && <span className="ml-0.5 rounded-md bg-primary/10 px-1.5 text-xs font-semibold text-primary tabular">{value.length}</span>}
-            <ChevronDown className="text-muted-foreground" />
+            {value.length > 0 && <span className="ml-0.5 font-semibold tabular">{value.length}</span>}
+            <ChevronDown16Regular className="text-muted-foreground" />
           </Button>
         ) : (
           <button
@@ -90,13 +91,13 @@ export function MultiSelect({
             id={fieldId}
             aria-labelledby={labelId}
             className={cn(
-              "flex min-h-9 w-full flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent px-2 py-1 text-left text-sm transition-colors outline-none hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30",
+              "flex min-h-8 w-full flex-wrap items-center gap-1 rounded-md border border-input border-b-stroke-acc bg-card px-2 py-1 text-left text-sm transition-colors outline-none hover:border-stroke-acc focus-visible:border-b-primary focus-visible:shadow-[inset_0_-1px_0_0_var(--primary)]",
               className,
             )}
           >
             {selected.length === 0 && <span className="px-1 text-muted-foreground">{label}</span>}
             {selected.map((o) => (
-              <span key={o.value} className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium">
+              <span key={o.value} className="inline-flex items-center gap-1 rounded-sm border bg-surface-2 px-1.5 py-0.5 text-xs">
                 {o.chip ?? o.label}
                 <span
                   role="button"
@@ -107,11 +108,11 @@ export function MultiSelect({
                   }}
                   className="text-muted-foreground hover:text-foreground"
                 >
-                  <X className="size-3" />
+                  <Dismiss16Regular className="size-3" />
                 </span>
               </span>
             ))}
-            <ChevronDown className="ml-auto size-4 text-muted-foreground" />
+            <ChevronDown16Regular className="ml-auto size-4 text-muted-foreground" />
           </button>
         )}
       </PopoverTrigger>

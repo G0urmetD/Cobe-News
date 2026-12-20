@@ -41,11 +41,21 @@
 - key: expedition
   label: Expedition
   vendor: Palo Alto Networks
-  cpes: [a:paloaltonetworks:expedition]
+  cpes: [a:paloaltonetworks:expedition, a:paloaltonetworks:expedition_migration_tool]
+  cna: [[Palo Alto Networks, Expedition], [Palo Alto Networks, Expedition Migration Tool]]
   adv: paloalto
   names: [Expedition]
   kw: [Expedition]
   example: 1.2.96
+  # product ended, advisory PAN-SA-2025-0001 states end of life on 2024-12-31 for Expedition 1 and the announcement ends
+  # every version of both branches; 1.2.101 is the newest fixed version named there (a forum post mentions 1.2.102)
+  lines:
+    source: https://live.paloaltonetworks.com/t5/expedition-articles/important-update-end-of-life-announcement-for-palo-alto-networks/ta-p/589642
+    checked: "2026-12-19"
+    rows:
+      - {name: "2", eol: "2024-12-31"}
+      - {name: "1.2", latest: "1.2.101", eol: "2024-12-31"}
+      - {name: "1.1", eol: "2024-12-31"}
 
 # ---------------------------------------------------------------- Fortinet
 - key: fortios
@@ -70,6 +80,18 @@
   cna: [[Fortinet, FortiProxy]]
   kw: [FortiProxy]
   example: 7.4.5
+  # the docs page lists every release of the newest line; the older lines come from
+  # docs.fortinet.com/product/fortiproxy/<line> (highest version with release notes, checked 2026-12-19); support dates
+  # are only behind the Fortinet login
+  releases: {page: 'https://docs.fortinet.com/product/fortiproxy', pattern: '(?<![\d.])(?P<version>\d{1,2}\.\d{1,2}\.\d{1,2})(?![\d.])', lines: 2}
+  lines:
+    source: https://docs.fortinet.com/product/fortiproxy
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.6", latest: "7.6.7"}
+      - {name: "7.4", latest: "7.4.16"}
+      - {name: "7.2", latest: "7.2.16"}
+      - {name: "7.0", latest: "7.0.23"}
 - key: fortimanager
   label: FortiManager
   vendor: Fortinet
@@ -80,6 +102,21 @@
   cna: [[Fortinet, FortiManager]]
   kw: [FortiManager]
   example: 7.4.6
+  # the docs page lists every release of the newest line; the older lines come from
+  # docs.fortinet.com/product/fortimanager/<line> (highest version with release notes, checked 2026-12-19); support
+  # dates are only behind the Fortinet login
+  releases: {page: 'https://docs.fortinet.com/product/fortimanager', pattern: '(?<![\d.])(?P<version>\d{1,2}\.\d{1,2}\.\d{1,2})(?![\d.])', lines: 2}
+  lines:
+    source: https://docs.fortinet.com/product/fortimanager
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.0", latest: "8.0.3"}
+      - {name: "7.6", latest: "7.6.9"}
+      - {name: "7.4", latest: "7.4.13"}
+      - {name: "7.2", latest: "7.2.13"}
+      - {name: "7.0", latest: "7.0.16"}
+      - {name: "6.4", latest: "6.4.15"}
+      - {name: "6.2", latest: "6.2.13"}
 - key: fortianalyzer
   label: FortiAnalyzer
   vendor: Fortinet
@@ -90,6 +127,21 @@
   cna: [[Fortinet, FortiAnalyzer]]
   kw: [FortiAnalyzer]
   example: 7.4.6
+  # the docs page lists every release of the newest line; the older lines come from
+  # docs.fortinet.com/product/fortianalyzer/<line> (highest version with release notes, checked 2026-12-19); support
+  # dates are only behind the Fortinet login
+  releases: {page: 'https://docs.fortinet.com/product/fortianalyzer', pattern: '(?<![\d.])(?P<version>\d{1,2}\.\d{1,2}\.\d{1,2})(?![\d.])', lines: 2}
+  lines:
+    source: https://docs.fortinet.com/product/fortianalyzer
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.0", latest: "8.0.3"}
+      - {name: "7.6", latest: "7.6.9"}
+      - {name: "7.4", latest: "7.4.13"}
+      - {name: "7.2", latest: "7.2.13"}
+      - {name: "7.0", latest: "7.0.16"}
+      - {name: "6.4", latest: "6.4.15"}
+      - {name: "6.2", latest: "6.2.13"}
 - key: fortiweb
   label: FortiWeb
   vendor: Fortinet
@@ -100,60 +152,171 @@
   cna: [[Fortinet, FortiWeb]]
   kw: [FortiWeb]
   example: 7.6.4
+  # the docs page lists every release of the newest line; the older lines come from
+  # docs.fortinet.com/product/fortiweb/<line> (highest version with release notes, checked 2026-12-19); support dates
+  # are only behind the Fortinet login
+  releases: {page: 'https://docs.fortinet.com/product/fortiweb', pattern: '(?<!Controller )(?<![\d.])(?P<version>\d{1,2}\.\d{1,2}\.\d{1,2})(?![\d.])', lines: 2}
+  lines:
+    source: https://docs.fortinet.com/product/fortiweb
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.0", latest: "8.0.8"}
+      - {name: "7.6", latest: "7.6.11"}
+      - {name: "7.4", latest: "7.4.14"}
+      - {name: "7.2", latest: "7.2.12"}
+      - {name: "7.0", latest: "7.0.12"}
+      - {name: "6.4", latest: "6.4.3"}
+      - {name: "6.3", latest: "6.3.23"}
+      - {name: "6.2", latest: "6.2.8"}
+      - {name: "6.1", latest: "6.1.4"}
+      - {name: "6.0", latest: "6.0.8"}
 
 # ---------------------------------------------------------------- Cisco
 - key: cisco-asa
   label: Cisco ASA Software
   vendor: Cisco
-  cpes: [a:cisco:adaptive_security_appliance_software]
+  cpes: [a:cisco:adaptive_security_appliance_software, o:cisco:adaptive_security_appliance_software, a:cisco:adaptive_security_appliance]
   scheme: cisco
   cna: [[Cisco, Cisco Adaptive Security Appliance (ASA) Software], [Cisco, Cisco Secure Firewall Adaptive Security Appliance (ASA) Software]]
   kw: [Cisco ASA, Adaptive Security Appliance]
   aliases: [ASA]
   example: 9.18(4)22
   where: cisco_asa
+  # eoas is the end of software maintenance, eol the last date of support from Cisco's EoL notices; versions from the
+  # ASA new-features page; interim builds such as 9.18(4)22 are not listed there, so latest is left out where they exist
+  lines:
+    source: https://www.cisco.com/c/en/us/products/security/asa-firepower-services/eos-eol-notice-listing.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.24", latest: "9.24(15)", released: "2025-12-03"}
+      - {name: "9.23", released: "2025-03-05", eoas: "2027-09-29", eol: "2028-09-30"}
+      - {name: "9.22", latest: "9.22(3)", released: "2024-09-16"}
+      - {name: "9.20"}
+      - {name: "9.19", eoas: "2026-05-18", eol: "2027-11-30"}
+      - {name: "9.18", eoas: "2026-11-18", eol: "2027-11-30"}
+      - {name: "9.17", eoas: "2024-12-21", eol: "2025-12-31"}
+      - {name: "9.16", eoas: "2026-11-18", eol: "2027-11-30"}
+      - {name: "9.14", eoas: "2023-03-02", eol: "2025-03-31"}
+      - {name: "9.12", eoas: "2024-02-27", eol: "2026-02-28"}
+      - {name: "9.8", eoas: "2023-02-04", eol: "2025-02-28"}
 - key: cisco-ftd
   label: Cisco Secure Firewall Threat Defense (FTD)
   vendor: Cisco
-  cpes: [a:cisco:firepower_threat_defense]
+  cpes: [a:cisco:firepower_threat_defense, a:cisco:secure_firewall_threat_defense, o:cisco:firepower_threat_defense]
   scheme: cisco
   cna: [[Cisco, Cisco Firepower Threat Defense Software], [Cisco, Cisco Secure Firewall Threat Defense (FTD) Software]]
   kw: [Firepower Threat Defense, Cisco FTD, Secure Firewall Threat Defense]
   aliases: [Firepower]
   example: 7.2.5.1
   where: cisco_asa
+  # every version stands in the compatibility guide next to its ASA version, which the pattern uses; eoas is the end of
+  # software updates, eol the last date of support (one table for FTD and FMC)
+  releases: {page: 'https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/compatibility/threat-defense-compatibility.html', pattern: '(?<![\d.])(?P<version>\d{1,2}\.\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\s+\d{1,2}\.\d{2}\(\d[\d.]{0,10}\)', lines: 2}
+  lines:
+    source: https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/compatibility/management-center-compatibility.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.1", latest: "10.1.5"}
+      - {name: "10.0", latest: "10.0.3"}
+      - {name: "7.7", latest: "7.7.14", eoas: "2027-09-29", eol: "2028-09-30"}
+      - {name: "7.6", latest: "7.6.10"}
+      - {name: "7.4", latest: "7.4.12"}
+      - {name: "7.3", latest: "7.3.1.1", eoas: "2026-05-18", eol: "2027-11-30"}
+      - {name: "7.2", latest: "7.2.13", eoas: "2026-11-18", eol: "2027-11-30"}
+      - {name: "7.1", latest: "7.1.0.3", eoas: "2024-12-21", eol: "2025-12-31"}
+      - {name: "7.0", latest: "7.0.11", eoas: "2026-11-18", eol: "2027-11-30"}
+      - {name: "6.7", eoas: "2022-07-09", eol: "2024-07-31"}
+      - {name: "6.6", eoas: "2023-03-02", eol: "2025-03-31"}
+      - {name: "6.5", eoas: "2021-06-22", eol: "2023-06-30"}
+      - {name: "6.4", eoas: "2024-02-27", eol: "2026-02-28"}
+      - {name: "6.3", eoas: "2021-04-30", eol: "2023-04-30"}
+      - {name: "6.2.3", eoas: "2023-02-04", eol: "2025-02-28"}
 - key: cisco-fmc
   label: Cisco Secure Firewall Management Center (FMC)
   vendor: Cisco
-  cpes: [a:cisco:firepower_management_center]
+  cpes: [a:cisco:firepower_management_center, a:cisco:secure_firewall_management_center, a:cisco:firepower_management_center_virtual_appliance]
   scheme: cisco
-  cna: [[Cisco, Cisco Firepower Management Center]]
+  cna: [[Cisco, Cisco Firepower Management Center], [Cisco, Cisco Secure Firewall Management Center (FMC)]]
   kw: [Firepower Management Center, Secure Firewall Management Center]
   example: 7.4.2
   where: cisco_asa
+  # every version stands in the compatibility guide next to its FXOS version, which the pattern uses; eoas is the end of
+  # software updates, eol the last date of support from the same guide
+  releases: {page: 'https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/compatibility/management-center-compatibility.html', pattern: '(?<![\d.])(?P<version>\d{1,2}\.\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\s+\d{1,2}\.\d{2}\.\d{1,3}\.\d{2,5}(?![\d.])', lines: 2}
+  lines:
+    source: https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/compatibility/management-center-compatibility.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.1", latest: "10.1.5"}
+      - {name: "10.0", latest: "10.0.3"}
+      - {name: "7.7", latest: "7.7.14", eoas: "2027-09-29", eol: "2028-09-30"}
+      - {name: "7.6", latest: "7.6.10"}
+      - {name: "7.4", latest: "7.4.12"}
+      - {name: "7.3", latest: "7.3.1.1", eoas: "2026-05-18", eol: "2027-11-30"}
+      - {name: "7.2", latest: "7.2.13", eoas: "2026-11-18", eol: "2027-11-30"}
+      - {name: "7.1", latest: "7.1.0.3", eoas: "2024-12-21", eol: "2025-12-31"}
+      - {name: "7.0", latest: "7.0.11", eoas: "2026-11-18", eol: "2027-11-30"}
+      - {name: "6.7", eoas: "2022-07-09", eol: "2024-07-31"}
+      - {name: "6.6", eoas: "2023-03-02", eol: "2025-03-31"}
+      - {name: "6.5", eoas: "2021-06-22", eol: "2023-06-30"}
+      - {name: "6.4", eoas: "2024-02-27", eol: "2026-02-28"}
+      - {name: "6.3", eoas: "2021-04-30", eol: "2023-04-30"}
+      - {name: "6.2.3", eoas: "2023-02-04", eol: "2025-02-28"}
 
 # ---------------------------------------------------------------- other firewalls / VPN
 - key: checkpoint-gaia
   label: Check Point Quantum / Gaia
   vendor: Check Point
   cpes: [o:checkpoint:gaia_os, o:checkpoint:quantum_security_gateway_firmware]
-  cna: [[Check Point, Quantum Security Gateways]]
+  cna: [[Check Point, Quantum Security Gateways], [checkpoint, Quantum Security Gateway]]
   kw: [Check Point]
   aliases: [Quantum, Gaia]
   example: R81.20 Take 99
   hint: checkpoint
   normalize: [checkpoint]
   where: checkpoint
+  # support ends from the life cycle policy (stated per month, last day used); newest Jumbo Hotfix takes from
+  # sc1.checkpoint.com, checked 2026-12-19; versions start with R, so no page can be read automatically
+  lines:
+    source: https://www.checkpoint.com/support-services/support-life-cycle-policy/
+    checked: "2026-12-19"
+    rows:
+      - {name: "R82.20", latest: "R82.20 Take 17", eol: "2030-09-30"}
+      - {name: "R82.10", latest: "R82.10 Take 54", eol: "2030-06-30"}
+      - {name: "R82", latest: "R82 Take 134", eol: "2029-04-30"}
+      - {name: "R81.20", latest: "R81.20 Take 176", eol: "2027-05-31"}
+      - {name: "R81.10", latest: "R81.10 Take 187", eol: "2026-03-31"}
+      - {name: "R81", eol: "2024-10-31"}
+      - {name: "R80.40", eol: "2024-04-30"}
+      - {name: "R80.30", eol: "2022-09-30"}
+      - {name: "R80.20", eol: "2022-09-30"}
 - key: sophos-firewall
   label: Sophos Firewall (SFOS)
   vendor: Sophos
-  cpes: [o:sophos:sfos, a:sophos:firewall]
+  cpes: [o:sophos:sfos, a:sophos:firewall, o:sophos:firewall_firmware, o:sophos:xg_firewall_firmware]
   cna: [[Sophos, Sophos Firewall]]
   kw: [Sophos Firewall, SFOS]
   aliases: [XG, XGS, XG Firewall, Sophos XGS, Sophos Firewall OS]
   example: 21.0.1.272
   scheme: sfos
   where: sophos
+  # ends from Sophos' retirement calendar (date of the last maintenance release of the line; 19.0 MR2 CC-certified stays
+  # supported, 22.0 GA ended 2026-10-30, MR1 ends 2027-03-31); builds from the release notes per version, written as
+  # version.MR.build
+  lines:
+    source: https://docs.sophos.com/nsg/product-retirement-calendar/index.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "23.0", latest: "23.0.0.371", released: "2026-11-04"}
+      - {name: "22.0", latest: "22.0.3.576"}
+      - {name: "21.5", latest: "21.5.2.323", released: "2025-06-02", eol: "2027-05-31"}
+      - {name: "21.0", latest: "21.0.2.349", released: "2024-10-17", eol: "2026-03-31"}
+      - {name: "20.0", latest: "20.0.3.427", released: "2023-11-06", eol: "2026-09-30"}
+      - {name: "19.5", latest: "19.5.4.718", eol: "2025-04-30"}
+      - {name: "19.0", latest: "19.0.3.517", eol: "2024-04-30"}
+      - {name: "18.5", eol: "2025-04-30"}
+      - {name: "18.0", eol: "2022-07-31"}
+      - {name: "17.5", eol: "2021-11-30"}
 - key: watchguard-fireware
   label: WatchGuard Fireware OS
   vendor: WatchGuard
@@ -161,6 +324,8 @@
   cna: [[WatchGuard, Fireware OS]]
   kw: [WatchGuard, Fireware]
   example: 12.11.1
+  # WatchGuard's list of all Fireware release notes; no support ends are published for the lines in use
+  releases: {page: 'https://www.watchguard.com/wgrd-help/documentation/release-notes/fireware', pattern: 'Fireware v(?P<version>\d+\.\d+(?:\.\d+)?)(?![\d.])', lines: 2}
 - key: sonicwall-sonicos
   label: SonicWall SonicOS
   vendor: SonicWall
@@ -168,22 +333,62 @@
   cna: [[SonicWall, SonicOS]]
   kw: [SonicOS, SonicWall]
   example: 7.1.2-7019
+  # release notes per generation (SonicOS 8 is read automatically without the build number, 7.1 to 7.3 from their own
+  # release-notes pages); no page for 7.0 and 6.5 and no SonicOS support dates were found
+  releases: {page: 'https://www.sonicwall.com/support/technical-documentation/docs/sonicos8-release_notes/Content/release_notes.htm', pattern: 'Version (?P<version>\d+\.\d+\.\d+)(?:-\d+)?(?![\d.])', lines: 2}
+  lines:
+    source: https://www.sonicwall.com/support/technical-documentation/docs/sonicos-7.3-release_notes/Content/release_notes.htm
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.2", latest: "8.2.3-8015"}
+      - {name: "8.1", latest: "8.1.0-8017"}
+      - {name: "8.0", latest: "8.0.4-8014"}
+      - {name: "7.3", latest: "7.3.6-7001"}
+      - {name: "7.2", latest: "7.2.1-7003"}
+      - {name: "7.1", latest: "7.1.3-7015"}
 - key: sonicwall-sma
   label: SonicWall SMA 100 / 1000
   vendor: SonicWall
-  cpes: [o:sonicwall:sma_100_firmware, a:sonicwall:sma1000_firmware]
-  cna: [[SonicWall, SMA100], [SonicWall, SMA1000]]
+  cpes: [o:sonicwall:sma_100_firmware, o:sonicwall:sma_210_firmware, o:sonicwall:sma_500v_firmware, o:sonicwall:sma_200_firmware, o:sonicwall:sma100_firmware, o:sonicwall:sma6210_firmware, o:sonicwall:sma_6210_firmware, o:sonicwall:sma1000_firmware]
+  cna: [[SonicWall, SMA100], [SonicWall, SMA1000], [SonicWall, SMA 100 Series]]
   kw: [SonicWall SMA, SMA 100, SMA1000]
   example: 10.2.1.15-81sv
+  cpe_lines:  # NVD names one product per release
+    - {cpe: "o:sonicwall:sma6210_firmware", from: "11.0"}
+    - {cpe: "o:sonicwall:sma_6210_firmware", from: "11.0"}
+    - {cpe: "o:sonicwall:sma1000_firmware", from: "11.0"}
+    - {cpe: "o:sonicwall:sma_100_firmware", from: "5.0", below: "11.0"}
+    - {cpe: "o:sonicwall:sma_200_firmware", from: "5.0", below: "11.0"}
+    - {cpe: "o:sonicwall:sma_210_firmware", from: "5.0", below: "11.0"}
+    - {cpe: "o:sonicwall:sma_500v_firmware", from: "5.0", below: "11.0"}
+    - {cpe: "o:sonicwall:sma100_firmware", from: "5.0", below: "11.0"}
+  editions:  # two product lines in one: the SMA 100 series (10.x) and the SMA 1000 (12.x) – a record of one says nothing about the other
+    - {name: SMA100, from: "5.0", below: "11.0"}
+    - {name: SMA 100, from: "5.0", below: "11.0"}
+    - {name: SMA1000, from: "11.0"}
+  # 12.x is SMA 1000 (dates of 12.4.3; 12.4.2 ended 2024-08-31, 12.4.1 2023-06-30, 12.4.0 2021-08-31), 10.2 and 9.0 are
+  # SMA 100 (its life cycle table ends every version on 2025-11-01); newest 12.x builds from notice SNWLID-2026-0017
+  lines:
+    source: https://www.sonicwall.com/support/product-lifecycle-tables/sonicos/software
+    checked: "2026-12-19"
+    rows:
+      - {name: "12.5", latest: "12.5.0-03082"}
+      - {name: "12.4", latest: "12.4.3-03670", eoas: "2027-01-31", eol: "2027-06-30"}
+      - {name: "12.1", eoas: "2021-10-31", eol: "2023-03-31"}
+      - {name: "10.2", latest: "10.2.2.4", eol: "2025-11-01"}
+      - {name: "9.0", eol: "2021-10-31"}
 - key: pfsense
   label: pfSense CE
   vendor: Netgate
-  cpes: [a:pfsense:pfsense]
+  cpes: [a:pfsense:pfsense, a:netgate:pfsense]
   cna: [[Netgate, pfSense CE], [Netgate, pfSense]]
   kw: [pfSense CE, pfSense Community Edition]
   example: 2.8.0
   aliases: [pfSense, pfSense Community Edition]
   belongs: [{pattern: '^\s*v?(?:2[0-9])\.\d{2}(?:\.\d+)?(?:-p\d+)?\s*$', to: pfsense-plus}]  # 24.11: pfSense Plus
+  # Netgate's version table with dates, CE versions have a one-digit major; support is only marked with an icon, so no
+  # ends are given
+  releases: {page: 'https://docs.netgate.com/pfsense/en/latest/releases/versions.html', pattern: '(?<![\d.])(?P<version>\d\.\d{1,2}(?:\.\d{1,2})?)(?:-p\d+)?\s+(?P<date>20\d\d-\d\d-\d\d)', lines: 2}
 - key: pfsense-plus
   label: pfSense Plus
   vendor: Netgate
@@ -192,10 +397,14 @@
   kw: [pfSense Plus]
   example: "24.11"
   belongs: [{pattern: '^\s*v?2\.\d+\.\d+', to: pfsense}]  # 2.8.0: pfSense CE
+  # Netgate's version table with dates, Plus versions are year.month; announced versions without a date (TBD) do not
+  # match; support is only marked with an icon
+  releases: {page: 'https://docs.netgate.com/pfsense/en/latest/releases/versions.html', pattern: '(?<![\d.])(?P<version>\d{2}\.\d{2}(?:\.\d{1,2})?)(?:-p\d+)?\s+(?P<date>20\d\d-\d\d-\d\d)', lines: 2}
 - key: opnsense
   label: OPNsense
   vendor: Deciso
   cpes: [a:opnsense:opnsense]
+  cna: [[opnsense, core], [Deciso, OPNsense], [opnsense, opnsense]]
   kw: [OPNsense]
   example: 26.7.7
   where: web_about
@@ -204,38 +413,86 @@
   vendor: Ivanti
   cpes: [a:ivanti:connect_secure, a:pulsesecure:pulse_connect_secure]
   scheme: ivanti
-  cna: [[Ivanti, Connect Secure]]
+  cna: [[Ivanti, Connect Secure], [Ivanti, ICS]]
   kw: [Ivanti Connect Secure, Pulse Connect Secure]
   aliases: [Pulse Secure]
   example: 22.7R2.3
   where: ivanti
+  # documentation list of Connect Secure with all versions, checked 2026-12-19; the R in the versions keeps the page
+  # from being read automatically; support ends only stand in a JavaScript forum page and are left out
+  lines:
+    source: https://www.ivanti.com/support/product-documentation
+    checked: "2026-12-19"
+    rows:
+      - {name: "25.1", latest: "25.1.4.1"}
+      - {name: "22.8", latest: "22.8R2.7"}
+      - {name: "22.7", latest: "22.7R2.15"}
+      - {name: "22.6", latest: "22.6R2.3"}
+      - {name: "22.5", latest: "22.5R2.4"}
+      - {name: "22.4", latest: "22.4R2"}
+      - {name: "9.1", latest: "9.1R18.9"}
 - key: netscaler-gateway
   label: NetScaler Gateway (Citrix Gateway)
   vendor: Cloud Software Group (Citrix)
-  cpes: [a:citrix:netscaler_gateway, a:citrix:gateway]
-  cna: [[Citrix, NetScaler Gateway], [NetScaler, NetScaler Gateway]]
+  cpes: [a:citrix:netscaler_gateway, a:citrix:gateway, o:citrix:netscaler_gateway_firmware, o:citrix:gateway_firmware]
+  cna: [[Citrix, NetScaler Gateway], [NetScaler, NetScaler Gateway], [NetScaler, Gateway], [Citrix NetScaler, Gateway]]
   kw: [NetScaler Gateway, Citrix Gateway]
   example: 14.1-29.72
   hint: citrix
   normalize: [netscaler]
   where: netscaler
+  older_unsaid: true
+  # same firmware, builds and dates as NetScaler ADC (the matrix names them together as NetScaler ADC and Gateway
+  # firmware)
+  lines:
+    source: https://www.citrix.com/support/product-lifecycle/product-matrix
+    checked: "2026-12-19"
+    rows:
+      - {name: "14.1", latest: "14.1-73.66", released: "2023-08-08", eoas: "2029-08-08", eol: "2030-08-08"}
+      - {name: "13.1", latest: "13.1-64.43", released: "2021-09-15", eoas: "2026-09-15", eol: "2027-09-15"}
+      - {name: "13.0", released: "2019-05-15", eoas: "2023-07-15", eol: "2024-07-15"}
+      - {name: "12.1", released: "2018-05-25", eoas: "2022-05-30", eol: "2023-05-30"}
 - key: zyxel-firewall
   label: Zyxel Firewalls (ATP/USG FLEX)
   vendor: Zyxel
   # NVD names the firmware per model (checked 2026-11-02): the common ones; Zyxel is a CNA and names the series
-  cpes: [o:zyxel:usg_flex_100_firmware, o:zyxel:usg_flex_200_firmware, o:zyxel:usg_flex_500_firmware, o:zyxel:usg_flex_700_firmware, o:zyxel:atp100_firmware, o:zyxel:atp200_firmware, o:zyxel:atp500_firmware, o:zyxel:atp800_firmware]
+  cpes: [o:zyxel:usg_flex_100_firmware, o:zyxel:usg_flex_200_firmware, o:zyxel:usg_flex_500_firmware, o:zyxel:usg_flex_700_firmware, o:zyxel:atp100_firmware, o:zyxel:atp200_firmware, o:zyxel:atp500_firmware, o:zyxel:atp800_firmware, o:zyxel:zld]
   cna: [[Zyxel, ATP series firmware], [Zyxel, USG FLEX series firmware], [Zyxel, USG FLEX 50(W) series firmware], [Zyxel, "USG20(W)-VPN series firmware"], [Zyxel, USG FLEX H series firmware]]
   kw: [Zyxel ATP, USG FLEX, Zyxel]
   aliases: [USG FLEX, ZyWALL ATP, Zyxel ATP, ZLD]
   example: "5.38"
   hint: per_model
   where: zyxel
+  # firmware announcements in Zyxel's own community for ATP and USG FLEX (ZLD 5.x); the USG FLEX H series has its own
+  # numbers (1.x) and is not included; no support ends per version
+  releases: {page: 'https://community.zyxel.com/en/categories/190', pattern: 'ATP Series - V(?P<version>\d+\.\d+) ?Patch', lines: 2}
+  lines:
+    source: https://community.zyxel.com/en/categories/190
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.45", latest: "5.45"}
+      - {name: "5.43", latest: "5.43"}
+      - {name: "5.42", latest: "5.42 Patch 1"}
+      - {name: "5.41", latest: "5.41"}
+      - {name: "5.40"}
+      - {name: "5.39", latest: "5.39 Patch 1"}
 - key: barracuda-cloudgen
   label: Barracuda CloudGen Firewall
   vendor: Barracuda
   cpes: []
   kw: [Barracuda]
   hint: nocpe
+  # the release-notes pages list all release notes in their navigation; ends of support are stated per month (last day
+  # of the month used); 8.3 is marked EoS there without a date
+  releases: {page: 'https://documentation.campus.barracuda.com/wiki/spaces/NGFEOL/pages/756023350', pattern: '(?<![\d.])(?P<version>\d{1,2}\.\d{1,2}\.\d{1,2}) Release Notes', lines: 2}
+  lines:
+    source: https://documentation.campus.barracuda.com/wiki/spaces/NGFEOL/pages/5505032/End-of-Support+for+CloudGen+Firewall+Firmware
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.5", latest: "10.5.2", eol: "2028-11-30"}
+      - {name: "10.0", latest: "10.0.2", eol: "2027-05-31"}
+      - {name: "9.0", latest: "9.0.6", eol: "2027-03-31"}
+      - {name: "8.3", latest: "8.3.4"}
 - key: sns-firmware
   label: Stormshield Network Security (SNS)
   vendor: Stormshield
@@ -255,20 +512,33 @@
   aliases: [Securepoint NextGen UTM, Black Dwarf, Terra Firewall]
   example: 14.0.4
   version_cmd: "CLI: system info get · Web-UI: Dashboard → Firmware"
+  # changelog in Securepoint's wiki, beta and reseller previews are left out; no support ends are published there
+  releases: {page: 'https://wiki.securepoint.de/UTM/Changelog', pattern: 'Build (?P<version>\d+\.\d+\.\d+(?:\.\d+)?)(?![\d.]| ?Beta| ?Reseller)', lines: 2}
 - key: securepoint-vpn
   label: Securepoint VPN Client
   vendor: Securepoint
   cpes: [a:securepoint:openvpn-client]
+  cna: [[Securepoint, Securepoint SSL VPN Client], [Securepoint, Securepoint SSL VPN Client v2]]
   kw: [Securepoint VPN]
   example: 2.0.42
+  # official repository of the Windows VPN client
+  releases: {github: 'Securepoint/openvpn-client', lines: 2}
 - key: sophos-utm
   label: Sophos UTM (SG)
   vendor: Sophos
   cpes: [a:sophos:unified_threat_management, a:sophos:unified_threat_management_software]
+  cna: [[Sophos, SG UTM], [Sophos, Sophos UTM]]
   kw: [Sophos UTM]
   aliases: [Sophos SG, Astaro]
   example: 9.720-3
   hint: sophos_utm
+  # only version 9 exists; end of life 2026-06-30, customers with a valid licence are supported until it ends, at the
+  # latest 2026-12-31; newest version from the UTM download page
+  lines:
+    source: https://docs.sophos.com/nsg/product-retirement-calendar/index.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "9", latest: "9.724-2.1", eol: "2026-06-30"}
 - key: sophos-connect
   label: Sophos Connect (VPN-Client)
   vendor: Sophos
@@ -276,12 +546,38 @@
   kw: [Sophos Connect]
   example: 2.4.0
   hint: nocpe
+  # Sophos' release notes of the client; 2.1 and 2.0 are the current macOS line; maintenance releases (MR) only come
+  # from the static rows
+  releases: {page: 'https://docs.sophos.com/releasenotes/output/en-us/nsg/connect_rn.html', pattern: 'Sophos Connect (?P<version>\d+\.\d+)(?: MR-?\d+)?(?: \([\d.]+\))?(?: - (?:macOS|Windows))?\s+Released on (?P<date>\d{1,2} [A-Z][a-z]+,? \d{4})', lines: 2}
+  lines:
+    source: https://docs.sophos.com/releasenotes/output/en-us/nsg/connect_rn.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "2.5", latest: "2.5 MR2"}
+      - {name: "2.4", latest: "2.4"}
+      - {name: "2.3", latest: "2.3 MR3"}
+      - {name: "2.2", latest: "2.2 MR1"}
+      - {name: "2.1", latest: "2.1"}
+      - {name: "2.0", latest: "2.0 MR1"}
+      - {name: "1.4", latest: "1.4 MR1"}
 - key: sophos-ztna
   label: Sophos ZTNA
   vendor: Sophos
   cpes: []
   kw: [Sophos ZTNA]
   hint: nocpe
+  # versions of the ZTNA gateway (release notes) and their ends (retirement calendar; 2.1 and later have none declared);
+  # the agents update through Sophos Central
+  releases: {page: 'https://docs.sophos.com/releasenotes/output/en-us/wsp/ztna_gateway_rn.html', pattern: 'ZTNA (?P<version>\d+\.\d+(?:\.\d+)?)(?: update)?(?: and (?:ZTNA )?\d+\.\d+(?:\.\d+)?)?\s+Released on (?P<date>[A-Z][a-z]+ \d{1,2}, \d{4})', lines: 2}
+  lines:
+    source: https://docs.sophos.com/nsg/product-retirement-calendar/index.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "2.3", latest: "2.3", released: "2026-10-06"}
+      - {name: "2.2", latest: "2.2.1", released: "2026-01-13"}
+      - {name: "2.1", latest: "2.1.2", released: "2024-07-10"}
+      - {name: "2.0", eol: "2025-10-01"}
+      - {name: "1.0", eol: "2025-10-01"}
 - key: lancom-lcos-fx
   label: LANCOM R&S Unified Firewalls (LCOS FX)
   vendor: LANCOM Systems
@@ -289,18 +585,62 @@
   kw: [LCOS FX, Unified Firewall]
   aliases: [R&S Unified Firewalls, Rohde & Schwarz Unified Firewall]
   example: 10.13 RU5
+  # newest versions from the release-notes PDFs of the vendor (Release_Notes_FX on rs-nc.rohde-schwarz.com, 11.2 RU5 is
+  # from December 2026); the RU/SU suffix keeps the page from being read automatically
+  lines:
+    source: https://rs-nc.rohde-schwarz.com/de/service-support/lifecycle-management/betriebssysteme/lcos-fx-release
+    checked: "2026-12-19"
+    rows:
+      - {name: "11.2", latest: "11.2 RU5"}
+      - {name: "11.1", latest: "11.1 RU9"}
+      - {name: "10.13", latest: "10.13 SU9"}
+      - {name: "10.12"}
 - key: genugate
   label: genua genugate
   vendor: genua
   cpes: [a:genua:genuagate, o:genua:genuagate_firmware, o:genua:genuagate]
   kw: [genugate]
-  example: 10.5 p9
+  example: 10.8 p6
+  # genua's release table; patch numbers from the patch names (G1130_003 = 11.3 p3), last day of the month where only a
+  # month is stated; 10.0 is the certified 10.0Z
+  releases: {page: 'https://kunde.genua.de/produkte/genugate', pattern: 'genugate (?P<version>\d{1,2}\.\d{1,2})Z?\s+[A-Z]\w{2,8}\.? \d{4}', lines: 2}
+  lines:
+    source: https://kunde.genua.de/produkte/genugate
+    checked: "2026-12-19"
+    rows:
+      - {name: "11.4", latest: "11.4", eol: "2027-10-31"}
+      - {name: "11.3", latest: "11.3 p3", eol: "2027-04-30"}
+      - {name: "11.2", latest: "11.2 p4", eol: "2026-10-31"}
+      - {name: "11.1", latest: "11.1 p1", eol: "2026-04-30"}
+      - {name: "11.0", latest: "11.0 p7", eol: "2028-03-31"}
+      - {name: "10.9", latest: "10.9 p8", eol: "2026-09-30"}
+      - {name: "10.8", latest: "10.8 p6", eol: "2025-04-30"}
+      - {name: "10.7", latest: "10.7 p9", eol: "2027-07-30"}
+      - {name: "10.6", latest: "10.6 p6", eol: "2024-04-30"}
+      - {name: "10.0", latest: "10.0 p28", eol: "2027-06-30"}
 - key: genucenter
   label: genua genucenter
   vendor: genua
   cpes: []
+  cna: [[genua, genucenter]]
   kw: [genucenter]
   hint: nocpe
+  # genua's release table; patch numbers from the patch names (Z900_002 = 9.0p2), month ends used; 9.1 (autumn 2027),
+  # 8.7 (spring 2026), 8.6 (autumn 2025) and 8.3 (summer 2024) only have a season as end and therefore no date
+  releases: {page: 'https://kunde.genua.de/produkte/genucenter', pattern: 'genucenter (?P<version>\d{1,2}\.\d{1,2})Z?\s+[A-Z]\w{2,8}\.? \d{4}', lines: 2}
+  lines:
+    source: https://kunde.genua.de/produkte/genucenter
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.1", latest: "9.1"}
+      - {name: "9.0", latest: "9.0p2", eol: "2028-06-30"}
+      - {name: "8.8", latest: "8.8p3", eol: "2026-12-31"}
+      - {name: "8.7", latest: "8.7p2"}
+      - {name: "8.6", latest: "8.6p3"}
+      - {name: "8.5", latest: "8.5p3", eol: "2025-06-30"}
+      - {name: "8.4", latest: "8.4p4", eol: "2024-12-31"}
+      - {name: "8.3", latest: "8.3p4"}
+      - {name: "8.0", latest: "8.0p11", eol: "2025-06-30"}
 - key: clavister
   label: Clavister NetShield / cOS
   vendor: Clavister
@@ -308,12 +648,27 @@
   kw: [Clavister]
   aliases: [cOS Core, NetWall]
   example: 14.00.17
+  # the vendor's life cycle table lists the maintained lines of cOS Core (14, 15) and cOS Stream (4, runs NetShield)
+  # with version and date; no support ends are published there
+  releases: {page: 'https://www.clavister.com/info-hub/software-lifecycle/', pattern: 'Clavister cOS (?:Core|Stream) \d+\.\d+(?: LTS)?\s+(?P<version>\d+\.\d+\.\d+)\s+(?P<date>\d{4}-\d\d-\d\d)', lines: 2}
+  lines:
+    source: https://www.clavister.com/info-hub/software-lifecycle/
+    checked: "2026-12-19"
+    rows:
+      - {name: "15.00", latest: "15.00.10", released: "2025-03-03"}
+      - {name: "14.00", latest: "14.00.21", released: "2021-11-19"}
+      - {name: "4.10", latest: "4.10.03", released: "2025-10-03"}
+      - {name: "4.00", latest: "4.00.08", released: "2024-02-09"}
 - key: forcepoint-ngfw
   label: Forcepoint NGFW
   vendor: Forcepoint
   cpes: [a:forcepoint:next_generation_firewall, a:forcepoint:next_generation_firewall_security_management_center]
+  cna: [[Forcepoint, NGFW Engine], [forcepoint, next generation firewall], [forcepoint, next generation firewall security management center], [Forcepoint, NGFW Security Engine], [Forcepoint, Forcepoint Security Engine (NGFW)]]
   kw: [Forcepoint NGFW, Forcepoint]
   example: 7.2.2
+  # list of the NGFW Engine release notes in Forcepoint's documentation portal (7.1 to 7.5); the support dates need
+  # JavaScript and are left out
+  releases: {page: 'https://help.forcepoint.com/docs/FlexEdge_Secure_SD-WAN_Documentation.html', pattern: '(?<!\w)Engine (?:Hotfix \d+ )?Release Notes (?P<version>\d+\.\d+\.\d+)', lines: 2}
 - key: hillstone
   label: Hillstone Networks (StoneOS)
   vendor: Hillstone Networks
@@ -321,29 +676,93 @@
   kw: [Hillstone, StoneOS]
   example: 5.5R10
   hint: nocpe
+  # release lines and dates from Hillstone's press releases; its documentation needs JavaScript and the support pages
+  # refuse automated access, so no newest patch is given
+  lines:
+    source: https://www.hillstonenet.com/more/company/press-releases/
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.5R12", released: "2025-10-16"}
+      - {name: "5.5R11", released: "2024-08-27"}
+      - {name: "5.5R10", released: "2023-01-23"}
+      - {name: "5.5R9"}
 - key: huawei-usg
   label: Huawei USG / HiSecEngine
   vendor: Huawei
   cpes: [o:huawei:usg6000v_firmware, o:huawei:usg9500_firmware, o:huawei:secospace_usg6600_firmware, o:huawei:secospace_usg6300_firmware, o:huawei:secospace_usg6500_firmware]
   kw: [Huawei USG]
   aliases: [HiSecEngine]
-  example: V600R007C20
+  example: V500R005C20SPC600
+  # Huawei's software and life cycle pages need JavaScript or a login, so only line names without newest patch or dates;
+  # V500 and V600R006/R007C00 from PSIRT advisories of 2020/2021, V600R025C00 from a datasheet title on e.huawei.com,
+  # V600R007C20 was not found on a public vendor page
+  lines:
+    source: https://www.huawei.com/en/psirt/security-advisories/2021/huawei-sa-20210210-01-memoryleak-en
+    checked: "2026-12-19"
+    rows:
+      - {name: "V600R025C00"}
+      - {name: "V600R007C00"}
+      - {name: "V600R006C00"}
+      - {name: "V500R005C20"}
+      - {name: "V500R005C00"}
+      - {name: "V500R001C60"}
+      - {name: "V500R001C30"}
 - key: checkpoint-vpn-client
   label: Check Point Remote Access VPN Client
   vendor: Check Point
-  cpes: [a:checkpoint:endpoint_security_vpn]
+  cpes: [a:checkpoint:endpoint_security_vpn, a:checkpoint:remote_access_clients]
   kw: [Remote Access VPN, Endpoint Security VPN]
   example: E88.70
+  # Check Point supports every client version on its own (18 months), so E89 is listed per version with the Windows date
+  # where both platforms exist (E89.40, .23, .22, .10, .02 and .01 are macOS only); E88 to E86 carry the end of their
+  # newest version
+  lines:
+    source: https://www.checkpoint.com/support-services/support-life-cycle-policy/
+    checked: "2026-12-19"
+    rows:
+      - {name: "E89.40", latest: "E89.40", eol: "2028-03-31"}
+      - {name: "E89.31", latest: "E89.31", eol: "2028-05-31"}
+      - {name: "E89.30", latest: "E89.30", eol: "2028-04-30"}
+      - {name: "E89.26", latest: "E89.26", eol: "2028-03-31"}
+      - {name: "E89.25", latest: "E89.25", eol: "2028-01-31"}
+      - {name: "E89.23", latest: "E89.23", eol: "2027-12-31"}
+      - {name: "E89.22", latest: "E89.22", eol: "2027-10-31"}
+      - {name: "E89.21", latest: "E89.21", eol: "2027-12-31"}
+      - {name: "E89.20", latest: "E89.20", eol: "2027-11-30"}
+      - {name: "E89.10", latest: "E89.10", eol: "2026-10-31"}
+      - {name: "E89.05", latest: "E89.05", eol: "2027-02-28"}
+      - {name: "E89.02", latest: "E89.02", eol: "2026-09-30"}
+      - {name: "E89.01", latest: "E89.01", eol: "2026-07-31"}
+      - {name: "E89.00", latest: "E89.00", eol: "2026-12-31"}
+      - {name: "E88", latest: "E88.72", eol: "2026-11-30"}
+      - {name: "E87", latest: "E87.71", eol: "2025-07-31"}
+      - {name: "E86", latest: "E86.80", eol: "2025-05-31"}
 - key: checkpoint-management
   label: Check Point Security Management / Smart-1
   vendor: Check Point
   cpes: [a:checkpoint:quantum_security_management, a:checkpoint:multi-domain_security_management]
+  cna: [[checkpoint, Quantum Security Management], [checkpoint, multi-domain security management]]
   kw: [Security Management, Smart-1, SmartConsole]
   aliases: [Smart-1, SmartCenter, MDS]
   example: R81.20
   hint: checkpoint
   normalize: [checkpoint]
   where: checkpoint
+  # same releases and dates as the gateways (the life cycle policy has one table, Security Gateway & Management); takes
+  # from sc1.checkpoint.com, checked 2026-12-19
+  lines:
+    source: https://www.checkpoint.com/support-services/support-life-cycle-policy/
+    checked: "2026-12-19"
+    rows:
+      - {name: "R82.20", latest: "R82.20 Take 17", eol: "2030-09-30"}
+      - {name: "R82.10", latest: "R82.10 Take 54", eol: "2030-06-30"}
+      - {name: "R82", latest: "R82 Take 134", eol: "2029-04-30"}
+      - {name: "R81.20", latest: "R81.20 Take 176", eol: "2027-05-31"}
+      - {name: "R81.10", latest: "R81.10 Take 187", eol: "2026-03-31"}
+      - {name: "R81", eol: "2024-10-31"}
+      - {name: "R80.40", eol: "2024-04-30"}
+      - {name: "R80.30", eol: "2022-09-30"}
+      - {name: "R80.20", eol: "2022-09-30"}
 - key: watchguard-vpn
   label: WatchGuard Mobile VPN with SSL / IKEv2
   vendor: WatchGuard
@@ -351,32 +770,78 @@
   kw: [WatchGuard Mobile VPN]
   example: "12.11"
   hint: nocpe
+  # there are no release notes of their own for the client; WatchGuard's advisory list names the fixed client versions,
+  # so latest means the newest version with a security fix (the client follows the Fireware numbers); IKEv2 uses the
+  # client of the operating system
+  releases: {page: 'https://psirt.watchguard.com/', pattern: 'Mobile VPN with SSL Client\s*>= ?[\d.]+, ?< ?[\d.]+\s*>= ?(?P<version>\d+\.\d+(?:\.\d+)?)', lines: 2}
 - key: endian
   label: Endian Firewall
   vendor: Endian
   cpes: [a:endian:firewall, a:endian:firewall_community]
   kw: [Endian]
   example: 3.3.25
+  # changelog section of the help centre for the appliances (5.x, 6.x); 3.3 is the Community edition, whose newest
+  # version is 3.3.25
+  releases: {page: 'https://help.endian.com/hc/en-us/sections/206408608-Changelog', pattern: 'Changelog for Version (?P<version>\d+\.\d+\.\d+) - (?P<date>\d{4}-\d\d-\d\d)', lines: 2}
+  lines:
+    source: https://help.endian.com/hc/en-us/sections/360004371358-Community
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.9", latest: "6.9.10"}
+      - {name: "6.7", latest: "6.7.1"}
+      - {name: "5.2", latest: "5.2.30"}
+      - {name: "3.3", latest: "3.3.25"}
 - key: ipfire
   label: IPFire
   vendor: IPFire Project
   cpes: [a:ipfire:ipfire]
+  cna: [[IPFire.org, IPFire], [ipfire, ipfire]]
   kw: [IPFire]
   normalize: [ipfire_core]  # "2.27 - Core Update 174" (web UI) → 2.27 Core 174
   example: 2.29 Core 195
+  # the blog announces every Core Update (207 on 2026-12-18); only the newest one is maintained; the word Core in the
+  # version keeps the page from being read automatically
+  lines:
+    source: https://www.ipfire.org/blog
+    checked: "2026-12-19"
+    rows:
+      - {name: "2.29", latest: "2.29 Core 207"}
 - key: untangle
   label: Arista NG Firewall (Untangle)
   vendor: Arista Networks
   cpes: [a:untangle:ng_firewall, a:arista:ng_firewall, a:untangle:untangle_firewall_ng]
+  cna: [[Arista Networks, Arista Edge Threat Management - Arista Next Generation Firewall (NGFW)], [untangle, ng firewall], [arista, ng firewall], [untangle, untangle firewall ng], [Arista Networks, Arista Edge Threat Management - Arista NG Firewall]]
   kw: [NG Firewall, Untangle]
   aliases: [Untangle]
   example: "17.3"
+  # Arista's list of changelogs per line; the patch versions 17.5.1 and 17.4.1 stand inside the changelogs; no support
+  # ends are published there
+  releases: {page: 'https://wiki.edge.arista.com/index.php/Changelogs', pattern: '(?<![\d.])(?P<version>\d+\.\d+(?:\.\d+)?) Changelog', lines: 2}
+  lines:
+    source: https://wiki.edge.arista.com/index.php/Changelogs
+    checked: "2026-12-19"
+    rows:
+      - {name: "17.5", latest: "17.5.1"}
+      - {name: "17.4", latest: "17.4.1"}
+      - {name: "17.3"}
 - key: kerio-control
   label: Kerio Control
   vendor: GFI (Kerio)
   cpes: [a:gfi:kerio_control, a:kerio:control]
   kw: [Kerio Control]
   example: 9.4.5
+  # GFI's release page with all versions; patch numbers (p1, p2) only come from the static rows; no support ends are
+  # published there
+  releases: {page: 'https://gfi.ai/resource/keriocontrol-product-releases/', pattern: 'Version (?P<version>\d+\.\d+\.\d+(?:\.\d+)?)(?: ?p\d+| Patch \d+)?(?![\d.])(?:\s{1,5}Released: (?P<date>[A-Z][a-z]+ \d{1,2}, \d{4}))?', lines: 2}
+  lines:
+    source: https://gfi.ai/resource/keriocontrol-product-releases/
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.0", latest: "10.0.1p1"}
+      - {name: "9.6", latest: "9.6.1p2", released: "2026-02-10"}
+      - {name: "9.5", latest: "9.5.0p3", released: "2025-06-05"}
+      - {name: "9.4", latest: "9.4.5p2"}
+      - {name: "9.3", latest: "9.3.6.1"}
 - key: juniper-secure-connect
   label: Juniper Secure Connect
   vendor: Juniper Networks
@@ -384,9 +849,34 @@
   kw: [Juniper Secure Connect]
   example: 25.4.13.31
   hint: nocpe
+  # version history in the newest release notes found (February 2026, PDF); the second number is the platform (4
+  # Windows, 3 macOS, 2 iOS, 1 Android); no support ends are stated
+  lines:
+    source: https://networkingdocs.hpe.com/documentation/us/en/software/secure-connect/release-notes/jsc-feb-2026/jsc-feb-2026.pdf
+    checked: "2026-12-19"
+    rows:
+      - {name: "25.4", latest: "25.4.14.03"}
+      - {name: "24.3", latest: "24.3.4.73"}
+      - {name: "24.2", latest: "24.2.2.4"}
+      - {name: "24.1", latest: "24.1.5.30"}
+      - {name: "23.4", latest: "23.4.13.16"}
+      - {name: "23.3", latest: "23.3.4.71"}
+      - {name: "23.2", latest: "23.2.2.3"}
+      - {name: "22.3", latest: "22.3.4.61"}
+      - {name: "22.2", latest: "22.2.2.2"}
+      - {name: "22.1", latest: "22.1.5.10"}
+      - {name: "21.4", latest: "21.4.12.20"}
+      - {name: "21.3", latest: "21.3.4.52"}
+      - {name: "21.2", latest: "21.2.2.1"}
+      - {name: "21.1", latest: "21.1.5.01"}
+      - {name: "20.4", latest: "20.4.12.13"}
+      - {name: "20.3", latest: "20.3.4.51"}
+      - {name: "20.1", latest: "20.1.5.00"}
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: sns-smc
+  cpes: [a:stormshield:stormshield_management_center]
+  cna: [[Stormshield, Stormshield Management Center]]
 
 # ---------------------------------------------------------------- Windows Server roles (0.1.45) – the Windows Server CPEs, a filter word picks the role
 - key: windows-rras
@@ -412,6 +902,18 @@
   aliases: [NCP Client, NCP Secure Entry Client]
   example: "13.18"
   where: client_about
+  # NCP discontinues per major version (13.x as of 2027-01-01, 12.x and older already, without a date); 14 to 12 are the
+  # Windows client, 7 the Linux client, 4 the macOS (4.74) and Android (4.30) client
+  releases: {page: 'https://www.ncp-e.com/en/service-resources/download-vpn-client/version-information', pattern: 'NCP Secure Enterprise Windows Client\s+pdf, \d+ KB\s+Version\s+(?P<version>\d+\.\d+)', lines: 1}
+  lines:
+    source: https://www.ncp-e.com/en/service-resources/download-vpn-client/version-information
+    checked: "2026-12-19"
+    rows:
+      - {name: "14", latest: "14.10"}
+      - {name: "13", eol: "2027-01-01"}
+      - {name: "12"}
+      - {name: "7", latest: "7.01"}
+      - {name: "4", latest: "4.74"}
 - key: ncp-vpn-server  # no CPE in NVD (checked 2026-11-02)
   label: NCP Secure Enterprise VPN Server / Management
   vendor: NCP engineering
@@ -421,6 +923,18 @@
   example: "13.10"
   hint: nocpe
   where: web_about
+  # NCP discontinues per major version; 14 to 12 are the VPN and HA Server (13.x ends 2027-01-01, 12.x and older already
+  # discontinued without a date), 8 and 7 the Management Server (7.x ended 2026-10-01)
+  releases: {page: 'https://www.ncp-e.com/en/service-resources/download-vpn-client/version-information', pattern: 'NCP Secure Enterprise VPN Server (?:Win|Linux)\s+pdf, \d+ KB\s+Version\s+(?P<version>\d+\.\d+)', lines: 1}
+  lines:
+    source: https://www.ncp-e.com/en/service-resources/download-vpn-client/version-information
+    checked: "2026-12-19"
+    rows:
+      - {name: "14", latest: "14.30"}
+      - {name: "13", eol: "2027-01-01"}
+      - {name: "12"}
+      - {name: "8", latest: "8.30"}
+      - {name: "7", eol: "2026-10-01"}
 - key: sonicwall-netextender
   label: SonicWall NetExtender
   vendor: SonicWall
@@ -429,3 +943,12 @@
   kw: [NetExtender]
   example: "10.3.0"
   where: client_about
+  # release notes of the Windows client (10.3) and the older combined release notes (10.2); Linux clients are numbered
+  # separately (10.2.8xx); no support ends stated
+  releases: {page: 'https://www.sonicwall.com/support/technical-documentation/docs/netextender-windows_release_notes/Content/release_notes.htm', pattern: 'Version (?P<version>\d+\.\d+\.\d+)(?![\d.])', lines: 2}
+  lines:
+    source: https://www.sonicwall.com/support/technical-documentation/docs/netextender-release_notes/Content/release_notes.htm
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.3", latest: "10.3.6"}
+      - {name: "10.2", latest: "10.2.341"}

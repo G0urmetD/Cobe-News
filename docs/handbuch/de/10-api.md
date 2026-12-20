@@ -333,7 +333,7 @@ Sicherung.
 | `cobe_news_channel_pending_items` | `channel_id`, `type` | was ein Kanal noch senden muss (höchstens alle 5 Minuten berechnet) |
 | `cobe_news_channel_delivery_attempts_24h` | `channel_id`, `type` | Zustellversuche eines Kanals in den letzten 24 Stunden ([Zustellprotokoll](/docs/benachrichtigungen#zustellprotokoll), ohne Tests) |
 | `cobe_news_channel_delivery_failures_24h` | `channel_id`, `type` | davon fehlgeschlagen |
-| `cobe_news_delivery_attempts_total` | `kind`, `type`, `outcome` | Zähler seit dem Start: Versuche nach Art (`rule`, `forward`, `weekly`, `test`, `personal`), Kanaltyp bzw. persönlichem Weg und Ergebnis (`ok`, `http`, `timeout`, `blocked`, `smtp`, `error`) |
+| `cobe_news_delivery_attempts_total` | `kind`, `type`, `outcome` | Zähler seit dem Start: Versuche nach Art (`rule`, `forward`, `weekly`, `test`, `personal`), Kanaltyp bzw. persönlichem Weg und Ergebnis (`ok`, `partial`, `http`, `timeout`, `blocked`, `smtp`, `error`) |
 | `cobe_news_personal_deliveries` | `status`, `way` | persönliche Zustellungen von Vendor News nach Zustand (`pending`, `sending`, `failed`) und Weg (`email`, `desktop`, `teams`) |
 | `cobe_news_personal_backlog` | – | 1, wenn die letzte Runde persönlicher Zustellungen mit Rest aufhören musste |
 | `cobe_news_backup_last_ok` | – | 1: letzter Sicherungsversuch geklappt, 0: fehlgeschlagen |

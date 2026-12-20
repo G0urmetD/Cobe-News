@@ -7,31 +7,48 @@
 - key: dell-idrac
   label: Dell iDRAC9
   vendor: Dell
-  cpes: [o:dell:idrac9_firmware]
-  cna: [[Dell, Integrated Dell Remote Access Controller 9], [Dell, iDRAC9]]  # Dell's newer records: "iDRAC9" (CVE-2026-23855)
+  cpes: [o:dell:idrac9_firmware, o:dell:emc_idrac9_firmware, a:dell:idrac9]
+  cna: [[Dell, Integrated Dell Remote Access Controller 9], [Dell, iDRAC9], [Dell, Integrated Dell Remote Access Controller]]  # Dell's newer records: "iDRAC9" (CVE-2026-23855)
+  excluded_names: [Integrated Dell Remote Access Controller 7, Integrated Dell Remote Access Controller 8, Integrated Dell Remote Access Controller 10]
   kw: [iDRAC]
   aliases: [iDRAC 9, Integrated Dell Remote Access Controller 9]
   example: 7.00.00.181
   where: idrac
+  # Dell's site refuses automated reading; lines and versions from Dell's own CVE texts (14G stays on 7.00.00, 15G/16G
+  # on 7.20 and later), the newest 7.30 version is left out.
+  lines:
+    source: https://nvd.nist.gov/vuln/detail/CVE-2026-23855
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.30"}
+      - {name: "7.20", latest: "7.20.30.50"}
+      - {name: "7.10"}
+      - {name: "7.00.00", latest: "7.00.00.184"}
 - key: hpe-ilo
   label: HPE iLO 6
   vendor: HPE
-  cpes: [o:hpe:integrated_lights-out_6_firmware]
+  cpes: [o:hpe:integrated_lights-out_6_firmware, o:hp:integrated_lights-out_6]
+  cna: [[Hewlett Packard Enterprise (HPE), HPE Integrated Lights-Out 6 (iLO 6)], [Hewlett Packard Enterprise (HPE), HPE Integrated Lights-Out], [hpe, integrated lights-out 6 firmware]]
   kw: [iLO 6]
   aliases: [Integrated Lights-Out 6]
   example: "1.62"
   where: ilo
+  # HPE's iLO 6 changelog; one sequence of versions, the major is the line.
+  releases: {page: 'https://servermanagementportal.ext.hpe.com/docs/redfishservices/ilos/ilo6/ilo6_changelog', pattern: 'iLO 6 v?(?P<version>\d\.\d\d(?:\.\d\d)?) new features', lines: 1}
 
 # ---------------------------------------------------------------- added 0.1.45 (Katalog-Erweiterung)
 - key: hpe-ilo5
   label: HPE iLO 5
   vendor: HPE
-  cpes: [o:hpe:integrated_lights-out_5_firmware, o:hp:integrated_lights-out_5_firmware]
+  cpes: [o:hpe:integrated_lights-out_5_firmware, o:hp:integrated_lights-out_5_firmware, o:hp:integrated_lights-out_5]
+  cna: [["Hewlett Packard Enterprise (HPE)", "HPE Integrated Lights-Out"]]
   kw: [iLO 5]
   aliases: [Integrated Lights-Out 5]
   example: "3.10"
   where: ilo
-- key: hpe-ilo7  # no CPE in NVD yet (checked 2026-11-02)
+  # HPE's iLO 5 changelog; the major is the line.
+  releases: {page: 'https://servermanagementportal.ext.hpe.com/docs/redfishservices/ilos/ilo5/ilo5_changelog', pattern: 'iLO 5 v?(?P<version>\d\.\d\d(?:\.\d\d)?) new features', lines: 1}
+- key: hpe-ilo7  # no CPE in NVD yet (checked 2026-12-18)
   label: HPE iLO 7
   vendor: HPE
   cpes: []
@@ -40,6 +57,9 @@
   example: "1.12"
   hint: nocpe
   where: ilo
+  cna: [["Hewlett Packard Enterprise (HPE)", "HPE Integrated Lights-Out (iLO) 7"], ["Hewlett Packard Enterprise (HPE)", "HPE Integrated Lights-Out 7 (iLO 7)"], ["Hewlett Packard Enterprise (HPE)", "HPE Integrated Lights-Out"]]
+  # HPE's iLO 7 changelog; the major is the line.
+  releases: {page: 'https://servermanagementportal.ext.hpe.com/docs/redfishservices/ilos/ilo7/ilo7_changelog', pattern: 'iLO 7 v?(?P<version>\d\.\d\d(?:\.\d\d)?) new features', lines: 1}
 - key: dell-idrac10  # checked 2026-11-03 against CVE-2026-35155 and CVE-2026-23855: Dell's CNA rows say "Dell / iDRAC10", NVD's CPE is o:dell:idrac10_firmware
   label: Dell iDRAC10
   vendor: Dell
@@ -48,6 +68,14 @@
   kw: [iDRAC10, iDRAC 10]
   example: "1.20.25.00"
   where: idrac
+  # Dell's site refuses automated reading; lines and versions from Dell's own CVE texts, the newest 1.30 version is left
+  # out.
+  lines:
+    source: https://nvd.nist.gov/vuln/detail/CVE-2026-23855
+    checked: "2026-12-19"
+    rows:
+      - {name: "1.30"}
+      - {name: "1.20", latest: "1.20.70.50"}
 - key: lenovo-xcc
   label: "Lenovo XClarity Controller (XCC)"
   vendor: Lenovo
@@ -56,6 +84,8 @@
   aliases: [XCC, XClarity]
   example: "9.40"
   where: bmc
+  # XCC builds and versions differ per server model, as Lenovo's advisory LEN-156781 shows.
+  no_lines: models
 - key: fujitsu-irmc  # no CPE in NVD (checked 2026-11-02)
   label: Fujitsu iRMC
   vendor: "Fsas Technologies (Fujitsu)"
@@ -64,14 +94,25 @@
   aliases: [iRMC S5, iRMC S6]
   hint: nocpe
   where: bmc
+  # iRMC firmware is released per server model and controller generation; Fujitsu's security pages refuse automated
+  # reading.
+  no_lines: models
 - key: dell-openmanage-enterprise
   label: "Dell OpenManage Enterprise (OME)"
   vendor: Dell
   cpes: [a:dell:openmanage_enterprise, a:dell:emc_openmanage_enterprise, a:dell:openmanage_enterprise-modular]
   kw: [OpenManage Enterprise]
   aliases: [OME, OME-Modular]
-  example: "4.4.0"
+  example: 4.8.0
   where: web_about
+  # Dell's site refuses automated reading; 4.8.0 and 4.7.0 from Dell's own CVE texts, the older lines from its support
+  # matrices.
+  lines:
+    source: https://nvd.nist.gov/vuln/detail/CVE-2026-101209
+    checked: "2026-12-19"
+    rows:
+      - {name: "4.8", latest: "4.8.0"}
+      - {name: "4.7", latest: "4.7.0"}
 - key: mfp-hp
   label: "HP Drucker / MFP (Firmware)"
   vendor: HP Inc.
@@ -80,14 +121,21 @@
   aliases: [LaserJet, HP FutureSmart]
   hint: mfp
   where: firmware_dashboard
+  # Firmware is released per printer model; HP's support pages need JavaScript, so no list could be checked.
+  no_lines: models
 - key: mfp-canon
   label: "Canon Drucker / MFP (Firmware)"
   vendor: Canon
   cpes: []
+  cna: [[Canon Inc., "i-SENSYS*"], [Canon Inc., "imageRUNNER*"], [Canon Inc., "imageCLASS*"], [Canon Inc., "Color imageCLASS*"], [Canon Inc., "imagePRESS*"], [Canon Inc., "imageFORCE*"], [Canon Inc., "Satera*"], [Canon Inc., "C1127*"], [Canon Inc., "C1333*"], [Canon Inc., "1238*"], [Canon Inc., "MF842*"], [Canon Inc., Canon Office/Small Office Multifunction Printers and Laser Printers]]
+  models: true
   kw: [Canon imageRUNNER, Canon printer, Canon i-SENSYS]
   aliases: [imageRUNNER, i-SENSYS]
   hint: mfp
   where: firmware_dashboard
+  # Canon's advisories name no common version (firmware comes per device from the local sales company); no release page
+  # found.
+  no_lines: models
 - key: mfp-kyocera
   label: "Kyocera Drucker / MFP (Firmware)"
   vendor: Kyocera
@@ -96,14 +144,20 @@
   aliases: [TASKalfa, ECOSYS]
   hint: mfp
   where: firmware_dashboard
+  # Kyocera's advisories name firmware packages per system (FIT numbers), no common release lines.
+  no_lines: models
 - key: mfp-konica-minolta
   label: "Konica Minolta Drucker / MFP (Firmware)"
   vendor: Konica Minolta
   cpes: []
+  cna: [[Konica Minolta, Multiple MFPs], [Konica Minolta, bizhub], ["Konica Minolta, Inc.", Multiple products in bizhub series]]
+  models: true
   kw: [Konica Minolta, bizhub]
   aliases: [bizhub]
   hint: mfp
   where: firmware_dashboard
+  # Firmware is released per device through the service partner; no public list was found.
+  no_lines: models
 
 # ---------------------------------------------------------------- added 0.1.54
 # AMD processors: NVD lists them per model (hundreds of CPEs, newer records often none) – AMD is a CNA and names the
@@ -112,23 +166,37 @@
 - key: amd-epyc
   label: AMD EPYC Processors (Firmware, SEV)
   vendor: AMD
+  scheme: agesa
   cpes: []
   cna: [[AMD, AMD EPYC], [AMD, AMD EPYC Embedded], [AMD, 1st Gen AMD EPYC Processors], [AMD, 2nd Gen AMD EPYC Processors], [AMD, 3rd Gen AMD EPYC Processors], [AMD, 4th Gen AMD EPYC Processors], [AMD, 5th Gen AMD EPYC Processors]]
   kw: [AMD EPYC, EPYC, SEV-SNP]
   aliases: [EPYC, AMD SEV, AMD SEV-SNP]
+  example: GenoaPI 1.0.0.E
   hint: amd_firmware
   where: amd_firmware
+  # AGESA is numbered per processor family (RomePI, MilanPI, GenoaPI, TurinPI) and shipped in the server vendor's BIOS.
+  no_lines: models
 - key: amd-ryzen
   label: AMD Ryzen Processors (Firmware)
   vendor: AMD
+  scheme: agesa
   cpes: []
-  cna: [[AMD, AMD Ryzen], [AMD, Ryzen], [AMD, AMD Ryzen Threadripper], [AMD, AMD Ryzen Threadripper PRO], [AMD, AMD Ryzen Embedded], [AMD, AMD Ryzen AI], [AMD, AMD Ryzen AI Max]]
+  cna: [[AMD, AMD Ryzen], [AMD, Ryzen], [AMD, AMD Ryzen Threadripper], [AMD, AMD Ryzen Threadripper PRO], [AMD, AMD Ryzen Embedded], [AMD, AMD Ryzen AI], [AMD, AMD Ryzen AI Max], [AMD, AMD Ryzen Embedded R1000], [AMD, AMD Ryzen Embedded R2000], [AMD, AMD Ryzen Embedded V1000]]
   kw: [AMD Ryzen, Ryzen, Threadripper]
   aliases: [Ryzen, Threadripper, Ryzen Embedded]
+  example: ComboAM5PI 1.2.0.3d
   hint: amd_firmware
   where: amd_firmware
+  # AGESA is numbered per platform (ComboAM4v2PI, ComboAM5PI, mobile ones) and shipped in the board vendor's BIOS.
+  no_lines: models
 
 # ---------------------------------------------------------------- endoflife.date products: their vendor
 # (endoflife.date names none – the catalogue would show the first word of the label or the CPE's vendor)
 - key: raspberry-pi
   vendor: Raspberry Pi
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: chromecast
+  cpes: [o:google:chromecast_firmware]
+- key: samsung-mobile
+  cna: [[Samsung Mobile, Samsung Mobile Devices]]
+  models: true  # its records name the monthly security release (SMR Nov-2026), not the phone or its Android

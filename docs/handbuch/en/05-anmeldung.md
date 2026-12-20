@@ -862,9 +862,11 @@ by default**:
 | E-mail | a mail to the address of the account | a [mail server](/docs/benachrichtigungen#e-mail) set up |
 | Desktop | a push to the person's browsers, also with the tab closed | Web Push on the server (`WEB_PUSH`) |
 | Microsoft Teams | a card to the person's own Workflows webhook | outgoing https to Microsoft |
+| Threema | an end-to-end encrypted message to the person's own Threema ID, linked with a code | a [Threema Gateway](/docs/benachrichtigungen#threema-gateway) set up and switched on |
 
 - While a way is off, nobody gets anything through it; the person sees "Switched off by the admin". What came meanwhile
-  is not sent when it is switched on.
+  is not sent when it is switched on. The same goes for an account switched off: active again, it gets only what comes
+  from then on.
 - With Teams switched off there are no personal notifications.
 - A person's Teams webhook may only be a Microsoft address (`*.logic.azure.com`, `*.powerplatform.com`,
   `*.webhook.office.com`, https, port 443) and only a public target. `WEBHOOK_HOSTS` and `WEBHOOK_PRIVATE_NETS` do not
@@ -872,18 +874,19 @@ by default**:
   resolve the name – a private address (Logic Apps over Private Link, say) is "target not allowed".
 - The switches need no re-confirmation – they do not change who may read.
 - **Security stories by own choice** (off by default): with the switch on, **every person** – also without a team – can
-  have security stories of their own choice sent by e-mail or to their Teams webhook
-  ([Security stories by e-mail or Teams](/docs/benachrichtigungen#security-meldungen)), on the ways *E-mail* and
-  *Microsoft Teams* above. For the desktop there are the own [desktop notifications](/docs/benachrichtigungen#desktop).
+  have security stories of their own choice sent by e-mail, to their Teams webhook or by Threema
+  ([Security stories just for you](/docs/benachrichtigungen#security-meldungen)), on the ways *E-mail*,
+  *Microsoft Teams* and *Threema* above. For the desktop there are the own [desktop notifications](/docs/benachrichtigungen#desktop).
   While the switch is off nothing comes, and switching it on brings nothing older. The change is in the audit log
   ("Settings changed").
 
 ### Entering an absence {#teams-abwesenheit}
 
 In the team, tab **Members**, the calendar icon of a person enters their
-[absence](/docs/benachrichtigungen#abwesenheit): from–to, a **deputy from this team** and optionally "Also to me". The
-same rules apply as for the person themselves. The list shows "Away until … – deputy …" and a hint when the deputy is
-away then too.
+[absence](/docs/benachrichtigungen#abwesenheit): from–to, a **deputy from this team**, whether the **deputy's filter**
+applies (by default it does not) and optionally "Also to …". The same rules apply as for the person themselves. The list
+shows "Away until … – deputy …", whose filter applies and a hint when the deputy is away then too or has no way that
+reaches them.
 
 ### Weekly review {#teams-wochenrueckblick}
 
@@ -894,6 +897,8 @@ default**): weekday, time and time zone (Monday 08:00, *Europe/Berlin* by defaul
   [Vendor news of my products](/docs/benachrichtigungen#wochenrueckblick), whose account is active and who have an
   e-mail address. The tab shows how many they are.
 - Switched on or moved, it applies from the next date on – the running week is not sent afterwards.
+- Content: everything since the team's previous review, at most 14 days (the first one 7) – no day is left out when the
+  weekday changes. The mail says the period.
 - Exactly once per team, person and week, also after a restart. After an outage at most the last missed week.
 - Without a [mail server](/docs/benachrichtigungen#e-mail) set up the tab shows a hint and nothing is attempted.
 - At most 200 mails per round; a large team gets the review over a few minutes.

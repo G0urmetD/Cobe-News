@@ -210,7 +210,8 @@ BACKUP_KEY_ID_INFO = b"cobe-news/backup-key-id/v1"
 SEAL_MAGIC = b"CNBK2\n"  # an encrypted backup: magic, salt, nonce prefix, then the sealed chunks
 SEAL_MAGIC_V1 = b"CNBK1\n"  # up to 0.1.23: the same with scrypt N=2^15 – still read
 SEAL_CHUNK = 1 << 20
-# scrypt cost: 2^17 (128 MiB, about half a second) – what current guidance asks for; the container's limit is 512 MB
+# scrypt cost: 2^17 (128 MiB, about half a second) – what current guidance asks for; it runs in the app's container
+# (768 MB since 0.1.60: with 512 MB the backup – a second process plus this – could push the app over the limit)
 _SCRYPT_N = {SEAL_MAGIC: 1 << 17, SEAL_MAGIC_V1: 1 << 15}
 
 

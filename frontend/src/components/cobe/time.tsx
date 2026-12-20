@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Check, Copy } from "lucide-react"
+import { Checkmark16Regular } from "@fluentui/react-icons/headless/svg/checkmark"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
 import { toast } from "sonner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { copyText } from "@/lib/clipboard"
@@ -44,7 +45,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
       }}
       className="rounded p-0.5 text-background/70 outline-none hover:bg-background/15 hover:text-background focus-visible:ring-2 focus-visible:ring-background/40"
     >
-      {done ? <Check className="size-3" /> : <Copy className="size-3" />}
+      {done ? <Checkmark16Regular className="size-3" /> : <Copy16Regular className="size-3" />}
     </button>
   )
 }

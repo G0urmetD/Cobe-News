@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { AlertTriangle, ArrowLeft, Fingerprint, KeyRound, Loader2, Lock, ShieldCheck, ShieldX, Smartphone } from "lucide-react"
+import { ArrowLeft16Regular } from "@fluentui/react-icons/headless/svg/arrow-left"
+import { Fingerprint16Regular } from "@fluentui/react-icons/headless/svg/fingerprint"
+import { Key24Regular } from "@fluentui/react-icons/headless/svg/key"
+import { LockClosed16Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
+import { Phone24Regular } from "@fluentui/react-icons/headless/svg/phone"
+import { ShieldCheckmark24Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldDismiss16Regular } from "@fluentui/react-icons/headless/svg/shield-dismiss"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -36,15 +44,15 @@ function MicrosoftIcon() {
   )
 }
 
+/** A choice between two sign-in ways, shown like the app's pivot tabs: text with a blue bar under the chosen one. */
+const PIVOT =
+  "-mb-px h-9 flex-1 rounded-none border-b-2 border-transparent bg-transparent px-2 text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground data-[state=on]:border-primary data-[state=on]:bg-transparent data-[state=on]:font-semibold data-[state=on]:text-foreground"
+
 function StepHeader({ icon: Icon, title, text }: { icon?: React.ElementType; title: string; text: string }) {
   return (
     <div className="space-y-1.5">
-      {Icon && (
-        <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <Icon className="size-5" />
-        </div>
-      )}
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      {Icon && <Icon className="mb-3 size-6 text-primary" aria-hidden />}
+      <h1 className="text-xl leading-7 font-semibold">{title}</h1>
       <p className="text-sm text-muted-foreground">{text}</p>
     </div>
   )
@@ -212,13 +220,13 @@ export function LoginPage({ resume }: { resume?: Step }) {
       }}
       className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
     >
-      <ArrowLeft className="size-4" /> {t("common.back")}
+      <ArrowLeft16Regular className="size-4" /> {t("common.back")}
     </button>
   )
 
   const errorBox = error && (
     <Alert variant="destructive">
-      {error.blocked ? <ShieldX /> : <AlertTriangle />}
+      {error.blocked ? <ShieldDismiss16Regular /> : <Warning16Regular />}
       <AlertTitle>{error.title}</AlertTitle>
       <AlertDescription>{error.text}</AlertDescription>
     </Alert>
@@ -231,7 +239,7 @@ export function LoginPage({ resume }: { resume?: Step }) {
           <StepHeader title={t("auth.signIn")} text={t("auth.signInText")} />
           {passkeyOk && (
             <Button size="lg" variant="outline" className="h-10 w-full" disabled={pkBusy || loading} onClick={() => void withPasskey()}>
-              {pkBusy ? <Loader2 className="animate-spin" /> : <Fingerprint />} {t("passkey.signIn")}
+              {pkBusy ? <SpinnerIos16Regular className="animate-spin" /> : <Fingerprint16Regular />} {t("passkey.signIn")}
             </Button>
           )}
           {auth.config?.entra_enabled && (
@@ -261,11 +269,17 @@ export function LoginPage({ resume }: { resume?: Step }) {
             className="space-y-4"
           >
             {ldap && (
-              <ToggleGroup type="single" variant="outline" value={source} onValueChange={(v) => v && chooseSource(v as "ldap" | "local")} className="w-full">
-                <ToggleGroupItem value="ldap" className="flex-1">
+              <ToggleGroup
+                type="single"
+                aria-label={t("auth.sourceLabel")}
+                value={source}
+                onValueChange={(v) => v && chooseSource(v as "ldap" | "local")}
+                className="w-full gap-0 rounded-none border-b"
+              >
+                <ToggleGroupItem value="ldap" className={PIVOT}>
                   {t("auth.ad")}
                 </ToggleGroupItem>
-                <ToggleGroupItem value="local" className="flex-1">
+                <ToggleGroupItem value="local" className={PIVOT}>
                   {t("auth.local")}
                 </ToggleGroupItem>
               </ToggleGroup>
@@ -286,7 +300,7 @@ export function LoginPage({ resume }: { resume?: Step }) {
             </Field>
             {errorBox}
             <Button type="submit" size="lg" className="h-10 w-full" disabled={loading || !username || !password}>
-              {loading ? <Loader2 className="animate-spin" /> : <Lock />} {t("auth.continue")}
+              {loading ? <SpinnerIos16Regular className="animate-spin" /> : <LockClosed16Regular />} {t("auth.continue")}
             </Button>
           </form>
         </div>
@@ -295,7 +309,7 @@ export function LoginPage({ resume }: { resume?: Step }) {
       {step === "mfa" && (
         <div className="space-y-6">
           {back}
-          <StepHeader icon={ShieldCheck} title={t("auth.mfaTitle")} text={t("auth.mfaText")} />
+          <StepHeader icon={ShieldCheckmark24Regular} title={t("auth.mfaTitle")} text={t("auth.mfaText")} />
           {/* before the code: a complete code is sent at once */}
           {remember && (
             <ToggleRow
@@ -303,7 +317,7 @@ export function LoginPage({ resume }: { resume?: Step }) {
               description={t("auth.rememberHint")}
               checked={rememberOn}
               onCheckedChange={setRememberOn}
-              className="rounded-xl border px-4 py-3"
+              className="border-y py-3"
             />
           )}
           <fieldset ref={codeBox} disabled={deviceBusy} className="flex justify-center">
@@ -311,7 +325,7 @@ export function LoginPage({ resume }: { resume?: Step }) {
           </fieldset>
           {errorBox}
           <Button size="lg" className="h-10 w-full" disabled={otp.length < 6 || loading || deviceBusy} onClick={() => void sendCode(otp)}>
-            {(loading || deviceBusy) && <Loader2 className="animate-spin" />} {t("auth.verify")}
+            {(loading || deviceBusy) && <SpinnerIos16Regular className="animate-spin" />} {t("auth.verify")}
           </Button>
           <p className="text-center text-xs text-muted-foreground">{t("auth.mfaLost")}</p>
         </div>
@@ -320,7 +334,7 @@ export function LoginPage({ resume }: { resume?: Step }) {
       {step === "password" && (
         <div className="space-y-6">
           {back}
-          <StepHeader icon={KeyRound} title={t("auth.changePwTitle")} text={t("auth.changePwText")} />
+          <StepHeader icon={Key24Regular} title={t("auth.changePwTitle")} text={t("auth.changePwText")} />
           <NewPasswordFields onValid={setNewPassword} />
           {errorBox}
           <Button
@@ -329,7 +343,7 @@ export function LoginPage({ resume }: { resume?: Step }) {
             disabled={!newPassword || loading}
             onClick={() => void run(() => api.post<LoginStep>("/api/auth/password", { new_password: newPassword }))}
           >
-            {loading && <Loader2 className="animate-spin" />} {t("auth.changePwSave")}
+            {loading && <SpinnerIos16Regular className="animate-spin" />} {t("auth.changePwSave")}
           </Button>
         </div>
       )}
@@ -376,14 +390,14 @@ function EnrollStep({ back, onDone }: { back: React.ReactNode; onDone: (res: Log
   return (
     <div className="space-y-6">
       {back}
-      <StepHeader icon={Smartphone} title={t("auth.enrollTitle")} text={info?.reason === "admin" ? t("auth.enrollText") : t("auth.enrollTextAll")} />
+      <StepHeader icon={Phone24Regular} title={t("auth.enrollTitle")} text={info?.reason === "admin" ? t("auth.enrollText") : t("auth.enrollTextAll")} />
       {info?.has_passkey && (
         <Alert>
-          <Fingerprint />
+          <Fingerprint16Regular />
           <AlertDescription>{t("auth.enrollHasPasskey")}</AlertDescription>
         </Alert>
       )}
-      <div className="rounded-2xl border bg-card p-6">
+      <div>
         <TotpEnroll<LoginStep> startUrl="/api/auth/enroll/start" confirmUrl="/api/auth/enroll/confirm" onDone={onDone} />
       </div>
       {passkeyOk && (
@@ -395,7 +409,7 @@ function EnrollStep({ back, onDone }: { back: React.ReactNode; onDone: (res: Log
           </div>
           <p className="text-sm text-muted-foreground">{t("auth.enrollPasskeyText")}</p>
           <Button size="lg" variant="outline" className="h-10 w-full" disabled={busy} onClick={() => void withPasskey()}>
-            {busy ? <Loader2 className="animate-spin" /> : <Fingerprint />} {t("auth.enrollPasskey")}
+            {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Fingerprint16Regular />} {t("auth.enrollPasskey")}
           </Button>
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>

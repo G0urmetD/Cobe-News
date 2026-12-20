@@ -7,7 +7,7 @@ Plus 24.11 typed for pfSense CE) and which release lines exist at all. `check` a
 
 1. ``belongs``   a typed form of another product (catalogue `belongs`) → refused: other_product (+ that product)
 2. its name      the product's label, aliases and vendor in front of the version are dropped
-3. ``normalize`` the product's display-form rules (two_digit_year, netscaler, ise_patch, office_build, nginx_plus, horizon_yymm …)
+3. ``normalize`` the product's display-form rules (two_digit_year, netscaler, ise_patch, office_build, nginx_plus, horizon_yymm, dash_beta …)
 4. build table   a name or build looked up (vCenter/ESXi, Exchange, SQL Server, VMware Tools, GlobalProtect)
 5. the scheme    vendor_versions.validate – strict about words of their own before numbers
 6. ``pattern``   the catalogue's regular expression for the product (Exchange: builds only)
@@ -35,8 +35,8 @@ from app.vendor_versions import MAX_LEN, parse, validate
 
 # reasons whose version is not compared at all when it is stored (the rule says it means something else)
 HARD = frozenset({"other_product", "unknown_build", "build_mismatch", "unknown_name", "implausible", "pattern"})
-# schemes whose versions are no release line of their own (Windows builds, distributions) or checked by their table
-NO_LINES = frozenset({"windows", "distro", "cloud", "vmware", "panos"})
+# schemes whose versions are no release line of their own (Windows builds) or checked strictly by their format
+NO_LINES = frozenset({"windows", "cloud", "panos"})
 INPUT_MAX = 200  # a pasted line (SELECT @@VERSION, nginx -v) – the version taken from it is at most MAX_LEN
 PLAUSIBLE_FACTOR = 1.5  # a major far beyond every known line: 1.5× the highest and 10 more
 PLAUSIBLE_MARGIN = 10
@@ -65,26 +65,34 @@ def _clean(text: str) -> str:
 
 
 def _names(product: dict) -> list[str]:
-    """Names that may stand in front of a version: label (also without vendor and bracket), aliases, keywords."""
+    """Names that may stand in front of a version: label (also without vendor and bracket), vendor, aliases, keywords."""
     label = str(product.get("label") or "")
     vendor = str(product.get("vendor") or "")
     out = [label, re.sub(r"\s*\([^)]*\)", "", label)]
     out += [x for b in re.findall(r"\(([^)]*)\)", label) for x in [b, *b.split(",")]]  # "Cisco Meraki (MS, MR, MX)"
     for n in list(out):
-        if vendor and n.lower().startswith(vendor.lower() + " "):
-            out.append(n[len(vendor) + 1 :])
+        for word in {vendor, re.sub(r"\s*\(.*?\)\s*", " ", vendor).strip()}:  # "Splunk (Cisco)": also "Splunk"
+            if word and n.lower().startswith(word.lower() + " "):
+                out.append(n[len(word) + 1 :])
+    out += [vendor, re.sub(r"\s*\(.*?\)\s*", " ", vendor).strip()]  # the longest name counts: "Argo Project" before "Argo"
     out += [str(a) for a in product.get("aliases") or []] + [str(k) for k in product.get("kw") or []]
     return sorted({n.strip() for n in out if n and len(n.strip()) >= 2}, key=len, reverse=True)
 
 
 def strip_name(product: dict, text: str) -> str:
-    """'HPE iLO 6 v1.62' → 'v1.62', 'SFOS 21.0.1 MR-1-Build272' → '21.0.1 MR-1-Build272' – only when a version is left."""
+    """'HPE iLO 6 v1.62' → 'v1.62', 'SFOS 21.0.1 MR-1-Build272' → '21.0.1 MR-1-Build272' – only when a version is left.
+    The whole name first ("Splunk Enterprise 10.4.0": without the vendor "Enterprise" would be left), then what still stands
+    in front ("Argo Project Argo CD 3.5.6", "Cisco Meraki MX 18.211.5")."""
     t = text
-    vendor = str(product.get("vendor") or "")
-    for word in [vendor, re.sub(r"\s*\(.*?\)\s*", " ", vendor).strip()]:
-        if word and t.lower().startswith(word.lower() + " "):
-            t = t[len(word) + 1 :].lstrip()
+    for _ in range(4):
+        if (cut := _strip_names(product, t)) is None:
             break
+        t = cut
+    return t
+
+
+def _strip_names(product: dict, t: str) -> str | None:
+    """`t` without the product's name in front of it – None: it does not start with one."""
     for n in _names(product):
         if t.lower().startswith(n.lower()):
             rest = t[len(n) :]
@@ -92,7 +100,7 @@ def strip_name(product: dict, text: str) -> str:
                 rest = rest.lstrip(" :/_,-")
                 if re.search(r"\d", rest):
                     return rest
-    return t if re.search(r"\d", t) else text
+    return None
 
 
 # ---------------------------------------------------------------- 3. display forms of a product
@@ -115,7 +123,10 @@ def _netscaler(t: str) -> str:
 def _ise_patch(t: str) -> str:
     """Cisco ISE: "3.2.0.542 Patch 5" (show version: build and patch) → "3.2 Patch 5" as Cisco's records write it; the
     build number is no part of the version."""
-    m = re.fullmatch(r"(?i)(\d+)\.(\d+)(?:\.0)?(?:\.\d{2,5})?\s*(?:,?\s*(?:patch|p)\s*(\d{1,2}))?", t)
+    t = t.removeprefix("v").removeprefix("V")
+    # "2.4(0.357)" in Cisco's bug tool and older records, "002.004(000.357)" in the NVD's CPEs
+    t = re.sub(r"^0*(\d+)\.0*(\d+)\(0+\.\d{3}\)", r"\1.\2.0", t)
+    m = re.fullmatch(r"(?i)(\d+)\.(\d+)(?:\.0)?(?:\.\d{2,5})?\s*(?:[,_-]?\s*(?:patch|p)\s*(\d{1,2}))?", t)
     if not m:
         return t
     return f"{m.group(1)}.{m.group(2)}" + (f" Patch {m.group(3)}" if m.group(3) else ".0")
@@ -171,7 +182,29 @@ def _ipfire_core(t: str) -> str:
     return f"{m.group(1)} Core {m.group(2)}" if m else t
 
 
+def _dash_beta(t: str) -> str:
+    """"2.5.0-b1" for a beta the vendor calls 2.5.0b1 (Checkmk, BIND, Django) or 2.4.7-beta1 (Adobe Commerce) – with a
+    dash the generic rule reads a build, which it is elsewhere (WatchGuard "12.11.6-B728352", Palo Alto's SD-WAN)."""
+    return re.sub(r"(?i)^(v?\d+(?:\.\d+)+)-b(\d+)$", r"\1-beta\2", t)
+
+
+def year_update(t: str) -> str:
+    """ColdFusion: "2025 Update 14" in the release notes and the NVD's CPEs is 2025.0.14 in Adobe's records (the
+    Administrator shows "2025,0,14,331234" with the build)."""
+    if m := re.fullmatch(r"(?i)(?:cf|v)?(20\d{2})(?:(?:\.0)?[\s,_-]*u(?:pdate)?[\s_]*|\.(?!0+$))(\d{1,3})", t):
+        return f"{m[1]}.0.{m[2]}"
+    return t.replace(",", ".") if re.fullmatch(r"20\d{2}(?:,\d{1,7}){2,3}", t) else t
+
+
+def _build_part(t: str) -> str:
+    """Acronis Cyber Protect: "16 (build 39938)" (About) is 16.0.39938 of its installers and some of its records."""
+    m = re.fullmatch(r"(?i)(\d{2})(?:\.0)?(?:\.0)?\s*[,(]?\s*build:?\s*(\d{5})\)?", t)
+    return f"{m[1]}.0.{m[2]}" if m else t
+
+
 NORMALIZE = {
+    "build_part": _build_part,
+    "year_update": year_update,
     "two_digit_year": _two_digit_year,
     "netscaler": _netscaler,
     "ise_patch": _ise_patch,
@@ -181,6 +214,7 @@ NORMALIZE = {
     "horizon_yymm": _horizon_yymm,
     "leading_zeros": _leading_zeros,
     "ipfire_core": _ipfire_core,
+    "dash_beta": _dash_beta,
 }
 
 
@@ -204,6 +238,8 @@ def known_majors(product: dict) -> tuple[set[int], list[str]]:
 
     latest = {m for r in rels if r.get("latest") and (m := major(str(r["latest"]))) is not None}
     majors = latest or {m for n in names if (m := major(n)) is not None}
+    if majors:  # a line the source does not list but the catalogue does (CrushFTP 27) is one to enter as well
+        majors |= {m for r in vendor_catalog.catalog_lines(product) for t in (r.get("latest"), r["name"]) if t and (m := major(str(t))) is not None}
     return majors, names[:6]
 
 
@@ -216,10 +252,13 @@ def example_for(product: dict) -> str:
     if product.get("example"):
         return str(product["example"])
     scheme = product.get("scheme") or "generic"
-    for r in vendor_catalog.product_releases(product):
+    for r in vendor_catalog.release_lines(product):
         latest = str(r.get("latest") or "")
         if latest and parse(scheme, latest) is not None:
             return latest
+    for r in vendor_catalog.release_lines(product):  # lines without a newest version (Android): the line itself
+        if parse(scheme, str(r.get("name") or "")) is not None:
+            return str(r["name"])
     return EXAMPLES.get(scheme, "")
 
 
@@ -284,6 +323,8 @@ def plausible(product: dict, value: str) -> tuple[bool, tuple[str, ...]]:
         return True, ()
     top = max(majors)
     major = v.key[0]
+    if scheme == "distro" and 20_000_000 < major < 21_000_000:
+        return True, ()  # a rolling release names its day (openSUSE Tumbleweed 20260127)
     if not (major in majors or major <= max(top * PLAUSIBLE_FACTOR, top + PLAUSIBLE_MARGIN)):
         return False, tuple(names)
     if product.get("lines_only"):
@@ -294,14 +335,39 @@ def plausible(product: dict, value: str) -> tuple[bool, tuple[str, ...]]:
 # ---------------------------------------------------------------- the check
 
 
+_WORD = re.compile(r"(?i)^version\b\s*:?\s*(?=\S*\d)")  # "Version: 15.85.3", the line of an About window
+_V = re.compile(r"(?i)^v\.?\s?(?=\d)")
+_VMWARE_BUILD = re.compile(r"\d{6,9}|\d+\.\d+\.\d+\.\d+")  # looked up as typed, the name says which product's build it is
+# no version but a range, a list or a date – the number in front would be stored as the version
+# (Debian's "3.0.15-1~deb12u1", "pve-manager/8.2.2/9355359cd7afbae4" and Teams' "1416/1.0.0.2025102802" are versions)
+_SEVERAL = re.compile(r"(?i)[<>=≤≥|]|(?:^|\s)~|\d\s+/\s+v?\d|^\d{1,2}/(?:\d{1,2}/)?\d{4}$|\d\s+(?:-|–|to|bis|and|und|or|oder)\s+v?\d|\d\s*[,;]\s*v?\d")
+
+
+def _model(product: dict, t: str) -> str | None:
+    """The line whose name or label was typed, where it is a model ("ultra-3", "Kindle Scribe 3") and not a release."""
+    from app import vendor_catalog
+
+    k = re.sub(r"[\s_]+", "-", t.lower())
+    names = ((str(r.get("name") or ""), str(r.get("label") or "")) for r in vendor_catalog.product_releases(product))
+    return next((n for n, label in names if re.match(r"[a-z][a-z+]*-", n) and k in (n.lower(), re.sub(r"[\s_]+", "-", label.lower()))), None)
+
+
 def _prepare(product: dict, t: str) -> str:
-    """Steps 2 and 3: the product's name dropped ("iLO 6 v1.62" → "1.62"), its display-form rules applied."""
+    """Steps 2 and 3: the product's name and "Version:", "v" in front dropped ("iLO 6 v1.62" → "1.62"; one stored form,
+    "v15.85.3" is no second version beside 15.85.3), its display-form rules applied. The V of versions that are written
+    with it (Huawei "V500R005C20", TIA Portal "V19": the product's example) stays."""
     scheme = product.get("scheme") or "generic"
     s = t
-    if scheme not in ("vmware", "cloud"):
-        s = strip_name(product, t)
-        if s != t:
-            s = re.sub(r"(?i)^(?:v(?=\d)|version\s*:?\s*)", "", s)
+    if scheme == "generic" and (model := _model(product, t)):
+        for name in (model, t):  # devices: "ultra-3", "Kindle Scribe 3" – the name of the line is the version
+            if parse(scheme, s := name) is not None or parse(scheme, s := strip_name(product, name)) is not None:
+                return s
+    if scheme != "cloud":
+        if scheme != "vmware" or not _VMWARE_BUILD.search(t):
+            s = strip_name(product, t)
+        s = _WORD.sub("", s) if scheme != "windows" or not re.search(r"(?i)\bbuild\b", s) else s  # winver: "Version 24H2 (OS Build 26100.2605)"
+        if not _V.match(str(product.get("example") or "")):
+            s = _V.sub("", s)
     for rule in product.get("normalize") or []:
         if (fn := NORMALIZE.get(rule)) is not None:
             s = _clean(fn(s))
@@ -320,6 +386,9 @@ def check(product: dict, text: str) -> Checked:
         if re.search(b["pattern"], t):
             return Checked(False, t, "other_product", to=b["to"])
     s = _prepare(product, t)
+    for b in product.get("belongs") or []:  # "Jenkins LTS 2.588": without the name it is the other product's as well
+        if re.search(b["pattern"], s):
+            return Checked(False, t, "other_product", to=b["to"])
     key = str(product.get("key") or "")
     if scheme == "vmware":
         release, reason = vmware_builds.lookup(key, s)
@@ -327,6 +396,8 @@ def check(product: dict, text: str) -> Checked:
         release, reason = build_maps.lookup_names(key, s)
     if reason:
         return Checked(False, t, reason, hint=build_maps.hint_of(key))
+    if scheme in ("generic", "distro", "cisco") and not release and _SEVERAL.search(s):
+        return Checked(False, t, "format", hint=product.get("pattern_hint"))  # "<1.2", "1.0 - 2.0", "12/2024", "8,11,14"
     ok, norm, reason = validate(scheme, release or s)
     if not ok:
         return Checked(False, t, reason, hint=product.get("pattern_hint") if reason == "format" else None)
@@ -354,7 +425,7 @@ def _effective(scheme: str, rules_json: str, text: str) -> str | None:
     return _prepare(product, _clean(text))
 
 
-RULE_FIELDS = ("key", "label", "vendor", "scheme", "eol", "source", "aliases", "kw", "belongs", "normalize", "pattern", "pattern_hint", "lines_only")
+RULE_FIELDS = ("example", "key", "label", "vendor", "scheme", "eol", "source", "aliases", "kw", "belongs", "normalize", "pattern", "pattern_hint", "lines_only")
 
 
 def effective(product: dict, text: str | None) -> str | None:
@@ -365,6 +436,8 @@ def effective(product: dict, text: str | None) -> str | None:
     import json
 
     rules = {k: product.get(k) for k in RULE_FIELDS if product.get(k) is not None}
+    if product.get("lines"):
+        rules["lines"] = {"rows": [{k: r[k] for k in ("name", "latest") if r.get(k)} for r in product["lines"].get("rows") or []]}
     blob = json.dumps(rules, sort_keys=True, default=str)
     return _effective(str(product.get("scheme") or "generic"), blob, text)
 

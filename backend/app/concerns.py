@@ -141,7 +141,7 @@ def news_clause(systems: list[dict] | None, words: list[str] | None, *, quiet_to
     if systems is None and words is None:
         return None
     parts = [systems_clause(systems or [], quiet_too=quiet_too)]
-    if (w := words_svc.clause(words or [])) is not None:
+    if (w := words_svc.clause(words or [], older=quiet_too)) is not None:
         parts.append(w)
     return or_(*parts)
 

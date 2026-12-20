@@ -117,7 +117,8 @@ Der Reihe nach prüfen, unter *Einstellungen → Benachrichtigungen*:
 5. **Nur Neues:** Ältere Meldungen, das erste Prüfen eines Produkts und alles, was euer Filter (Art, Schwere)
    ausgelassen hat, kommen nie.
 6. **Ruhezeiten oder „Gesammelt um …“:** Normales wartet bis zum Ende der Ruhezeit bzw. bis zur Uhrzeit.
-7. **Abwesenheit:** In der Zeit geht alles an die Vertretung – außer mit „Trotzdem auch an mich“.
+7. **Abwesenheit:** In der Zeit geht alles an die Vertretung – außer mit „Trotzdem auch an mich“ oder wenn sie
+   es nicht bekommen kann. Was sie [stummgeschaltet](/docs/benachrichtigungen#stummschalten) hat, kommt auch nicht an dich.
 
 Unter jedem Weg steht, wann zuletzt etwas zugestellt wurde, oder der letzte Fehler mit dem nächsten Versuch.
 

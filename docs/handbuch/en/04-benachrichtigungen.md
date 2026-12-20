@@ -28,7 +28,7 @@ On top of that there are ways that concern only you:
 | What | For whom | Where | More |
 |---|---|---|---|
 | Vendor news of your products – by e-mail, desktop push or Microsoft Teams, with quiet hours, absence and weekly review | members of a team, once an admin has allowed the ways | *Settings → Notifications*, tab *Vendor news of my products* | [Vendor news of my products](#meine-produkte) |
-| Security stories of your own choice – by e-mail or Microsoft Teams | everybody, once an admin allows it | *Settings → Notifications*, tab *Security stories* | [Security stories by e-mail or Teams](#security-meldungen) |
+| Security stories of your own choice – by e-mail, Microsoft Teams or Threema | everybody, once an admin allows it | *Settings → Notifications*, tab *Security stories* | [Security stories just for you](#security-meldungen) |
 | News about single CVEs (fix, KEV, EPSS, withdrawn) | everybody | star next to a CVE, sidebar *Watched CVEs* | [Watching CVEs](#cves-beobachten) |
 | End of support as a calendar subscription | everybody (readers: the products from their team) | *Settings → Notifications*, tab *Calendar* | [Calendar (iCal)](#kalender-ical) |
 | Send a story with a comment to your team | members of a team with a forward channel | "Forward to team" in a story and a finding | [Forward to my team](#weiterleiten) |
@@ -148,8 +148,8 @@ other screen – or make the screen you look at the main display:
 ## Vendor news of my products {#meine-produkte}
 
 If you are in a [team](/docs/anmeldung#teams) and products are assigned to you, you can have their Vendor News sent to
-you: by **e-mail**, as a **desktop push** or in **Microsoft Teams**. The part is there only while Teams is switched on
-and you are in a team – or [watch a CVE](#cves-beobachten).
+you: by **e-mail**, as a **desktop push**, in **Microsoft Teams** or by **Threema**. The part is there only while Teams is
+switched on and you are in a team – or [watch a CVE](#cves-beobachten).
 
 ### Switching it on {#meine-produkte-einschalten}
 
@@ -159,6 +159,7 @@ and you are in a team – or [watch a CVE](#cves-beobachten).
    - **E-mail** goes to the address of your account (shown there). Without one the switch cannot be switched on.
    - **Desktop** uses your browsers with "Push with the tab closed" ([above](#desktop-push)). Switch that on there first.
    - **Microsoft Teams** needs your own Workflows webhook ([below](#meine-produkte-teams)).
+   - **Threema** goes to your own Threema ID, which you link once with a code ([below](#meine-produkte-threema)).
 4. Choose **what** comes: *Vulnerabilities*, *Versions & EOL* and/or *[Advisory changed](/docs/vendor-news#aenderungen)*,
    and from which **severity** vulnerabilities and advisory changes come. By default *Vulnerabilities* and
    *Versions & EOL* are on, *Advisory changed* is off, and every severity comes.
@@ -189,6 +190,32 @@ Teams takes the messages through a **workflow** you create yourself. It posts in
   part then shows the error.
 - "Send test" works at most every 10 seconds.
 
+### Linking your Threema ID {#meine-produkte-threema}
+
+Threema is available as a way once an admin has set up the [Threema Gateway](#threema-gateway) and allowed the way
+under [Settings → Teams](/docs/anmeldung#teams-persoenlich). Threema and Threema Work work the same – all you need is
+your Threema ID.
+
+1. Look up your Threema ID: in the Threema app under *My profile* (8 characters, e.g. `ABCD1234`).
+2. In Cobe News, enter the ID at the **Threema** way and click "Send code". Cobe News sends you a Threema message with
+   an eight-digit code.
+3. Enter the code and click "Link". Afterwards it says "Linked: ABCD1234".
+4. Switch on the **Threema** way and click "Save". "Test message" sends a sample.
+
+- The messages are **end-to-end encrypted**: Cobe News encrypts every message itself for the key of your ID. Threema
+  only sees that a message goes to you – not what it says.
+- When linking, Cobe News remembers the **key** of your ID. If it changes (a new device without a backup, a new ID),
+  nothing goes out any more: the link ends and the way shows the reason. Simply link again.
+- The link counts for both – **Vendor news of my products** and **Security stories**. "Unlink" switches Threema off in
+  both. Watched CVEs come through the same ways, so by Threema too.
+- A Threema ID can be linked to one account only. There are at most five codes per hour and person (and three per hour
+  to the same ID); a code is valid for 10 minutes and becomes invalid after five wrong attempts.
+- If an admin changes the Gateway ID, all links end – you then link again.
+- **No code arrived?** If *Settings → Privacy → Block unknown* is on in the Threema app (with Threema Work possibly set
+  by your company), the app silently drops the Gateway ID's messages – Threema still reports them to Cobe News as sent.
+  Add the Gateway ID (`*` and 7 characters – shown at the Threema way while the code is on its way) as a contact in
+  Threema (add a contact by Threema ID), then ask for a new code.
+
 ### What comes and when {#meine-produkte-was}
 
 - **Only what is new.** You get what comes after a way was switched on and after the product was assigned. Older news
@@ -207,9 +234,10 @@ Teams takes the messages through a **workflow** you create yourself. It posts in
 - **Large teams.** With very many recipients Cobe News spreads the sending over several rounds: at most 2000 messages
   and about 30 seconds per round. Whoever has waited longest comes first. The next round follows right away, and the
   other tasks (news, Vendor News, push) go on in between.
-- **Exactly once.** Each story comes at most once per way – also after a restart. If the server refuses (e.g. the mail
-  server cannot be reached), Cobe News tries again later with a growing pause. Not after an error after which the
-  message may have arrived (e.g. a timeout).
+- **Exactly once.** Each story comes at most once per way – also after a restart. If the server says "not now" (e.g.
+  greylisting) or no connection is made at all (e.g. the mail server cannot be reached, the proxy does not let it
+  through), Cobe News tries again later with growing pauses, at most twelve times. If the mail server refuses your address
+  for good, it does not. If the message went out and only the answer is missing, it may have arrived – then not either.
 - A click in the message opens the story in [Vendor News](/docs/vendor-news).
 - **End of support.** With *Versions & EOL* the [warnings](/docs/vendor-news#eol-vorwarnung) 90 and 30 days before the
   end of support of each version entered of your products come as well.
@@ -245,25 +273,36 @@ this tab is there only when you are in a team):
    from now on.
 2. Choose the **deputy**. You can choose an active member of one of your teams that gives you products. The deputy gets
    only the products of teams they are a member of themselves; you keep getting the rest.
-3. Optionally **Also to me**. Otherwise you get none of it in that time.
-4. "Save".
+3. **Do not apply the deputy's filter** (on by default) decides whose filter – systems, severity, kinds – says what the
+   deputy gets for you:
+   - **On:** yours. The deputy gets exactly what you would have got, even where their own filter would leave it out.
+   - **Off:** the deputy's. What it does not let through keeps coming to you.
+4. Optionally **Also to me**. Otherwise you get none of it in that time.
+5. "Save".
 
 - **Exactly once.** Each message comes exactly once per recipient and way – also when the deputy gets the product
-  anyway.
-- **No chains.** If the deputy is away too (or switched off, without a way switched on), nothing is passed on. The
-  messages then come to you, and the tab shows a hint.
+  anyway. What the deputy gets for a product of their own always follows their own filter; one of the two reasons is
+  enough.
+- **No chains.** If the deputy is away too, their account is switched off or no way reaches them (none switched on, no
+  address, no browser …), nothing is passed on. The messages then come to you, and the tab shows a hint.
+- **If it does not arrive after all** – the deputy leaves the team before their quiet hours end, say –, the message goes
+  to you. What the deputy has got never comes to you a second time.
+- **Muted:** what the deputy has [muted](#stummschalten) they do not get for you either – and you do not get it in that
+  time. It stays in the Vendor News. Your own mutes do not count for the deputy.
 - **Private.** [Watched CVEs](#cves-beobachten) never go to the deputy; they keep coming to you.
 - **End.** When the absence ends, everything comes to you again. "End now" ends a running absence at once; what went to
-  the deputy in that time does not come to you again afterwards.
-- The deputy sees in the same tab for whom they are standing in. An admin can also enter the absence in the
-  [team](/docs/anmeldung#teams-abwesenheit).
+  the deputy in that time does not come to you again afterwards. While an absence is running, a later one cannot be
+  entered – end it first.
+- The deputy sees in the same tab for whom they are standing in and whether their filter applies. An admin
+  can also enter the absence in the [team](/docs/anmeldung#teams-abwesenheit).
 
 ### Weekly review {#wochenrueckblick}
 
 If an admin switches on the weekly review for your team, you can switch it on for yourself under
 [*Vendor news of my products*](/settings/notifications?tab=vendor&part=weekly), tab **Weekly review** (off by default).
-It comes once a week by e-mail to the address of your account – from next week on – and sums up the last 7 days of the
-team's products:
+It comes once a week by e-mail to the address of your account – from next week on – and sums up what happened to the
+team's products since the previous review (at most 14 days, the first one 7). The mail says the period. So no day is
+left out when the weekday changes or a review came late:
 
 - new vulnerabilities by severity, the most severe listed,
 - own versions affected now,
@@ -275,15 +314,16 @@ team's products:
 It comes exactly once per team and week, also after a restart. After an outage at most the last missed week comes,
 never several old ones. Without a mail server set up nothing is attempted.
 
-## Security stories by e-mail or Teams {#security-meldungen}
+## Security stories just for you {#security-meldungen}
 
 Security stories of **your own choice** to your e-mail address or your own Teams webhook – like a
 [rule](#regel-systeme), just for you, without an admin. The tab *Security stories* under
 [*Settings → Notifications*](/settings/notifications?tab=news) is there once an admin allows it
 ([Settings → Teams](/docs/anmeldung#teams-persoenlich), off by default) – for every person, also without a team.
 
-1. Switch on **E-mail** (to the address of your account) and/or **Microsoft Teams**. For Teams enter the address of
-   your [Workflows webhook](#meine-produkte-teams) – the same as for vendor news of my products.
+1. Switch on **E-mail** (to the address of your account), **Microsoft Teams** and/or **Threema**. For Teams enter the
+   address of your [Workflows webhook](#meine-produkte-teams) – the same as for vendor news of my products. For Threema
+   you [link your Threema ID](#meine-produkte-threema) – the same link for both.
 2. As for the [desktop notifications](#desktop-einschalten), choose **severities**, **sources**, **topics**, **systems**,
    **keywords** and **Don't show if it contains**. Empty means: all. "Only Palo Alto, only critical": severity
    *Critical*, system "All products of Palo Alto Networks".
@@ -295,9 +335,12 @@ Security stories of **your own choice** to your e-mail address or your own Teams
 - **Later too, as a rule**: when a story matches only later – it is rated higher, its details from the source name
   PAN-OS, it gets the topic "Actively exploited", a new title, a further source carries it fresh –, it comes then; at
   most a week after it arrived. What a story gets only by a recompute (after a catalogue update, say) does not bring it.
+- **Newly exploited**: when CISA or ENISA newly lists a vulnerability as exploited, an older story about it that you
+  have not got yet comes as well ([as with a rule](#nur-neues)).
 - **Only what is new, each story once**: what arrives after a way is switched on – at most once per way, also after a
   restart. **When you widen your choice** (another severity, source, topic, system or word, an exclusion word less),
-  older stories come only through a change of their own after that – no flood of old stories.
+  what matched before and still waits (quiet hours, the 15 minutes) comes as usual; other older stories only through a
+  change of their own after that – no flood of old stories.
 - **No flood**: at most one message every 15 minutes per way. Up to three stories come on their own, more as one summary
   ("12 new security stories") with the ten most urgent (actively exploited or critical first).
 - **Why**: with systems or keywords the message says "Match: PAN-OS".
@@ -307,8 +350,10 @@ Security stories of **your own choice** to your e-mail address or your own Teams
 - **Absence**: while you are [away](#abwesenheit) (without "Also to me"), nothing comes and nothing waits for your
   return – the news list has everything. There is no deputy here.
 - **Muted**: stories whose CVEs you all [muted](#stummschalten) do not come.
-- **Errors**: if the mail server or Teams refuses, Cobe News tries again later with a growing pause; after an error the
-  message may have arrived with (a timeout, say), not. Below the way stands the last delivery or the last error.
+- **Errors**: if the mail server does not accept mail right now (e.g. greylisting), Teams answers with an error or no
+  connection is made, Cobe News tries again later with a growing pause. If the mail server refuses your address for good or
+  only the answer is missing (the message may have arrived), it does not. Below the way stands the last delivery or the
+  last error.
 - While an admin switches the way off or your account is deactivated, nothing comes – not later either. The tab stays
   as long as a way of yours is on: switching off and changing the choice always works, switching on again only once the
   admin allows it.
@@ -526,6 +571,11 @@ Good to know:
   whoever). The message says when it works again.
 - If sending fails, the reason is in the notice (e.g. “the channel rejected the message”) – an admin should then check
   the channel. You can try again right away.
+- "The team's channel is sending right now": Cobe News is sending something else to the channel at this moment. It waits a
+  few seconds by itself; if it takes longer, try again in a moment. Such a try does not count towards the limits.
+- If a Threema channel reached only **some** of its recipients, the notice names who has the message and who misses it
+  (by the recipient's label, otherwise a shortened Threema ID). Click "Forward" again within the next 10 minutes and it
+  goes only to those who miss it.
 - Cobe News does not store who forwarded what.
 - If *Teams* is off or you are in no team, there is no button.
 
@@ -724,6 +774,12 @@ Good to know:
   metadata, "any" and multicast are always blocked, even with an entry. A relay that listens only on the server's
   `127.0.0.1` is reached through the Docker host's address, not through `127.0.0.1`.
 - Errors only show their kind (refused, no connection, TLS …), never the server's text.
+- If the server does not accept **single recipients** (say an address that no longer exists), the mail goes out to the
+  others and is not repeated. Who did not get it is shown with the server's answer on the channel and in the
+  [delivery log](#zustellprotokoll) – also for a test. Remove the address or have it corrected. If it says **temporary**
+  (code 4xx, e.g. greylisting), the address is fine: the recipient misses this one mail, the next one normally arrives.
+- If the server does not accept the whole mail **for now** (code 4xx), Cobe News tries again with a growing pause, as after
+  any error.
 
 ### Mattermost {#mattermost}
 
@@ -766,9 +822,9 @@ subscribed to it – through the ntfy app, without an account. You can use the p
 | Low | 2 | `small_blue_diamond` |
 | Info | 1 | `information_source` |
 
-A tap on the notification opens the story in Cobe News (for a summary the start page). Cobe News sends everything as
-JSON in the body to the server's root – title and text are never in a header; they are plain text (ntfy's Markdown
-stays off), line breaks and control characters are removed. The token goes only in the header
+A tap on the notification opens the story in Cobe News (for a summary exactly its stories as a filtered list). Cobe
+News sends everything as JSON in the body to the server's root – title and text are never in a header; they are plain
+text (ntfy's Markdown stays off), line breaks and control characters are removed. The token goes only in the header
 `Authorization: Bearer …`.
 
 ### Gotify {#gotify}
@@ -790,16 +846,125 @@ rings. The text is plain text (`text/plain`), a tap opens the story in Cobe News
 > the Docker host. They are not available as **personal ways** (vendor news of my products) yet – only as channels for
 > rules and team forwards.
 
+### Threema Gateway {#threema-gateway}
+
+All Threema messages – "Threema" channels, confirmation codes and the personal way – go out from **one Gateway ID** of
+your organisation, in **end-to-end mode**: Cobe News encrypts every message itself (NaCl), Threema does not see the
+text. The gateway is off by default; every message costs credits (bought from Threema).
+
+1. Under [*Settings → Channels & rules*](/settings/rules), click "Configure" in the **Threema Gateway** line.
+2. "Generate key pair": Cobe News generates the key pair and shows the **public key**. It shows the **private key**
+   exactly **once** in a dialog – copy it and keep it safe (e.g. in a password manager); it is never shown again. It is
+   stored encrypted. If you already have a key pair (e.g. from Threema's gateway tools), enter the private key instead
+   (64 hex characters or `private:…`).
+3. Request a Gateway ID in end-to-end mode at gateway.threema.ch and give the public key there. Threema keeps this key
+   for the ID **for good**.
+4. Enter the **Gateway ID** (`*XXXXXXX`) and the **API secret** and save.
+5. "Check": Cobe News asks for the credits and compares the key with the one Threema has for the ID. With your own
+   Threema ID in the field "Test message to" a test message comes as well. There are three answers about the key:
+   - **It matches.** All fine.
+   - **It does not belong to this Gateway ID.** Another one is registered at Threema; nobody could read the messages. So
+     Cobe News sends nothing (the line shows "held – the key does not match"), no test message either, until the right
+     private key is entered and checked.
+   - **Cannot be checked.** Threema names no key for the Gateway ID. That holds nothing back. Send yourself a test
+     message: if you can read it in Threema, the key matches.
+6. **Switch on** and save.
+
+- **Credits**: Cobe News asks for them on "Check" and then every six hours (only while the gateway is on). Below
+  "Warn below" (500 by default) the line shows a warning, and the server log reports it. If Threema refuses a message
+  for lack of credits, it shows 0, the channel shows "No Threema credits left" and tries again later; Cobe News then asks
+  for the credits every 15 minutes.
+- **Back up the private key**: Threema does not take a new key for an existing Gateway ID. If the private key is lost
+  (database and backup gone), the Gateway ID is unusable – you need a new one. So keep the copy from step 2 (or the key
+  you entered) separately; Cobe News' [backup](/docs/sicherung) holds it only encrypted with the master key.
+- **Replacing the key** only makes sense while the Gateway ID has not been requested yet (or for a new Gateway ID). Once
+  "Check" has confirmed the key of the switched-on gateway at Threema, Cobe News refuses to replace it – switch the
+  gateway off first. After a replacement Cobe News sends nothing until you run "Check" (the line shows "held – run
+  "Check"") – and still nothing if the key does not match.
+- **Secrets not readable** (e.g. after a restore with another `SECRET_KEY`): the line shows "held – secrets not
+  readable". Enter the API secret and the **same** private key as before again – this works with the gateway switched on.
+- **Gateway off or held** is a pause for the personal messages: what waited already (in quiet hours, say) is sent
+  afterwards; what came up during the pause is not sent on this way later. What waits expires after a week.
+- **Changing the Gateway ID**: that is a new sender. All recipients of the Threema channels are paused and have to be
+  confirmed again, all personal links end. The API secret has to be entered again.
+- **Proxy**: if `HTTPS_PROXY` is set on the server, the requests go through it by default ("Through the proxy"). The
+  proxy has to allow `msgapi.threema.ch` (gateway) and `broadcast.threema.ch` (only for Threema Broadcast), port 443
+  each. If it refuses, nothing went out: Cobe News shows it as an error and tries again later.
+- Connections go only to `https://msgapi.threema.ch` (TLS verified, public addresses only, timeouts) – never to a
+  configurable address. Cobe News needs no callback and is not reachable from outside; so there are no read receipts.
+
+### Threema {#threema}
+
+A "Threema" channel sends to a list of **confirmed Threema IDs** (at most 50) – Threema and Threema Work. It needs the
+set-up and switched-on [Threema Gateway](#threema-gateway).
+
+1. Create a "Threema" channel, give it a name, save.
+2. Under **Recipients** enter the Threema ID (e.g. `ABCD1234`, optionally a label) and click "Add".
+3. "Send code": the person gets a Threema message with a six-digit code and tells it to you.
+4. Enter the code and click "Confirm". Only then does the ID get stories.
+
+If no code arrives, the person's app probably blocks unknown senders (*Settings → Privacy → Block unknown*, with Threema
+Work possibly set by the company): they add the Gateway ID as a contact in Threema (add a contact by Threema ID), then
+send a new code. Threema reports such messages as sent – Cobe News cannot see it.
+
+- When confirming, Cobe News remembers the **key** of the ID. If it changes, nothing goes to that ID any more: it is
+  **paused** ("paused – key changed") until it is confirmed with a new code. The other recipients still get the story.
+  Cobe News asks for the current key at most hourly when sending – a change is noticed within the hour.
+- A code is valid for 10 minutes; at most one per minute and recipient and 20 per hour and channel; after five wrong
+  attempts it becomes invalid.
+- **Format**: plain text, Threema's own bold only for the headings. Nothing from feeds can trigger Threema formatting
+  (`*`, `_`, `~`) or a mention (`@[…]`). At most 3500 bytes per message, a digest for many stories.
+- If delivery certainly fails for single recipients (e.g. throttled, no connection), Cobe News retries later only for
+  them. It remembers **every story** per recipient, also those of a digest: whoever has it does not get it again on its
+  own.
+- If Threema keeps refusing messages to **one** recipient while the others get them (at least five attempts over at
+  least an hour), it is **paused** ("paused – delivery fails", with the last error) and no longer holds up the channel.
+  "Resume" takes it back without a new code; stories of the pause are not sent later.
+- If the answer is missing or unreadable after sending (a timeout, a broken connection), the message may have arrived:
+  Cobe News counts it as sent and does not send it again (the server log notes it) – rather a lost message than a
+  duplicate.
+
+### Threema Broadcast {#threema-broadcast}
+
+With **Threema Broadcast** (part of Threema Work) a "Threema Broadcast" channel sends to a **distribution list** or a
+**group** of a broadcast ID. Who is in it you manage in Threema Broadcast – Cobe News needs no gateway for it.
+
+1. In Threema Broadcast, create an **API key** under *Settings → Your profile → API Keys*.
+2. In Cobe News create a "Threema Broadcast" channel, enter the key and click "Load".
+3. Pick the **broadcast ID** and the **distribution list or group** from the lists, save and test.
+
+- The API key is a secret: stored encrypted, never returned, sent only to `https://broadcast.threema.ch`. "Load" only
+  reads, nothing is sent.
+- Threema's documentation allows 10 000 requests per day. Cobe News makes at most 9000 for all broadcast channels
+  together and continues the next day after that. If Threema throttles (HTTP 429), Cobe News waits as long as asked.
+- If the answer is missing or unreadable after sending, the message counts as sent – never twice to the whole list or
+  group.
+
 ### Testing, errors and pause {#kanal-testen}
 
 "Test" sends a test message right away with the newest story (or an example story). It is marked as a test and does not
 count as sent. The **saved** channel is tested – so save first. Two tests of the same channel are at least 3 seconds
-apart.
+apart. "The channel is sending right now" means: something else is going out to the channel at this moment – test again in
+a moment.
 
 If sending fails, the story stays open for that channel. Cobe News tries again with a growing pause: 2, 4, 8 … minutes
-up to 6 hours at most. If the service asks for a wait (HTTP 429), Cobe News waits at least that long. A broken channel
-never holds back the others. When a test arrives, error and pause disappear; whatever waits for the retry goes out in
-the next round. Changing the target also resets error and pause.
+up to 6 hours at most. If the service asks for a wait (HTTP 429, or 503 with `Retry-After`), Cobe News waits at least
+that long. A broken channel never holds back the others. When a test arrives, error and pause disappear; whatever
+waits for the retry goes out in the next round. Changing the target also resets error and pause.
+
+**Only one message is refused** (HTTP 400, 413, 422 or a content filter of the mail server) while the channel works
+otherwise: the channel goes on, new stories come without a pause. Cobe News tries the refused message on its own up to
+5 times (after 2, 4, 8 … minutes, at most 30). A summary is halved meanwhile until only the story it is about is left
+– the others arrive. After that Cobe News gives up; it can be sent again by hand in the delivery log. Until then the
+channel shows "Single messages did not arrive, the channel goes on". The same applies when only some recipients of a
+Threema channel were not reached.
+
+**If nothing else arrived yet**, it can be the message or the channel (say a chat that no longer exists). The channel then
+shows the error and pauses for 30 minutes at most. New stories do not wait for the end of this pause: Cobe News tries them
+every two minutes, three messages at a time at most. From the second refusal on it halves a summary. As soon as something
+arrives, the channel goes on. A message is given up only if the channel accepted something since its first attempt – a
+channel that refuses everything loses no story. After a clear error of the channel (sign-in, deleted URL, no connection),
+however, everything waits for the next try.
 
 | Error | What to do |
 |---|---|
@@ -807,17 +972,24 @@ the next round. Changing the target also resets error and pause.
 | This host is not allowed | Teams/Slack: host in `WEBHOOK_HOSTS`; Discord: only `discord.com`. |
 | Sign-in refused | HTTP 401/403 or SMTP sign-in: check token, password or auth header. |
 | Refused by the recipient | HTTP 404/410 (URL deleted, e.g. workflow removed) or recipients refused: check the URL or addresses. |
+| The mail server does not accept the mail right now (temporary) | SMTP code 4xx, e.g. greylisting or a full queue: nothing to do, Cobe News tries again. If it stays, check the mail server. |
 | Throttled by the service | too many messages; Cobe News waits and tries again. |
 | No answer | timeout: check network, proxy and firewall. |
 | TLS error | check the target's certificate; an own CA comes through `CA_FILE`. |
 | Stored secret unreadable | The key changed: enter URL, token or secret again. |
+| The proxy does not let the connection through | Allow the target in the proxy (Threema: `msgapi.threema.ch`, `broadcast.threema.ch`) or check the proxy sign-in. Nothing was sent. |
+| The channel's rules could not be evaluated | The database did not answer in time; Cobe News tries again by itself. If it stays, look into the log. Other channels are not affected. |
+| No Threema credits left | Buy credits for the Threema Gateway; Cobe News tries again later. |
+| No confirmed recipient | Confirm at least one ID with a code in the Threema channel. |
+| Threema refused to send | HTTP 400: is the Gateway ID set up in end-to-end mode? The recipients stay confirmed. |
 
 Every attempt – also every test – is in the [delivery log](#zustellprotokoll), with the HTTP status or SMTP code.
 
 ### Secrets {#geheimnisse}
 
 Webhook URLs (also Mattermost's), the Telegram bot token, topic and token of ntfy, the Gotify token, the HMAC secret,
-the auth header value and the SMTP password are stored encrypted ([master key](term:masterkey) `SECRET_KEY` or the file
+the auth header value, the SMTP password, API secret and private key of the Threema Gateway and the Threema Broadcast
+API key are stored encrypted ([master key](term:masterkey) `SECRET_KEY` or the file
 `data/secret.key`). The browser never gets them back – it only sees "stored" and the host. An empty field on saving
 keeps the old value. Topic and token of ntfy and the Gotify token belong to their server: whoever changes the server has
 to enter them again – they never go to a new target unasked. The server address itself is no secret and is shown.
@@ -925,8 +1097,10 @@ The receiver's response:
 
 - **2xx** means delivered.
 - Cobe News does not follow redirects (3xx) – they count as an error.
-- 401/403 shows "Sign-in refused", 404/410 "Refused by the recipient", 429 "Throttled by the service" (a `Retry-After`
-  is respected), anything else "The other side refused the call".
+- 401/403 shows "Sign-in refused", 404/410 "Refused by the recipient", 429 "Throttled by the service", anything else
+  "The other side refused the call". A `Retry-After` (seconds or a date) is respected with 429 and 503.
+- 400, 413 and 422 count as a refusal of **this one** message: the channel goes on with the next ones (see
+  [Testing, errors and pause](#kanal-testen)).
 - The receiver has 10 seconds to accept the connection and at most 25 seconds per call in total. Answer quickly and do
   long work afterwards.
 
@@ -1095,7 +1269,7 @@ If the receiver requires a sign-in (e.g. n8n with "Header Auth"), Cobe News send
 
 The name consists of letters, digits and hyphens (at most 64 characters). Not allowed are headers Cobe News sets itself
 or that change the request (e.g. `Host`, `Content-Type`, `Content-Length`, `User-Agent`, `Cookie`) and anything starting
-with `X-Cobe-`.
+with `X-Cobe-`. The value consists of ASCII characters – no accents.
 
 If the URL moves to another host, another port or from https to http, you have to enter the HMAC secret and the header
 value again. A stored secret never goes to a new target unasked.
@@ -1392,7 +1566,7 @@ exactly what concerns you. Example "only Palo Alto, only critical":
   parentheses makes none: "CyberArk (Palo Alto Networks)" does not belong to Palo Alto Networks.
 - **Keywords:** your own words, Enter or a comma adds one (at most 30, 2–60 characters each). One is enough, as a whole
   word in the title or teaser, case and accents ignored; a blank and a hyphen are the same ("Citrix Bleed" finds
-  "Citrix-Bleed"). Plain text, no patterns.
+  "Citrix-Bleed"), and so are typographic hyphens and apostrophes ("PAN‑OS", "Let’s Encrypt"). Plain text, no patterns.
 - **Systems or keywords:** one of them is enough – **and** severities, sources, topics and teams apply as well. Both
   empty: no restriction, as before.
 - **Do not send if it contains:** if the title or teaser has one of these words, this rule never sends the story –
@@ -1418,7 +1592,17 @@ events come from then on, not the older ones; removing the team filter works lik
 
 ### Only new stories – no flood of old ones {#nur-neues}
 
-A rule only sends what arrives **after** it was saved or switched on. Older stories are never sent afterwards.
+A rule only sends what arrives **after** it was saved or switched on. Older stories are not sent afterwards – with one
+exception that can be switched off per rule:
+
+- **Report older stories once they are actively exploited** (a switch of the rule, on by default, also for existing
+  rules): when CISA (KEV) or ENISA (EUVD) newly lists a vulnerability as exploited, a story that was there before
+  comes as well – from the backlog, from before the rule, or sent when it was not yet known as exploited. This happens
+  at most once per story and channel, and only when the catalogue's entry is fresh. A catalogue source switched on
+  just now or read for the first time therefore brings no old entries. All other filters of the rule apply: who chose
+  only *Critical* does not get a high story this way either.
+
+Otherwise:
 
 - **New or re-enabled rule:** counts from that moment. What arrived while it was off does not come. The order of
   arrival decides: a story from a fetch that was running when you saved comes along.
@@ -1441,7 +1625,8 @@ A rule only sends what arrives **after** it was saved or switched on. Older stor
 
 - After every fetch round Cobe News looks at what is new. Every 10 minutes it also checks everything – so a story that
   was rated higher in the meantime follows as well.
-- Each story goes out **at most once per channel** – even when several rules send it to the same channel.
+- Each story goes out **at most once per channel** – even when several rules send it to the same channel. Only when it
+  is later [newly listed as exploited](#nur-neues) does it come once more.
 - **Up to 3** stories of a round come one by one (oldest first). **More** come as **one summary**: the 10 most
   important, the rest counted – first actively exploited and critical ones, then what concerns your products, then by
   severity and the newest first. Rules with different languages get separate messages.
@@ -1475,21 +1660,25 @@ attempt and outcome:
 | Outcome | Meaning |
 |---|---|
 | Delivered | accepted (HTTP 2xx or accepted by the mail server) |
+| Partly delivered | the mail server took the mail but not for every recipient – they are named with its answer |
 | HTTP 4xx/5xx | the receiver refused – with the status |
 | Timeout | no answer in time |
 | Blocked by the egress guard | the target is not allowed (see [Allowed targets](#webhook-ziele)) – nothing was sent |
 | SMTP error | the mail server refused – with its reply code (e.g. 550) when it gave one |
 | Error | DNS, TLS, connection, secret unreadable … |
 
-Filter by channel, outcome ("Failures only" or one kind of failure), kind and period (24 hours, 7 or 30 days). The arrow
-on the right opens all attempts of a delivery, with a short error text and the duration.
+Filter by channel, outcome ("Failures only" or one kind of failure), kind and period (24 hours, 7 or 30 days). The
+arrow on the right opens all attempts of a delivery, with a short error text and the duration – and whether only this
+message or only some recipients were affected. "Last automatic attempt" means Cobe News does not try it again by
+itself.
 
 **Never in the log:** the content of a message, webhook URLs (not even their path), tokens, the ntfy topic, the HMAC
 secret, auth headers, SMTP credentials and the receiver's answers. The error text is cleaned on top: addresses only
-with their host, anything that looks like a token or an e-mail address replaced. A **forward** holds neither sender nor
-comment – only team and story. A **weekly review** names the person who got it (only admins see the log), never the
-mail. **Personal ways** (vendor news of my products) belong to each person and are not in the log – the bottom of the
-tab shows only their numbers of the last 24 hours.
+with their host, anything that looks like a token or an e-mail address replaced. The only exception are the recipients
+of an email channel the mail server did not accept. A **forward** holds neither sender nor comment – only team and
+story. A **weekly review** names the person who got it (only admins see the log), never the mail. **Personal ways**
+(vendor news of my products) belong to each person and are not in the log – the bottom of the tab shows only their
+numbers of the last 24 hours.
 
 ### Send again {#erneut-senden}
 
@@ -1500,6 +1689,8 @@ way with the egress check; a generic webhook gets the same `id` when it is the s
   personal ways, never for channels.
 - **If it arrives,** it counts as sent (the next round does not send it again), and the channel's error and pause end as
   after a successful test. **If it fails,** everything stays as the round left it – it is still retried automatically.
+- **Never twice:** if Cobe News is sending to this channel itself right now, the click waits until that is done and
+  sends only what is still missing.
 - **Only once:** if the delivery has arrived meanwhile (also through an automatic retry), another click sends nothing.
   What the channel got meanwhile is not sent again; if the stories were deleted meanwhile, there is nothing to send.
 - **Throttled:** the same channel at most every 5 seconds, at most 20 times in 10 minutes per admin.

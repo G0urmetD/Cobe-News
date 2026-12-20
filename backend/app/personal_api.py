@@ -1,5 +1,6 @@
 """The signed-in person's own notifications about the Vendor News of their products (app/personal.py): e-mail to the
-own address, desktop push to the own browsers, a Microsoft Teams Workflows webhook of their own. Only the own
+own address, desktop push to the own browsers, a Microsoft Teams Workflows webhook of their own, the own linked Threema
+ID (0.1.61, linked under /api/me/threema – app/threema_link.py). Only the own
 settings – there is no id in any path. The Teams URL is taken, checked and stored encrypted; it is never sent back
 (only its host)."""
 
@@ -13,7 +14,7 @@ from fastapi import APIRouter, Query
 from pydantic import ConfigDict, Field
 from sqlalchemy import func, select, update
 
-from app import absence, concerns, notify, personal, quiet, teams, weekly
+from app import absence, concerns, notify, personal, quiet, teams, threema, threema_link, weekly
 from app import systems as systems_svc
 from app import settings as settings_store
 from app.quiet import DEFAULT_TZ, DEFAULT_URGENT
@@ -61,6 +62,7 @@ async def _out(db: Db, user, p: PersonNotify | None) -> dict:  # noqa: ANN001
         "email": {"on": bool(p and p.email_on), "address": address or None, "address_ok": bool(address and teams.MAIL.fullmatch(address)), "state": personal.state_out(p, "email")},
         "desktop": {"on": bool(p and p.desktop_on), "devices": int(devices), "state": personal.state_out(p, "desktop")},
         "teams": {"on": bool(p and p.teams_on), "url_set": bool(p and p.teams_url_enc), "url_hint": personal.masked(p), "state": personal.state_out(p, "teams")},
+        "threema": {"on": bool(p and p.threema_on), **await threema_link_out(db, user.id), "state": personal.state_out(p, "threema")},
         # 0.1.35: quiet hours and what is urgent (app/quiet.py), the absence and whom the person stands in for
         # (app/absence.py), the weekly review of the own teams (app/weekly.py)
         "schedule": quiet.out(p.schedule if p else None),
@@ -75,6 +77,18 @@ async def _out(db: Db, user, p: PersonNotify | None) -> dict:  # noqa: ANN001
     }
 
 
+async def threema_link_out(db: Db, user_id: uuid.UUID) -> dict:
+    """The person's Threema link as the ways show it: linked (usable now – the Gateway ID it went through still set) and
+    the ID – never the key."""
+    link = await threema_link.link_of(db, user_id)
+    gw_id = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "") or ""
+    return {"linked": threema_link.active(link, gw_id), "threema_id": link.threema_id if threema_link.state(link) == "active" else None}
+
+
+async def threema_linked(db: Db, user_id: uuid.UUID) -> bool:
+    return (await threema_link_out(db, user_id))["linked"]
+
+
 @router.get("")
 async def get_mine(user: Reader, db: Db) -> dict:
     return await _out(db, user, await db.get(PersonNotify, user.id))
@@ -84,6 +98,7 @@ class MineIn(_M):
     email_on: bool = False
     desktop_on: bool = False
     teams_on: bool = False
+    threema_on: bool = False
     kinds: list[Literal["vendor_vuln", "vendor_version", "vendor_change"]] = Field(min_length=1, max_length=3)
     min_severity: Literal["critical", "high", "medium", "low", "info"] = "info"
     # 0.1.54: only the Vendor News of these systems (a catalogue vendor – each of its products – or a product, as a
@@ -97,7 +112,7 @@ class MineIn(_M):
 async def _row(db: Db, user) -> PersonNotify:  # noqa: ANN001
     p = await db.get(PersonNotify, user.id)
     if p is None:
-        p = PersonNotify(user_id=user.id, kinds=list(personal.DEFAULT_KINDS), min_severity="info", state_email={}, state_desktop={}, state_teams={}, schedule={}, weekly_on=False)
+        p = PersonNotify(user_id=user.id, kinds=list(personal.DEFAULT_KINDS), min_severity="info", state_email={}, state_desktop={}, state_teams={}, state_threema={}, schedule={}, weekly_on=False)
         db.add(p)
     return p
 
@@ -122,7 +137,7 @@ async def put_mine(body: MineIn, user: Reader, db: Db) -> dict:
                 raise api_error(422, f"teams_url_{exc.category}") from exc
             p.teams_url_enc, p.teams_host = encrypt_str(url), (urlsplit(url).hostname or "").lower()
         p.state_teams = {}  # another target: its old error and pause do not count
-    want = {"email": body.email_on, "desktop": body.desktop_on, "teams": body.teams_on}
+    want = {"email": body.email_on, "desktop": body.desktop_on, "teams": body.teams_on, "threema": body.threema_on}
     for way, on in want.items():
         was = bool(getattr(p, f"{way}_on"))
         if on and not was:
@@ -130,6 +145,8 @@ async def put_mine(body: MineIn, user: Reader, db: Db) -> dict:
                 raise api_error(409, "way_off", way=way)  # the admin has not allowed it
             if way == "email" and not (user.email and teams.MAIL.fullmatch(user.email)):
                 raise api_error(409, "no_address")
+            if way == "threema" and not await threema_linked(db, user.id):
+                raise api_error(409, "threema_link_required")  # linked first (a one-time code to the own ID)
             setattr(p, f"{way}_since", now)  # only what comes from now on
             setattr(p, f"state_{way}", {})
         if way == "teams" and on and not p.teams_url_enc:
@@ -185,6 +202,7 @@ class DailyIn(_M):
     email: str | None = Field(default=None, pattern=HM)
     desktop: str | None = Field(default=None, pattern=HM)
     teams: str | None = Field(default=None, pattern=HM)
+    threema: str | None = Field(default=None, pattern=HM)
 
 
 class ScheduleIn(_M):
@@ -249,6 +267,7 @@ class AbsenceIn(_M):
     end: date
     deputy_id: uuid.UUID
     also_me: bool = False
+    ignore_deputy_filter: bool = True
 
 
 async def _in_team(db: Db, user) -> None:  # noqa: ANN001
@@ -270,7 +289,7 @@ async def my_deputies(user: Reader, db: Db, q: Annotated[str, Query(max_length=1
 async def put_absence(body: AbsenceIn, user: Reader, db: Db) -> dict:
     await _in_team(db, user)
     try:
-        await absence.put(db, user.id, body.start, body.end, body.deputy_id, body.also_me)
+        await absence.put(db, user.id, body.start, body.end, body.deputy_id, body.also_me, ignore_deputy_filter=body.ignore_deputy_filter)
     except absence.AbsenceError as exc:
         raise api_error(exc.status, exc.code) from exc
     await db.commit()

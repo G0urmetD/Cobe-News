@@ -192,6 +192,10 @@ Was bewusst abgelehnt wird, mit Hinweis im Formular:
 - **GlobalProtect:** ein Build, den die Release Notes keinem Hotfix zuordnen (z. B. `6.3.3-c1199`) – dann den Hotfix
   (`6.3.3-hN`) eintragen.
 
+Der Name davor stört nicht: `Splunk Enterprise 10.4.0`, `FortiOS 7.4.8`, `v15.85.3` und `Version: 15.85.3` werden ohne
+ihn gespeichert. Ein Bereich, eine Liste oder ein Datum (`<1.2`, `1.0 - 2.0`, `12/2024`) ist keine Version und wird
+abgelehnt – dann je Version einen Eintrag anlegen.
+
 ### Plausibilitätsprüfung {#plausibilitaet}
 
 Eine Version muss zu den Release-Linien des Produkts passen (endoflife.date, mit dem Katalog geliefert und täglich
@@ -205,6 +209,20 @@ Manche Produkte haben nur einen Teil der Linien: **Mozilla Firefox ESR** nur die
 **Jenkins LTS** nur die LTS-Linien (2.555, 2.568 …). Eine Version dazwischen, die auf keiner davon liegt – `134.0` bei
 Firefox ESR, `2.500.1` bei Jenkins LTS –, lehnt das Formular ab und nennt die Linien; meist ist es das andere Produkt
 (Mozilla Firefox, Jenkins weekly). Eine Linie, die neuer ist als alle bekannten, geht auch hier.
+
+### Unbekannte Versionen {#unbekannte-versionen}
+
+Manche Version hat die richtige Form, aber es gibt sie nicht: `4.35` bei TeamViewer, dessen Linie 4 mit 4.1 endete.
+Darum vergleicht das Formular sie mit allen Versionen, die in den Schwachstellen- und Release-Daten des Produkts
+vorkommen. Widersprechen sie ihr, fragt es nach – mit dem, was bekannt ist („4.35 ist in keiner Quelle bekannt. In Linie
+4 bekannt: 4.1.8107. Neueste bekannte Version: 15.85.4“). Dann den Tippfehler korrigieren oder **„Trotzdem eintragen“**
+wählen: Die Quellen sind nicht immer vollständig, gesperrt wird nichts.
+
+- Versionen, die **neuer** sind als alles Bekannte, gehen ohne Rückfrage – außer die Nummer ist unrealistisch hoch.
+- Sind zu wenige Versionen eines Produkts bekannt oder hat jedes Modell eigene Nummern, fragt das Formular nicht nach.
+- Eine unbekannte Version, die niemand bestätigt hat, trägt die Markierung **„Version unbekannt – bitte prüfen“**. Ihre
+  Schwachstellen bleiben sichtbar, aber statt „Betroffen“ steht dort, dass zuerst die Version zu prüfen ist. Zahlen,
+  Dringlichkeit und Benachrichtigungen ändern sich dadurch nicht.
 
 ### Getrennte Produkte {#getrennte-produkte}
 
@@ -311,7 +329,8 @@ hat, dass sie noch so läuft**, und wer:
 - **„Bestätigen“** („läuft noch so“) bestätigt sie, ohne etwas zu ändern. Nichts wird neu bewertet, die
   [Dringlichkeit](#dringlichkeit) bleibt, wie sie ist.
 - **„Alle bestätigen“** bestätigt alle fälligen Versionen eines Produkts oder eines Teams auf einmal – nach einer
-  Rückfrage. Vorher wirklich nachsehen: Eine falsche Version macht die Bewertung unzuverlässig.
+  Rückfrage. Vorher wirklich nachsehen: Eine falsche Version macht die Bewertung unzuverlässig. Unbekannte und nicht
+  mehr gültige Versionen bleiben dabei stehen, sie brauchen einen eigenen Blick.
 
 Ist eine Version länger als die eingestellte Frist nicht bestätigt (Standard 90 Tage), steht an ihr **„Bitte prüfen“** –
 auf der Karte, in der Liste, im Reiter „Versionen“ der Schublade („seit 120 Tagen nicht bestätigt“) und bei den
@@ -326,6 +345,9 @@ Grund an der Karte („Eintrag passt nicht mehr – bitte korrigieren“). Sie w
 „möglicherweise betroffen“; „Bestätigen“ ändert daran nichts, nur Korrigieren. Ein Eintrag aus der Zeit vor einer
 Tabelle, den sie übersetzen kann (`2019 CU15` bei Exchange), wird gleich richtig verglichen – die Karte zeigt
 „gewertet als 15.2.1748“.
+
+**Unbekannte Versionen:** Eine Version, die [keine Quelle kennt](#unbekannte-versionen), steht ebenfalls hier, bis jemand
+sie korrigiert oder mit **„Version stimmt“** bestätigt, dass es sie gibt – auch Einträge aus der Zeit vor dieser Prüfung.
 
 **Wer zuständig ist:** Ist *Teams* eingeschaltet und gehört ein Produkt zu Teams, sehen und bestätigen dessen
 Teammitglieder seine Versionen. Für alle anderen Produkte – und für alle, solange Teams aus ist – sind die Admins
@@ -346,8 +368,8 @@ Für jede eingetragene Version rechnet Vendor News aus, was zu tun ist:
 - **Zielversion** – die kleinste Version **eurer** Release-Linie, die die meisten der Lücken schließt, die diese
   Version betreffen. Jeder Kandidat wird mit denselben Daten geprüft wie eure Version (Hotfix-Stände, Builds). Die
   Karte zeigt dann „Update auf … behebt alle 3 Lücken“ oder „Update auf … behebt 2 von 3“.
-- Gibt es in eurer Linie keinen Fix, steht „Neuere Linie nötig: …“. Gibt es noch gar keinen, steht „Noch kein Fix
-  für …“.
+- Gibt es in eurer Linie keinen Fix, steht „Neuere Linie nötig: …“. Nennen die Quellen noch gar keinen, steht
+  „Noch kein Fix genannt für …“.
 - Nennt der Datensatz nur eine **Vorabversion** als Fix (z. B. 5.0.0-beta3), ist sie nie die Zielversion: Dort steht
   „Behoben erst in 5.0.0-beta3 (Vorabversion) – noch keine stabile Version“, beim Fix der Lücke die Marke
   „Vorabversion“.
@@ -359,6 +381,10 @@ Für jede eingetragene Version rechnet Vendor News aus, was zu tun ist:
 **Update verfügbar** heißt: In eurer Release-Linie gibt es einen neueren Patch (laut endoflife.date oder der
 [Release-Quelle](#release-daten) des Produkts) – ein Update innerhalb der Linie, kein Linienwechsel. „Aktuell“ heißt:
 ihr habt den neuesten Patch der Linie.
+
+Manche Version sagt nicht, welche **Edition** läuft: Windows 11 24H2 hat als Home/Pro, Enterprise und LTSC denselben Build,
+aber je ein eigenes Support-Ende. Dann zeigt die Karte das nächste, das noch bevorsteht, und nennt darunter alle
+Editionen mit ihrem Datum.
 
 ### Woher die Release-Daten kommen {#release-daten}
 
@@ -377,11 +403,20 @@ BookStack, BloodHound CE, LibreNMS, Wazuh, ServiceDesk Plus …). Für sie nennt
   die Hauptversion die Linie (14600 → Linie 14, 6529 → Linie 6); „Erschienen“ steht dort nur, wenn die Seite den
   ersten Build der Hauptversion nennt (16000, 7000).
 
-Daraus entstehen die Linien (meist die ersten zwei Stellen: 7.6, 7.7; bei Portainer mit LTS-Kennzeichen), die neueste
+- Nennt keine Seite die Versionen so, dass Cobe News sie lesen kann, stehen die Linien **im Katalog selbst**: von der
+  Support-Seite des Herstellers übernommen, mit Link und Prüfdatum („Quelle: Support-Seite des Herstellers, … · geprüft
+  am …“). Sie melden nie eine neue Version, denn sie sind so alt wie der Katalog. Nennt die Seite Support-Enden, stehen
+  sie auch neben einer Release-Quelle („Support-Daten von …“).
+- Gibt es auch das nicht, zeigt Cobe News die Linien, die in den **Schwachstellendaten** des Produkts vorkommen – nicht
+  unbedingt alle und ohne Support-Daten.
+- Hat ein Produkt keine Linien, steht der **Grund** da: Der Hersteller pflegt nur die neueste Version, jedes Modell hat
+  eigene Nummern, es ist ein Dienst, oder das Produkt ist eingestellt.
+
+Aus GitHub und den Release Notes entstehen die Linien (meist die ersten zwei Stellen: 7.6, 7.7; bei Portainer mit LTS-Kennzeichen), die neueste
 Version je Linie und die neueste überhaupt – „Update verfügbar“, „Neuere Linie“ und die Zielversionen funktionieren
 damit genauso. Welche Linie neuer ist, entscheidet die **Versionsnummer**, nicht das Datum: Ein später Patch einer alten
-Linie (Wazuh 4.10.5) macht sie nicht neuer als 4.14. **Ein Support-Ende kennen diese Quellen nicht:** dort steht
-„Support-Ende unbekannt“, und es gibt nie eine Meldung „Support endet bald“ aus ihnen. Unter den Linien steht die
+Linie (Wazuh 4.10.5) macht sie nicht neuer als 4.14. **Ein Support-Ende nennen diese Quellen nicht:** Kennt
+es auch der Katalog nicht, steht dort „Support-Ende unbekannt“, und es gibt keine Meldung dazu. Unter den Linien steht die
 Quelle mit dem letzten Abruf und wie vollständig sie ist („Quelle: GitHub-Releases portainer/portainer, abgerufen vor
 3 Stunden · alle Versionen aus den Git-Tags …“; solange die Tags noch nicht gelesen sind: „nur die neuesten 5 Releases
 bekannt – ältere Linien fehlen noch“). Ältere Linien sind eingeklappt („Ältere Linien anzeigen“).
@@ -392,7 +427,8 @@ eine danach erscheinende Version meldet „Neue Version verfügbar“. Dasselbe 
 gelesen werden: Die so nachgetragenen älteren Linien melden nichts. Fehlt eine Quelle oder findet sie nichts mehr, steht
 das in der [Quellen-Gesundheit](/docs/news-quellen#quellen-gesundheit) und in der [Katalog-Pflege](#was-geprueft-wird).
 
-**Support-Ende** ([EOL](term:eol)) kommt von endoflife.date:
+**Support-Ende** ([EOL](term:eol)) kommt von endoflife.date oder von der Support-Seite des Herstellers (im Katalog, mit
+Prüfdatum):
 
 | Anzeige | Bedeutung |
 |---|---|
@@ -415,6 +451,8 @@ bekommen sie, ein Team-Filter der Regel gilt wie sonst.
 - **Kein Nachholen.** Nach dem Update auf diese Version gilt nur der Stand von jetzt: Endet der Support in 20 Tagen,
   kommt eine 30-Tage-Meldung, keine 90-Tage-Meldung davor. Ein Support-Ende, das schon gemeldet wurde oder länger als
   30 Tage zurückliegt, kommt nicht noch einmal.
+- **Neue Linien im Katalog.** Bringt ein Update für ein Produkt erstmals Support-Daten mit, werden sie angezeigt; gemeldet
+  wird nur, was in diesen Tagen eintritt – nicht alles Vergangene auf einmal.
 - Eine neu eingetragene Version beginnt wie immer still (Erstabruf).
 
 Die Termine lassen sich auch als Kalender abonnieren: [Kalender (iCal)](/docs/benachrichtigungen#kalender-ical). Die Schublade zeigt die
@@ -443,7 +481,15 @@ Typische Gründe für **„möglicherweise“**:
 - nur einzelne Hotfix-Stände sind betroffen, eurer wird nicht genannt,
 - ein PAN-OS-Hinweis ohne Angabe zu Panorama,
 - die Quellen widersprechen sich: laut Hersteller nicht betroffen, laut NVD im betroffenen Bereich – oder laut BSI
-  „alle Versionen“ ohne Versionsangabe, laut den CVE-Daten nicht betroffen.
+  „alle Versionen“ ohne Versionsangabe, laut den CVE-Daten nicht betroffen,
+- der Fix eurer Linie ist eingespielt, ein anderer Bereich desselben Eintrags schließt sie aber noch ein – etwa für andere
+  Modelle oder Plattformen,
+- eure Version liegt über allen genannten, und der Verfasser des Eintrags schreibt, dass er zu den übrigen nichts weiß,
+- die Angaben der Quelle sind lückenhaft, unlesbar oder widersprüchlich (Bereich mit vertauschtem Anfang und Ende, Text
+  statt einer Version, gekürzte Versionsliste),
+- Windows: euer Build liegt zwischen dem Hotpatch und dem kumulativen Update desselben Monats.
+
+Im Zweifel steht immer „möglicherweise“, nie „nicht betroffen“.
 
 Jeder Grund nennt seine Quelle: „laut Hersteller“ steht nur, wo das Urteil vom Hersteller selbst kommt (sein Hinweis
 oder seine Angaben im CVE-Eintrag); sonst „laut NVD“, „laut CISA (ADP)“, „laut BSI“, „laut OSV“ oder „Quelle: …“.
@@ -475,6 +521,21 @@ Dieser erste Abruf reicht 90 Tage zurück; was dabei älter als 7 Tage ist, wird
 - Neuere Hinweise desselben Anbieters werden ganz normal gemeldet.
 
 Wie der Abruf funktioniert: [CSAF-Anbieter](/docs/integrationen#erstabruf) (Admins).
+
+### Nach einem Update von Cobe News {#nach-update}
+
+Wird der Abgleich mit einem Update besser – mehr Namen eines Produkts, vollständigere CVE-Einträge, korrigierte
+Bewertungen –, können bei schon gefolgten Produkten Schwachstellen erscheinen, die es länger gibt.
+
+- Sie **stehen sofort auf der Seite** und zählen wie jeder andere Befund. Schaut nach dem Update einmal durch die
+  Produkte mit „Handlungsbedarf“.
+- Sie werden **nicht einzeln verschickt** – weder an Kanäle noch persönlich.
+- **Ausnahme:** Eine CVE, die eure Version betrifft und deren aktive Ausnutzung erst in den letzten 30 Tagen bekannt
+  wurde, wird gemeldet, wenn eure Installation davon noch nichts wusste.
+- **Wirklich Neues** – nach dem Update veröffentlicht oder vom Hersteller geändert – kommt wie gewohnt, genau einmal.
+
+Das Nachholen dauert je nach Zahl der gefolgten Produkte einige Stunden (die NVD erlaubt nur wenige Anfragen), höchstens
+sieben Tage; danach gilt für alles wieder die normale Regel.
 
 ## Aktiv ausgenutzt {#aktiv-ausgenutzt}
 

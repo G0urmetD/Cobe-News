@@ -1,18 +1,26 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { CheckCircle2, ChevronDown, History, Loader2, RotateCcw, ScrollText, UserRound, XCircle } from "lucide-react"
+import { ArrowCounterclockwise16Regular } from "@fluentui/react-icons/headless/svg/arrow-counterclockwise"
+import { CheckmarkCircle16Filled } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
+import { ErrorCircle16Filled } from "@fluentui/react-icons/headless/svg/error-circle"
+import { DocumentBulletList20Regular } from "@fluentui/react-icons/headless/svg/document-bullet-list"
+import { History16Regular } from "@fluentui/react-icons/headless/svg/history"
+import { Person16Regular } from "@fluentui/react-icons/headless/svg/person"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Pill } from "@/components/cobe/badges"
+import { Tone } from "@/components/cobe/badges"
 import { EmptyState, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
 import { Ts } from "@/components/cobe/time"
 import { api } from "@/lib/api"
 import { type NotifyChannel, type SendResult, useChannels } from "@/lib/admin-api"
-import { sendError } from "@/lib/channels"
+import { refusedText, sendError } from "@/lib/channels"
 import {
   DELIVERY_KINDS,
   type Delivery,
@@ -26,6 +34,7 @@ import {
   channelHealth,
   itemsText,
   outcomeText,
+  scopeKey,
   useDeliveryLog,
   whereText,
 } from "@/lib/delivery-log"
@@ -42,7 +51,7 @@ export function HealthBadge({ c }: { c: NotifyChannel }) {
   const h = channelHealth(c.delivery)
   if (h.tone === "none") return null
   return (
-    <Pill color={TONE[h.tone]} dot title={t("dlog.health.title")}>
+    <Tone color={TONE[h.tone]} dot title={t("dlog.health.title")}>
       {h.at ? (
         <>
           {t(h.key)} <Ts at={h.at} rel />
@@ -50,11 +59,21 @@ export function HealthBadge({ c }: { c: NotifyChannel }) {
       ) : (
         t(h.key, { count: h.n })
       )}
-    </Pill>
+    </Tone>
   )
 }
 
 // ---------------------------------------------------------------- the list
+
+/** The colour of an outcome: not reaching everybody is a warning, not a failure. */
+const outcomeTone = (a: DeliveryAttempt) => (!a.ok ? "text-destructive" : a.outcome === "partial" ? "text-warning" : "text-success")
+
+/** Who the mail server did not take, with its answer. */
+function Refused({ a }: { a: DeliveryAttempt }) {
+  const { t } = useTranslation()
+  if (!a.refused?.length) return null
+  return <p className="text-xs [overflow-wrap:anywhere] text-warning">{t("channels.refused", { names: a.refused.map((x) => refusedText(t, x)).join(", ") })}</p>
+}
 
 function Attempt({ a }: { a: DeliveryAttempt }) {
   const { t } = useTranslation()
@@ -62,11 +81,12 @@ function Attempt({ a }: { a: DeliveryAttempt }) {
     <li className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
       <span className="tabular text-muted-foreground">{t("dlog.attemptN", { n: a.attempt })}</span>
       <Ts at={a.at} className="tabular" />
-      <span className={a.ok ? "text-success" : "text-destructive"}>{outcomeText(t, a)}</span>
-      {a.manual && <Pill color="--primary">{t("dlog.manual")}</Pill>}
+      <span className={outcomeTone(a)}>{outcomeText(t, a)}</span>
+      {a.manual && <Tone color="--primary">{t("dlog.manual")}</Tone>}
       {a.error && !a.ok && <span className="text-muted-foreground">{t(`notify.err.${a.error}`, { defaultValue: a.error })}</span>}
       {a.detail && <span className="font-mono [overflow-wrap:anywhere] text-muted-foreground">{a.detail}</span>}
       {a.duration_ms !== null && <span className="tabular text-muted-foreground">{t("dlog.ms", { n: a.duration_ms })}</span>}
+      {scopeKey(a) && <span className="basis-full text-muted-foreground">{t(scopeKey(a)!)}</span>}
     </li>
   )
 }
@@ -91,42 +111,44 @@ function DeliveryRow({ d, showChannel }: { d: Delivery; showChannel: boolean }) 
       void qc.invalidateQueries({ queryKey: ["admin", "channels"] })
     }
   }
-  const Icon = d.ok ? CheckCircle2 : XCircle
+  const Icon = !d.ok ? ErrorCircle16Filled : d.outcome === "partial" ? Warning16Regular : CheckmarkCircle16Filled
   return (
     <li className="px-5 py-3">
       <div className="flex items-start gap-3">
-        <Icon className={cn("mt-0.5 size-4 shrink-0", d.ok ? "text-success" : "text-destructive")} aria-label={d.ok ? t("dlog.outcome.ok") : t("dlog.failed")} />
+        <Icon className={cn("mt-0.5 size-4 shrink-0", outcomeTone(d))} aria-label={d.ok ? outcomeText(t, d) : t("dlog.failed")} />
         <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-sm font-medium [overflow-wrap:anywhere]">{itemsText(t, d)}</p>
+          <p className="text-sm [overflow-wrap:anywhere]">{itemsText(t, d)}</p>
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <Pill color="--muted-foreground">{t(`dlog.kind.${d.kind}`)}</Pill>
+            <Tone color="--muted-foreground">{t(`dlog.kind.${d.kind}`)}</Tone>
             {showChannel && <bdi className="font-medium text-foreground">{whereText(t, d)}</bdi>}
             <Ts at={d.at} rel />
-            <span className={d.ok ? "text-success" : "text-destructive"}>{outcomeText(t, d)}</span>
+            <span className={outcomeTone(d)}>{outcomeText(t, d)}</span>
             {d.attempts.length > 1 && <span>{t("dlog.attempts", { count: d.attempts.length })}</span>}
             {d.rules.length > 0 && <span>{t("dlog.byRules", { names: isoList(d.rules.map((r) => r.name)) })}</span>}
             {d.kind === "forward" && d.team_name && <span>{t("dlog.toTeam", { team: iso(d.team_name) })}</span>}
             {d.person && (
               <span className="inline-flex items-center gap-1">
-                <UserRound className="size-3" />
+                <Person16Regular className="size-3" />
                 {d.person}
               </span>
             )}
           </p>
+          <Refused a={d} />
+          {d.gave_up && !d.ok && <p className="text-xs text-muted-foreground">{t("dlog.gaveUp")}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {d.can_resend && (
             <Button variant="outline" size="sm" disabled={busy} onClick={() => void resend()} title={t("dlog.resendHint")}>
-              {busy ? <Loader2 className="animate-spin" /> : <RotateCcw />} <span className="max-sm:sr-only">{t("dlog.resend")}</span>
+              {busy ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowCounterclockwise16Regular />} <span className="max-sm:sr-only">{t("dlog.resend")}</span>
             </Button>
           )}
           <Button variant="ghost" size="icon-sm" aria-expanded={open} aria-label={t("dlog.details")} title={t("dlog.details")} onClick={() => setOpen(!open)}>
-            <ChevronDown className={open ? "rotate-180 transition-transform" : "transition-transform"} />
+            <ChevronDown16Regular className={open ? "rotate-180 transition-transform" : "transition-transform"} />
           </Button>
         </div>
       </div>
       {open && (
-        <div className="mt-2 ml-7 space-y-2 rounded-lg border bg-muted/30 p-3">
+        <div className="mt-2 ml-7 space-y-2 border-l pl-3">
           {d.items.length > 0 && (
             <ul className="space-y-0.5 text-xs">
               {d.items.map((x) => (
@@ -160,7 +182,7 @@ function DeliveryList({ filter, showChannel }: { filter: LogFilter; showChannel:
     <>
       {rows.length === 0 ? (
         <div className="p-5">
-          <EmptyState icon={ScrollText} title={t("dlog.emptyTitle")} text={t("dlog.emptyText", { days: q.data.pages[0]?.retention_days ?? 30 })} />
+          <EmptyState icon={DocumentBulletList20Regular} title={t("dlog.emptyTitle")} text={t("dlog.emptyText", { days: q.data.pages[0]?.retention_days ?? 30 })} />
         </div>
       ) : (
         <ul className={cn("divide-y", q.isPlaceholderData && "opacity-60")}>
@@ -172,7 +194,7 @@ function DeliveryList({ filter, showChannel }: { filter: LogFilter; showChannel:
       {q.hasNextPage && (
         <div className="border-t px-5 py-3">
           <Button variant="outline" size="sm" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
-            {q.isFetchingNextPage ? <Loader2 className="animate-spin" /> : <History />} {t("dlog.older")}
+            {q.isFetchingNextPage ? <SpinnerIos16Regular className="animate-spin" /> : <History16Regular />} {t("dlog.older")}
           </Button>
         </div>
       )}

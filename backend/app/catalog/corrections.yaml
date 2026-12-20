@@ -1,0 +1,77 @@
+# CVE records the vendor never corrected although its own advisory says something else now – e.g. a first fix that did not
+# hold. For that CVE and product these ranges take the place of the records' (app/catalog_corrections.py); the vendor's
+# own document (CSAF, its advisory feed) still decides where there is one.
+#
+# Only what the vendor's page says, read by a person: source (its address), checked (the day it was read), why.
+# affected: one row per line, "from" ≤ version < "before" (the fix of that line); every other version is not affected
+# (a line out of support that the vendor does not look at stays "possibly": older_unsaid in products/*.yaml).
+# Each entry has a case in tests/reference (a test checks it). Take it out once the record is right
+# (docs/BETRIEB.md, "Berichtigte CVE-Einträge").
+
+- cve: CVE-2024-38812
+  products: [vcenter]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/24968
+  checked: 2026-12-18
+  why: the patches of 17 September 2024 (8.0 U3b, 7.0 U3s) did not fully address it; the record still names them
+  affected:
+    - {from: "7.0", before: "7.0 U3t"}
+    - {from: "8.0", before: "8.0 U2e"}
+    - {from: "8.0 U3", before: "8.0 U3d"}
+
+- cve: CVE-2025-41242
+  products: [spring-framework]
+  source: https://spring.io/security/cve-2025-41242
+  checked: 2026-12-18
+  why: Spring added 6.0.x and 5.0 to 5.2 on 30 November 2026; the record names 6.2, 6.1 and 5.3 only
+  affected:
+    - {from: "5.0.0", before: "5.2.26"}
+    - {from: "5.3.0", before: "5.3.44"}
+    - {from: "6.0.0", before: "6.0.30"}
+    - {from: "6.1.0", before: "6.1.22"}
+    - {from: "6.2.0", before: "6.2.10"}
+
+- cve: CVE-2025-41249
+  products: [spring-framework]
+  source: https://spring.io/security/cve-2025-41249
+  checked: 2026-12-18
+  why: Spring added 6.0.x and 5.1 to 5.2 on 30 November 2026; the record names 6.2, 6.1 and 5.3 only
+  affected:
+    - {from: "5.1.0", before: "5.2.26"}
+    - {from: "5.3.0", before: "5.3.45"}
+    - {from: "6.0.0", before: "6.0.30"}
+    - {from: "6.1.0", before: "6.1.23"}
+    - {from: "6.2.0", before: "6.2.11"}
+
+- cve: CVE-2023-34992
+  products: [fortisiem]
+  source: https://www.fortiguard.com/psirt/FG-IR-23-130
+  checked: 2026-12-19
+  why: Fortinet took two variants into its advisory on 31 January 2024 and moved the fixes; the record still ends at 7.0.0, 6.7.5, 6.5.1 and 6.4.2
+  affected:
+    - {from: "6.4.0", before: "6.4.4"}
+    - {from: "6.5.0", before: "6.5.3"}
+    - {from: "6.6.0", before: "6.6.4"}
+    - {from: "6.7.0", before: "6.7.9"}
+    - {from: "7.0.0", before: "7.0.3"}
+    - {from: "7.1.0", before: "7.1.2"}
+
+- cve: CVE-2024-23109
+  products: [fortisiem]
+  source: https://www.fortiguard.com/psirt/FG-IR-23-130
+  checked: 2026-12-19
+  why: the same advisory; the record leaves 7.1.0 out (CVE-2024-23108 of it has the page's list)
+  affected:
+    - {from: "6.4.0", before: "6.4.4"}
+    - {from: "6.5.0", before: "6.5.3"}
+    - {from: "6.6.0", before: "6.6.4"}
+    - {from: "6.7.0", before: "6.7.9"}
+    - {from: "7.0.0", before: "7.0.3"}
+    - {from: "7.1.0", before: "7.1.2"}
+
+- cve: CVE-2025-24287
+  products: [veeam-agent]
+  source: https://www.veeam.com/kb4743
+  checked: 2026-12-19
+  why: the record ends at 6.2.0.121, the page at 6.3.1.1074; versions out of support "should be considered vulnerable"
+  affected:
+    - {from: "1.0", before: "6.3.2.1205"}

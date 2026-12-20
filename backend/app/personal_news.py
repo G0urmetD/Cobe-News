@@ -1,9 +1,10 @@
-"""A person's own security stories by e-mail or their Microsoft Teams Workflows webhook ("Security-Meldungen per
-E-Mail oder Teams", 0.1.54) – what a channel rule does for a team, for one person, chosen by themselves.
+"""A person's own security stories by e-mail, their Microsoft Teams Workflows webhook or their linked Threema ID
+("Security-Meldungen per E-Mail, Teams oder Threema", 0.1.54; Threema 0.1.61) – what a channel rule does for a team, for one person, chosen by themselves.
 
 - **What.** The person's filter is a channel rule's (notify.news_filter – one matcher): severities, sources, topics,
   systems or words (one of them is enough), AND with the rest; an exclusion word keeps a story away. Loud systems and
-  topics only, never the backlog of a source switched on later. Watched CVEs and the Vendor News of the own products
+  topics only, never the backlog of a source switched on later – except a story a catalogue (KEV, EUVD) lists as
+  exploited from now on (NewsItem.exploited_seq): that is news, also when the story itself is older. Watched CVEs and the Vendor News of the own products
   have their own ways (app/personal.py, app/cve_watch.py).
 - **As a rule: also later.** A story counts when it arrived after the way was switched on and matches now – also one
   that matches only later through a loud change of its own (rated higher, a topic or a system gained – its details
@@ -17,7 +18,7 @@ E-Mail oder Teams", 0.1.54) – what a channel rule does for a team, for one per
   the account is switched off, the way's start (`<way>_on_seq`) follows the newest story: nothing piles up for later.
 - **Each story at most once.** A round writes the stories of a person-way's message into person_news_sent and marks the
   claim (`<way>_claim_at`) in one commit before anything is sent. A failure that certainly delivered nothing
-  (personal.RETRY: a refused connection, an HTTP error answer, a rate limit …) takes them back – they come again after
+  (personal.RETRY, personal.unsent: no connection, an HTTP error answer, a rate limit …) takes them back – they come again after
   the channels' growing pause (`<way>_next_at`), at most personal.MAX_TRIES times; one that may have delivered (a
   timeout), or a claim a stopped process left behind (STALE), keeps them: never twice.
 - **No flood.** One round, one person, one way: up to notify.BATCH stories each on its own, more as ONE summary (the
@@ -43,13 +44,14 @@ E-Mail oder Teams", 0.1.54) – what a channel rule does for a team, for one per
   outcomes of the round's messages are settled together (each job only its own claim; job by job only if that fails).
   A round of 500 person-ways: about 550 statements instead of 3000.
 - **Egress** as the personal notifications: mail through notify.send_mail, the Teams URL of person_notify (checked,
-  encrypted, never logged). The messages say why: "Treffer: PAN-OS" (systems or words chosen)."""
+  encrypted, never logged), Threema to the person's linked ID through the Gateway (app/threema_link.py – only to the
+  pinned key; a changed key ends the link). The messages say why: "Treffer: PAN-OS" (systems or words chosen)."""
 
 import asyncio
 import logging
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -58,17 +60,17 @@ from sqlalchemy import and_, case, delete, exists, func, literal, literal_column
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import concerns, delivery_log, notify, personal, quiet, reader, teams
+from app import concerns, delivery_log, notify, personal, quiet, reader, teams, threema, threema_link
 from app import db as dbm
 from app import news as news_svc
 from app import settings as settings_store
 from app import systems as systems_svc
 from app.crypto import decrypt_str
-from app.models import NewsItem, NewsItemSource, NewsSource, PersonAbsence, PersonNews, PersonNewsSent, PersonNotify, User
+from app.models import NewsItem, NewsItemSource, NewsSource, PersonAbsence, PersonNews, PersonNewsSent, PersonNotify, PersonThreema, User
 
 log = logging.getLogger("cobe_news.personal_news")
 
-WAYS = ("email", "teams")
+WAYS = ("email", "teams", "threema")
 GAP = timedelta(minutes=15)  # at most one message per way in this time
 STALE = timedelta(hours=1)  # a claim older than this: the process stopped while sending – kept as sent, never again
 MAX_AGE = personal.MAX_AGE  # a story older than this is never sent (and its sent row can go a day later)
@@ -112,12 +114,18 @@ async def allowed(db: AsyncSession) -> dict[str, bool]:
     way's own switch (personal_email / personal_teams)."""
     conf = await teams.config(db)
     on = bool(conf.get("enabled")) and bool(conf.get("personal_news"))
-    return {w: on and bool(conf.get(f"personal_{w}")) for w in WAYS}
+    out = {w: on and bool(conf.get(f"personal_{w}")) for w in WAYS}
+    out["threema"] = out["threema"] and threema.ready(await threema.config(db))  # and the Gateway set up and on
+    return out
 
 
 def rule_of(p: PersonNews) -> SimpleNamespace:
-    """The person's choice as a rule – notify.news_filter's matcher (the same as the channel rules')."""
+    """The person's choice as a rule – notify.news_filter's matcher (the same as the channel rules'), with the filters
+    before each widening (notify.widened; older than MAX_AGE: no story they could let through is sent any more)."""
     return SimpleNamespace(
+        kinds=["news"],
+        earlier=list(p.earlier or []),
+        active_since=datetime.now(UTC) - MAX_AGE,
         severities=list(p.severities or []),
         sources=[str(x) for x in p.sources or []],
         topics=list(p.topics or []),
@@ -151,25 +159,42 @@ def changed_after(at: datetime):  # noqa: ANN201
         parts.append(exists(select(literal(1)).select_from(m).where(m.c.value > iso)))
     carried = exists().where(NewsItemSource.item_id == NewsItem.id, NewsItemSource.fresh.is_(True), NewsItemSource.carried_at > at)
     # most stories never changed: the cheap test first, the JSON only for the others
-    return or_(and_(c != literal_column("'{}'::jsonb"), or_(*parts)), carried)
+    return or_(and_(c != literal_column("'{}'::jsonb"), or_(*parts)), carried, and_(NewsItem.exploited_at.is_not(None), NewsItem.exploited_at > at))
 
 
-def due_where(p: PersonNews, way: str, now: datetime) -> list:
+def _before_widening(rule: SimpleNamespace) -> list:
+    """SQL per widening of the choice: a story that had arrived by then counts only when the choice before let it through
+    as well (it waits for its message), or when it changed loudly after it – in any dimension (a channel rule asks for
+    the one that was widened, notify._earlier_news)."""
+    afters = [*rule.earlier[1:], notify.rule_filter(rule)]
+    pairs = [(x, notify._changed_into(x, after)) for x, after in zip(rule.earlier, afters, strict=False)]
+    return [or_(NewsItem.seq > int(x["seq"]), and_(*dims), changed_after(notify._at(x))) for x, dims in pairs if dims]
+
+
+def due_where(p: PersonNews, way: str, now: datetime, off: personal.Pauses | None = None) -> list:
     """The stories due for this person and way (apart from the filter): arrived after the way was switched on, not
-    older than MAX_AGE, not sent on this way – and arrived after the filter was last saved, or changed loudly since.
+    older than MAX_AGE, not sent on this way, not from a pause of the way (`off`, personal.pauses) – and arrived after
+    the filter was first saved, or changed loudly since (a filter widened later: notify.widened, _due).
     Only what arrived or changed since the last judgement of this way (`<way>_checked_*`) is judged again: a story
     judged then that has not changed cannot match now (a wider filter: the rule above) – a round reads the new and the
-    changed stories, not the whole week."""
+    changed stories, not the whole week.
+    Or the story became "actively exploited" in that time (NewsItem.exploited_seq): then backlog and what was there
+    before the way was switched on or the filter saved count too (as notify.pending_exploited)."""
     on_seq, f_seq, f_at = int(getattr(p, f"{way}_on_seq") or 0), int(p.filter_seq or 0), p.filter_at
     sent = exists().where(PersonNewsSent.user_id == p.user_id, PersonNewsSent.way == way, PersonNewsSent.item_id == NewsItem.id)
     since = NewsItem.seq > f_seq
     if f_at is not None and f_seq > on_seq and f_at > now - MAX_AGE:
         since = or_(since, changed_after(f_at))  # an older story only through a change of its own after the filter was saved
-    where = [NewsItem.seq > on_seq, NewsItem.fetched_at > now - MAX_AGE, ~sent, since]
+    off = off or []
+    arrived = [NewsItem.backlog.is_(False), NewsItem.seq > on_seq, NewsItem.fetched_at > now - MAX_AGE, since]
+    arrived += [or_(NewsItem.seq <= a, NewsItem.seq > b) for a, _from, b, _to in off]
+    exploited = [NewsItem.exploited_seq > max(on_seq, f_seq), NewsItem.exploited_at > now - MAX_AGE]
+    exploited += [or_(NewsItem.exploited_seq <= a, NewsItem.exploited_seq > b) for a, _from, b, _to in off]
     c_seq, c_at = int(getattr(p, f"{way}_checked_seq") or 0), getattr(p, f"{way}_checked_at")
     if c_at is not None and c_seq > on_seq:
-        where.append(or_(NewsItem.seq > c_seq, changed_after(c_at - LOOKBACK)))
-    return where
+        arrived.append(or_(NewsItem.seq > c_seq, changed_after(c_at - LOOKBACK)))
+        exploited.append(NewsItem.exploited_at > c_at - LOOKBACK)
+    return [~sent, or_(and_(*arrived), and_(*exploited))]
 
 
 def _priority():  # noqa: ANN202
@@ -191,7 +216,8 @@ async def _due(db: AsyncSession, p: PersonNews, way: str, now: datetime, mutes: 
     running mutes when read already – a round reads them for all at once)."""
     if systems_svc.has_ours(p.systems):
         await systems_svc.load_followed(db)  # "Unsere Produkte": the products followed now (kept – not read per person)
-    where = [*notify.news_filter(rule_of(p)), *due_where(p, way, now)]
+    rule = rule_of(p)
+    where = [*notify.news_filter(rule, older=True), *_before_widening(rule), *due_where(p, way, now, _state.off.get(way))]
     hush = reader.news_muted(mutes if mutes is not None else await reader.mutes_of(db, p.user_id, now))
     if hush is not None:
         where.append(~hush)
@@ -234,6 +260,8 @@ def render(way: str, stories: list[notify.Story], total: int, lang: str, tz: str
     lang = _lang(lang)
     if way == "email":
         return notify.render_mail(LABELS[lang]["label"], stories, total, lang, footer=LABELS[lang]["footer"], tz=tz)
+    if way == "threema":
+        return notify.render_threema(LABELS[lang]["label"], stories, total, lang, footer=LABELS[lang]["footer"][:1], tz=tz)
     return notify.render_teams(LABELS[lang]["label"], stories, total, lang, tz=tz)
 
 
@@ -254,6 +282,8 @@ class _Job:
     address: str = ""
     url: str = ""
     error: notify.NotifyError | None = None
+    threema_id: str = ""  # Threema: the linked ID and the key pinned for it
+    threema_key: str = ""
 
 
 async def _set(db: AsyncSession, user_id: uuid.UUID, values: dict, *where) -> int:  # noqa: ANN002
@@ -263,7 +293,10 @@ async def _set(db: AsyncSession, user_id: uuid.UUID, values: dict, *where) -> in
 
 async def _housekeeping(db: AsyncSession, ways: dict[str, bool], top: int, now: datetime) -> None:
     """Claims a stopped process left behind: given up (their stories stay sent – never twice). Ways not allowed and
-    accounts switched off: their start follows the newest story (nothing piles up for later)."""
+    accounts switched off: their start follows the newest story (nothing piles up for later). A way that only waits
+    (personal.waiting_ways: the Gateway not ready) keeps its start: what waited is sent once it is back – what arrives
+    meanwhile is not (due_where)."""
+    waiting = await personal.waiting_ways(db) if (await teams.config(db)).get("personal_news") else frozenset()
     inactive = select(User.id).where(User.is_active.is_(False))
     for way in WAYS:
         claim, on, start, state = col(way, "claim_at"), col(way, "on"), col(way, "on_seq"), col(way, "state")
@@ -274,7 +307,7 @@ async def _housekeeping(db: AsyncSession, ways: dict[str, bool], top: int, now: 
             .execution_options(synchronize_session=False)
         )
         idle = and_(on.is_(True), start < top, claim.is_(None))
-        who = idle if not ways.get(way) else and_(idle, PersonNews.user_id.in_(inactive))
+        who = idle if not ways.get(way) and way not in waiting else and_(idle, PersonNews.user_id.in_(inactive))
         await db.execute(update(PersonNews).where(who).values({start: top}).execution_options(synchronize_session=False))
     await db.commit()
 
@@ -306,6 +339,7 @@ def _due_sql(ways: dict[str, bool], now: datetime):  # noqa: ANN202
 class _State:
     more: bool = False
     cycle: datetime | None = None  # when the current run of back-to-back rounds began
+    off: dict[str, personal.Pauses] = field(default_factory=dict)  # the ways' pauses (personal.pauses), read by each round
 
 
 _state = _State()
@@ -344,6 +378,11 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], top: int, now: datet
         .where(PersonNews.user_id.in_(uids))
     )
     people = {p.user_id: (p, email, sched, url) for p, email, sched, url in await db.execute(q)}
+    links: dict[uuid.UUID, tuple[str, str]] = {}
+    if any(w == "threema" for _, w in picked):
+        gw_id = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "") or ""
+        rows = await db.scalars(select(PersonThreema).where(PersonThreema.user_id.in_([u for u, w in picked if w == "threema"])))
+        links = {x.user_id: (x.threema_id, x.public_key or "") for x in rows if threema_link.active(x, gw_id)}  # plain values: a rollback expires nothing
     away = set(await db.scalars(select(PersonAbsence.user_id).where(PersonAbsence.user_id.in_(uids), PersonAbsence.starts_at <= now, PersonAbsence.ends_at > now, PersonAbsence.also_me.is_(False))))
     mutes = await reader.mutes_for(db, uids, now)  # the running mutes of all of them: one query, not one per person-way
     # every person-way picked is looked at now – the next round starts with the others
@@ -358,7 +397,7 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], top: int, now: datet
             _state.more = True  # the round's time is up: the rest the next round (nothing of theirs claimed)
             break
         try:
-            if (what := await _judge(db, people[uid], uid, way, uid in away, top, now, mutes.get(uid) or reader.Mutes())) is not None:
+            if (what := await _judge(db, people[uid], uid, way, uid in away, top, now, mutes.get(uid) or reader.Mutes(), links.get(uid))) is not None:
                 plan.append(what)
         except Exception as exc:  # noqa: BLE001 - one person's error never abandons the others
             await db.rollback()  # nothing of theirs was written – their stories come again
@@ -391,7 +430,7 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], top: int, now: datet
     return jobs
 
 
-async def _judge(db: AsyncSession, person: tuple, uid: uuid.UUID, way: str, away: bool, top: int, now: datetime, mutes: reader.Mutes) -> tuple | None:
+async def _judge(db: AsyncSession, person: tuple, uid: uuid.UUID, way: str, away: bool, top: int, now: datetime, mutes: reader.Mutes, link: tuple[str, str] | None = None) -> tuple | None:
     """One person-way of _prepare, read only: what _write is to write for it – (person, way, "start"): the way's start
     follows the newest story; (…, "error", category): that, and the error shown; (…, "judged"): judged up to the newest
     story; (…, "claim", job, judged): its stories to be claimed – or None (it waits, nothing to write)."""
@@ -419,6 +458,10 @@ async def _judge(db: AsyncSession, person: tuple, uid: uuid.UUID, way: str, away
         if not email or not teams.MAIL.fullmatch(email):
             return (uid, way, "error", "no_address")
         job.address = email
+    elif way == "threema":
+        if link is None:  # not linked (or the link ended: a changed key, another Gateway ID)
+            return (uid, way, "error", "no_threema")
+        job.threema_id, job.threema_key = link
     else:
         try:
             job.url = decrypt_str(url_enc) if url_enc else ""
@@ -471,7 +514,7 @@ async def _write_all(db: AsyncSession, plan: list[tuple], top: int, now: datetim
         on_seq, chk_seq, chk_at, claim, state = (f"{way}_on_seq", f"{way}_checked_seq", f"{way}_checked_at", f"{way}_claim_at", f"state_{way}")
         if start := [w[0] for w in mine if w[2] == "start"]:
             await db.execute(text(f"UPDATE person_news SET {on_seq} = :top WHERE user_id = ANY(CAST(:u AS uuid[]))"), {"top": top, "u": start})
-        for error in ("no_address", "no_url"):
+        for error in ("no_address", "no_url", "no_threema"):
             if who := [w[0] for w in mine if w[2] == "error" and w[3] == error]:
                 await db.execute(
                     text(f"UPDATE person_news SET {on_seq} = :top, {state} = COALESCE({state}, '{{}}'::jsonb) || CAST(:s AS jsonb) WHERE user_id = ANY(CAST(:u AS uuid[]))"),
@@ -538,7 +581,7 @@ def _failed_log(uid: uuid.UUID, way: str, exc: BaseException) -> None:
         log.warning("personal news %s of %s still not prepared (%s)", way, uid, what)
 
 
-async def _send(job: _Job, smtp: dict) -> tuple[notify.NotifyError | None, bool]:
+async def _send(job: _Job, smtp: dict, gw: threema.Gateway | None = None) -> tuple[notify.NotifyError | None, bool]:
     """The job's messages, one after the other – (the first failure, whether one went out before it). No database work."""
     if job.error is not None:
         return job.error, False
@@ -546,7 +589,12 @@ async def _send(job: _Job, smtp: dict) -> tuple[notify.NotifyError | None, bool]
     try:
         async with asyncio.timeout(SEND_DEADLINE):
             for stories, total in job.messages:
-                if job.way == "email":
+                if job.way == "threema":
+                    if gw is None:
+                        return notify.NotifyError("not_configured"), sent
+                    if (err := await threema_link.send(gw, job.threema_id, job.threema_key, render("threema", stories, total, job.lang, job.tz))) is not None:
+                        return err, sent
+                elif job.way == "email":
                     subject, text_, html = render("email", stories, total, job.lang, job.tz)
                     await notify.send_mail(smtp, [job.address], subject, text_, html)
                 else:
@@ -554,7 +602,7 @@ async def _send(job: _Job, smtp: dict) -> tuple[notify.NotifyError | None, bool]
                     await personal.post_teams(url, notify._json(render("teams", stories, total, job.lang, job.tz)))
                 sent = True
     except notify.NotifyError as exc:
-        return exc, sent
+        return personal.unsent(exc, mail=job.way == "email"), sent
     except TimeoutError:
         return notify.NotifyError("timeout"), sent
     except Exception as exc:  # noqa: BLE001 - one broken target must not stop the round
@@ -579,6 +627,8 @@ async def _settle(db: AsyncSession, job: _Job, outcome: notify.NotifyError | Non
     p = await db.get(PersonNews, job.user_id)
     if p is None:
         return  # the account was deleted meanwhile
+    for st in _ended([(job, outcome)]):
+        await db.execute(st)
     state = dict(getattr(p, f"state_{job.way}") or {})
     mine = col(job.way, "claim_at") == job.claimed_at
     delivery_log.count("personal", job.way, delivery_log.outcome(job.way, outcome)[1])  # counted only, as the personal ones
@@ -589,12 +639,24 @@ async def _settle(db: AsyncSession, job: _Job, outcome: notify.NotifyError | Non
         f = notify._failure(job.failures, outcome, now)
         new = {**state, "failures": f["failures"], "last_error": f["last_error"], "last_error_at": now.isoformat()}
         log.info("personal news %s of %s: %s", job.way, job.user_id, f["last_error"])
-        if outcome.category in personal.RETRY and not partly and f["failures"] < personal.MAX_TRIES:
+        if _again(outcome, partly, f["failures"]):
             await _unclaim(db, job)
         else:
             await _set(db, job.user_id, {col(job.way, "claim_at"): None}, mine)
         await _set(db, job.user_id, {col(job.way, "next_at"): f["next_try_at"], col(job.way, "state"): new})
     await db.commit()
+
+
+def _again(outcome: notify.NotifyError, partly: bool, failures: int) -> bool:
+    """Whether a failed job's stories come again: nothing went out, certainly (by its category, personal.RETRY, or the
+    request was never written – a proxy that refuses, a connection that hangs), and there are tries left."""
+    return (outcome.category in personal.RETRY or outcome.maybe is False) and not partly and failures < personal.MAX_TRIES
+
+
+def _ended(pairs: list) -> list:
+    """Statements ending the Threema links a message found changed (a new key, an ID Threema no longer knows)."""
+    rows = [(j.user_id, j.threema_key, threema_link.ENDING[o.category]) for j, o in pairs if j.way == "threema" and o is not None and o.category in threema_link.ENDING]
+    return threema_link.ended(rows)
 
 
 async def _settle_all(db: AsyncSession, jobs: list[_Job], results: list, now: datetime) -> dict[str, int]:
@@ -618,7 +680,7 @@ async def _settle_all(db: AsyncSession, jobs: list[_Job], results: list, now: da
             continue
         f = notify._failure(job.failures, outcome, now)
         log.info("personal news %s of %s: %s", job.way, job.user_id, f["last_error"])
-        again = outcome.category in personal.RETRY and not partly and f["failures"] < personal.MAX_TRIES
+        again = _again(outcome, partly, f["failures"])
         mine["back" if again else "free"].append(job)
         mine["fail"].append((job, f["next_try_at"], {"failures": f["failures"], "last_error": f["last_error"], "last_error_at": now.isoformat()}))
         out["failed"] += 1
@@ -659,6 +721,8 @@ async def _settle_all(db: AsyncSession, jobs: list[_Job], results: list, now: da
                     ),
                     {"u": [j.user_id for j, _n, _s in fail], "n": [n for _j, n, _s in fail], "s": [notify._json(dbm._no_nul(s)).decode() for _j, _n, s in fail]},
                 )
+        for st in _ended([(job, res[0]) for job, res in zip(jobs, results, strict=True) if res is not None]):
+            await db.execute(st)
         await db.commit()
         for way, outcome in counted:
             delivery_log.count("personal", way, delivery_log.outcome(way, outcome)[1])  # counted only, as the personal ones
@@ -686,13 +750,14 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
     was_more, _state.more = _state.more, False  # never sticky: every way out of here says it anew
     if not was_more:
         _state.cycle = None
-    if await db.scalar(select(PersonNews.user_id).where(or_(PersonNews.email_on.is_(True), PersonNews.teams_on.is_(True))).limit(1)) is None:
+    if await db.scalar(select(PersonNews.user_id).where(or_(PersonNews.email_on.is_(True), PersonNews.teams_on.is_(True), PersonNews.threema_on.is_(True))).limit(1)) is None:
         _state.cycle = None
         await dbm.release(db)
         return {}
     ways = await allowed(db)
     now = datetime.now(UTC)
     _state.cycle = _state.cycle or now
+    _state.off = await personal.pauses(db)  # a pause that begins or ends now is noted first
     top = await news_svc.last_seq(db)
     await _housekeeping(db, ways, top, now)
     if not any(ways.values()):
@@ -702,6 +767,12 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
     deadline = time.monotonic() + ROUND_S
     jobs = await _prepare(db, ways, top, now, deadline - ROUND_S / 2)  # the first half to prepare, the rest to start sending
     smtp = await settings_store.get(db, "smtp") if any(j.way == "email" for j in jobs) else {}
+    gw = None
+    if any(j.way == "threema" for j in jobs):
+        try:
+            gw = await threema.gateway(db)
+        except threema.ThreemaError:
+            gw = None  # off or unreadable meanwhile: not_configured – taken back, again after the pause
     await dbm.release(db)
     gate = asyncio.Semaphore(CONCURRENCY)
 
@@ -709,10 +780,15 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
         async with gate:
             if time.monotonic() >= deadline:
                 return None  # not started: taken back, nothing was sent
-            return await _send(j, smtp)
+            return await _send(j, smtp, gw)
 
     results = list(await asyncio.gather(*(one(j) for j in jobs)))
     out = await _settle_all(db, jobs, results, datetime.now(UTC)) if jobs else {"sent": 0, "failed": 0}
+    if gw is not None and gw.credits_zero:
+        from app import threema_channel
+
+        await threema_channel.remember_zero(db)
+        await db.commit()
     _state.more = _state.more or await _more(db, ways, now)
     if not _state.more:
         _state.cycle = None

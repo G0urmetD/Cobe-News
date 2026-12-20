@@ -1,5 +1,5 @@
-"""The signed-in person's own security stories by e-mail or their Teams Workflows webhook (app/personal_news.py): the
-choice (as a channel rule's), the two ways on/off and their last delivery. Only the own settings – there is no id in
+"""The signed-in person's own security stories by e-mail, their Teams Workflows webhook or their linked Threema ID
+(app/personal_news.py): the choice (as a channel rule's), the ways on/off and their last delivery. Only the own settings – there is no id in
 any path or body. The Teams URL is the person's one (person_notify, as for "Hersteller-News meiner Produkte"): taken,
 checked and stored encrypted, never sent back (only its host)."""
 
@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter
 from pydantic import Field
 
-from app import concerns, notify, personal, personal_news, teams
+from app import concerns, notify, personal, personal_api, personal_news, teams
 from app import news as news_svc
 from app import systems as systems_svc
 from app.crypto import encrypt_str
@@ -54,6 +54,8 @@ async def _out(db: Db, user, p: PersonNews | None) -> dict:  # noqa: ANN001
         "exclude": _words(p.exclude) if p else [],
         "email": {"on": bool(p and p.email_on), "address": address or None, "address_ok": bool(address and teams.MAIL.fullmatch(address)), "state": personal_news.state_out(p, "email")},
         "teams": {"on": bool(p and p.teams_on), "url_set": bool(n and n.teams_url_enc), "url_hint": personal.masked(n), "state": personal_news.state_out(p, "teams")},
+        # the one Threema link of the person (linked under /api/me/threema, as for "Hersteller-News meiner Produkte")
+        "threema": {"on": bool(p and p.threema_on), **await personal_api.threema_link_out(db, user.id), "state": personal_news.state_out(p, "threema")},
     }
 
 
@@ -65,6 +67,7 @@ async def get_mine(user: Reader, db: Db) -> dict:
 class NewsMineIn(concerns.Concerns):
     email_on: bool = False
     teams_on: bool = False
+    threema_on: bool = False
     severities: list[Severity] = Field(default_factory=lambda: ["critical", "high"], max_length=5)
     sources: list[uuid.UUID] = Field(default_factory=list, max_length=50)
     topics: list[Topic] = Field(default_factory=list, max_length=9)
@@ -75,9 +78,7 @@ class NewsMineIn(concerns.Concerns):
 
 def _filter_of(p: PersonNews) -> dict:
     """The person's choice as a channel rule's filter (notify.rule_filter) – compared with notify.widens."""
-    rule = personal_news.rule_of(p)
-    rule.kinds = ["news"]
-    return notify.rule_filter(rule)
+    return notify.rule_filter(personal_news.rule_of(p))
 
 
 @router.put("")
@@ -88,15 +89,16 @@ async def put_mine(body: NewsMineIn, user: Reader, db: Db) -> dict:
     ways = await personal_news.allowed(db)
     p = await db.get(PersonNews, user.id)
     if p is None:
-        p = PersonNews(user_id=user.id, state_email={}, state_teams={}, filter_seq=0, email_on=False, teams_on=False, email_on_seq=0, teams_on_seq=0)
+        p = PersonNews(user_id=user.id, state_email={}, state_teams={}, state_threema={}, filter_seq=0, email_on=False, teams_on=False, threema_on=False, email_on_seq=0, teams_on_seq=0, threema_on_seq=0)
         db.add(p)
-    switching_on = [w for w, on in (("email", body.email_on), ("teams", body.teams_on)) if on and not getattr(p, f"{w}_on")]
+    want = (("email", body.email_on), ("teams", body.teams_on), ("threema", body.threema_on))
+    switching_on = [w for w, on in want if on and not getattr(p, f"{w}_on")]
     if switching_on and why is not None:
         raise api_error(409, why)
     n = await db.get(PersonNotify, user.id)
     if body.teams_url is not None:
         if n is None:
-            n = PersonNotify(user_id=user.id, kinds=list(personal.DEFAULT_KINDS), min_severity="info", state_email={}, state_desktop={}, state_teams={}, schedule={}, weekly_on=False)
+            n = PersonNotify(user_id=user.id, kinds=list(personal.DEFAULT_KINDS), min_severity="info", state_email={}, state_desktop={}, state_teams={}, state_threema={}, schedule={}, weekly_on=False)
             db.add(n)
         if body.teams_url == "":
             # the one Teams URL of the person: removed, its way is off for the vendor news and here alike
@@ -124,17 +126,24 @@ async def put_mine(body: NewsMineIn, user: Reader, db: Db) -> dict:
     p.lang = body.lang
     top = await personal_news.start(db)
     now = datetime.now(UTC)
-    if p.filter_at is None or notify.widens(before, _filter_of(p)):
-        # a wider choice (as a rule's: another severity, source, topic, system or word, an exclusion less): what was
-        # there already counts only through a change of its own from now on – no flood. A narrower one changes nothing
-        # (what is due stays due, judged by the new choice).
+    if p.filter_at is None:
         p.filter_seq, p.filter_at = top, now
-    for way, on in (("email", body.email_on), ("teams", body.teams_on)):
+    elif notify.widens(before, _filter_of(p)):
+        # a wider choice (as a rule's: another severity, source, topic, system or word, an exclusion less): what was
+        # there already counts only when the choice before let it through (it waits for its message), or through a change
+        # of its own from now on – no flood. A narrower one changes nothing (what is due stays due, judged by the new
+        # choice).
+        rule = personal_news.rule_of(p)
+        notify.widened(rule, before, top, now)
+        p.earlier = rule.earlier
+    for way, on in want:
         if way in switching_on:
             if not ways[way]:
                 raise api_error(409, "way_off", way=way)
             if way == "email" and not (user.email and teams.MAIL.fullmatch(user.email)):
                 raise api_error(409, "no_address")
+            if way == "threema" and not await personal_api.threema_linked(db, user.id):
+                raise api_error(409, "threema_link_required")
             # from now on only: the newest story is where the way starts (no backlog, no burst); a message of an earlier
             # switch-on still being sent keeps its own claim (personal_news._settle touches only that)
             setattr(p, f"{way}_on_seq", top)

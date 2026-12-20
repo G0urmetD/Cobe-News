@@ -191,7 +191,7 @@ async def seen_mine(user: Reader, db: Db) -> dict:
     """The person has seen their list now (the page, once per visit after it loaded)."""
     now = datetime.now(UTC)
     stmt = pg_insert(PersonNotify).values(
-        user_id=user.id, kinds=list(personal.DEFAULT_KINDS), min_severity="info", state_email={}, state_desktop={}, state_teams={}, schedule={}, weekly_on=False, watch_seen_at=now
+        user_id=user.id, kinds=list(personal.DEFAULT_KINDS), min_severity="info", state_email={}, state_desktop={}, state_teams={}, state_threema={}, schedule={}, weekly_on=False, watch_seen_at=now
     )
     await db.execute(stmt.on_conflict_do_update(index_elements=[PersonNotify.user_id], set_={"watch_seen_at": now}))
     await db.commit()

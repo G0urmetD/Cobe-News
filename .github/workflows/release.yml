@@ -6,11 +6,13 @@
 # then the GitHub release is written from the matching CHANGELOG.md section (in German, like the rest of the docs). The
 # image scan (Trivy, before signing: a high or critical finding with a fixed version stops the release –
 # docs/SICHERHEIT-SCANS.md) keeps its reports as a workflow artifact only – nothing of it goes into the release.
+# A pre-release tag (`v0.1.62-rc.1`) runs the same pipeline for the version 0.1.62: its images carry the full tag
+# (`0.1.62-rc.1`, never the plain version and never `latest`) and the GitHub release is marked as a pre-release.
 name: release
 
 on:
   push:
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"]
 
 permissions:
   contents: read
@@ -51,6 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           v="${TAG#v}"
+          v="${v%-rc.*}" # a pre-release tag checks the version it previews
           fail() { echo "::error::$1"; exit 1; }
           grep -q "^__version__ = \"$v\"" backend/app/__init__.py || fail "backend/app/__init__.py is not $v"
           grep -q "^version = \"$v\"" backend/pyproject.toml || fail "backend/pyproject.toml is not $v"
@@ -327,7 +330,10 @@ jobs:
         run: |
           set -euo pipefail
           highest=$(git tag -l | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
-          if [ "$TAG" = "$highest" ]; then
+          if [[ "$TAG" == *-rc.* ]]; then
+            echo "move=false" >> "$GITHUB_OUTPUT"
+            echo "$TAG is a pre-release – latest stays"
+          elif [ "$TAG" = "$highest" ]; then
             echo "move=true" >> "$GITHUB_OUTPUT"
             echo "$TAG is the highest release – latest moves to it"
           else
@@ -383,8 +389,9 @@ jobs:
           LATEST: ${{ needs.publish.outputs.latest }}
         run: |
           set -euo pipefail
-          v="${TAG#v}"
-          awk -v v="$v" '
+          v="${TAG#v}" # the image tag – for a pre-release the full tag (0.1.62-rc.1)
+          base="${v%-rc.*}" # its CHANGELOG section
+          awk -v v="$base" '
             $0 ~ "^## " v " – " { on = 1; sub(/^## /, "# "); print; next }
             on && /^## / { exit }
             on { print }
@@ -406,7 +413,9 @@ jobs:
             echo "| \`${PROXY_IMAGE}:${v}\` | \`${PROXY_DIGEST}\` |"
             echo
             echo "Alle drei mit cosign signiert (keyless, GitHub OIDC) – die Signatur gilt für den Digest, jeder Tag darauf lässt sich prüfen."
-            if [ "$LATEST" = true ]; then
+            if [ "$base" != "$v" ]; then
+              echo "**Vorabversion zum Testen** – \`latest\` und die Images ohne \`-rc\` bleiben auf dem letzten Release."
+            elif [ "$LATEST" = true ]; then
               echo "\`latest\` zeigt auf dieses Release."
             else
               echo "\`latest\` bleibt auf einem höheren Release (dieses ist ein Backport)."
@@ -418,4 +427,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --title "Cobe News ${TAG#v}" --notes-file notes.md --verify-tag
+        run: |
+          set -euo pipefail
+          if [[ "$TAG" == *-rc.* ]]; then
+            gh release create "$TAG" --title "Cobe News ${TAG#v} (Vorabversion)" --notes-file notes.md --verify-tag --prerelease
+          else
+            gh release create "$TAG" --title "Cobe News ${TAG#v}" --notes-file notes.md --verify-tag
+          fi

@@ -1,7 +1,12 @@
 import { useState } from "react"
 import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
-import { AlertTriangle, Globe, History, ShieldAlert, ShieldCheck, Wrench } from "lucide-react"
+import { Globe16Regular } from "@fluentui/react-icons/headless/svg/globe"
+import { History16Regular } from "@fluentui/react-icons/headless/svg/history"
+import { ShieldCheckmark16Regular } from "@fluentui/react-icons/headless/svg/shield-checkmark"
+import { ShieldError16Regular } from "@fluentui/react-icons/headless/svg/shield-error"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
+import { Wrench16Regular } from "@fluentui/react-icons/headless/svg/wrench"
 import { Pill } from "@/components/cobe/badges"
 import { Mono } from "@/components/cobe/common"
 import { EpssPill, SsvcPill } from "@/components/cobe/epss"
@@ -34,9 +39,9 @@ export function AffectsYou({ d }: { d: NewsDetail }) {
   const rows = d.affects.filter((a) => a.versions.some((v) => v.status !== "not_affected"))
   if (!rows.length) return null
   return (
-    <section className="space-y-2 rounded-lg border border-sev-critical/40 bg-sev-critical/5 p-3">
+    <section className="space-y-2 rounded-md border border-sev-critical/40 bg-sev-critical/10 p-3">
       <p className="flex items-center gap-2 text-sm font-semibold">
-        <ShieldAlert className="size-4 text-sev-critical" /> {t("details.affectsYou")}
+        <ShieldError16Regular className="size-4 text-sev-critical" /> {t("details.affectsYou")}
       </p>
       <ul className="space-y-1.5">
         {rows.map((a) => (
@@ -78,9 +83,9 @@ export function StoryDetailsBlock({ details, story }: { details: StoryDetails; s
   const updated =
     details.revision.count > 1 || (details.revision.current && details.revision.initial && details.revision.current.slice(0, 10) !== details.revision.initial.slice(0, 10))
   return (
-    <section className="space-y-3 rounded-lg border p-3">
+    <section className="space-y-3 rounded-md border bg-card p-3">
       <div className="flex flex-wrap items-center gap-1.5">
-        <h3 className="mr-auto text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("details.title")}</h3>
+        <h3 className="mr-auto text-sm font-semibold">{t("details.title")}</h3>
         {cvss && (
           <Pill
             color={cvssTone(cvss.score)}
@@ -95,17 +100,17 @@ export function StoryDetailsBlock({ details, story }: { details: StoryDetails; s
         {details.severity_text && <Pill color="--muted-foreground">{details.severity_text}</Pill>}
         {details.exploited && (
           <Pill color="--sev-critical">
-            <AlertTriangle /> {t("vendor.exploited")}
+            <Warning16Regular /> {t("vendor.exploited")}
           </Pill>
         )}
         {details.remote && (
           <Pill color="--sev-high">
-            <Globe /> {t("details.remote")}
+            <Globe16Regular /> {t("details.remote")}
           </Pill>
         )}
         {details.mitigation && (
           <Pill color="--success">
-            <ShieldCheck /> {t("details.mitigation")}
+            <ShieldCheckmark16Regular /> {t("details.mitigation")}
           </Pill>
         )}
         {details.ssvc && <SsvcPill s={details.ssvc} />}
@@ -148,7 +153,7 @@ export function StoryDetailsBlock({ details, story }: { details: StoryDetails; s
             .slice(0, 2)
             .map((r, i) => (
               <li key={i} className="flex gap-1.5">
-                <Wrench className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                <Wrench16Regular className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                 <span className="line-clamp-3 whitespace-pre-line">
                   <span className="font-medium">{t(`details.rem.${r.category}`, { defaultValue: r.category })}:</span> {r.text}
                 </span>
@@ -174,7 +179,7 @@ export function StoryDetailsBlock({ details, story }: { details: StoryDetails; s
         </div>
       )}
       <p className="flex flex-wrap items-center gap-1.5 border-t pt-2 text-[11px] text-muted-foreground">
-        <History className="size-3.5" />
+        <History16Regular className="size-3.5" />
         {details.revision.current && (
           <span>
             {updated ? t("details.updated") : t("details.published")} {/* a source that dates by day only (Veeam's KB): the day, not midnight UTC as a time */}
@@ -208,7 +213,7 @@ export function DetailHint({ n }: { n: NewsItem }) {
           {h.cvss.toFixed(1)}
         </span>
       )}
-      {h.affects && <ShieldAlert className="size-3.5 shrink-0" />}
+      {h.affects && <ShieldError16Regular className="size-3.5 shrink-0" />}
       {h.product && <span className="truncate">{h.affects ? t("details.hintAffects", { product: h.product }) : t("details.hint", { product: h.product })}</span>}
     </p>
   )
@@ -226,7 +231,7 @@ export function StoryCves({ d }: { d: NewsDetail }) {
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("news.cveTitle")}</h3>
+        <h3 className="text-sm font-semibold">{t("news.cveTitle")}</h3>
         {/* "Alle beobachten" once per drawer: above the details' CVEs when there are some, else here */}
         {!d.details?.cves.length && <WatchAllButton cves={watchAllOf(d)} origin={origin} order="epss" />}
       </div>

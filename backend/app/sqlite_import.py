@@ -37,7 +37,7 @@ MARKER = "sqlite_import"
 ROWID_INTO = {"news_item_sources": "n", "vendor_events": "n"}  # SQLite's rowid → the identity column standing for it
 # tables added after 0.1.15 (PostgreSQL only): not in the SQLite file – neither required nor imported. They start
 # empty; the backup and the tests see them like any other table (tables()).
-NOT_IN_SQLITE = frozenset({"source_fetch_stats", "source_health_events", "source_health_deliveries", "catalog_cpe_checks", "catalog_checks", "epss_scores", "teams", "team_groups", "team_members", "team_products", "team_product_members", "team_welcome", "notify_rule_teams", "person_routes", "person_notify", "person_news", "person_news_sent", "person_deliveries", "vendor_advisory_state", "vendor_advisory_changes", "cve_watches", "cve_watch_state", "calendar_feeds", "person_absences", "team_weekly", "team_weekly_sends", "api_tokens", "audit_log", "delivery_log", "product_suggestions", "user_passkeys", "reader_state", "vendor_reads", "vendor_confirms", "vendor_confirm_records", "person_mutes", "saved_views", "auth_locks", "password_history", "exploit_refs", "update_dismissals", "remembered_devices"})
+NOT_IN_SQLITE = frozenset({"source_fetch_stats", "source_health_events", "source_health_deliveries", "catalog_cpe_checks", "catalog_checks", "epss_scores", "teams", "team_groups", "team_members", "team_products", "team_product_members", "team_welcome", "notify_rule_teams", "person_routes", "person_notify", "person_news", "person_news_sent", "person_deliveries", "vendor_advisory_state", "vendor_advisory_changes", "cve_watches", "cve_watch_state", "calendar_feeds", "person_absences", "team_weekly", "team_weekly_sends", "api_tokens", "audit_log", "delivery_log", "product_suggestions", "user_passkeys", "reader_state", "vendor_reads", "vendor_confirms", "vendor_confirm_records", "person_mutes", "saved_views", "auth_locks", "password_history", "exploit_refs", "update_dismissals", "remembered_devices", "notify_threema_recipients", "person_threema"})
 
 
 class ImportRefused(Exception):
@@ -82,6 +82,7 @@ COLUMNS_NOT_IN_SQLITE = frozenset(
         ("users", "role_groups"),
         ("vendor_versions", "confirmed_at"),
         ("vendor_versions", "confirmed_by"),
+        ("vendor_versions", "unlisted_ok"),  # 0.1.62: false – nobody was asked
         ("user_sessions", "method"),
         ("user_sessions", "passkey_id"),
         ("news_reads", "unread"),
@@ -103,7 +104,18 @@ COLUMNS_NOT_IN_SQLITE = frozenset(
         ("notify_rules", "systems"),  # 0.1.53: '[]' – a rule without systems, keywords and exclusions, as before
         ("notify_rules", "keywords"),
         ("notify_rules", "exclude"),
+        ("vendor_advisories", "stored_at"),  # 0.1.62: the time of the import (catch_up: known before)
+        ("vendor_fetch", "first_ok_at"),  # 0.1.62: NULL – set by the first answer after the import
         ("vendor_follows", "enabled_at"),  # 0.1.56: NULL – "Unsere Produkte" counts the follow from its created_at
+        ("news_items", "exploited_seq"),  # 0.1.62: NULL – only what a catalogue lists from now on is news (rules: older_exploited)
+        ("news_items", "exploited_at"),
+        ("notify_rules", "older_exploited"),  # 0.1.62: true, as for every rule there was
+        ("notify_deliveries", "exploited"),  # 0.1.62: false – sent, not as "now exploited"
+        ("notify_deliveries", "gave_up"),  # 0.1.62: false – everything in the file went out
+        ("vendor_deliveries", "gave_up"),
+        ("notify_channels", "refused"),  # 0.1.62: '[]' – no recipient refused so far
+        ("notify_channels", "partly"),
+        ("push_subscriptions", "told"),  # 0.1.62: '[]' – no round broke off halfway
     }
 )
 

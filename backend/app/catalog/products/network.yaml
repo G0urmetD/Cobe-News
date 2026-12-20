@@ -7,12 +7,29 @@
 - key: prisma-sdwan-ion
   label: Prisma SD-WAN ION
   vendor: Palo Alto Networks
-  cpes: [o:paloaltonetworks:prisma_sd-wan_ion]
+  cpes: [a:paloaltonetworks:prisma_sd-wan]
+  cna: [[Palo Alto Networks, Prisma SD-WAN ION], [paloaltonetworks, prisma sd-wan ion]]
   adv: paloalto
   names: [Prisma SD-WAN ION, Prisma SD-WAN]
   kw: [Prisma SD-WAN]
   example: 6.4.1
   aliases: [CloudGenix]
+  # Release list of the Prisma SD-WAN documentation and the end-of-life summary of Palo Alto Networks; 6.6 and 6.8 have
+  # no end date there.
+  releases: {page: 'https://docs.paloaltonetworks.com/prisma-sd-wan', pattern: '(?<![\d.])(?P<version>\d+\.\d+\.\d+)\s+(?P<date>[A-Z][a-z]+\s\d{1,2},\s\d{4})', lines: 2}
+  lines:
+    source: https://www.paloaltonetworks.com/services/support/end-of-life-announcements/end-of-life-summary
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.4", released: "2020-08-10", eol: "2023-03-31"}
+      - {name: "5.5", released: "2021-04-11", eol: "2023-08-30"}
+      - {name: "5.6", released: "2021-10-05", eol: "2026-06-30"}
+      - {name: "6.0", released: "2022-11-05", eol: "2023-09-01"}
+      - {name: "6.1", released: "2022-12-23", eol: "2026-06-30"}
+      - {name: "6.2", released: "2023-05-04", eol: "2025-05-04"}
+      - {name: "6.3", released: "2024-02-22", eol: "2027-08-31"}
+      - {name: "6.4", released: "2024-08-09", eol: "2027-02-28"}
+      - {name: "6.5", released: "2025-02-15", eol: "2028-02-15"}
 
 # ---------------------------------------------------------------- Fortinet
 - key: fortiswitch
@@ -25,16 +42,41 @@
   cna: [[Fortinet, FortiSwitch]]
   kw: [FortiSwitch]
   example: 7.4.4
+  # Newest release notes per line on docs.fortinet.com (each page lists one line only, so not readable automatically);
+  # Fortinet's lifecycle dates are behind login.
+  lines:
+    source: https://docs.fortinet.com/product/fortiswitch
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.2"}
+      - {name: "6.4", latest: "6.4.15"}
+      - {name: "7.0", latest: "7.0.12"}
+      - {name: "7.2", latest: "7.2.10"}
+      - {name: "7.4", latest: "7.4.10"}
+      - {name: "7.6", latest: "7.6.8"}
+      - {name: "8.0", latest: "8.0.2"}
 - key: fortiap
   label: FortiAP
   vendor: Fortinet
-  cpes: [o:fortinet:fortiap]
+  cpes: [a:fortinet:fortiap]
   scheme: fortios
   adv: fortinet
   names: [FortiAP, FortiAP-W2, FortiAP-S, FortiAP-U]
   cna: [[Fortinet, FortiAP]]
   kw: [FortiAP]
   example: 7.4.3
+  # Newest release notes per line on docs.fortinet.com (each page lists one line only, so not readable automatically);
+  # Fortinet's lifecycle dates are behind login. The W2 models have 7.0.8 and 6.4.10.
+  lines:
+    source: https://docs.fortinet.com/product/fortiap
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.4", latest: "6.4.10"}
+      - {name: "7.0", latest: "7.0.8"}
+      - {name: "7.2", latest: "7.2.6"}
+      - {name: "7.4", latest: "7.4.7"}
+      - {name: "7.6", latest: "7.6.5"}
+      - {name: "8.0", latest: "8.0.1"}
 - key: fortiswitchmanager
   label: FortiSwitchManager
   vendor: Fortinet
@@ -45,6 +87,14 @@
   cna: [[Fortinet, FortiSwitchManager]]
   kw: [FortiSwitchManager]
   example: 7.2.5
+  # Newest release notes per line on docs.fortinet.com (each page lists one line only, so not readable automatically);
+  # Fortinet's lifecycle dates are behind login.
+  lines:
+    source: https://docs.fortinet.com/product/fortiswitch-manager
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.0", latest: "7.0.8"}
+      - {name: "7.2", latest: "7.2.9"}
 
 # ---------------------------------------------------------------- Cisco
 - key: cisco-ios
@@ -56,10 +106,20 @@
   kw: [Cisco IOS]
   example: 15.9(3)M9
   hint: cisco_ios
+  # 15.9(3)M dates from its end-of-life notice; 15.2 newest from the IE4000 release notes list (15.2(7)E there has
+  # ended, other switches still get it), dates of 15.2 differ per train and platform; 15.7 has ended, the newest rebuild
+  # of 15.9(3)M is only behind login.
+  lines:
+    source: https://www.cisco.com/c/en/us/products/collateral/ios-nx-os-software/ios-15-3m-t/15-9-3-m-software-release-eol.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "15.2", latest: "15.2(8)E8"}
+      - {name: "15.7", eoas: "2021-11-10", eol: "2022-11-10"}
+      - {name: "15.9", eoas: "2027-07-28", eol: "2029-07-27"}
 - key: cisco-ios-xe
   label: Cisco IOS XE
   vendor: Cisco
-  cpes: [o:cisco:ios_xe]
+  cpes: [o:cisco:ios_xe, a:cisco:ios_xe]
   scheme: cisco
   cna: [[Cisco, Cisco IOS XE Software]]
   kw: [IOS XE]
@@ -72,6 +132,30 @@
   cna: [[Cisco, Cisco IOS XR Software]]
   kw: [IOS XR]
   example: 7.11.2
+  # Cisco's IOS XR release notes list (all router families, one numbering; no release dates) and its end-of-life notice
+  # per line: end of maintenance releases and end of vulnerability support; 25.4 and newer have no notice yet.
+  releases: {page: 'https://www.cisco.com/c/en/us/support/ios-nx-os-software/ios-xr-software/products-release-notes-list.html', pattern: 'IOS XR (?:Software )?Release (?P<version>\d+\.\d+\.\d+)', lines: 2}
+  lines:
+    source: https://www.cisco.com/c/en/us/products/ios-nx-os-software/ios-xr-software/eos-eol-notice-listing.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.9", eoas: "2025-07-29", eol: "2026-07-29"}
+      - {name: "7.3", eoas: "2024-02-29", eol: "2025-02-28"}
+      - {name: "7.4", eoas: "2024-08-06", eol: "2025-08-06"}
+      - {name: "7.5", eoas: "2025-05-31", eol: "2026-05-31"}
+      - {name: "7.6", eoas: "2025-03-31", eol: "2026-03-31"}
+      - {name: "7.7", eoas: "2025-07-29", eol: "2026-07-29"}
+      - {name: "7.8", eoas: "2025-11-30", eol: "2026-11-30"}
+      - {name: "7.9", eoas: "2025-03-28", eol: "2027-03-28"}
+      - {name: "7.10", eoas: "2026-08-16", eol: "2027-08-16"}
+      - {name: "7.11", eoas: "2026-12-09", eol: "2027-12-09"}
+      - {name: "24.1", eoas: "2027-03-16", eol: "2028-03-16"}
+      - {name: "24.2", eoas: "2027-06-15", eol: "2028-06-15"}
+      - {name: "24.3", eoas: "2027-09-03", eol: "2028-09-03"}
+      - {name: "24.4", eoas: "2027-12-18", eol: "2028-12-18"}
+      - {name: "25.1", eoas: "2028-03-31", eol: "2029-03-31"}
+      - {name: "25.2", eoas: "2028-06-18", eol: "2029-06-18"}
+      - {name: "25.3", eoas: "2028-09-17", eol: "2029-09-17"}
 - key: cisco-nx-os
   label: Cisco NX-OS
   vendor: Cisco
@@ -80,6 +164,21 @@
   cna: [[Cisco, Cisco NX-OS Software]]
   kw: [NX-OS, Nexus]
   example: 10.2(5)
+  # End of maintenance and of security support from the NX-OS lifecycle guide, newest version per line from the Nexus
+  # 9000 release notes list; 10.3 is extended for EX platforms only; 9.x and 10.1 and 10.7 have no dates there.
+  lines:
+    source: https://www.cisco.com/c/en/us/products/collateral/ios-nx-os-software/nx-os-software/guide_c07-658595.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.2", latest: "9.2(4)"}
+      - {name: "9.3", latest: "9.3(16)"}
+      - {name: "10.1", latest: "10.1(2)"}
+      - {name: "10.2", latest: "10.2(9)M", eoas: "2023-11-30", eol: "2025-02-28"}
+      - {name: "10.3", latest: "10.3(11)M", eoas: "2024-11-30", eol: "2027-02-28"}
+      - {name: "10.4", latest: "10.4(8)M", eoas: "2026-02-28", eol: "2028-02-29"}
+      - {name: "10.5", latest: "10.5(6)M", eoas: "2027-02-28", eol: "2029-02-28"}
+      - {name: "10.6", latest: "10.6(4)M", eoas: "2028-02-29", eol: "2030-02-28"}
+      - {name: "10.7", latest: "10.7(1)F"}
 - key: cisco-meraki
   label: Cisco Meraki (MS, MR, MX)
   vendor: Cisco
@@ -88,30 +187,81 @@
   aliases: [Meraki MX, Meraki MS, Meraki MR]
   example: MX 18.211.5
   hint: meraki
+  # MX, MR and MS number their firmware separately (Cisco advisory cisco-sa-hardening-meraki-os: MX 26.2.3, MR 33.1.3,
+  # MS 18.1.9), so this joint entry has no common lines; the numbers of one family would be wrong for another.
+  no_lines: models
 
 # ---------------------------------------------------------------- switches, routers, WLAN
+  cna: [[cisco, meraki mx64 firmware], [cisco, meraki mx64], [Cisco, "Cisco Meraki MR*"], [Cisco, "Cisco Meraki MS*"], [Cisco, "Cisco Meraki MX*"]]
+  models: true
 - key: aruba-aoscx
   label: HPE Aruba AOS-CX
   vendor: HPE Aruba Networking
-  cpes: [o:hpe:arubaos-cx, o:arubanetworks:arubaos-cx]
-  cna: [[Hewlett Packard Enterprise (HPE), AOS-CX]]
+  cpes: [o:hpe:arubaos-cx, o:arubanetworks:aos-cx, o:arubanetworks:aos-cx_firmware]
+  cna: [[Hewlett Packard Enterprise (HPE), AOS-CX], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking AOS-CX]]
   kw: [AOS-CX, ArubaOS-CX]
   aliases: [Aruba CX, HPE Aruba Switch, Aruba 6300, Aruba 8360]
   example: 10.13.1010
   version_cmd: show version
+  # Newest fixed version per line from HPE advisory HPESBNW05134 (2026-09-01), which marks 10.10 as end of maintenance
+  # without a date; the release notes portal is not one page.
+  lines:
+    source: https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05134.json
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.10", latest: "10.10.1181"}
+      - {name: "10.13", latest: "10.13.1190"}
+      - {name: "10.16", latest: "10.16.1060"}
+      - {name: "10.17", latest: "10.17.1030"}
+      - {name: "10.18", latest: "10.18.1002"}
 - key: arubaos
   label: HPE Aruba ArubaOS / AOS-10
   vendor: HPE Aruba Networking
-  cpes: [o:arubanetworks:arubaos, o:hpe:arubaos]
-  cna: [[Hewlett Packard Enterprise (HPE), ArubaOS]]
+  cpes: [o:arubanetworks:arubaos, o:hpe:arubaos, o:hp:arubaos]
+  cna: [[Hewlett Packard Enterprise (HPE), ArubaOS], [Hewlett Packard Enterprise (HPE), ArubaOS (AOS)], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking Wireless Operating System (AOS)], [Hewlett Packard Enterprise (HPE), "HPE Aruba Networking Wireless Operating System (AOS-10 & AOS-8)"], [Hewlett Packard Enterprise (HPE), "HPE Aruba Networking Wireless Operating Systems (AOS-8 & AOS-10)"], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking AOS]]
   kw: [ArubaOS, AOS-8, AOS-10]
   example: 8.12.0.1
+  # Newest fixed version per line from HPE advisory HPESBNW05162; the lines without a version are end of maintenance per
+  # HPESBNW04987 (2026-01-13), without dates.
+  lines:
+    source: https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05162.json
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.5"}
+      - {name: "8.6"}
+      - {name: "8.7"}
+      - {name: "8.8"}
+      - {name: "8.9"}
+      - {name: "8.10", latest: "8.10.0.24"}
+      - {name: "8.11"}
+      - {name: "8.12"}
+      - {name: "8.13", latest: "8.13.3.1"}
+      - {name: "10.3"}
+      - {name: "10.4", latest: "10.4.1.14"}
+      - {name: "10.5"}
+      - {name: "10.6"}
+      - {name: "10.7", latest: "10.7.2.7"}
+      - {name: "10.8", latest: "10.8.1.2"}
 - key: aruba-instant
   label: HPE Aruba Instant (IAP)
   vendor: HPE Aruba Networking
-  cpes: [o:arubanetworks:instant]
+  cpes: [o:arubanetworks:instant, a:arubanetworks:aruba_instant]
   kw: [Aruba Instant]
   example: 8.10.0.12
+  # HPE advisory HPESBNW05162 covers AOS-8 Instant with the same versions; the lines without a version are end of
+  # maintenance per HPESBNW04987, without dates.
+  lines:
+    source: https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05162.json
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.6"}
+      - {name: "8.7"}
+      - {name: "8.8"}
+      - {name: "8.9"}
+      - {name: "8.10", latest: "8.10.0.24"}
+      - {name: "8.11"}
+      - {name: "8.12"}
+      - {name: "8.13", latest: "8.13.3.1"}
 - key: junos
   label: Juniper Junos OS (SRX, EX, MX, QFX)
   vendor: Juniper Networks
@@ -123,6 +273,32 @@
   hint: junos
   where: junos
   replaces: [juniper-srx]  # SRX firewalls run Junos OS – one product (migration 0025 moved follows)
+  # Juniper's dates page (last updated July 2026): release, end of engineering, end of support; newest version per line
+  # as fixed in its CVE records of 2026-10-14 (CVE-2026-101979), a later one may exist.
+  lines:
+    source: https://support.juniper.net/support/eol/software/junos/
+    checked: "2026-12-19"
+    rows:
+      - {name: "19.4", released: "2019-12-26", eoas: "2022-12-26", eol: "2023-06-26"}
+      - {name: "20.2", released: "2020-06-30", eoas: "2023-06-30", eol: "2023-12-30"}
+      - {name: "20.3", released: "2020-09-29", eoas: "2022-09-29", eol: "2023-03-29"}
+      - {name: "20.4", released: "2020-12-25", eoas: "2023-12-25", eol: "2024-06-25"}
+      - {name: "21.1", released: "2021-03-25", eoas: "2023-03-25", eol: "2023-09-25"}
+      - {name: "21.2", released: "2021-06-29", eoas: "2024-06-29", eol: "2024-12-29"}
+      - {name: "21.3", released: "2021-09-23", eoas: "2023-09-23", eol: "2024-03-23"}
+      - {name: "21.4", released: "2021-12-20", eoas: "2024-12-20", eol: "2025-06-20"}
+      - {name: "22.1", released: "2022-03-24", eoas: "2024-03-24", eol: "2024-09-24"}
+      - {name: "22.2", released: "2022-06-23", eoas: "2025-06-23", eol: "2025-12-23"}
+      - {name: "22.3", released: "2022-09-28", eoas: "2024-09-28", eol: "2025-03-28"}
+      - {name: "22.4", released: "2022-12-22", eoas: "2025-12-22", eol: "2026-06-22"}
+      - {name: "23.1", released: "2023-03-31", eoas: "2023-12-31", eol: "2024-03-31"}
+      - {name: "23.2", latest: "23.2R2-S7.7", released: "2023-06-23", eoas: "2028-06-23", eol: "2028-12-23"}
+      - {name: "23.4", latest: "23.4R2-S8.13", released: "2023-12-26", eoas: "2028-12-26", eol: "2029-06-26"}
+      - {name: "24.2", latest: "24.2R2-S5.5", released: "2024-07-19", eoas: "2029-07-19", eol: "2030-01-19"}
+      - {name: "24.4", latest: "24.4R2-S5", released: "2024-12-29", eoas: "2029-12-29", eol: "2030-06-29"}
+      - {name: "25.2", latest: "25.2R2-S2", released: "2025-06-30", eoas: "2030-06-30", eol: "2030-12-30"}
+      - {name: "25.4", latest: "25.4R1-S3", released: "2025-12-22", eoas: "2030-12-22", eol: "2031-06-22"}
+      - {name: "26.2", latest: "26.2R1-S2", released: "2026-06-29", eoas: "2031-06-29", eol: "2031-12-29"}
 - key: junos-evolved
   label: Juniper Junos OS Evolved
   vendor: Juniper Networks
@@ -131,31 +307,93 @@
   kw: [Junos OS Evolved]
   example: 23.2R2-S1-EVO
   where: junos
+  # Juniper's dates page (last updated July 2026): release, end of engineering, end of support; newest version per line
+  # as fixed in its CVE records of 2026-10-14 (CVE-2026-101979), a later one may exist.
+  lines:
+    source: https://support.juniper.net/support/eol/software/junosevo/
+    checked: "2026-12-19"
+    rows:
+      - {name: "19.4", released: "2019-12-30", eoas: "2021-06-30", eol: "2021-12-30"}
+      - {name: "20.2", released: "2020-06-29", eoas: "2021-12-29", eol: "2022-06-29"}
+      - {name: "20.3", released: "2020-09-23", eoas: "2022-03-23", eol: "2022-09-23"}
+      - {name: "20.4", released: "2020-12-29", eoas: "2022-06-29", eol: "2022-12-29"}
+      - {name: "21.1", released: "2021-03-25", eoas: "2023-03-25", eol: "2023-09-25"}
+      - {name: "21.2", released: "2021-06-30", eoas: "2024-06-30", eol: "2024-12-30"}
+      - {name: "21.3", released: "2021-09-23", eoas: "2023-09-23", eol: "2024-03-23"}
+      - {name: "21.4", released: "2021-12-20", eoas: "2024-12-20", eol: "2025-06-20"}
+      - {name: "22.1", released: "2022-03-24", eoas: "2024-03-24", eol: "2024-09-24"}
+      - {name: "22.2", released: "2022-06-23", eoas: "2025-06-23", eol: "2025-12-23"}
+      - {name: "22.3", released: "2022-09-28", eoas: "2024-09-28", eol: "2025-03-28"}
+      - {name: "22.4", released: "2022-12-22", eoas: "2025-12-22", eol: "2026-06-22"}
+      - {name: "23.1", released: "2023-03-31", eoas: "2023-12-31", eol: "2024-03-31"}
+      - {name: "23.2", latest: "23.2R2-S7.7-EVO", released: "2023-06-23", eoas: "2028-06-23", eol: "2028-12-23"}
+      - {name: "23.4", latest: "23.4R2-S8.11-EVO", released: "2023-12-26", eoas: "2028-12-26", eol: "2029-06-26"}
+      - {name: "24.2", latest: "24.2R2-S5.6-EVO", released: "2024-07-22", eoas: "2029-07-22", eol: "2030-01-22"}
+      - {name: "24.4", latest: "24.4R2-S5-EVO", released: "2024-12-29", eoas: "2029-12-29", eol: "2030-06-29"}
+      - {name: "25.2", latest: "25.2R2-S2-EVO", released: "2025-06-30", eoas: "2030-06-30", eol: "2030-12-30"}
+      - {name: "25.4", latest: "25.4R1-S3-EVO", released: "2025-12-22", eoas: "2030-12-22", eol: "2031-06-22"}
+      - {name: "26.2", latest: "26.2R1-S2-EVO", released: "2026-06-29", eoas: "2031-06-29", eol: "2031-12-29"}
 - key: extreme-exos
   label: Extreme Networks EXOS / Switch Engine
   vendor: Extreme Networks
   cpes: [o:extremenetworks:exos]
+  cna: [[extremenetworks, exos], [Extreme Networks, Switch Engine (EXOS)], [extremenetworks, extremexos]]
   kw: [ExtremeXOS, Extreme Networks]
   example: 32.6.1
+  # Release notes list of Switch Engine (formerly ExtremeXOS); it gives only month and year, and the end-of-maintenance
+  # dates are behind login.
+  releases: {page: 'https://supportdocs.extremenetworks.com/support/release-notes/product/switch-engine/', pattern: '(?:Switch\s+Engine|ExtremeXOS)\s+v?(?P<version>\d+\.\d+\.\d+)', lines: 2}
 - key: extreme-voss
   label: Extreme Networks VOSS / Fabric Engine
   vendor: Extreme Networks
-  cpes: [o:extremenetworks:voss]
+  cpes: []
+  cna: [[Extreme Networks, Fabric Engine (VOSS)], [extremenetworks, voss]]
   kw: [VOSS, Fabric Engine]
   example: 8.10.1.0
+  # Documentation list of Fabric Engine (formerly VOSS) with every version; end-of-maintenance dates are behind login.
+  releases: {page: 'https://supportdocs.extremenetworks.com/support/documentation/vsp-operating-system-software-voss-9-0-0/', pattern: 'Version\s+(?P<version>\d+\.\d+(?:\.\d+)+)', lines: 2}
 - key: unifi-network
   label: Ubiquiti UniFi Network Application
   vendor: Ubiquiti
-  cpes: [a:ui:unifi_network_application, a:ui:unifi_network]
+  cpes: [a:ui:unifi_network_application]
+  cna: [[Ubiquiti Inc, UniFi Network Application], [ui, unifi network application], [ui, unifi network], [Ubiquiti, UniFi Network Controller], [Ubiquiti Inc, UniFi Network Server]]
   kw: [UniFi]
   aliases: [UniFi Controller, UniFi Network Server]
   example: 9.0.114
+  # Ubiquiti's UniFi download page (official releases only, with dates, older lines by hand from its download list; the
+  # release feed also has 11.x that is not offered for download yet).
+  releases: {page: 'https://www.ui.com/download/unifi', pattern: 'UniFi Network Application (?P<version>\d+\.\d+\.\d+) for [^\n]{0,40}?\s(?P<date>[A-Z][a-z]{2} \d{1,2}, \d{4})', lines: 2}
+  lines:
+    source: https://download.svc.ui.com/v1/downloads
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.0", latest: "9.0.118"}
+      - {name: "9.5", latest: "9.5.21"}
+      - {name: "10.0", latest: "10.0.162"}
+      - {name: "10.1", latest: "10.1.89"}
+      - {name: "10.2", latest: "10.2.105"}
+      - {name: "10.3", latest: "10.3.58"}
+      - {name: "10.4", latest: "10.4.57"}
+      - {name: "10.5", latest: "10.5.67"}
+      - {name: "10.6", latest: "10.6.109"}
 - key: unifi-os
   label: Ubiquiti UniFi OS (Cloud Gateways)
   vendor: Ubiquiti
-  cpes: [o:ui:unifi_os]
+  cpes: [o:ui:unifi_os, a:ui:unifi_os_server, o:ui:unifi_dream_machine_pro_firmware, o:ui:unifi_cloud_gateway_ultra_firmware]
+  cna: [[Ubiquiti Inc, UniFi OS Server], [Ubiquiti Inc, Dream Machines], [Ubiquiti Inc, Cloud Gateways], [Ubiquiti Inc, Dream Routers], [Ubiquiti Inc, UDM], [Ubiquiti Inc, UDM-Pro], [Ubiquiti Inc, UCG-Ultra], [Ubiquiti Inc, UCG-Max]]
   kw: [UniFi OS]
   example: 4.1.13
+  # Ubiquiti's UniFi download page: UniFi OS of Dream Machines, Dream Wall and Dream Router (official releases with
+  # dates, older lines by hand from its download list); UniFi OS Server and storage have their own numbers.
+  releases: {page: 'https://www.ui.com/download/unifi', pattern: 'UniFi OS - Dream [A-Za-z ]{4,24}?\s(?P<version>\d+\.\d+\.\d+)\s+(?P<date>[A-Z][a-z]{2} \d{1,2}, \d{4})', lines: 2}
+  lines:
+    source: https://download.svc.ui.com/v1/downloads
+    checked: "2026-12-19"
+    rows:
+      - {name: "4.4", latest: "4.4.11"}
+      - {name: "5.0", latest: "5.0.16"}
+      - {name: "5.1", latest: "5.1.35"}
+      - {name: "6.0", latest: "6.0.19"}
 - key: routeros
   label: MikroTik RouterOS
   vendor: MikroTik
@@ -171,31 +409,54 @@
   aliases: [LANCOM Router, LANCOM Access Point, LCOS LX]
   example: 10.80 RU5
   where: lancom
+  # Firmware status page of LANCOM (now Rohde & Schwarz): security updates for 10.80 until 2027-09-30 and 10.92 until
+  # 2028-09-30, 10.78, 10.90 and lower are concluded without a date; 11.00 is a release candidate and left out.
+  releases: {page: 'https://rs-nc.rohde-schwarz.com/en/service-support/lifecycle-management/firmware-status', pattern: '(?<![\w.])LCOS\s+(?P<version>\d{1,2}\.\d\d)\s+(?:RU\d+|SU\d+|Rel)', lines: 2}
+  lines:
+    source: https://rs-nc.rohde-schwarz.com/en/service-support/lifecycle-management/firmware-status
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.80", latest: "10.80 RU16", eol: "2027-09-30"}
+      - {name: "10.90", latest: "10.90 RU3"}
+      - {name: "10.92", latest: "10.92 RU8", eol: "2028-09-30"}
+      - {name: "10.94", latest: "10.94 RU5"}
 - key: openwrt
+  cpes: [o:openwrt:openwrt]
+  cna: [[openwrt, openwrt]]
 - key: hpe-comware
   label: HPE Comware (FlexNetwork)
   vendor: HPE
   cpes: []
   kw: [Comware]
   hint: nocpe
+  # HPE (FlexNetwork/FlexFabric) publishes Comware releases per model (R number), with no common lines.
+  no_lines: models
 - key: cisco-wlc
   label: Cisco Wireless LAN Controller (AireOS)
   vendor: Cisco
-  cpes: [o:cisco:wireless_lan_controller_software]
+  cpes: [o:cisco:wireless_lan_controller_software, a:cisco:wireless_lan_controller_software]
   scheme: cisco
   kw: [Wireless LAN Controller, AireOS]
   example: 8.10.190.0
+  # AireOS release notes list; 8.10 is the last AireOS line (dates there are change dates, not read).
+  releases: {page: 'https://www.cisco.com/c/en/us/support/wireless/wireless-lan-controller-software/products-release-notes-list.html', pattern: 'Cisco Wireless Release (?P<version>8\.\d+\.\d+\.\d+)', lines: 2}
 
 # ---------------------------------------------------------------- switches, routers, WLAN (more)
 - key: aruba-aos-s
   label: HPE Aruba AOS-S (ArubaOS-Switch, ProVision)
   vendor: HPE Aruba Networking
   cpes: [o:hpe:arubaos-switch, o:hp:procurve_switch_software]
-  cna: [[Hewlett Packard Enterprise (HPE), ArubaOS-Switch], [Hewlett Packard Enterprise (HPE), AOS-S]]
+  cna: [[Hewlett Packard Enterprise (HPE), ArubaOS-Switch], [Hewlett Packard Enterprise (HPE), AOS-S], [Hewlett Packard Enterprise (HPE), AOS-Switch (AOS-S)]]
   kw: [ArubaOS-Switch, AOS-S, ProCurve]
   aliases: [ProCurve, ProVision, Aruba 2530, Aruba 2930F, Aruba 3810, Aruba 5400R, HPE Switch]
   example: 16.11.0024
   version_cmd: show version
+  # HPE advisory HPESBNW05156 (2026-10-06): 16.11 is the only AOS-S line still fixed; no support date there.
+  lines:
+    source: https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05156.json
+    checked: "2026-12-19"
+    rows:
+      - {name: "16.11", latest: "16.11.0032"}
 - key: aruba-central
   label: HPE Aruba Networking Central
   vendor: HPE Aruba Networking
@@ -207,57 +468,127 @@
 - key: aruba-edgeconnect
   label: HPE Aruba EdgeConnect SD-WAN (Silver Peak)
   vendor: HPE Aruba Networking
-  cpes: [a:arubanetworks:edgeconnect_sd-wan_orchestrator, o:hpe:edgeconnect_operating_system, a:arubanetworks:edgeconnect_enterprise]
+  cpes: [a:arubanetworks:edgeconnect_sd-wan_orchestrator, o:hpe:edgeconnect_operating_system, a:arubanetworks:edgeconnect_enterprise, a:arubanetworks:aruba_edgeconnect_enterprise_orchestrator]
+  cna: [[Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Gateways], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking EdgeConnect SD-WAN], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking EdgeConnect SD-WAN Gateway], [Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Gateway (ECOS)], [Hewlett Packard Enterprise (HPE), EdgeConnect SD-WAN Orchestrator], [arubanetworks, edgeconnect sd-wan orchestrator], [hpe, edgeconnect operating system], [arubanetworks, edgeconnect enterprise]]
   kw: [EdgeConnect, Silver Peak]
   aliases: [Silver Peak, Orchestrator]
   example: 9.4.2.0
+  # ECOS versions of HPE advisory HPESBNW05135 (2026-09-15); the Orchestrator has its own third digit; the lifecycle
+  # policy names no dates per line.
+  lines:
+    source: https://csaf.arubanetworking.hpe.com/2026/hpe_networking_-_hpesbnw05135.json
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.4", latest: "9.4.9.0"}
+      - {name: "9.5", latest: "9.5.9.0"}
+      - {name: "9.6", latest: "9.6.4.0"}
+      - {name: "9.7", latest: "9.7.1.0"}
 - key: aruba-instant-on
   label: HPE Aruba Instant On
   vendor: HPE Aruba Networking
   cpes: [o:hpe:aruba_instant_on_1930_8g_2sfp_firmware]
+  cna: [[hpe, aruba instant on 1930 8g 2sfp firmware], [hpe, aruba instant on 1930 8g 2sfp], [Hewlett Packard Enterprise (HPE), Instant On], [Hewlett Packard Enterprise (HPE), HPE Networking Instant On]]
   kw: [Instant On]
   aliases: [Aruba Instant On]
-  example: 3.1.0.0
+  example: 3.4.2.0
+  # Access points: HPE advisory HPESBNW05150 (2026-09-29); 3.3 is the switch line (HPESBNW05038); the cloud portal
+  # installs updates itself.
+  lines:
+    source: https://csaf.arubanetworking.hpe.com/2026/hpe_aruba_networking_-_hpesbnw05038.json
+    checked: "2026-12-19"
+    rows:
+      - {name: "3.3", latest: "3.3.4"}
+      - {name: "3.4", latest: "3.4.2.0"}
 - key: hpe-officeconnect
   label: HPE OfficeConnect Switches
   vendor: HPE
-  cpes: [o:hp:officeconnect_1820_24g_switch_j9980a_firmware, o:hp:officeconnect_1820_48g_switch_j9981a_firmware]
+  cpes: [o:hpe:officeconnect_1820_j9980a_firmware, o:hpe:officeconnect_1820_j9981a_firmware, o:hp:officeconnect_1820_24g_switch_j9980a_firmware, o:hp:officeconnect_1820_48g_switch_j9981a_firmware, o:hp:officeconnect_1820_8g_switch_j9979a_firmware, o:hpe:officeconnect_1850_24g_2xgt_firmware]
   kw: [OfficeConnect]
   aliases: [HPE 1920S, HPE 1820]
   example: PD.02.21
+  # Firmware numbers carry a prefix per model (PD.02, PT.02, …), with no common lines.
+  no_lines: models
 - key: unifi-switch
   label: Ubiquiti UniFi Switch (USW, Firmware)
   vendor: Ubiquiti
   cpes: [o:ui:unifi_switch_firmware]
+  cna: [[ui, unifi switch], [Ubiquiti, UniFi USW Firmware]]
   kw: [UniFi Switch, USW]
   aliases: [Unifi Switch, USW]
   example: 7.1.26
+  # Ubiquiti's UniFi switching download page (US and USW models, official releases with dates, older lines by hand from
+  # its download list); the Enterprise Campus switches have their own numbers.
+  releases: {page: 'https://www.ui.com/download/unifi-switching', pattern: 'UniFi firmware (?P<version>\d+\.\d+\.\d+) for USW?-[^\n]{0,140}?\s(?P<date>[A-Z][a-z]{2} \d{1,2}, \d{4})', lines: 2}
+  lines:
+    source: https://download.svc.ui.com/v1/downloads
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.2", latest: "7.2.123"}
+      - {name: "7.3", latest: "7.3.109"}
+      - {name: "7.4", latest: "7.4.1"}
+      - {name: "7.5", latest: "7.5.15"}
+      - {name: "7.6", latest: "7.6.11"}
 - key: unifi-ap
   label: Ubiquiti UniFi Access Points (Firmware)
   vendor: Ubiquiti
   cpes: [o:ui:unifi_uap_firmware]
+  cna: [[ui, unifi uap], [Ubiquiti, UniFi UAP Firmware], [Ubiquiti, UniFi UAP-AC Firmware]]
   kw: [UniFi Access Point, UniFi AP]
   aliases: [UAP, U6, U7]
+  models: true  # UAP < 4.0.6, UAP-AC < 3.8.17 (CVE-2019-25651)
   example: 6.7.31
+  # Ubiquiti's UniFi download page (official releases only, with dates, older lines by hand from its download list): 8.8
+  # is the common access point line, 8.0 and 6.7 belong to U7 Long-Range and U6/older models.
+  releases: {page: 'https://www.ui.com/download/unifi', pattern: 'UniFi firmware (?P<version>\d+\.\d+\.\d+) for (?:U[67]|E7|UAP)[^\n]{0,90}?\s(?P<date>[A-Z][a-z]{2} \d{1,2}, \d{4})', lines: 2}
+  lines:
+    source: https://download.svc.ui.com/v1/downloads
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.7", latest: "6.7.63"}
+      - {name: "6.8", latest: "6.8.2"}
+      - {name: "8.0", latest: "8.0.78"}
+      - {name: "8.2", latest: "8.2.17"}
+      - {name: "8.3", latest: "8.3.2"}
+      - {name: "8.4", latest: "8.4.7"}
+      - {name: "8.5", latest: "8.5.21"}
+      - {name: "8.6", latest: "8.6.11"}
+      - {name: "8.7", latest: "8.7.11"}
+      - {name: "8.8", latest: "8.8.16"}
 - key: unifi-protect
   label: Ubiquiti UniFi Protect
   vendor: Ubiquiti
   cpes: [a:ui:unifi_protect]
+  cna: [[Ubiquiti Inc, UniFi Protect Application], [ui, unifi protect]]
   kw: [UniFi Protect]
   example: 5.3.48
+  # Ubiquiti's release feed of UniFi Protect; it does not mark pre-releases; its dates stand too far from the version
+  # and are not read.
+  releases: {page: 'https://community.ui.com/rss/releases/UniFi-Protect/aada5f38-35d4-4525-9235-b14bd320e4d0', pattern: 'UniFi Protect Application (?P<version>\d+\.\d+\.\d+)', lines: 2}
 - key: unifi-access
   label: Ubiquiti UniFi Access
   vendor: Ubiquiti
   cpes: [a:ui:unifi_access]
+  cna: [[Ubiquiti Inc, UniFi Access Application], [ui, unifi access]]
   kw: [UniFi Access]
   example: 3.3.22
+  # Ubiquiti's release feed of UniFi Access; it does not mark pre-releases; its dates stand too far from the version and
+  # are not read.
+  releases: {page: 'https://community.ui.com/rss/releases/UniFi-Access-Controller/685a79da-5fdd-44b0-a479-268d8ea1d619', pattern: 'UniFi Access Application (?P<version>\d+\.\d+\.\d+)', lines: 2}
 - key: unifi-talk
   label: Ubiquiti UniFi Talk
   vendor: Ubiquiti
-  cpes: []
   kw: [UniFi Talk]
-  example: 4.0.12
+  example: 5.2.2
   hint: nocpe
+  cpes: [a:ui:unifi_talk_application]
+  cna: [[Ubiquiti Inc, UniFi Talk Application]]
+  # Ubiquiti's blog of 2026-05-05 presents UniFi Talk 5.2; no public release list or feed for Talk was found, so the
+  # newest patch is unknown.
+  lines:
+    source: https://blog.ui.com/article/just-leveled-up-unifi-talk
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.2"}
 - key: edgeos
   label: Ubiquiti EdgeRouter (EdgeOS)
   vendor: Ubiquiti
@@ -266,20 +597,42 @@
   aliases: [EdgeRouter, EdgeMAX]
   example: 2.0.9-hotfix.7
   version_cmd: show version
+  # Ubiquiti's EdgeMAX download page (EdgeRouter only, EdgeSwitch has its own numbers); 2.0.9-hotfix.7 is read as 2.0.9
+  # and therefore given by hand; no support dates.
+  releases: {page: 'https://www.ui.com/download/edgemax', pattern: 'EdgeRouter [^\n]{0,60}?Firmware\s+v(?P<version>\d+\.\d+\.\d+)(?:-hotfix\.\d+)?\s+(?P<date>[A-Z][a-z]{2} \d{1,2}, \d{4})', lines: 2}
+  lines:
+    source: https://www.ui.com/download/edgemax
+    checked: "2026-12-19"
+    rows:
+      - {name: "2.0", latest: "2.0.9-hotfix.7"}
+      - {name: "3.0", latest: "3.0.1"}
 - key: uisp-airos
   label: Ubiquiti UISP / airMAX (airOS)
   vendor: Ubiquiti
   cpes: [o:ui:airos]
+  cna: [[Ubiquiti Inc, airMAX M], [Ubiquiti Inc, airMAX AC]]
   kw: [airOS, airMAX, UISP]
   aliases: [airMAX, UNMS]
   example: 8.7.17
+  # Ubiquiti's airMAX ac download page (airOS 8, with dates); airOS 6 for the older M devices by hand from Ubiquiti's
+  # download list; no support dates.
+  releases: {page: 'https://www.ui.com/download/airmax-ac', pattern: 'airOS8 for \w{1,5} board firmware\s+v?(?P<version>\d+\.\d+\.\d+)\s+(?P<date>[A-Z][a-z]{2} \d{1,2}, \d{4})', lines: 2}
+  lines:
+    source: https://download.svc.ui.com/v1/downloads?page=3
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.3", latest: "6.3.26"}
 - key: cisco-catalyst-center
   label: Cisco Catalyst Center (DNA Center)
   vendor: Cisco
   cpes: [a:cisco:catalyst_center, a:cisco:dna_center, a:cisco:digital_network_architecture_center]
+  cna: [[Cisco, Cisco Digital Network Architecture Center (DNA Center)], [cisco, catalyst center], [cisco, dna center], [cisco, digital network architecture center]]
   kw: [Catalyst Center, DNA Center]
   aliases: [DNA Center, DNAC]
   example: 2.3.7.9
+  # Cisco's release notes list; its dates are those of the last change to the notes, so none is read; Global Manager has
+  # its own numbers and is left out.
+  releases: {page: 'https://www.cisco.com/c/en/us/support/cloud-systems-management/dna-center/products-release-notes-list.html', pattern: 'Release Notes for Cisco (?:Catalyst|DNA) Center, Release (?P<version>\d+\.\d+(?:\.\d+)+)', lines: 2}
 - key: cisco-sb-switch
   label: Cisco Business / Small Business Switches (CBS, SG)
   vendor: Cisco
@@ -288,39 +641,76 @@
   aliases: [CBS350, SG350, SG300]
   example: 3.4.1.3
   hint: nocpe
+  cna: [[Cisco, Cisco Small Business Smart and Managed Switches]]
+  # Release notes lists per series: 3 = CBS250/350 (read automatically), 2 = SG250/350/550, 4 = Catalyst 1200/1300; the
+  # dates there are change dates, support ends with the hardware.
+  releases: {page: 'https://www.cisco.com/c/en/us/support/switches/business-350-series-managed-switches/products-release-notes-list.html', pattern: 'Firmware Versions \d[\d.]{4,12} to (?P<version>\d+\.\d+\.\d+\.\d+)', lines: 1}
+  lines:
+    source: https://www.cisco.com/c/en/us/support/switches/catalyst-1300-series-switches/products-release-notes-list.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "2", latest: "2.5.9.55"}
+      - {name: "3", latest: "3.5.3.3"}
+      - {name: "4", latest: "4.1.9.94"}
 - key: dell-os10
   label: Dell SmartFabric OS10 (PowerSwitch)
   vendor: Dell
   cpes: [o:dell:networking_os10, o:dell:smartfabric_os10, o:dell:emc_networking_os10]
+  cna: [[Dell, SmartFabric OS10 Software], [dell, networking os10], [dell, smartfabric os10], [dell, emc networking os10]]
   kw: [OS10, PowerSwitch]
   aliases: [PowerSwitch]
   example: 10.5.6.4
   version_cmd: show version
+  # Dell's support site refuses automated reading; 10.5.6, 10.6.0 and 10.6.1 from Dell's own CVE records (2026-09 to
+  # 2026-11), 10.5.5 from its advisory DSA-2026-032 in the search index, older lines from the linked interoperability
+  # matrix; no support dates confirmed.
+  lines:
+    source: https://www.dell.com/en-us/infohub/articles/networking-support-and-interoperability-matrix
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.5.2", latest: "10.5.2.11"}
+      - {name: "10.5.3", latest: "10.5.3.10"}
+      - {name: "10.5.4", latest: "10.5.4.13"}
+      - {name: "10.5.5"}
+      - {name: "10.5.6", latest: "10.5.6.14"}
+      - {name: "10.6.0", latest: "10.6.0.10"}
+      - {name: "10.6.1", latest: "10.6.1.3"}
 - key: netgear-switch
   label: NETGEAR Managed Switches (ProSAFE, Insight)
   vendor: NETGEAR
   cpes: [o:netgear:gs108t_firmware, o:netgear:gs110tp_firmware, o:netgear:m4300-28g_firmware, a:netgear:insight, o:netgear:m4300-24x_firmware]
   kw: [NETGEAR]
   aliases: [ProSAFE, NETGEAR Insight]
+  # Netgear numbers the firmware per model series; its support pages name no common release lines.
+  no_lines: models
 - key: tp-link-omada
   label: TP-Link Omada (Controller, Switches)
   vendor: TP-Link
   cpes: [a:tp-link:omada_software_controller]
+  cna: [[tp-link, omada software controller], [TP-Link Systems Inc., Omada Software Controller], [TP-Link Systems Inc., Omada Software Controller (Windows)], [TP-Link Systems Inc., Omada Software Controller (Linux)], [TP-Link Systems Inc., Omada SDN Controller], [TP-Link Systems Inc., Omada Controller]]
   kw: [Omada]
   aliases: [TP-Link, Omada Controller]
   example: 5.15.24.18
+  # Download page of the Omada controller software (dates MM-DD-YYYY, not read); no support dates.
+  releases: {page: 'https://support.omadanetworks.com/us/download/software/omada-controller/', pattern: 'Omada[ _](?:Network[ _]Application|(?:SDN|Software)[ _]Controller|Controller)_[vV](?P<version>\d+\.\d+\.\d+(?:\.\d+)?)', lines: 2}
 - key: dlink-switch
   label: D-Link Business Switches (DGS, DXS)
   vendor: D-Link
   cpes: [o:dlink:dgs-1510-28x_firmware, o:dlink:dgs-1510-52x_firmware, o:dlink:dgs-1510-28_firmware]
+  cna: [[dlink, dgs-1510-28x], [dlink, dgs-1510-52x], [dlink, dgs-1510-28], [D-Link, "DGS-*"], [D-Link, "DXS-*"], [D-Link, "DMS-*"]]
+  models: true
   kw: [D-Link]
   aliases: [DGS, DXS]
+  # D-Link numbers the firmware per model and hardware revision; its download pages name no common release lines.
+  no_lines: models
 - key: zyxel-switch
   label: Zyxel Switches (Nebula)
   vendor: Zyxel
   cpes: [o:zyxel:gs1900-24_firmware, o:zyxel:xgs2220-30_firmware, o:zyxel:gs1900-48_firmware, o:zyxel:gs1900-8_firmware]
   kw: [Zyxel]
   aliases: [Zyxel Nebula, GS1900, XGS2220]
+  # Zyxel numbers the firmware per model (V4.80 with a suffix per model), with no common release lines.
+  no_lines: models
 - key: lancom-lcos-sx
   label: LANCOM Switches (LCOS SX)
   vendor: LANCOM Systems
@@ -328,6 +718,18 @@
   kw: [LCOS SX, LANCOM]
   aliases: [LANCOM GS, LANCOM XS]
   example: 5.20 RU3
+  # Same firmware status page; every line belongs to certain switch series (5.30 CS/YS, 5.20 XS-4500 to XS-6000, 4.30
+  # GS/XS-3000, 3.34 GS-2300), no end dates given; 4.00 SU13 from the LCOS SX release page.
+  releases: {page: 'https://rs-nc.rohde-schwarz.com/en/service-support/lifecycle-management/firmware-status', pattern: 'LCOS\s+SX\s+(?P<version>\d\.\d\d)\s+(?:SU|RU)\d+', lines: 2}
+  lines:
+    source: https://rs-nc.rohde-schwarz.com/en/service-support/lifecycle-management/firmware-status
+    checked: "2026-12-19"
+    rows:
+      - {name: "3.34", latest: "3.34 RU11"}
+      - {name: "4.00", latest: "4.00 SU13"}
+      - {name: "4.30", latest: "4.30 SU11"}
+      - {name: "5.20", latest: "5.20 SU13"}
+      - {name: "5.30", latest: "5.30 SU3"}
 - key: allied-telesis
   label: Allied Telesis AlliedWare Plus
   vendor: Allied Telesis
@@ -336,6 +738,18 @@
   example: 5.5.4-1.1
   version_cmd: show version
   hint: nocpe
+  # Allied Telesis' Japanese support site (the international one refuses automated reading); the newest x.y.z-n per
+  # AlliedWare Plus line over all models, a single model may end lower; no support dates given.
+  lines:
+    source: https://www.allied-telesis.co.jp/support-list/
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.5.1", latest: "5.5.1-2.8"}
+      - {name: "5.5.2", latest: "5.5.2-2.9"}
+      - {name: "5.5.3", latest: "5.5.3-2.8"}
+      - {name: "5.5.4", latest: "5.5.4-2.8"}
+      - {name: "5.5.5", latest: "5.5.5-2.6"}
+      - {name: "5.5.6", latest: "5.5.6-1.4a"}
 - key: huawei-vrp
   label: Huawei VRP (Switches, Router)
   vendor: Huawei
@@ -343,6 +757,9 @@
   kw: [Huawei VRP, Huawei]
   example: V200R022C00
   version_cmd: display version
+  # support.huawei.com shows its release and lifecycle pages only with JavaScript and login; firmware versions are
+  # released per switch or router series, no public list of common lines found.
+  no_lines: unsourced
 - key: h3c-comware
   label: H3C Comware
   vendor: H3C
@@ -351,20 +768,51 @@
   example: 7.1.070
   version_cmd: display version
   hint: nocpe
+  # H3C publishes releases per model on one Comware base (S6520X: 7.1.070 Release 6823), so 7.1.070 says nothing about
+  # the state; no common lines.
+  no_lines: models
 - key: arista-eos
   label: Arista EOS
   vendor: Arista Networks
   cpes: [o:arista:eos]
+  cna: [[arista, eos], [Arista Networks, EOS], [Arista Networks, EOS / CloudVision eXchange (CVX)]]
   kw: [Arista EOS]
   example: 4.33.2F
   version_cmd: show version
+  # arista.com refuses automated reading; 4.30 to 4.33 from Arista's own CVE records, 4.34 to 4.37 from its advisory
+  # 0231 (2026-12-03) in the search index; a fixed build above 4.36.3.2M, 4.35.7.2M and 4.34.9.2M must exist; support
+  # dates not confirmed.
+  lines:
+    source: https://www.arista.com/en/support/advisories-notices/security-advisory/25277-security-advisory-0231
+    checked: "2026-12-19"
+    rows:
+      - {name: "4.28"}
+      - {name: "4.29"}
+      - {name: "4.30", latest: "4.30.10M"}
+      - {name: "4.31", latest: "4.31.10M"}
+      - {name: "4.32", latest: "4.32.11M"}
+      - {name: "4.33", latest: "4.33.10M"}
+      - {name: "4.34"}
+      - {name: "4.35"}
+      - {name: "4.36"}
+      - {name: "4.37", latest: "4.37.0F"}
 - key: arista-cloudvision
   label: Arista CloudVision (CVP, CVaaS)
   vendor: Arista Networks
   cpes: [a:arista:cloudvision_portal, a:arista:cloudvision_exchange]
   kw: [CloudVision]
   aliases: [CVP, CVaaS]
-  example: 2024.3.1
+  example: 2026.2.3
+  # arista.com refuses automated reading; newest versions from Arista's own CVE records (CVE-2026-136809,
+  # CVE-2026-101154), 2026.1.3 and 2025.3.4 from its advisory 0189 in the search index only.
+  lines:
+    source: https://www.arista.com/en/support/advisories-notices/security-advisory/25279-security-advisory-0232
+    checked: "2026-12-19"
+    rows:
+      - {name: "2025.3"}
+      - {name: "2026.1"}
+      - {name: "2026.2", latest: "2026.2.3"}
+      - {name: "2026.3", latest: "2026.3.0.1"}
 - key: nvidia-cumulus
   label: NVIDIA Cumulus Linux / Onyx (Mellanox)
   vendor: NVIDIA
@@ -372,6 +820,25 @@
   kw: [Cumulus Linux, Mellanox Onyx]
   aliases: [Mellanox, Onyx]
   example: 5.12.0
+  # Release notes page for the newest version, support dates from the support policy (given as a month, its last day is
+  # used; 5.9, 5.11 and 5.19 are LTS).
+  releases: {page: 'https://docs.nvidia.com/networking-ethernet-software/cumulus-linux/Whats-New/rn/', pattern: '(?<![\d.])(?P<version>\d\.\d{1,2}\.\d{1,2})\s+Release\s+Notes', lines: 2}
+  lines:
+    source: https://docs.nvidia.com/networking-ethernet-software/knowledge-base/Support/Support-Offerings/Cumulus-Linux-Release-Versioning-and-Support-Policy/
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.8", eol: "2025-04-30"}
+      - {name: "5.9", eol: "2027-04-30"}
+      - {name: "5.10", eol: "2025-11-30"}
+      - {name: "5.11", eol: "2027-11-30"}
+      - {name: "5.12", eol: "2026-02-28"}
+      - {name: "5.13", eol: "2026-05-31"}
+      - {name: "5.14", eol: "2026-07-31"}
+      - {name: "5.15", eol: "2026-11-30"}
+      - {name: "5.16", eol: "2027-04-30"}
+      - {name: "5.17", eol: "2027-07-31"}
+      - {name: "5.18", eol: "2027-08-31"}
+      - {name: "5.19", eol: "2029-12-31"}
 - key: ruckus-icx
   label: RUCKUS ICX (FastIron)
   vendor: RUCKUS (CommScope)
@@ -381,13 +848,36 @@
   example: 10.0.10f
   version_cmd: show version
   hint: nocpe
+  # Software list of the Ruckus support site (FastIron, newest files of November 2026); 08.0.95 and 10.0.10 are its
+  # stability releases; no end dates per line found.
+  lines:
+    source: https://support.ruckuswireless.com/software
+    checked: "2026-12-19"
+    rows:
+      - {name: "08.0.95", latest: "08.0.95s"}
+      - {name: "09.0.10", latest: "09.0.10k_cd4"}
+      - {name: "10.0.10", latest: "10.0.10h10"}
 - key: ruckus-smartzone
   label: RUCKUS SmartZone / Unleashed
   vendor: RUCKUS (CommScope)
-  cpes: [o:ruckuswireless:unleashed_firmware]
+  cpes: [o:ruckuswireless:unleashed_firmware, a:ruckuswireless:ruckus_unleashed, o:ruckuswireless:unleashed, o:ruckuswireless:smartzone_firmware]
+  cna: [[ruckuswireless, unleashed], [ruckuswireless, unleashed], [ruckuswireless, smartzone], [RUCKUS, SmartZone], [Ruckus, RUCKUS Unleashed]]
   kw: [SmartZone, Unleashed, RUCKUS]
   aliases: [Ruckus Unleashed, vSZ]
   example: 7.1.0
+  # Ruckus' table of release trains (release, type, end of maintenance; given as a month, its last day is used; the
+  # first day is used for a release month).
+  lines:
+    source: https://support.ruckuswireless.com/end-of-life-tables
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.1", latest: "5.1.2", eol: "2019-11-30"}
+      - {name: "5.2", latest: "5.2.2", eol: "2025-02-28"}
+      - {name: "6.0", eol: "2022-04-30"}
+      - {name: "6.1", latest: "6.1.2", eol: "2027-12-31"}
+      - {name: "7.0", latest: "7.0.0", eol: "2025-02-28"}
+      - {name: "7.1", latest: "7.1.1", eol: "2026-06-30"}
+      - {name: "7.2", latest: "7.2.1", released: "2026-06-15", eol: "2031-06-30"}
 - key: extreme-cloudiq
   label: ExtremeCloud IQ
   vendor: Extreme Networks
@@ -403,6 +893,13 @@
   kw: [SwOS]
   example: "2.17"
   hint: nocpe
+  # MikroTik's announcement in its official forum: 2.18 (2025-07-03) is the newest SwOS found; the download page names
+  # no SwOS version, SwOS Lite has its own numbers.
+  lines:
+    source: https://forum.mikrotik.com/t/swos-version-2-18-released/262443
+    checked: "2026-12-19"
+    rows:
+      - {name: "2", latest: "2.18"}
 - key: vyos
   label: VyOS
   vendor: VyOS
@@ -410,6 +907,16 @@
   kw: [VyOS]
   example: 1.4.2
   version_cmd: show version
+  # Release posts of the VyOS blog; the LTS lines are 1.4 and 1.5 (two at a time), 1.3 was declared ended on 2025-03-18;
+  # hotfix builds (1.5.1-S2, 1.4.5-S2) of 2026-12-16 by hand.
+  releases: {page: 'https://blog.vyos.io/tag/release', pattern: 'VyOS\s+(?P<version>1\.\d+\.\d+)(?![\d.])', lines: 2}
+  lines:
+    source: https://blog.vyos.io/vyos-1.3-has-reached-end-of-life
+    checked: "2026-12-19"
+    rows:
+      - {name: "1.3", eol: "2025-03-18"}
+      - {name: "1.4", latest: "1.4.5-S2"}
+      - {name: "1.5", latest: "1.5.1-S2", released: "2026-03-31"}
 
 # ---------------------------------------------------------------- added 0.1.45 (Katalog-Erweiterung)
 - key: avm-fritzos
@@ -420,15 +927,28 @@
   aliases: ["FRITZ!Box", Fritzbox, FritzOS]
   example: "7.59"
   where: firmware_dashboard
+  # Current version from AVM's FRITZ!OS page, older ones from its list of security updates (read by hand: its newest
+  # entry is 8.02, dates dd/mm/yyyy); which version a box gets depends on the model, no support dates.
+  releases: {page: 'https://fritz.com/en/pages/fritz-os', pattern: 'FRITZ!OS\s+(?P<version>\d{1,2}\.\d\d)(?![\d.])', lines: 1}
+  lines:
+    source: https://fritz.com/en/pages/security-information-about-updates
+    checked: "2026-12-19"
+    rows:
+      - {name: "7", latest: "7.80"}
+      - {name: "8", latest: "8.50"}
 - key: draytek-vigor
   label: "DrayTek Vigor (Router/VPN)"
   vendor: DrayTek
   cpes: [o:draytek:vigor2865_firmware, o:draytek:vigor2866_firmware, o:draytek:vigor2927_firmware, o:draytek:vigor2962_firmware, o:draytek:vigor3910_firmware, o:draytek:vigor2960_firmware, o:draytek:vigor300b_firmware, o:draytek:vigor3220_firmware]
+  cna: [[draytek, vigor2865], [draytek, vigor2866], [draytek, vigor2927], [draytek, vigor2962], [draytek, vigor3910 firmware], [draytek, vigor3910], [draytek, vigor2960 firmware], [draytek, vigor2960], [draytek, vigor300b firmware], [draytek, vigor300b], [draytek, vigor3220], [DrayTek, Vigor]]
   kw: [DrayTek, Vigor]
   aliases: [Vigor]
   example: "4.4.5"
   hint: per_model
   where: firmware_dashboard
+  # DrayTek UK lists the latest firmware per model; the lines are those of the model generations (3.9, 4.4, 4.5, 5.4),
+  # dates there are dd/mm/yyyy and not read; no support dates.
+  releases: {page: 'https://www.draytek.co.uk/support/downloads', pattern: 'Vigor\s?[A-Z]?\d\w*\s+Latest\s+version:\s*(?P<version>\d+\.\d+\.\d+(?:\.\d+)?)', lines: 2}
 - key: cisco-sdwan-manager
   label: "Cisco Catalyst SD-WAN Manager (vManage)"
   vendor: Cisco
@@ -438,6 +958,24 @@
   aliases: [vManage, Viptela, Catalyst SD-WAN]
   example: "20.12.4"
   where: web_about
+  # Cisco's end-of-life notice per line (end of maintenance and of vulnerability support); newest versions from its SD-
+  # WAN remediation document; 26.x has no notice yet.
+  lines:
+    source: https://www.cisco.com/c/en/us/products/routers/sd-wan/eos-eol-notice-listing.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "20.6", eoas: "2024-03-30", eol: "2024-09-30"}
+      - {name: "20.9", latest: "20.9.10.1", eoas: "2025-03-30", eol: "2026-09-30"}
+      - {name: "20.10", eoas: "2024-01-27", eol: "2024-01-27"}
+      - {name: "20.11", eoas: "2024-05-14", eol: "2024-05-14"}
+      - {name: "20.12", latest: "20.12.8.2", eoas: "2026-03-30", eol: "2027-09-30"}
+      - {name: "20.13", eoas: "2024-12-30", eol: "2024-12-30"}
+      - {name: "20.14", eoas: "2025-05-30", eol: "2025-05-30"}
+      - {name: "20.15", latest: "20.15.6.1", eoas: "2027-03-30", eol: "2028-09-30"}
+      - {name: "20.16", eoas: "2026-01-13", eol: "2026-01-13"}
+      - {name: "20.18", latest: "20.18.4.1", eoas: "2028-04-29", eol: "2029-09-30"}
+      - {name: "26.1", latest: "26.1.2.1"}
+      - {name: "26.2", latest: "26.2.1"}
 - key: fortiextender
   label: FortiExtender
   vendor: Fortinet
@@ -449,6 +987,18 @@
   kw: [FortiExtender]
   example: "7.4.6"
   where: fortinet
+  # Newest release notes per line on docs.fortinet.com (each page lists one line only, so not readable automatically);
+  # Fortinet's lifecycle dates are behind login.
+  lines:
+    source: https://docs.fortinet.com/product/fortiextender
+    checked: "2026-12-19"
+    rows:
+      - {name: "4.2"}
+      - {name: "7.0", latest: "7.0.5"}
+      - {name: "7.2", latest: "7.2.5"}
+      - {name: "7.4", latest: "7.4.9"}
+      - {name: "7.6", latest: "7.6.7"}
+      - {name: "8.0", latest: "8.0.1"}
 - key: fortiwlm
   label: "FortiWLM (Wireless Manager)"
   vendor: Fortinet
@@ -460,3 +1010,12 @@
   kw: [FortiWLM]
   example: "8.6.6"
   where: web_about
+  # Newest release notes per line on docs.fortinet.com (each page lists one line only, so not readable automatically);
+  # Fortinet's lifecycle dates are behind login. The notes were last changed in September 2023: no newer line exists
+  # there.
+  lines:
+    source: https://docs.fortinet.com/product/fortiwlm
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.5", latest: "8.5.5"}
+      - {name: "8.6", latest: "8.6.6"}

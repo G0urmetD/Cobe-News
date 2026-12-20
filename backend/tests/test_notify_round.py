@@ -3,6 +3,7 @@ or channel deleted meanwhile never undoes the others), a widened rule starts fro
 a stale channel error cleared, parallel edits refused as stale (channels, rules, mail server, news and Vendor News
 settings). Every HTTP channel against a MockTransport – never the real services."""
 
+import asyncio
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -13,7 +14,7 @@ from sqlalchemy import delete, select, text, update
 from test_notify import DISCORD, HOOK, SLACK, Hooks, _channel, _channels, _dispatch, _rule, _source, _stories, _unpause
 
 from app import db, notify, notify_api
-from app.models import NewsItem, NotifyChannel, NotifyDelivery, NotifyRule, VendorEvent
+from app.models import DeliveryLog, NewsItem, NotifyChannel, NotifyDelivery, NotifyRule, SourceHealthEvent, VendorEvent
 from tests.conftest import execute_elsewhere
 
 
@@ -155,8 +156,8 @@ async def test_one_channels_failing_write_keeps_the_others(admin_client, hooks, 
     (item,) = await _stories(src, "high")
     real = notify._marked
 
-    def broken(channel_id, items, at):  # noqa: ANN001
-        out = real(channel_id, items, at)
+    def broken(channel_id, items, at, **kw):  # noqa: ANN001, ANN003
+        out = real(channel_id, items, at, **kw)
         return [*out, text("INSERT INTO no_such_table VALUES (1)")] if str(channel_id) == discord["id"] else out  # the write fails
 
     monkeypatch.setattr(notify, "_marked", broken)
@@ -437,3 +438,167 @@ async def test_a_failure_counts_up_in_the_database(admin_client, hooks, monkeypa
     async with db.session() as s:
         c = await s.get(NotifyChannel, uuid.UUID(ch["id"]))
     assert c.failures == 1 and c.last_error == "timeout" and c.next_try_at > datetime.now(UTC)
+
+
+# ---------------------------------------------------------------- one channel's rules unreadable, two senders at once
+
+
+async def _news_and_health(c) -> tuple[dict, dict]:  # noqa: ANN001
+    """Channel A wants critical news, channel B (after it by name) source health events – one is waiting."""
+    a = await _channel(c, name="A news", type="slack", url=SLACK)
+    b = await _channel(c, name="B health", type="webhook", url=HOOK)
+    await _rule(c, "Ra", [a["id"]], severities=["critical"], kinds=["news"])
+    await _rule(c, "Rb", [b["id"]], severities=[], kinds=["source_health"])
+    async with db.session() as s:
+        s.add(SourceHealthEvent(kind="news", key="feed-x", name="Example Feed", state="dead", prev="healthy", reasons=["blocked"], notify=True))
+        await s.commit()
+    return a, b
+
+
+async def test_a_rule_query_that_times_out_stops_only_its_own_channel(admin_client, hooks):
+    """A's news query runs into the server's statement timeout (another session holds news_items): the transaction is
+    broken – B still gets its event, A says what happened and is tried again."""
+    await _news_and_health(admin_client)
+    async with db.session() as blocker, db.session() as s:
+        await blocker.execute(text("LOCK TABLE news_items IN ACCESS EXCLUSIVE MODE"))
+        await s.execute(text("SET statement_timeout = 200"))
+        try:
+            assert await notify.dispatch(s) == {"B health": 1}
+        finally:
+            await s.rollback()
+            await s.execute(text("SET statement_timeout = 30000"))
+            await s.commit()
+            await blocker.rollback()
+    c = (await _channels(admin_client))["A news"]
+    assert c["last_error"] == "rules_unreadable" and c["failures"] == 1 and c["next_try_at"]
+    async with db.session() as s:
+        (row,) = await s.scalars(select(DeliveryLog).where(DeliveryLog.channel_name == "A news"))
+        assert (row.ok, row.error, row.outcome, row.items, row.total) == (False, "rules_unreadable", "error", [], 0)
+    await _stories(await _source(), "critical")
+    await _unpause()
+    assert await _dispatch() == {"A news": 1}
+    assert (await _channels(admin_client))["A news"]["last_error"] is None
+
+
+async def test_a_round_that_could_not_look_is_not_taken_for_a_look(admin_client, hooks, monkeypatch):
+    """The state of the failed channel cannot be written either: the next round looks at everything again, not only after
+    FULL_EVERY."""
+    await _news_and_health(admin_client)
+    real, real_write = notify.channel_pending, notify._write
+
+    async def broken(*_a, **_k):  # noqa: ANN002, ANN003
+        raise TimeoutError("once")
+
+    async def no_write(*_a, **_k):  # noqa: ANN002, ANN003
+        return False
+
+    monkeypatch.setattr(notify, "channel_pending", broken)
+    monkeypatch.setattr(notify, "_write", no_write)
+    assert await _dispatch() == {}
+    monkeypatch.setattr(notify, "channel_pending", real)
+    monkeypatch.setattr(notify, "_write", real_write)
+    assert await _dispatch() == {"B health": 1}
+
+
+async def test_details_nobody_can_read_cost_a_story_its_product_not_the_message(admin_client, hooks, monkeypatch):
+    from app.models import StoryDetail
+
+    src = await _source()
+    ch = await _channel(admin_client, name="Slack", type="slack", url=SLACK)
+    await _rule(admin_client, "Alles", [ch["id"]], severities=[])
+    (item,) = await _stories(src, "high")
+    async with db.session() as s:
+        s.add(StoryDetail(item_id=item.id, kind="bsi", status="ok", data={"affected": 1}, fetched_at=datetime.now(UTC)))
+        await s.commit()
+
+    def broken(*_a, **_k):  # noqa: ANN002, ANN003
+        raise ValueError("a stored record nobody can read")
+
+    monkeypatch.setattr(notify, "card_product", broken)
+    assert await _dispatch() == {"Slack": 1}
+
+
+async def test_one_channel_that_breaks_off_does_not_lose_the_others(admin_client, hooks, monkeypatch):
+    src = await _source()
+    slack = await _channel(admin_client, name="Slack", type="slack", url=SLACK)
+    discord = await _channel(admin_client, name="Discord", type="discord", url=DISCORD)
+    await _rule(admin_client, "Alles", [slack["id"], discord["id"]], severities=[])
+    await _stories(src, "high")
+    real = notify._messages
+
+    async def broken(s, gate, job, *a):  # noqa: ANN001, ANN002
+        if job.name == "Discord":
+            raise RuntimeError("a bug")
+        return await real(s, gate, job, *a)
+
+    monkeypatch.setattr(notify, "_messages", broken)
+    assert await _dispatch() == {"Slack": 1}
+    monkeypatch.setattr(notify, "_messages", real)
+    assert await _dispatch() == {"Discord": 1}  # the next round looks again, without waiting for anything new
+
+
+async def _refused_then(c, monkeypatch, *severities: str):  # noqa: ANN001, ANN202
+    """Stories whose first delivery failed; then a receiver that holds its first answer back until `go` is set."""
+    calls, go, inside, state = [], asyncio.Event(), asyncio.Event(), {"down": True}
+
+    async def handler(req: httpx.Request) -> httpx.Response:
+        if state["down"]:
+            return httpx.Response(500)
+        calls.append(json.loads(req.content))
+        inside.set()
+        if len(calls) == 1:
+            await asyncio.wait_for(go.wait(), 10)
+        return httpx.Response(200, text="ok")
+
+    monkeypatch.setattr(notify, "transport", httpx.MockTransport(handler))
+    src = await _source()
+    ch = await _channel(c, name="n8n", type="webhook", url=HOOK)
+    await _rule(c, "Alles", [ch["id"]], severities=[])
+    items = await _stories(src, *severities)
+    await _dispatch()
+    state["down"] = False
+    await _unpause()
+    async with db.session() as s:
+        row = (await s.scalars(select(DeliveryLog))).one()
+    return src, items, row, calls, go, inside
+
+
+async def test_a_round_during_a_resend_sends_only_what_is_left(admin_client, monkeypatch):
+    src, items, row, calls, go, inside = await _refused_then(admin_client, monkeypatch, *["high"] * 4)
+    by_hand = asyncio.create_task(admin_client.post(f"/api/admin/notify/log/{row.id}/resend"))
+    await asyncio.wait_for(inside.wait(), 10)
+    (new,) = await _stories(src, "critical", title="Arrived meanwhile")
+    the_round = asyncio.create_task(_dispatch())  # plans all five while the resend waits for its answer
+    await asyncio.sleep(0.3)
+    assert len(calls) == 1  # the channel is taken: nothing beside it
+    go.set()
+    assert (await by_hand).json() == {"ok": True}
+    assert await the_round == {"n8n": 1}
+    assert calls[0]["total"] == 4 and [x["id"] for x in calls[1]["stories"]] == [str(new.id)] and calls[1]["total"] == 1
+
+
+async def test_a_resend_during_a_round_finds_nothing_left(admin_client, monkeypatch):
+    _, _, row, calls, go, inside = await _refused_then(admin_client, monkeypatch, "critical")
+    the_round = asyncio.create_task(_dispatch())
+    await asyncio.wait_for(inside.wait(), 10)
+    by_hand = asyncio.create_task(admin_client.post(f"/api/admin/notify/log/{row.id}/resend"))
+    await asyncio.sleep(0.2)
+    go.set()
+    assert await the_round == {"n8n": 1}
+    r = await by_hand
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "already_delivered" and len(calls) == 1
+
+
+async def test_a_channel_taken_all_the_time_is_looked_at_again(admin_client, hooks, monkeypatch):
+    src = await _source()
+    ch = await _channel(admin_client, name="Slack", type="slack", url=SLACK)
+    await _rule(admin_client, "Alles", [ch["id"]], severities=[])
+    await _stories(src, "high")
+    monkeypatch.setattr(notify, "CHANNEL_DEADLINE", 0.1)
+    real = notify.sending
+    monkeypatch.setattr(notify, "sending", lambda cid, wait=0.1: real(cid, wait))
+    async with real(uuid.UUID(ch["id"])):
+        assert await _dispatch() == {} and not hooks.calls
+    monkeypatch.setattr(notify, "CHANNEL_DEADLINE", 90.0)
+    assert (await _channels(admin_client))["Slack"]["last_error"] is None  # nobody's failure
+    assert await _dispatch() == {"Slack": 1}

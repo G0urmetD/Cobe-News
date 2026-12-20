@@ -1,6 +1,6 @@
 """Release data from GitHub releases and vendors' release notes pages (app/release_sources.py) for products
 endoflife.date does not know: the parsers on saved real answers (trimmed – tests/fixtures/vendor/github_*.atom,
-passwork_release_notes.html, fetched 2026-11-11), lines / newest version / LTS, the catalogue's configs against tags
+passwork_release_notes.html, fetched 2026-12-19), lines / newest version / LTS, the catalogue's configs against tags
 seen in the real feeds, the round (followed products only, baseline, "neue Version" for a later release, egress guard,
 lost cache), the drawer's source line and the catalogue self-test."""
 
@@ -66,8 +66,8 @@ def test_script_and_style_dropped_linearly_also_from_a_hostile_page():
 
     # not "tame" for nh3 (too many tags): the plain way – script/style content still dropped, the text kept
     many = "<b>x</b>" * 20_001
-    page = f"<html>{many}<p>Jun 20, 2026 — Passwork 7.6.2</p><SCRIPT type=x>Aug 03, 2026 — Passwork 9.9.9</SCRIPT><scripts>Jul 01, 2026 — Passwork 7.6.3</scripts>"
-    page += "<style>p{}</style><İ><p>May 22, 2026 — Passwork 7.6.1</p><script>never closed Aug 04, 2026 — Passwork 9.9.8"
+    page = f"<html>{many}<h2>Passwork 7.6.2</h2><p>Jun 20, 2026</p><SCRIPT type=x>Passwork 9.9.9\nAug 03, 2026</SCRIPT><scripts><p>Passwork 7.6.3</p>Jul 01, 2026</scripts>"
+    page += "<style>p{}</style><İ><h2>Passwork 7.6.1</h2><p>May 22, 2026</p><script>never closed Passwork 9.9.8\nAug 04, 2026"
     vs = release_sources.parse(page.encode(), cfg_of("passwork"))
     assert [v["v"] for v in vs] == ["7.6.2", "7.6.3", "7.6.1"]
     # unclosed "<script" repeated up to PAGE_LIMIT (a backtracking regex took minutes – holding the GIL): well under a second
@@ -126,6 +126,14 @@ TAGS = {
     "pingcastle": [("4.1.2.0", "4.1.2.0")],
     "gpozaurr": [("v1.1.11", "1.1.11")],
     "seafile": [("v13.0.30-server", "13.0.30"), ("v14.0.9-server", "14.0.9")],
+    "bitwarden-clients": [("browser-v2026.11.2", "2026.11.2"), ("web-v2026.9.1", None)],
+    "bitwarden-secrets-manager": [("bws-v2.1.0", "2.1.0"), ("rust-v2.1.0", None)],
+    "grommunio": [("gromox-3.15", "3.15"), ("gromox-0", None)],
+    "k3s": [("v1.37.4+k3s1", "1.37.4"), ("v1.38.0-rc1+k3s1", None)],
+    "qemu": [("v11.2.0", "11.2.0"), ("v9.2.0-rc3", None)],
+    "securepoint-vpn": [("2.0.52", "2.0.52"), ("2.0.30-release", None)],
+    "wago-pfc": [("FW32-V04.10.06", "32"), ("FW28-V04.06.01-Hotfix02", None)],
+    "xen": [("RELEASE-4.22.1", "4.22.1"), ("xen-RELEASE-4.16.1", None)],
 }
 
 
@@ -273,6 +281,45 @@ async def test_nothing_is_fetched_for_a_product_nobody_follows(admin_client, rea
     d = (await reader_client.get("/api/vendor/products/portainer")).json()
     # the drawer names the source – not fetched yet – and invents no lines
     assert d["releases"] == {"lines": [], "source": {"kind": "github", "ref": "portainer/portainer", "url": "https://github.com/portainer/portainer/releases", "fetched_at": None}}
+
+
+async def test_a_source_an_update_changed_is_asked_at_once_and_once(admin_client, sites, monkeypatch):
+    """Passwork's page moved: six failures, a pause until tomorrow – the update that names the new page must not wait."""
+    await _follow(admin_client, "passwork", "7.1.2")
+    good, sites.passwork = sites.passwork, 500
+    await _round()
+    n = len(sites.to("passwork.pro"))
+    assert n and (await _state("releases:passwork")).failures == 1
+    await _round(force=False)
+    assert len(sites.to("passwork.pro")) == n  # the same source: its pause holds
+    cfg = release_sources.config
+    monkeypatch.setattr(release_sources, "config", lambda p: (c := cfg(p)) and (c | {"page": c["page"] + "&moved=1"} if c.get("page") else c))
+    await _round(force=False)
+    assert len(sites.to("passwork.pro")) == n + 1 and (await _state("releases:passwork")).failures == 1  # asked, failed: its own pause
+    await _round(force=False)
+    assert len(sites.to("passwork.pro")) == n + 1
+    async with db.session() as s:  # as before this release: nobody noted which source was asked
+        (await s.get(VendorFetch, "releases:passwork")).cursor = None
+        await s.commit()
+    sites.passwork = good
+    await _round(force=False)
+    st = await _state("releases:passwork")
+    assert st.failures == 0 and not st.error and release_sources.entry("passwork")["versions"]
+    await _round(force=False)
+    assert len(sites.to("passwork.pro")) == n + 2
+
+
+async def test_a_changed_source_waits_while_the_host_limits_requests(admin_client, sites):
+    await _follow(admin_client, "passwork", "7.1.2")
+    await _round()
+    n = len(sites.to("passwork.pro"))
+    release_sources.store("passwork", {"sig": "other", "versions": []})
+    async with db.session() as s:
+        st = await s.get(VendorFetch, "releases:passwork")
+        st.cursor, st.error, st.next_fetch_at = "other", "rate_limited: paused", datetime.now(UTC) + timedelta(hours=1)
+        await s.commit()
+    await _round(force=False)
+    assert len(sites.to("passwork.pro")) == n
 
 
 async def test_baseline_then_a_later_release_is_news(admin_client, reader_client, sites):

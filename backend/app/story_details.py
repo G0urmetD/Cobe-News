@@ -37,13 +37,14 @@ from sqlalchemy.dialects.postgresql import array as pg_array
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import catalog_corrections
 from app import db as dbm
 from app import settings as settings_store
 from app import vendor
 from app import vendor_sources as src
 from app.models import NewsItem, NewsSource, StoryDetail, VendorAdvisory, VendorFetch, VendorFollow, VendorKev, VendorVersion
 from app.news import NewsError, _date, html_to_text
-from app.vendor_match import THIRD_PARTY, cpe_fields, evaluate, name_words, ranges_of, with_third_party, worst
+from app.vendor_match import THIRD_PARTY, Verdict, cpe_fields, evaluate, holding_fix, name_words, ranges_of, with_third_party, worst
 from app.vendor_versions import parse
 
 log = logging.getLogger("cobe_news.details")
@@ -55,7 +56,8 @@ NVD_EVERY = timedelta(days=7)
 MAX_CVES = 3  # NVD lookups per story (CVSS and ranges of the first ones)
 DETAIL_CVES = 60  # CVEs a CSAF document's details keep
 MAX_PRODUCTS = 25
-MAX_VERSIONS = 400
+MAX_VERSIONS = 2000  # versions (ranges) of one product of a CSAF document kept – more: marked "cut"
+SHOWN_RANGES = 400  # … of them the story keeps and shows
 CSAF_PER_ROUND = 25
 NVD_PER_ROUND = (8, 40)  # without / with an API key
 CVELIST_PER_ROUND = 15  # cvelistV5 records of CVEs the NVD has not analysed (raw.githubusercontent.com, one each)
@@ -247,6 +249,7 @@ def parse_csaf(data: bytes, kind: str, max_products: int = MAX_PRODUCTS) -> dict
                 "name": e["name"][:150],
                 "cpe": e["cpe"],
                 "affected": [r for x in aff for r in ranges_of(x)],
+                **({"cut": True} if len(e["affected"]) > MAX_VERSIONS else {}),  # no "newer than every version named" from it
                 "fixed": sorted(e["fixed"], key=_sortkey, reverse=True)[:60],
                 "not_affected": sorted(e["not_affected"], key=_sortkey, reverse=True)[:60],
             }
@@ -543,7 +546,7 @@ def nvd_details(advs: list[VendorAdvisory], cves: list[str], kind: str = "nvd", 
         "mitigation": None,
         "remediations": [],
         "revision": {"current": max((a.updated_at.isoformat() for a in [*advs, *cvl] if a.updated_at), default=""), "initial": "", "version": "", "summary": "", "count": 0},
-        "match": [{"source": "nvd", "data": a.data or {}} for a in advs] + [{"source": "cvelist", "data": a.data or {}} for a in cvl],
+        "match": [{"source": "nvd", "cve": a.ident, "data": a.data or {}} for a in advs] + [{"source": "cvelist", "cve": a.ident, "data": a.data or {}} for a in cvl],
         "via_cvelist": bool(cvl),
         "ssvc": next(((a.data or {}).get("ssvc") for a in cvl if (a.data or {}).get("ssvc")), None),
     }
@@ -683,7 +686,8 @@ def _kev_from_story(item: NewsItem) -> dict | None:
 
 
 def shown(d: dict) -> dict:
-    """Details as the story shows them: the first MAX_PRODUCTS products."""
+    """Details as the story shows them: the first MAX_PRODUCTS products, each with its newest SHOWN_RANGES ranges."""
+    d = {**d, "products": [p if len(p["affected"]) <= SHOWN_RANGES else {**p, "affected": p["affected"][:SHOWN_RANGES], "cut": True} for p in d["products"]]}
     if len(d["products"]) <= MAX_PRODUCTS:
         return d
     return {**d, "products": d["products"][:MAX_PRODUCTS], "more_products": d.get("more_products", 0) + len(d["products"]) - MAX_PRODUCTS}
@@ -883,28 +887,36 @@ def matches(details: dict | None, fol: list[tuple[dict, list[VendorVersion]]]) -
     """Which followed products (and versions) a story's details concern – "betrifft deine Systeme"."""
     if not details:
         return []
+
+    def judge(p: dict, text: str | None) -> Verdict | None:
+        own = records = None
+        if details.get("kind") in ("bsi", "siemens", "cisco", "fortinet"):
+            # through evaluate() as Vendor News judges the same document: a short version ("7.4") stands for every
+            # release inside it, an unparsed one is "possible"
+            own = evaluate(p, "csaf", details, text)
+        judged = 0  # records that judged the product – one per CVE of the details (nvd_details)
+        for m in details.get("match") or []:
+            # ("cve" since 0.1.62 – details stored before name the CVE only when it is the only one)
+            cve = m.get("cve") or (details["cves"][0] if len(details.get("cves") or []) == 1 else None)
+            fix = catalog_corrections.of(p, cve)  # the vendor's page says something else than the CVE's records
+            r = evaluate(p, "cvelist", fix, text) if fix else evaluate(p, m["source"], m["data"], text)
+            records = worst(records, r)
+            judged += r is not None
+        # the BSI is no vendor: next to the CVE records its document decides only where they do not (as Vendor News) –
+        # their "not affected" only when every CVE of the document has a record that judged the product
+        n = len(details.get("match") or [])
+        listed = details.get("cves") or []
+        # a full list (parse_csaf keeps 60) may name more CVEs than it holds: never complete
+        complete = n > 0 and judged == n and judged >= len(set(listed)) and len(listed) < DETAIL_CVES
+        return with_third_party(own, records, complete) if own is not None and own.detail.get("by") in THIRD_PARTY else worst(own, records)
+
     out = []
     for p, vers in fol:
         rows = []
         for v in vers or [None]:
             text = v.version if v else None
-            own = records = None
-            if details.get("kind") in ("bsi", "siemens", "cisco", "fortinet"):
-                # through evaluate() as Vendor News judges the same document: a short version ("7.4") stands for every
-                # release inside it, an unparsed one is "possible"
-                own = evaluate(p, "csaf", details, text)
-            judged = 0  # records that judged the product – one per CVE of the details (nvd_details)
-            for m in details.get("match") or []:
-                r = evaluate(p, m["source"], m["data"], text)
-                records = worst(records, r)
-                judged += r is not None
-            # the BSI is no vendor: next to the CVE records its document decides only where they do not (as Vendor News) –
-            # their "not affected" only when every CVE of the document has a record that judged the product
-            n = len(details.get("match") or [])
-            listed = details.get("cves") or []
-            # a full list (parse_csaf keeps 60) may name more CVEs than it holds: never complete
-            complete = n > 0 and judged == n and judged >= len(set(listed)) and len(listed) < DETAIL_CVES
-            verdict = with_third_party(own, records, complete) if own is not None and own.detail.get("by") in THIRD_PARTY else worst(own, records)
+            # the fix shown holds for all of the story's records, not only for the one that names it
+            verdict = holding_fix(judge(p, text), lambda fixed, p=p: judge(p, fixed), text)
             if verdict is None:
                 continue
             rows.append({"id": str(v.id) if v else None, "version": text, "label": v.label if v else "", "status": verdict.status, "fixed": verdict.fixed, "reason": verdict.reason})
@@ -981,7 +993,7 @@ def anchors(product: dict) -> set[str] | None:
         return None
     label = str(product.get("label") or "")
     texts = [str(n) for n in product.get("names") or []]
-    texts += [str(b) for _, b in product.get("cna") or []]
+    texts += [str(a if b == "*" else b) for a, b in product.get("cna") or []]
     texts += [label, re.sub(r"\s*\(.*?\)\s*$", "", label)]
     texts += [str(n) for _, n in product.get("osv") or []]
     for c in product.get("cpes") or []:

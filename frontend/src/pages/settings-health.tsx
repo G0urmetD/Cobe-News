@@ -1,13 +1,20 @@
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useSearchParams } from "react-router"
-import { Activity, Loader2, Plug, Settings2 } from "lucide-react"
+import { Clock16Regular } from "@fluentui/react-icons/headless/svg/clock"
+import { ErrorCircle16Regular } from "@fluentui/react-icons/headless/svg/error-circle"
+import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
+import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
+import { PlugConnected20Regular } from "@fluentui/react-icons/headless/svg/plug-connected"
+import { Pulse20Regular } from "@fluentui/react-icons/headless/svg/pulse"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Pill } from "@/components/cobe/badges"
+import { type State, StatusText } from "@/components/cobe/badges"
 import { Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
@@ -31,7 +38,6 @@ import {
   sortRows,
   sparkLabel,
   sparkPoints,
-  STATE_COLOR,
   STATE_ORDER,
   useSourceHealth,
   useSourceHealthDetail,
@@ -53,8 +59,8 @@ export function IntegrationsSettings() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SubTabs
           parts={[
-            { key: "sources" as const, icon: Plug, label: t("health.tab.sources") },
-            { key: "health" as const, icon: Activity, label: t("health.tab.health"), alert: problems > 0 },
+            { key: "sources" as const, icon: PlugConnected20Regular, label: t("health.tab.sources") },
+            { key: "health" as const, icon: Pulse20Regular, label: t("health.tab.health"), alert: problems > 0 },
           ]}
           active={view}
           to={(k) => (k === "health" ? "/settings/integrations?view=health" : "/settings/integrations")}
@@ -97,7 +103,7 @@ function saveOnly(v: boolean) {
 }
 
 // the table's columns from lg on; below, every line is a card with labelled values
-const COLS = "lg:grid-cols-[minmax(0,1.3fr)_10rem_7rem_minmax(0,1fr)_6.5rem_5.5rem]"
+const COLS = "lg:grid-cols-[minmax(0,1.3fr)_10rem_7rem_minmax(0,1fr)_8rem_6.5rem]"
 
 function HealthPane() {
   const { t } = useTranslation()
@@ -154,19 +160,19 @@ function HealthPane() {
     <>
       <Section title={t("health.title")} description={t("health.desc")} actions={toggle}>
         {!q.data ? (
-          <div className="p-5">
+          <div className="p-4">
             <Loading error={q.error} onRetry={q.refetch} />
           </div>
         ) : (
           <>
             <Summary counts={q.data.counts} />
             {!anyOn ? (
-              <p className="px-5 py-6 text-sm text-muted-foreground">{t("health.empty")}</p>
+              <p className="border-t px-4 py-4 text-[13px] text-muted-foreground">{t("health.empty")}</p>
             ) : listed.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-muted-foreground">{t("health.emptyProblems")}</p>
+              <p className="border-t px-4 py-4 text-[13px] text-muted-foreground">{t("health.emptyProblems")}</p>
             ) : (
-              <ul className="divide-y border-t">
-                <li className={cn("hidden gap-3 px-4 py-2 text-xs text-muted-foreground lg:grid", COLS)}>
+              <ul className="divide-y border-t" aria-label={t("health.title")}>
+                <li aria-hidden className={cn("hidden min-h-10 items-center gap-3 border-b border-input px-4 text-[13px] font-semibold whitespace-nowrap lg:grid", COLS)}>
                   <span>{t("health.col.source")}</span>
                   <span>
                     <Explained label={t("health.col.state")} text={t("health.statesHint")} />
@@ -213,29 +219,43 @@ function Summary({ counts }: { counts: Record<HealthState, number> }) {
   const shown = STATE_ORDER.filter((s) => counts[s] > 0)
   if (shown.length === 0) return null
   return (
-    <div className="flex flex-wrap gap-1.5 px-5 py-3">
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 px-4 py-3">
       {shown.map((s) => (
         <StatePill key={s} state={s} tip>
-          <span className="tabular-nums">{counts[s]}</span> {t(`health.state.${s}`)}
+          <span className="font-semibold tabular-nums">{counts[s]}</span> {t(`health.state.${s}`)}
         </StatePill>
       ))}
     </div>
   )
 }
 
-/** A state as a chip (words, never colour alone); `tip`: its meaning as a tooltip on hover and keyboard focus. */
+// a state as an icon in its colour and the word (Defender lists): dead red, disturbed amber, healthy green, slow a
+// muted clock (no problem), off and never fetched an empty circle
+const HEALTH_STATE: Record<HealthState, { state?: State; icon?: React.ElementType }> = {
+  healthy: { state: "ok" },
+  slow: { icon: Clock16Regular },
+  disturbed: { state: "warn" },
+  dead: { state: "bad" },
+  off: { state: "off" },
+  never: { state: "off" },
+}
+
+/** A state as an icon and the word (never colour alone); `tip`: its meaning as a tooltip on hover and keyboard focus. */
 function StatePill({ state, tip = false, children }: { state: HealthState; tip?: boolean; children?: React.ReactNode }) {
   const { t } = useTranslation()
   const pill = (
-    <Pill color={STATE_COLOR[state]} dot title={tip ? undefined : t(`health.stateHint.${state}`)}>
+    <StatusText {...HEALTH_STATE[state]} className="h-5 shrink-0" title={tip ? undefined : t(`health.stateHint.${state}`)}>
       {children ?? t(`health.state.${state}`)}
-    </Pill>
+    </StatusText>
   )
   if (!tip) return pill
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className="cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <span
+          tabIndex={0}
+          className="cursor-help rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid focus-visible:outline-ring"
+        >
           {pill}
         </span>
       </TooltipTrigger>
@@ -273,7 +293,7 @@ function HealthLine({ r, onOpen }: { r: HealthRow; onOpen: (el: Element) => void
         type="button"
         onClick={(e) => onOpen(e.currentTarget)}
         className={cn(
-          "grid w-full gap-x-3 gap-y-2 px-4 py-3 text-left text-sm outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset lg:items-center",
+          "grid w-full gap-x-3 gap-y-2 px-4 py-2.5 text-left text-[13px] outline-none hover:bg-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring lg:items-center",
           COLS,
           !r.enabled && "text-muted-foreground",
         )}
@@ -281,7 +301,7 @@ function HealthLine({ r, onOpen }: { r: HealthRow; onOpen: (el: Element) => void
         {/* name and state side by side on a phone; two cells of the table from lg on */}
         <span className="flex min-w-0 items-start justify-between gap-2 lg:contents">
           <span className="min-w-0">
-            <span className="block truncate font-medium">{r.name}</span>
+            <span className="block truncate text-sm font-medium">{r.name}</span>
             <span className="block truncate text-xs text-muted-foreground">{subLine(r, t)}</span>
           </span>
           <span className="flex shrink-0 flex-col items-end gap-0.5 lg:items-start">
@@ -293,7 +313,9 @@ function HealthLine({ r, onOpen }: { r: HealthRow; onOpen: (el: Element) => void
           <Cell label={t("health.col.lastError")}>
             {err ? (
               <>
-                <span className={cn("block truncate", r.error ? "text-warning" : "text-muted-foreground")}>{errorLabel(err, t)}</span>
+                <span className={cn("block truncate", r.error ? "text-foreground" : "text-muted-foreground")} title={errorLabel(err, t)}>
+                  {errorLabel(err, t)}
+                </span>
                 {err.at && (
                   <span className="block truncate text-xs text-muted-foreground">
                     <Ts at={err.at} rel />
@@ -374,7 +396,7 @@ function HealthDrawer({ sel, onClose, onClosed }: { sel: { kind: HealthKind; key
             <>
               <p className="pr-8 text-xs text-muted-foreground">{subLine(d.item, t)}</p>
               <SheetTitle className="text-lg leading-snug">{d.item.name}</SheetTitle>
-              <SheetDescription className={cn("font-mono text-[11px] break-all", !d.item.url && "sr-only")}>{d.item.url || t("health.title")}</SheetDescription>
+              <SheetDescription className={cn("font-mono text-xs break-all", !d.item.url && "sr-only")}>{d.item.url || t("health.title")}</SheetDescription>
               <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
                 <StatePill state={d.item.state} tip />
                 {d.item.since && (
@@ -386,7 +408,7 @@ function HealthDrawer({ sel, onClose, onClosed }: { sel: { kind: HealthKind; key
             </>
           ) : (
             <SheetTitle className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> {t("health.loading")}
+              <SpinnerIos16Regular className="size-4 animate-spin" /> {t("health.loading")}
             </SheetTitle>
           )}
         </SheetHeader>
@@ -399,7 +421,7 @@ function HealthDrawer({ sel, onClose, onClosed }: { sel: { kind: HealthKind; key
           {d ? (
             <Button variant="outline" asChild>
               <Link to={d.item.kind === "structured" ? "/settings/integrations?vendor=sources#vendor" : `/settings/integrations#${d.item.kind === "vendor" ? "vendor" : "news"}`}>
-                <Settings2 /> {t("health.d.setup")}
+                <Options16Regular /> {t("health.d.setup")}
               </Link>
             </Button>
           ) : (
@@ -435,28 +457,14 @@ function DrawerBody({ d }: { d: HealthDetail }) {
   return (
     <>
       {/* 1. why it is in this state */}
-      {r.reasons.length > 0 && (
-        <div
-          className={cn(
-            "rounded-lg border p-3 text-xs",
-            r.state === "dead" ? "border-sev-critical/40 bg-sev-critical/10" : r.state === "disturbed" ? "border-warning/40 bg-warning/10" : "bg-muted/60",
-          )}
-        >
-          <p className="font-medium">{t("health.d.why")}</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4">
-            {r.reasons.map((x) => (
-              <li key={x}>{t(`health.reason.${x}`, { defaultValue: x })}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {r.reasons.length > 0 && <Reasons r={r} />}
 
       {/* 2. the facts */}
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
         <Fact label={t("health.d.lastOk")}>{r.last_ok_at ? <Ts at={r.last_ok_at} zone /> : t("health.noSuccess")}</Fact>
         <Fact label={t(r.error ? "health.d.currentError" : "health.d.lastError")}>
           {r.error || r.last_error ? (
-            <span className={cn(r.error && "text-warning")}>
+            <span>
               {errorLabel(r.error ?? r.last_error, t)}
               {(r.error ?? r.last_error)?.at && (
                 <span className="text-muted-foreground">
@@ -502,16 +510,16 @@ function DrawerBody({ d }: { d: HealthDetail }) {
 
       {/* 3. new items per week */}
       <section className="space-y-2">
-        <h3 className="text-xs font-medium text-muted-foreground">
+        <h3 className="text-sm font-semibold">
           <Explained label={t("health.d.weeks")} text={t("health.colHint.weeks")} />
         </h3>
         <div className="flex flex-wrap items-end gap-4">
           <Sparkline weeks={r.weeks} width={120} height={32} />
-          <ol className="grid flex-1 grid-cols-4 gap-2 text-center">
+          <ol className="grid min-w-full flex-1 grid-cols-4 gap-2 text-center sm:min-w-0">
             {r.weeks.map((n, i) => (
-              <li key={i} className="rounded-md bg-muted/50 px-1 py-1.5">
-                <span className="block text-sm font-medium tabular-nums">{n ?? "–"}</span>
-                <span className="block text-[10px] text-muted-foreground">
+              <li key={i} className="border-l px-1 py-0.5 first:border-l-0">
+                <span className="block text-sm font-semibold tabular-nums">{n ?? "–"}</span>
+                <span className="block text-xs text-muted-foreground">
                   {i === r.weeks.length - 1 ? t("health.d.thisWeek") : t("health.d.weekN", { count: r.weeks.length - 1 - i })}
                 </span>
               </li>
@@ -525,18 +533,18 @@ function DrawerBody({ d }: { d: HealthDetail }) {
 
       {/* 5. the history */}
       <section className="space-y-2">
-        <h3 className="text-xs font-medium text-muted-foreground">{t("health.d.recent")}</h3>
+        <h3 className="text-sm font-semibold">{t("health.d.recent")}</h3>
         {d.fetches.length === 0 ? <p className="text-xs text-muted-foreground">{t("health.d.noFetches")}</p> : <FetchList rows={d.fetches} vendor={vendor} />}
       </section>
       {olderErrors.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-xs font-medium text-muted-foreground">{t("health.d.errors")}</h3>
+          <h3 className="text-sm font-semibold">{t("health.d.errors")}</h3>
           <FetchList rows={olderErrors} vendor={vendor} />
         </section>
       )}
       {d.events.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-xs font-medium text-muted-foreground">{t("health.d.events")}</h3>
+          <h3 className="text-sm font-semibold">{t("health.d.events")}</h3>
           <ul className="space-y-1.5 text-xs">
             {d.events.map((e) => (
               <li key={e.at + e.state} className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -559,6 +567,25 @@ function DrawerBody({ d }: { d: HealthDetail }) {
   )
 }
 
+/** Why a source is in its state: a message bar – the icon in the state's colour, the title and the reasons, no tint. */
+function Reasons({ r }: { r: HealthRow }) {
+  const { t } = useTranslation()
+  const Icon = r.state === "dead" ? ErrorCircle16Regular : r.state === "disturbed" ? Warning16Regular : Info16Regular
+  return (
+    <div className="flex items-start gap-2 rounded-md border px-3 py-2.5 text-[13px]">
+      <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", r.state === "dead" ? "text-destructive" : r.state === "disturbed" ? "text-warning" : "text-muted-foreground")} />
+      <div className="min-w-0">
+        <p className="font-semibold">{t("health.d.why")}</p>
+        <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+          {r.reasons.map((x) => (
+            <li key={x}>{t(`health.reason.${x}`, { defaultValue: x })}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
 const FETCH_COLS = "sm:grid-cols-[9.5rem_minmax(0,1fr)_4.5rem_4.5rem_3rem]"
 const FETCH_COLS_VENDOR = "sm:grid-cols-[9.5rem_minmax(0,1fr)_4.5rem_4.5rem_3rem_minmax(0,1fr)]"
 
@@ -566,8 +593,8 @@ function FetchList({ rows, vendor }: { rows: HealthFetch[]; vendor: boolean }) {
   const { t, i18n } = useTranslation()
   const cols = vendor ? FETCH_COLS_VENDOR : FETCH_COLS
   return (
-    <ul className="divide-y rounded-lg border text-xs">
-      <li className={cn("hidden gap-3 px-3 py-2 text-muted-foreground sm:grid", cols)} aria-hidden>
+    <ul className="divide-y rounded-md border text-xs">
+      <li className={cn("hidden min-h-9 items-center gap-3 px-3 text-[13px] font-semibold sm:grid", cols)} aria-hidden>
         <span>{t("health.d.col.at")}</span>
         <span>{t("health.d.col.status")}</span>
         <span className="text-right">{t("health.d.col.duration")}</span>
@@ -580,13 +607,13 @@ function FetchList({ rows, vendor }: { rows: HealthFetch[]; vendor: boolean }) {
           <span className="col-span-2 tabular-nums sm:col-span-1">
             <Ts at={f.at} />
           </span>
-          <span className={cn("col-span-2 min-w-0 sm:col-span-1", f.ok ? "text-success" : "text-warning")}>
+          <StatusText state={f.ok ? "ok" : "warn"} className="col-span-2 text-xs sm:col-span-1">
             {f.ok
               ? f.not_modified
                 ? t("health.d.notModified")
                 : `${t("health.d.ok")}${f.status ? ` (${f.status})` : ""}`
               : errorLabel({ category: f.error, status: f.status }, t)}
-          </span>
+          </StatusText>
           <span className="flex gap-1.5 tabular-nums sm:justify-end">
             <span className="text-muted-foreground sm:hidden">{t("health.d.col.duration")}:</span>
             {fmtMs(f.duration_ms, i18n.language)}
@@ -600,7 +627,7 @@ function FetchList({ rows, vendor }: { rows: HealthFetch[]; vendor: boolean }) {
             {f.items}
           </span>
           {vendor && (
-            <span className="col-span-2 min-w-0 truncate font-mono text-[11px] text-muted-foreground sm:col-span-1" title={f.key}>
+            <span className="col-span-2 min-w-0 truncate font-mono text-xs text-muted-foreground sm:col-span-1" title={f.key}>
               {f.key}
             </span>
           )}
@@ -624,13 +651,13 @@ function Members({ members }: { members: HealthRow[] }) {
   const hidden = bad.length + rest.length - visible.length
   return (
     <section className="space-y-2">
-      <h3 className="text-xs font-medium text-muted-foreground">
+      <h3 className="text-sm font-semibold">
         <Explained label={`${t("health.d.members")} (${on.length})`} text={t("health.d.membersHint")} />
       </h3>
-      <ul className="divide-y rounded-lg border text-xs">
+      <ul className="divide-y rounded-md border text-xs">
         {visible.map((m) => (
           <li key={m.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-            <span className="min-w-0 flex-1 truncate font-mono text-[11px]" title={m.key}>
+            <span className="min-w-0 flex-1 truncate font-mono text-xs" title={m.key}>
               {m.key}
             </span>
             <StatePill state={m.state} />

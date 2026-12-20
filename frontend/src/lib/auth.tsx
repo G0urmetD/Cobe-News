@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
-import { Loader2 } from "lucide-react"
+import { SpinnerIos20Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { ApiError, api, setActivityListener, setSessionExpiredHandler, type ApiUser, type AuthConfig } from "@/lib/api"
@@ -87,6 +87,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshRef.current = refresh
   }, [refresh])
 
+  // the texts of the session warning in the language of the moment – without starting the sync again on a language
+  // change (react-i18next 18 hands out a new i18n wrapper when the language changes)
+  const i18nRef = useRef(i18n)
+  useEffect(() => {
+    i18nRef.current = i18n
+  }, [i18n])
+
   // every tab of this browser together (lib/session-sync.ts): signed out in one, signed out in all – also when the
   // session simply ran out while nobody clicked
   useEffect(() => {
@@ -106,12 +113,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         warning = undefined
         if (old !== undefined) toast.dismiss(old)
         if (!show) return
-        const time = new Date(idleEnd).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" })
-        const id = toast.warning(i18n.t("auth.sessionEnding"), {
-          description: i18n.t("auth.sessionEndingText", { time }),
+        const time = new Date(idleEnd).toLocaleTimeString(i18nRef.current.language, { hour: "2-digit", minute: "2-digit" })
+        const id = toast.warning(i18nRef.current.t("auth.sessionEnding"), {
+          description: i18nRef.current.t("auth.sessionEndingText", { time }),
           duration: Infinity,
           // any request of the signed-in app moves "last active" – then the warning goes in every tab
-          action: { label: i18n.t("auth.staySignedIn"), onClick: () => void api.get("/api/me").catch(() => undefined) },
+          action: { label: i18nRef.current.t("auth.staySignedIn"), onClick: () => void api.get("/api/me").catch(() => undefined) },
           // closed by hand (sonner calls this for a dismissal of ours too – then it is no longer the current one)
           onDismiss: () => {
             if (warning !== id) return
@@ -132,7 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       sy.close()
       sync.current = null
     }
-  }, [i18n])
+  }, [])
 
   // signed in (on load, after a sign-in of any kind) → the sync runs and tells the other tabs; signed out → it stops
   useEffect(() => {
@@ -187,7 +194,7 @@ export function useAuth() {
 export function FullPageSpinner() {
   return (
     <div className="flex min-h-svh items-center justify-center">
-      <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      <SpinnerIos20Regular className="size-6 animate-spin text-muted-foreground" />
     </div>
   )
 }

@@ -146,7 +146,7 @@ const WITH_STATUS: ErrorCategory[] = ["http_4xx", "http_5xx", "blocked", "rate_l
 /** The error in words: "Abgelehnt (HTTP 403)", "Zeitüberschreitung". */
 export function errorLabel(e: { category: ErrorCategory | null; status: number | null } | null, t: TFunction): string {
   if (!e?.category) return "–"
-  const word = t(`health.err.${e.category}`, { defaultValue: e.category })
+  const word = t(`health.err.${e.category}`, { defaultValue: t("health.err.other") })
   // the status only where it tells something (not "Nicht lesbar (HTTP 200)")
   return e.status && WITH_STATUS.includes(e.category) ? `${word} (HTTP ${e.status})` : word
 }
@@ -163,3 +163,30 @@ export function parseSourceParam(v: string | null): { kind: HealthKind; key: str
 
 /** The badge in the settings navigation: dead sources (null – nothing to show). */
 export const deadCount = (o: HealthOverview | undefined) => (o && o.counts.dead > 0 ? o.counts.dead : null)
+
+/** The categories a source's stored error can start with (backend: news.NewsError and source_health.CATEGORIES). */
+const SOURCE_ERRORS = new Set(["timeout", "connection", "tls", "http", "http_4xx", "http_5xx", "rate_limited", "blocked", "parse", "format", "empty", "too_large"])
+
+/**
+ * A source's stored error in words – never the raw code. Takes a fetcher's "category: detail" ("http: HTTP 503",
+ * "timeout: ReadTimeout") as well as a health category with or without its status ("http_5xx:503", "http_4xx"). An
+ * HTTP error names its status ("Serverfehler bei der Quelle (HTTP 503) …"); an unknown category reads "Abruf
+ * fehlgeschlagen".
+ */
+export function sourceErrorText(t: TFunction, raw: string | null | undefined): string {
+  const text = (raw ?? "").trim()
+  if (!text) return ""
+  const at = text.indexOf(":")
+  const cat = (at < 0 ? text : text.slice(0, at)).trim().toLowerCase()
+  const detail = at < 0 ? "" : text.slice(at + 1).trim()
+  // "HTTP 503" in a fetcher's detail, or the bare status after a health category ("http_5xx:503")
+  const m = /\bHTTP (\d{3})\b/.exec(detail) ?? /^(\d{3})$/.exec(detail)
+  const status = m ? Number(m[1]) : null
+  if (!SOURCE_ERRORS.has(cat)) return t("settings.news.err.other")
+  if ((cat === "http" || cat === "http_4xx" || cat === "http_5xx") && status !== null && status >= 400 && status < 600)
+    return t(status >= 500 ? "settings.news.err.http_5xx" : "settings.news.err.http_4xx", { status })
+  // a health category without its status: the words without a number
+  if (cat === "http_5xx") return t("settings.news.err.server")
+  if (cat === "http_4xx") return t("settings.news.err.http")
+  return t(`settings.news.err.${cat}`)
+}

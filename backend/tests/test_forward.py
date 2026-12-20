@@ -11,10 +11,11 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 from conftest import add_user, make_client, sign_in
+from sqlalchemy import select
 
 from app import db, forward, news, notify, vendor
 from app import settings as settings_store
-from app.models import User, NewsItem, NewsSource, NotifyChannel, Team, TeamMember, VendorAdvisory, VendorAdvisoryProduct, VendorFetch, VendorFollow, VendorVersion
+from app.models import DeliveryLog, User, NewsItem, NewsSource, NotifyChannel, Team, TeamMember, VendorAdvisory, VendorAdvisoryProduct, VendorFetch, VendorFollow, VendorVersion
 
 SLACK = "https://hooks.slack.com/services/T000/B000/XXXXXXXXXXXXXXXX"
 TEAMS = "https://prod-01.westeurope.logic.azure.com/workflows/abc/triggers/manual/paths/invoke?sig=secret"
@@ -61,6 +62,7 @@ def mails(monkeypatch):
 
     async def send_mail(cfg, to, subject, text, body):  # noqa: ANN001, ANN202
         sent.append({"to": to, "subject": subject, "text": text, "html": body})
+        return [notify.refused_out(x, 550, "no such user here") for x in to if x.startswith("left")]
 
     monkeypatch.setattr(notify, "send_mail", send_mail)
     return sent
@@ -424,6 +426,19 @@ async def test_story_forward_names_the_own_versions(setup, monkeypatch):
     assert got["Produkt"] == "TYPO3 13.4.37 → 13.4.38" and got["Eure Versionen"] == "TYPO3 13.4.37 (Website): betroffen, Fix 13.4.38"
 
 
+async def test_a_refused_mail_recipient_is_named_masked_to_the_sender_and_in_full_to_admins(setup, mails):
+    """The mail went out to the others: no failure, no second mail – but nobody is told that everyone has it."""
+    a = setup.admin
+    ch = await _channel(a, type="email", recipients=["soc@corp.example", "left@corp.example"])
+    t = await _team("Mail", setup.rudi, channel=ch)
+    r = await setup.c.post("/api/forward", json={"team_id": t, "story_id": await _story()})
+    assert r.status_code == 200 and r.json()["missing"] == ["l••••@corp.example"] and "left@" not in r.text
+    (c,) = [x for x in (await a.get("/api/admin/notify/channels")).json() if x["id"] == ch]
+    assert [x["address"] for x in c["refused"]] == ["left@corp.example"]
+    (row,) = (await a.get("/api/admin/notify/log", params={"outcome": "partial"})).json()["deliveries"]
+    assert row["kind"] == "forward" and row["refused"] == c["refused"] and len(mails) == 1
+
+
 def _card_forward() -> forward.Forward:
     return forward.Forward(
         sender="Rudi", team="SOC", comment=forward.clean_comment(EVIL), title="PAN-OS: CVE-2026-1 – Lücke im Portal", summary="Erster Satz. Zweiter Satz. Dritter Satz, der nicht mehr passt.",
@@ -468,3 +483,35 @@ def test_forward_card_in_every_chat_format():
     # the webhook: topics and product as the notifications' stories have them
     w = forward.render_webhook(f, "Hook", "de", "d1")["forward"]
     assert w["topics"] == ["exploited", "zeroday"] and w["product"] == "PAN-OS (Firewalls)"
+
+
+# ---------------------------------------------------------------- the channel to itself; a header nothing can carry
+
+
+async def test_a_busy_channel_is_said_after_a_short_wait_and_costs_nothing(setup, monkeypatch):
+    monkeypatch.setattr(notify, "CLICK_WAIT", 0.05)
+    body = {"team_id": setup.team, "story_id": await _story(), "comment": "", "lang": "de"}
+    async with notify.sending(uuid.UUID(setup.channel), 1):
+        for _ in range(forward.PER_HOUR + 1):  # nothing was sent: not counted, and no "just forwarded"
+            r = await setup.c.post("/api/forward", json=body)
+            assert (r.status_code, _code(r)) == (409, "forward_busy")
+    assert not setup.hooks.calls
+    assert (await setup.c.post("/api/forward", json=body)).status_code == 200 and len(setup.hooks.calls) == 1
+    r = await setup.c.post("/api/forward", json=body)
+    assert _code(r) == "forward_duplicate"
+
+
+async def test_a_stored_header_value_no_header_can_carry_is_named(setup):
+    from app.crypto import encrypt_str
+
+    ch = await _channel(setup.admin, type="webhook", url=HOOK, header_name="X-Key", header_value="key")
+    async with db.session() as s:
+        c = await s.get(NotifyChannel, uuid.UUID(ch))
+        c.secrets = {**c.secrets, "header_value": encrypt_str("schlüssel")}
+        (await s.get(Team, uuid.UUID(setup.team))).forward_channel_id = c.id
+        await s.commit()
+    r = await setup.c.post("/api/forward", json={"team_id": setup.team, "story_id": await _story(), "comment": "", "lang": "de"})
+    assert r.status_code == 502 and r.json()["detail"] == {"code": "forward_failed", "detail": "not_configured"} and not setup.hooks.calls
+    async with db.session() as s:
+        (row,) = await s.scalars(select(DeliveryLog))
+    assert (row.kind, row.ok, row.error) == ("forward", False, "not_configured")

@@ -52,6 +52,18 @@ def _targets(product: dict, advs: list[VendorAdvisory], vers: list[VendorVersion
 # ---------------------------------------------------------------- the version to go to
 
 
+def test_a_fips_build_goes_to_a_fips_build():
+    """NetScaler CVE-2025-6543: 13.1-37.236 fixes the FIPS build 13.1-37.235; as a standard build it would be affected."""
+    cpe = "a:citrix:netscaler_application_delivery_controller"
+    adv = _nvd("CVE-2025-6543", cpe=cpe, start="13.1", end_excl="13.1-59.19")
+    std = adv.data["configs"][0]["nodes"][0]["cpeMatch"]
+    crit = lambda ed: f"cpe:2.3:{cpe}:*:*:*:*:{ed}:*:*:*"  # noqa: E731
+    std[0]["criteria"] = crit("-")
+    std.append({"vulnerable": True, "criteria": crit("fips"), "versionStartIncluding": "13.1", "versionEndExcluding": "13.1-37.236"})
+    fips, plain = _ver("13.1-37.235 FIPS"), _ver("13.1-59.18")
+    _, t = _targets(catalog.product("netscaler-adc"), [adv], [fips, plain])
+    assert [(t[str(v.id)]["kind"], t[str(v.id)]["to"], t[str(v.id)]["open"]) for v in (fips, plain)] == [("update", "13.1-37.236", 0), ("update", "13.1-59.19", 0)]
+
 def test_wazuh_update_in_the_line_fixes_all():
     # Wazuh 4.14.4: three CVEs fixed in 4.14.5, two more only in 4.14.6 – the smallest version that fixes everything
     advs = [_nvd(f"CVE-2026-6100{i}", end_excl="4.14.5", start="4.4.0") for i in range(3)] + [_nvd(f"CVE-2026-6110{i}", end_excl="4.14.6") for i in range(2)]
@@ -397,3 +409,24 @@ async def test_affected_turning_possible_sends_nothing(admin_client, monkeypatch
     assert [e.id for e in after] == [e.id for e in before]  # no new event
     d = (await admin_client.get("/api/vendor/products/wazuh")).json()
     assert d["findings"][0]["versions"][0]["reason"] == "prerelease_only"
+
+
+async def test_just_followed_is_loading_until_its_sources_answered(admin_client, reader_client):
+    """0.1.60: a product followed a moment ago had no findings yet and stood under "Alles aktuell" – `loading` says its
+    data is not there yet, until every query it needs has answered once (or failed again and again)."""
+    for key in ("msexchange", "exchange-online"):
+        assert (await admin_client.put(f"/api/vendor/follows/{key}", json={"enabled": True})).status_code == 200
+    items = {i["product"]["key"]: i for i in (await reader_client.get("/api/vendor/overview")).json()["items"]}
+    assert items["msexchange"]["loading"] and items["exchange-online"]["loading"]
+    assert items["msexchange"]["urgency"] == "ok"  # the server's urgency stays as counted; the page shows "loading"
+    now = datetime.now(UTC)
+    async with db.session() as s:
+        f = await s.scalar(select(VendorFollow).where(VendorFollow.product == "msexchange"))
+        keys = vendor.fetch_keys(vendor.product_of(f), await vendor.config(s))
+        assert keys
+        for k in keys[:-1]:
+            s.add(VendorFetch(key=k, failures=0, items=1, last_ok_at=now))
+        s.add(VendorFetch(key=keys[-1], failures=vendor.READY_AFTER_FAILURES, items=0, error="403"))  # a source that refuses us
+        await s.commit()
+    items = {i["product"]["key"]: i for i in (await reader_client.get("/api/vendor/overview")).json()["items"]}
+    assert not items["msexchange"]["loading"] and items["exchange-online"]["loading"]

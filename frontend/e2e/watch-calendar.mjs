@@ -242,10 +242,8 @@ async function sidebarToWatch(page, T, tag, width) {
   await settle(page)
   const mobile = width < 768
   if (mobile) {
-    // the user menu in the sidebar's foot: "Dokumentation" opens /docs and the sidebar menu closes as well
-    await page.locator("[data-sidebar=trigger]").first().click()
-    await page.waitForTimeout(400)
-    await page.locator('[data-mobile="true"] [data-sidebar="footer"] [data-sidebar="menu-button"]').first().click()
+    // the account menu in the header: "Dokumentation" opens /docs, no sidebar menu stays open
+    await page.locator("[data-slot=account-menu]").first().click()
     await page.getByRole("menuitem", { name: T.docs, exact: true }).click()
     await settle(page)
     const docsPath = new URL(page.url()).pathname
@@ -253,7 +251,7 @@ async function sidebarToWatch(page, T, tag, width) {
       .locator('[data-mobile="true"]')
       .isVisible()
       .catch(() => false)
-    check(`${tag} sidebar menu (phone): "${T.docs}" in the user menu opens the handbook (/docs…), the menu closes`, docsPath.startsWith("/docs") && !docsOpen, {
+    check(`${tag} account menu (phone): "${T.docs}" in the account menu opens the handbook (/docs…), the menu closes`, docsPath.startsWith("/docs") && !docsOpen, {
       path: docsPath,
       stayedOpen: docsOpen,
     })
@@ -286,7 +284,8 @@ async function sidebarToWatch(page, T, tag, width) {
   })
 }
 
-/** /watch: one h1 with the title, the description, the help link – no second heading of the same name. */
+/** /watch: one h1 with the title (the breadcrumb's last step aside), the description behind the ⓘ next to it, the help
+ * link – no second heading of the same name. */
 async function pageHead(page, T, tag, shot) {
   const main = page.locator("main")
   await main
@@ -295,11 +294,22 @@ async function pageHead(page, T, tag, shot) {
     .waitFor({ timeout: 5000 })
     .catch(() => {})
   const h1 = await main.locator("h1").allInnerTexts()
-  const same = await main.getByText(T.title, { exact: true }).count()
-  const lead = await main
-    .locator("h1 + p")
-    .innerText()
-    .catch(() => "")
+  const same = await main.evaluate(
+    (el, title) => [...el.querySelectorAll("*")].filter((n) => !n.closest("nav") && n.children.length === 0 && n.textContent.trim() === title).length,
+    T.title,
+  )
+  // the description sits in the ⓘ popover beside the title
+  let lead = ""
+  const info = main.locator("h1").first().locator("xpath=..").getByRole("button").first()
+  if (await info.isVisible().catch(() => false)) {
+    await info.click()
+    lead = await page
+      .locator("[data-slot=popover-content]")
+      .first()
+      .innerText()
+      .catch(() => "")
+    await page.keyboard.press("Escape")
+  }
   const desc = lead.includes(T.tip[0]) && lead.includes(T.tip[1]) // the tip line with the star
   const help = await main.getByRole("link", { name: `${T.help}: ${T.title}`, exact: true }).isVisible()
   check(

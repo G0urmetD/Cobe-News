@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Forward, Loader2, Send } from "lucide-react"
+import { ArrowForward16Regular } from "@fluentui/react-icons/headless/svg/arrow-forward"
+import { Send16Regular } from "@fluentui/react-icons/headless/svg/send"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -9,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Field } from "@/components/cobe/form"
 import { uiLang } from "@/lib/channels"
-import { errorText } from "@/lib/errors"
+import { errorText, listOf } from "@/lib/errors"
 import { COMMENT_MAX, type ForwardThing, forwardState, forwardTo } from "@/lib/forward-api"
 import { useMyTeams } from "@/lib/teams-api"
 
@@ -36,7 +38,7 @@ export function ForwardButton({
   if (st.state === "hidden") return null
   const button = (
     <Button variant={variant} size={size} disabled={st.state === "off"} onClick={() => setOpen(true)} className={variant === "link" ? "h-auto px-0" : undefined}>
-      <Forward /> {t("forward.button")}
+      <ArrowForward16Regular /> {t("forward.button")}
     </Button>
   )
   if (st.state === "off")
@@ -44,7 +46,7 @@ export function ForwardButton({
       <Tooltip>
         <TooltipTrigger asChild>
           {/* a disabled button gets no pointer events: the wrapper carries the tooltip (and the focus) */}
-          <span tabIndex={0} className="inline-flex cursor-not-allowed rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+          <span tabIndex={0} className="inline-flex cursor-not-allowed rounded-md outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
             {button}
           </span>
         </TooltipTrigger>
@@ -70,7 +72,8 @@ function ForwardDialog({ thing, title, teams, onClose }: { thing: ForwardThing; 
     setBusy(true)
     try {
       const r = await forwardTo({ ...thing, team_id: team, comment: comment.trim(), lang: uiLang(i18n.language) })
-      toast.success(t("forward.sent", { team: r.team }))
+      if (r.missing?.length) toast.warning(t("forward.sentWithout", { team: r.team, names: listOf(r.missing) }))
+      else toast.success(t("forward.sent", { team: r.team }))
       onClose()
     } catch (e) {
       toast.error(errorText(t, e))
@@ -120,7 +123,7 @@ function ForwardDialog({ thing, title, teams, onClose }: { thing: ForwardThing; 
             {t("common.cancel")}
           </Button>
           <Button onClick={() => void send()} disabled={busy || !team}>
-            {busy ? <Loader2 className="animate-spin" /> : <Send />} {t("forward.send")}
+            {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Send16Regular />} {t("forward.send")}
           </Button>
         </DialogFooter>
       </DialogContent>

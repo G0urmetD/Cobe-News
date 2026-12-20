@@ -6,7 +6,7 @@ key/value table for the settings."""
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, Float, ForeignKey, Identity, Index, Integer, LargeBinary, SmallInteger, Uuid, text
+from sqlalchemy import BigInteger, Boolean, Float, ForeignKey, Identity, Index, Integer, LargeBinary, SmallInteger, Uuid, false, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, Json, UTCDateTime, utcnow
@@ -83,6 +83,8 @@ class NewsItem(Base):
         Index("ix_news_items_cves", "cves", postgresql_using="gin"),
         # the notification rules' "Systeme" (systems ?| the entries a rule's systems stand for) – migration 0039
         Index("ix_news_items_systems", "systems", postgresql_using="gin"),
+        # the rules' older stories that became "actively exploited" – few rows, looked at in every full round (migration 0052)
+        Index("ix_news_items_exploited", "exploited_seq", postgresql_where=text("exploited_seq IS NOT NULL")),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
@@ -139,6 +141,11 @@ class NewsItem(Base):
     # or from details that did not change: matched and shown, never a reason for a rule to send it (systems.loud) –
     # an older story is no news because the catalogue learned a product name. One lost is no longer quiet.
     quiet_systems: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
+    # a fresh entry of a catalogue of exploited vulnerabilities (KEV, EUVD) joined this story after it had arrived
+    # (news._newly_exploited): the arrival number and time of that – "now actively exploited" is news for the rules even
+    # when the story itself is backlog or older than the rule (NotifyRule.older_exploited). Empty: never
+    exploited_seq: Mapped[int | None] = mapped_column(Integer)
+    exploited_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class NewsItemSource(Base):
@@ -343,8 +350,9 @@ class NotifyChannel(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(Text)
-    type: Mapped[str] = mapped_column(Text)  # email | teams | slack | discord | telegram | webhook
-    # not secret: recipients (email), chat_id (telegram), allow_http / use_proxy / header_name (webhook)
+    type: Mapped[str] = mapped_column(Text)  # email | teams | slack | discord | telegram | webhook | ntfy | gotify | mattermost | threema | threema_bc
+    # not secret: recipients (email), chat_id (telegram), allow_http / use_proxy / header_name (webhook), identity / kind /
+    # target (threema_bc); a "threema" channel's recipients are rows of notify_threema_recipients
     config: Mapped[dict] = mapped_column(Json, default=dict)
     secrets: Mapped[dict] = mapped_column(Json, default=dict)  # url | token | hmac | header_value → encrypted
     # scheme://host:port the secrets were entered for: a URL to another target needs them entered again
@@ -357,6 +365,48 @@ class NotifyChannel(Base):
     next_try_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     # counted up with every edit by an admin (not by the delivery state): an edit made on an older one is refused (409)
     version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # e-mail: the recipients the mail server refused in the last message that went out to the others – [{"address",
+    # "code", "answer"}]. Empty again once a message reached everyone or the channel changed
+    refused: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
+    # the channel works: its error, failures and next try are those of single messages it refused, or of single
+    # recipients – everything else goes out meanwhile (notify._planned)
+    partly: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+
+
+class NotifyThreemaRecipient(Base):
+    """One Threema ID of a "threema" channel (app/threema_channel.py, 0.1.61). It gets nothing until it is verified: a
+    one-time code sent to the ID (only its hash kept, `code_key` the public key it went to) and entered by an admin –
+    then that key is pinned (`public_key`, with the Gateway ID it was confirmed for). A changed key, an ID Threema no
+    longer knows or another Gateway ID pause it (`pause_reason`) until it is verified again; a recipient the sending keeps
+    failing for, alone (`failures` in a row since `failing_since`), is paused until an admin resumes it. `sent`: hashes of
+    the last stories it got – a channel's retry after a partial failure does not send them to it twice."""
+
+    __tablename__ = "notify_threema_recipients"
+    __table_args__ = (Index("uq_notify_threema_recipient", "channel_id", "threema_id", unique=True),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    channel_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("notify_channels.id", ondelete="CASCADE"))
+    threema_id: Mapped[str] = mapped_column(Text)
+    label: Mapped[str] = mapped_column(Text, default="", server_default="")
+    state: Mapped[str] = mapped_column(Text, default="new", server_default="new")  # new | verified | paused
+    pause_reason: Mapped[str | None] = mapped_column(Text)  # key_changed | unknown_id | gateway_changed | failing
+    public_key: Mapped[str | None] = mapped_column(Text)
+    gateway_id: Mapped[str | None] = mapped_column(Text)
+    code_hash: Mapped[str | None] = mapped_column(Text)
+    code_key: Mapped[str | None] = mapped_column(Text)
+    code_gateway: Mapped[str | None] = mapped_column(Text)  # the Gateway ID the code came from (0.1.62)
+    code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    code_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    code_tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    verified_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    last_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    last_error_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    failures: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    failing_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    sent: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, server_default=text("now()"))
 
 
 class NotifyRule(Base):
@@ -396,6 +446,9 @@ class NotifyRule(Base):
     # "Nicht senden, wenn enthalten": a story whose title or teaser has one of these words never comes by this rule
     # (news only)
     exclude: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
+    # an older story – backlog, or from before the rule – that becomes "actively exploited" (NewsItem.exploited_seq) is
+    # sent once, when the rest of the filter matches
+    older_exploited: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
 
 
 class NotifyRuleChannel(Base):
@@ -418,6 +471,10 @@ class NotifyDelivery(Base):
     item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("news_items.id", ondelete="CASCADE"), primary_key=True, index=True)
     rule_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)  # which rule brought it (information only)
     sent_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    # it went out as "actively exploited" – a story sent before it was may come once more as that, never a third time
+    exploited: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    # not sent: the service refused this very message again and again, the round stopped trying ("Erneut senden" can)
+    gave_up: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
 
 
 class Setting(Base):
@@ -451,6 +508,8 @@ class PushSubscription(Base):
     last_error_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     failures: Mapped[int] = mapped_column(Integer, default=0)
     next_try_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # the stories (ids) this browser already got of a round that broke off: the retry (from `cursor`) leaves them out
+    told: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
 
 
 # ---------------------------------------------------------------- Vendor News
@@ -497,6 +556,8 @@ class VendorVersion(Base):
     # nothing). None: never confirmed – counts from updated_at (rows of a SQLite import). Who: None after the account went.
     confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     confirmed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # no source names this version (app/known_versions.py) and somebody said it exists all the same
+    unlisted_ok: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class VendorAdvisory(Base):
@@ -521,6 +582,9 @@ class VendorAdvisory(Base):
     published_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     fetched_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    # when the record first came here (fetched_at: last written); the ones from before 0.1.62: the time of that update
+    # (migration 0054) – what tells a new record from one known before (app/catch_up.py)
+    stored_at: Mapped[datetime] = mapped_column(UTCDateTime, server_default=text("now()"))
     data: Mapped[dict] = mapped_column(Json, default=dict)
 
 
@@ -548,6 +612,8 @@ class VendorFetch(Base):
     cursor: Mapped[str | None] = mapped_column(Text)
     last_fetch_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     last_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # the first answer ever (migration 0054): what it brought was there before the query was asked (app/catch_up.py)
+    first_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     next_fetch_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     failures: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(Text)
@@ -601,6 +667,7 @@ class VendorDelivery(Base):
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendor_events.id", ondelete="CASCADE"), primary_key=True, index=True)
     rule_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     sent_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    gave_up: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # as NotifyDelivery.gave_up
 
 
 class VendorAdvisoryState(Base):
@@ -757,6 +824,7 @@ class SourceHealthDelivery(Base):
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("source_health_events.id", ondelete="CASCADE"), primary_key=True, index=True)
     rule_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     sent_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    gave_up: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # as NotifyDelivery.gave_up
 
 
 # ---------------------------------------------------------------- catalogue self-test (app/catalog_check.py)
@@ -937,6 +1005,10 @@ class PersonNotify(Base):
     state_email: Mapped[dict] = mapped_column(Json, default=dict)
     state_desktop: Mapped[dict] = mapped_column(Json, default=dict)
     state_teams: Mapped[dict] = mapped_column(Json, default=dict)
+    # 0.1.61: Threema – the person's own linked Threema ID (person_threema), through the Gateway (app/threema.py)
+    threema_on: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    threema_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    state_threema: Mapped[dict] = mapped_column(Json, default=dict, server_default=text("'{}'::jsonb"))
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     # quiet hours, what is urgent, per way "at once" or "collected at HH:MM" (app/quiet.py) – {} : as before 0.1.35
     schedule: Mapped[dict] = mapped_column(Json, default=dict)
@@ -953,8 +1025,9 @@ class PersonNotify(Base):
 class PersonNews(Base):
     """A person's own security stories by e-mail or their Microsoft Teams Workflows webhook (app/personal_news.py):
     the filter (as a channel rule's: severities, sources, topics, systems, words, exclusions – empty: all) and when it
-    was last saved (`filter_seq` / `filter_at`: an older story counts only through a change after it – no flood after
-    widening); per way on/off and from which arrival on (`<way>_on_seq`: the newest when switched on), the message
+    was first saved (`filter_seq` / `filter_at`: an older story counts only through a change after it) and the filters
+    before each widening (`earlier`, as a channel rule's – notify.widened: what arrived up to then counts only when it
+    matched then, too – what waited is sent, no flood); per way on/off and from which arrival on (`<way>_on_seq`: the newest when switched on), the message
     being sent (`<way>_claim_at`, committed before sending), the last message (`<way>_sent_at` – one per GAP), the
     pause after a failure (`<way>_next_at`), when a round last looked (`<way>_seen_at` – the fair order), up to which
     arrival and time it judged the stories (`<way>_checked_seq` / `_at` – only what arrived or changed since is judged
@@ -973,6 +1046,7 @@ class PersonNews(Base):
     exclude: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
     filter_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     filter_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    earlier: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))
     email_on: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     email_on_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     email_claim_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
@@ -991,6 +1065,39 @@ class PersonNews(Base):
     teams_checked_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     teams_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     state_teams: Mapped[dict] = mapped_column(Json, default=dict, server_default=text("'{}'::jsonb"))
+    # 0.1.61: Threema – the person's linked Threema ID (person_threema)
+    threema_on: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    threema_on_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    threema_claim_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    threema_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    threema_next_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    threema_seen_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    threema_checked_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    threema_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    state_threema: Mapped[dict] = mapped_column(Json, default=dict, server_default=text("'{}'::jsonb"))
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, server_default=text("now()"))
+
+
+class PersonThreema(Base):
+    """A person's own Threema ID for the personal way "threema" (app/threema_link.py, 0.1.61): the ID (waiting while a
+    one-time code is out – only its hash kept –, active once the person entered it), the public key the code went to,
+    pinned from then on, and the Gateway ID it was linked through. A changed key, an ID Threema no longer knows, another
+    Gateway ID or "Trennen" end it (`ended_reason`); a new link starts over. One active link per Threema ID."""
+
+    __tablename__ = "person_threema"
+    __table_args__ = (Index("uq_person_threema_active", "threema_id", unique=True, postgresql_where=text("status = 'active'")),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    threema_id: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, default="waiting", server_default="waiting")  # waiting | active | ended
+    ended_reason: Mapped[str | None] = mapped_column(Text)  # key_changed | unknown_id | gateway_changed | expired
+    public_key: Mapped[str | None] = mapped_column(Text)
+    gateway_id: Mapped[str | None] = mapped_column(Text)
+    code_hash: Mapped[str | None] = mapped_column(Text)
+    code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    code_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    code_tries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    linked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, server_default=text("now()"))
 
 
@@ -1012,15 +1119,17 @@ class PersonDelivery(Base):
     """One Vendor News event for one person on one way – at most once (the key). pending → sending (claimed and
     committed before anything is sent: a crash or restart in between never sends it twice) → sent; back to pending
     after a failure that certainly delivered nothing (a growing pause), failed after one that may have (a timeout) or
-    after too many tries; skipped: decided not to send (filtered out, the way switched off, no address, no browser)."""
+    after too many tries; skipped: decided not to send (filtered out, the way switched off, no address, no browser).
+    deputy: handed over to the absent person's deputy – settled by the deputy's rows (personal._handover): skipped
+    ("deputy"), or pending when it did not reach them."""
 
     __tablename__ = "person_deliveries"
     __table_args__ = (Index("ix_person_deliveries_open", "status", "user_id", "way"), Index("ix_person_deliveries_created", "created_at"))
 
     event_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vendor_events.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
-    way: Mapped[str] = mapped_column(Text, primary_key=True)  # email | desktop | teams
-    status: Mapped[str] = mapped_column(Text, default="pending")  # pending | sending | sent | failed | skipped
+    way: Mapped[str] = mapped_column(Text, primary_key=True)  # email | desktop | teams | threema
+    status: Mapped[str] = mapped_column(Text, default="pending")  # pending | sending | sent | failed | skipped | deputy
     tries: Mapped[int] = mapped_column(Integer, default=0)
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
@@ -1084,7 +1193,8 @@ class PersonAbsence(Base):
     """A person away from `starts_at` to `ends_at`: the Vendor News of their routed products created meanwhile go to the
     deputy's ways (and to the person too with `also_me`). A row is never changed for time that has passed – a running
     absence is ended (ends_at = now) or split, never moved – so who got an event stays who gets it. Only one row per
-    person ends in the future (the API keeps it so)."""
+    person ends in the future (the API keeps it so). `ignore_deputy_filter`: the person's own filter (systems, severity,
+    kinds) decides what the deputy gets for them, not the deputy's – the default (migration 0051)."""
 
     __tablename__ = "person_absences"
     __table_args__ = (Index("ix_person_absences_user", "user_id", "ends_at"), Index("ix_person_absences_deputy", "deputy_id", "ends_at"))
@@ -1095,6 +1205,7 @@ class PersonAbsence(Base):
     starts_at: Mapped[datetime] = mapped_column(UTCDateTime)
     ends_at: Mapped[datetime] = mapped_column(UTCDateTime)
     also_me: Mapped[bool] = mapped_column(Boolean, default=False)
+    ignore_deputy_filter: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
@@ -1257,11 +1368,17 @@ class DeliveryLog(Base):
     # a weekly review's recipient – only admins see the log, and only the way and the person, never the mail
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     ok: Mapped[bool] = mapped_column(Boolean)
-    outcome: Mapped[str] = mapped_column(Text)  # ok | http | timeout | blocked | smtp | error
+    outcome: Mapped[str] = mapped_column(Text)  # ok | partial (sent, some recipients refused) | http | timeout | blocked | smtp | error
     error: Mapped[str | None] = mapped_column(Text)  # the category (notify.NotifyError)
     code: Mapped[int | None] = mapped_column(Integer)  # HTTP status, or the SMTP reply code of an e-mail
     detail: Mapped[str | None] = mapped_column(Text)
     duration_ms: Mapped[int | None] = mapped_column(Integer)
+    refused: Mapped[list] = mapped_column(Json, default=list, server_default=text("'[]'::jsonb"))  # as NotifyChannel.refused
+    # what a failure was about: "message" – the service refused this very message (too big, a content filter) while the
+    # channel worked –, "maybe" – an answer that can mean that, but nothing showed yet that the channel works –,
+    # "recipients" – some of the recipients did not get it; None: the whole channel failed (or it worked)
+    scope: Mapped[str | None] = mapped_column(Text)
+    gave_up: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))  # the last automatic attempt
 
 
 # ---------------------------------------------------------------- Produkt vorschlagen (app/catalog_care.py)

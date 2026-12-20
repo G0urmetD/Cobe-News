@@ -86,7 +86,7 @@ nimmt `COBE_NEWS_IMAGE` heraus (sonst bliebe die App auf der alten Version). Vor
 ```bash
 for i in cobe-news cobe-news-db cobe-news-proxy; do
   cosign verify ghcr.io/g0urmetd/$i:0.1.55 \
-    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 done
 docker compose pull                     # holt die drei Images (pull_policy: missing – vorhandene werden nicht neu geholt)
@@ -723,6 +723,9 @@ auch eine andere Quelle bringt, bleiben.
   Desktop-Benachrichtigungen noch Web Push schicken davon etwas – nur Meldungen, die beim Abruf höchstens einen Tag alt
   waren; ein Datum ohne Uhrzeit (KEV, EUVD) zählt bis zum Ende dieses Tages. Meldungen ohne eigenes Datum sind im
   ersten Abruf einer Quelle Rückstand, danach neu. Das wird einmal beim Speichern entschieden und gilt überall gleich.
+  Nimmt KEV oder EUVD eine bereits gespeicherte Meldung später **frisch** auf, ist das selbst eine Neuigkeit
+  (`news_items.exploited_seq`/`exploited_at`, nur der erste Katalog zählt, nie beim ersten Abruf der Quelle): Regeln mit
+  „Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden“ schicken sie einmal je Kanal.
 - **Mehrere Quellen, eine Meldung:** eine Meldung, die auch andere Quellen bringen („auch bei …“), zählt für jede davon –
   im Quellenfilter, in Regeln, Desktop-Benachrichtigungen und in der Anzahl je Quelle; sie bleibt sichtbar, solange
   eine dieser Quellen eingeschaltet ist. Innerhalb einer Quelle ist ein gleicher Titel unter anderer Adresse eine eigene
@@ -760,7 +763,8 @@ Aufbewahrung werden nicht (wieder) übernommen – auch nicht nach einem später
 ohne eigenes Datum bleiben, solange ihr Feed sie noch listet (siehe [Aufbewahrung](#aufbewahrung)).
 Benachrichtigungsregeln schicken keinen Rückstand (Meldungen, die beim Abruf schon älter als ein Tag waren, etwa beim
 ersten Abruf einer neu eingeschalteten Quelle – oder ohne eigenes Datum beim ersten Abruf nach dem Wiedereinschalten
-von News). Verbindungsfehler und Timeouts pausieren eine Quelle höchstens eine Stunde (oder ein Abrufintervall, wenn es länger
+von News); Ausnahme: sie gelten ab jetzt neu als ausgenutzt (siehe [Benachrichtigungen](#benachrichtigungen)).
+Verbindungsfehler und Timeouts pausieren eine Quelle höchstens eine Stunde (oder ein Abrufintervall, wenn es länger
 ist). Den Platz gelöschter Meldungen nutzt PostgreSQL wieder (autovacuum).
 
 ### Quellen-Gesundheit
@@ -859,7 +863,8 @@ Hinweis steht im Formular „Neue Version eintragen“). Eine kurze Angabe wie `
 entschieden wird nur, was für alle gilt (`12.3.1` ist von „12.3.2.4854 and all earlier version 12 builds“ betroffen,
 `12.3.2` nur „möglicherweise“). `12.3.2 P4` lässt sich nicht vergleichen – welcher Build ein Patch ist, sagt der
 KB-Artikel. Der Veeam Agent hat je Betriebssystem einen Katalog-Eintrag (Windows und Linux haben eigene Builds). „Nicht betroffen“ nur, wenn die Daten es
-entscheiden (Version ab dem Fix, Linie ausdrücklich nicht betroffen, neuer als alles Genannte). Sonst
+entscheiden (Version ab dem Fix, Linie ausdrücklich nicht betroffen, neuer als alles Genannte) – die erlaubten Gründe
+stehen in **einer** Liste (`NOT_AFFECTED` in `vendor_match.py`), jeder andere wird zu „möglicherweise“. Sonst
 **„möglicherweise betroffen“**: unbekanntes Format, eine Quelle ohne Hotfix-/Update-Stand, eine Linie, die der Hinweis
 nicht nennt, „alle Versionen“ ohne Grenze, ein PAN-OS-Hinweis ohne Angabe zu Panorama. **Reihenfolge**: der Hersteller
 (eigene Hinweise, CSAF) entscheidet vor allem anderen; danach je CVE die NVD, wo sie die CVE analysiert hat (CPE-
@@ -867,7 +872,10 @@ Konfigurationen); wo sie das nicht hat (noch kein Eintrag, „Awaiting Analysis�
 – zuerst die Angaben des Herstellers (CNA), nur wenn die das Produkt nicht nennen die der CISA (ADP, CPE-Namen) –,
 zuletzt die Kopie dieser Angaben in der NVD. OSV kommt danach: es entscheidet ein „möglicherweise betroffen“ und nennt
 eine fehlende Fix-Version, ändert aber kein eindeutiges Urteil. Kurze Versionen (`7.4`) werden bei allen Quellen gleich
-behandelt („möglicherweise – Version zu ungenau“). Linux-Distributionen: nur Release-Linie und Support-Ende – ob eine Lücke geschlossen ist, sagt nur das
+behandelt („möglicherweise – Version zu ungenau“). Eine genannte Fix-Version ist nie eine, die derselbe Eintrag selbst
+betroffen nennt, und kommt möglichst aus der installierten Linie. Windows hat im Monat zwei Fixes: Microsofts Eintrag
+nennt das kumulative Update, die NVD oft den kleineren Build des Hotpatches – ein Build dazwischen ist „möglicherweise“,
+als Fix steht das kumulative Update da. Linux-Distributionen: nur Release-Linie und Support-Ende – ob eine Lücke geschlossen ist, sagt nur das
 Advisory der Distribution.
 
 **Benachrichtigungen:** Regeln haben drei Arten – Security-Meldungen, „Schwachstelle betrifft eines unserer Systeme“,
@@ -887,8 +895,39 @@ nach Fehlern wachsende Pausen, `Retry-After` (mindestens 1 h nach 429/503). Lehn
 alle Abfragen – die übrigen CPEs der Runde, die Details der News und die CPE-Suche fragen erst danach wieder. Je CPE
 kommen erst die neuesten 2000 CVEs, danach alles, was die NVD seit dem letzten Abruf geändert hat (alle Seiten), und
 einmal pro Woche wieder die neuesten 2000: was die NVD für die CPE nicht mehr listet (zurückgezogen, CPE entfernt),
-verliert dann die Zuordnung. Eine geänderte Version wird sofort neu bewertet – ohne neuen Abruf. Ereignisse entfernter
+verliert dann die Zuordnung. Bringt eine Antwort der NVD weniger Einträge, als sie ankündigt, wird das Erhaltene
+gespeichert, der Abruf gilt aber als unvollständig (Quellen-Gesundheit: Fehler) und beginnt beim nächsten Mal an
+derselben Stelle. Eine geänderte Version wird sofort neu bewertet – ohne neuen Abruf. Ereignisse entfernter
 Versionen und nicht mehr gefolgter Produkte werden gelöscht.
+
+**Grenzen eines CVE-Eintrags** (`backend/app/vendor_sources.py`): gespeichert werden bis 10 000 Versionszeilen
+(`MAX_VERSION_ROWS`), 3 000 Produkte (`MAX_AFFECTED`), 10 000 CPE-Treffer (`MAX_CPE_MATCHES`) und 1 000 Konfigurationen
+(`MAX_CONFIGS`) – genug für die größten echten (Cisco zählt jede betroffene Version auf, CVE-2024-20481: 8 200 Zeilen),
+eine Schranke gegen aufgeblähte. Ein Eintrag darüber wird gekürzt **und als gekürzt markiert**: aus einer gekürzten
+Liste folgt nie „nicht betroffen“, sondern „möglicherweise – Liste unvollständig“. Bis 0.1.61 lag die Grenze bei 200
+Zeilen, ohne Markierung. Migration 0054 markiert die Einträge, die an einer alten Grenze enden (`data.old_limit`, bis
+dahin „möglicherweise“), und lässt die NVD-Abfragen der gefolgten Produkte einmal vollständig laufen; cvelistV5-Einträge
+holt die Runde nach. Von Hand ist nichts zu tun.
+
+**Nachholen nach einem Update** (`backend/app/catch_up.py`, Einstellung `vendor_catch_up`, Migration 0054): Wird der
+Abgleich besser – neue Namen oder CPEs im Katalog, ganze statt gekürzter Einträge, korrigierte Bewertungen –, tauchen
+Befunde auf, die es schon länger gibt. Sie stehen sofort auf der Seite, werden aber nicht einzeln verschickt. Das gilt je
+Produkt, dem beim Update schon gefolgt wurde, bis alles nachgeholt ist: die Hinweise neu verknüpft und kein Eintrag mehr
+`old_limit` – beides spätestens nach sieben Tagen (`MAX`) –, und jede NVD-Abfrage seit dem Update einmal gelungen. Auf eine
+NVD-Abfrage, die nie antwortet, wartet das Nachholen ohne Grenze: ihre erste Antwort brächte sonst alles auf einmal. Auf
+gekürzte cvelistV5-Einträge wartet es nur, wenn diese Quelle eingeschaltet ist. Der Stand steht in der Datenbank, ein
+Neustart ändert nichts. Trotzdem gemeldet wird währenddessen:
+
+- was wirklich neu ist: ein Hinweis, der seit dem Update gespeichert **und** seit dem letzten Abruf vor dem Update
+  veröffentlicht wurde (`vendor_advisories.stored_at`), und ein bekannter, den der Hersteller seit dem Update inhaltlich
+  geändert hat,
+- ein seit dem Update erstmals gespeicherter Hinweis, den eine Abfrage brachte, die schon vorher geantwortet hatte
+  (`vendor_fetches.first_ok_at`) – die NVD hat ihn erst jetzt analysiert. Wie immer nur, wenn er höchstens 30 Tage alt ist,
+- ein Befund „betroffen“, der aktiv ausgenutzt wird und dessen Ausnutzung erst in den letzten 30 Tagen bekannt wurde –
+  wenn die Installation diese CVE für das Produkt vorher nicht als ausgenutzt kannte. Stand er beim Nachholen still als
+  „möglicherweise“ da, wird er gemeldet, sobald er „betroffen“ ist.
+
+Dasselbe beginnt, wenn ein späteres Update eine neue `catalog_version` mitbringt.
 
 **Bestätigte Treffer** (`backend/app/finding_confirm.py`, Tabellen `vendor_confirms` und `vendor_confirm_records`,
 Migrationen 0043 und 0046): je Produkt und Befund die Bewertung für alle (nicht betroffen, Maßnahme umgesetzt, Risiko
@@ -915,7 +954,8 @@ Zusammenlegen von Katalog-Schlüsseln muss `vendor_confirms` und `vendor_confirm
 **Ausgehende Hosts** (nur bei gefolgten Produkten): `services.nvd.nist.gov`, `endoflife.date`, `www.cisa.gov`;
 mit Palo-Alto-Produkten `security.paloaltonetworks.com`, mit Fortinet-Produkten `filestore.fortinet.com`, mit
 Veeam-Produkten `www.veeam.com`; mit Produkten ohne endoflife.date-Daten deren Release-Quelle: `github.com` (Portainer,
-BookStack, BloodHound CE, LibreNMS, Wazuh, Vaultwarden, Gitea, NetBox …) bzw. die Seite des Herstellers (`passwork.pro`, für ServiceDesk Plus und ADSelfService Plus `www.manageengine.com`);
+BookStack, BloodHound CE, LibreNMS, Wazuh, Vaultwarden, Gitea, NetBox …) bzw. die Seite des Herstellers (`passwork.pro`, für ServiceDesk Plus und ADSelfService Plus `www.manageengine.com`,
+für TeamViewer `community.teamviewer.com`) – seit 0.1.62 für deutlich mehr Produkte;
 dazu die [weiteren Quellen](#weitere-quellen-csaf-anbieter-cvelistv5-epss-osv). Eine Egress-Freigabe (Firewall,
 Proxy-Allow-List) braucht diese Hosts, für Passwork also `passwork.pro`. Die Liste aller Hosts je Produkt steht im
 Katalog (`releases:` in `backend/app/catalog/products/*.yaml`).
@@ -1112,7 +1152,7 @@ Ein Produkt hinzufügen – in der Datei seiner Kategorie, z. B. `products/firew
   label: Example Firewall OS       # Anzeigename
   vendor: Example Corp
   cpes: [o:example:firewall_os]    # NVD-CPE part:vendor:product (ohne Version, ohne *)
-  scheme: generic                  # Versionsschema: panos fortios cisco windows vmware ivanti veeam sfos java sap distro cloud generic
+  scheme: generic                  # Versionsschema: panos fortios cisco windows vmware ivanti veeam sfos java sap agesa fos distro cloud generic … (app/vendor_versions.py)
   kw: [Example Firewall]           # Wörter, die passende News finden
   example: "7.2.1"                 # Beispielversion; Zahlen wie 8.0 in Anführungszeichen (sonst liest YAML eine Zahl)
   hint: nocpe                      # optional: Hinweis aus texts.yaml
@@ -1120,7 +1160,8 @@ Ein Produkt hinzufügen – in der Datei seiner Kategorie, z. B. `products/firew
 
 Weitere Felder: `eol` (endoflife.date-Schlüssel, wenn er anders heißt), `adv` (`paloalto`, `fortinet`, `veeam` – die
 Hinweise des Herstellers), `names` (Produktnamen in diesen Hinweisen), `cna` (`[Hersteller, Produkt]` in den CNA-Daten
-der CVE-Einträge), `osv` (`[Ökosystem, Paket]` in OSV, z. B. `[[Maven, org.apache.tomcat:tomcat-catalina]]` – nur
+der CVE-Einträge; ganze Wörter, „Version“ dahinter stört nicht; `"*"` als Produkt: jedes Produkt genau dieses
+Herstellers – nur für Hersteller mit einem einzigen), `osv` (`[Ökosystem, Paket]` in OSV, z. B. `[[Maven, org.apache.tomcat:tomcat-catalina]]` – nur
 Open-Source-Produkte; Ökosysteme: Go, Maven, npm, NuGet, Packagist, PyPI, RubyGems, crates.io, Hex, Pub, Bitnami), `aliases`, `version_cmd`, `where` (Text aus texts.yaml), `cloud: true` (Dienst ohne eigene Version,
 dann `scheme: cloud`), `filter` (ein Wort, das eine CVE nennen muss; mehrere Alternativen mit `|`, z. B. beim Domain
 Controller `Active Directory Domain Services|Kerberos|Netlogon|…`), `replaces` (Schlüssel, die in diesem Produkt
@@ -1132,19 +1173,56 @@ oder `{page: https://…, pattern: …}` – regulärer Ausdruck mit Gruppe `ver
 gesucht; dazu `lines` (Teile, die die Linie nennen, Standard 2; 1 bei Rolling Releases wie LibreNMS), `lts` (Ausdruck
 auf den Release-Titel, z. B. `\bLTS\b` bei Portainer) und `prerelease: true`, wenn Vorabversionen zählen sollen;
 endoflife.date geht vor, ein Support-Ende kennen diese Quellen nicht; den ersten Abruf eines Produkts meldet Vendor News
-nicht – erst danach erscheinende Versionen), `depth` (aus wie vielen Teilen eine vollständige
+nicht – erst danach erscheinende Versionen), `lines` (Release-Linien von der Support-Seite des Herstellers, wo keine
+Quelle sie nennt, oder neben `releases` deren Support-Daten und ältere Linien: `source` – die Seite, `checked` – der Tag
+des Abgleichs, `rows` – `name` und optional `latest`, `released`, `eoas`, `eol`, `lts`; sie stehen im Katalog, ändern sich
+also nur mit ihm, melden nie eine neue Version und entscheiden keine Bewertung), `no_lines` (warum ein Produkt keine
+Linien hat: `rolling`, `models` – Nummern je Modell, `service`, `ended`, `unsourced` – keine ohne Anmeldung lesbare
+Quelle; dann entstehen sie aus den Schwachstellendaten). **Jedes Produkt braucht eines von `eol`, `releases`, `lines`,
+`no_lines`** (`tests/test_catalog_lines.py`), `depth` (aus wie vielen Teilen eine vollständige
 Version besteht, wenn endoflife.date es nicht oder falsch zeigt – weniger Teile gelten als „ungenau“; ohne Release-Daten
 und ohne `depth` ist keine Version ungenau). Regeln für eingetragene Versionen (`app/version_input.py`): `pattern`
 (regulärer Ausdruck, dem eine Version genügen muss, z. B. nur Builds) mit `pattern_hint` (Text aus texts.yaml),
 `normalize` (Anzeigeformen übersetzen: `two_digit_year`, `netscaler`, `ise_patch`, `office_build`, `nginx_plus`,
-`checkpoint`, `horizon_yymm`, `leading_zeros` – Exchange `15.02.1748.024` → `15.2.1748.24`, `ipfire_core` – IPFire `2.27 - Core Update 174` → `2.27 Core 174`), `lines_only` (`lts`: nur
+`checkpoint`, `horizon_yymm`, `leading_zeros` – Exchange `15.02.1748.024` → `15.2.1748.24`, `ipfire_core` – IPFire `2.27 - Core Update 174` → `2.27 Core 174`, `dash_beta` – `2.5.0-b1` ist beim Hersteller eine Beta, sonst ein Build, `year_update` – ColdFusion `2025 Update 14` → `2025.0.14`, `build_part` – Acronis `16 (build 39938)` → `16.0.39938`), `lines_only` (`lts`: nur
 die Linien, die endoflife.date als LTS führt, sind die des Produkts – Firefox ESR, Jenkins LTS; `all`: jede gelistete
 Linie; eine Version dazwischen auf keiner davon wird abgelehnt, ältere und neuere als die bekannten nicht), `belongs` (`[{pattern, to}]` – Formen eines abgetrennten Produkts, z. B. pfSense Plus bei pfSense CE),
 `editions` (Editionen mit gleichen Versionsnummern und ihren Build-Bereichen, z. B. SharePoint 2016/2019/SE),
-`line_depth` (Teile, die eine Linie mit eigenen Zeilen in CVE-Einträgen bilden, Exchange: 3) und `cpe_editions`
+`line_depth` (Teile, die eine Linie mit eigenen Zeilen in CVE-Einträgen bilden, Exchange: 3; CODESYS: 1, weil 3.5 und 4.x
+nebeneinander laufen), `cpe_lines` (`[{cpe, from,
+below}]` – eine CPE, die nur für einen Versionsbereich steht: `sql_server_2019` für 15.x), `older_unsaid` (die
+Zeilen des Herstellers nennen nur die unterstützten Linien; `true`: alles unter der ältesten genannten ist
+„möglicherweise“, nicht „nicht betroffen“ – Citrix; `eol`: nur Linien, deren Support beim Erscheinen der neuesten
+genannten zu Ende war oder kurz danach endete – VMware, Spring), `suite` (der Name einer Produktfamilie, deren Hersteller in CVE-Einträgen nur das einzelne Modul nennt – Oracle
+E-Business Suite: eine CVE gehört dazu, wenn ihre Beschreibung „product of Oracle E-Business Suite“ sagt; die NVD wird
+dafür beim ersten Mal und wöchentlich ohne Zeitfenster nach `kw` durchsucht), `components` (die Komponenten, deren
+Release die eingetragene Version ist – SAP NetWeaver ABAP: `SAP_BASIS`; nennt ein Eintrag andere wie `KERNEL 7.93`, ist das
+Ergebnis „möglicherweise“) und `cpe_editions`
 (`[cpe, sw_edition]` – nur diese Editionen einer CPE zählen, Firefox `esr`, Jenkins `lts`), `excluded_names`
 (Produktnamen in CSAF-Dokumenten und CNA-Zeilen, die trotz passender CPE ein anderes Produkt sind – Dovecot:
-`OX Dovecot Pro`). Gegen die Release-Linien
+`OX Dovecot Pro`), `models: true` (ein Produkt des Katalogs steht für viele Modelle mit eigenen Firmware-Nummern – Moxa
+NPort, SCALANCE: eine Zeile über ein Modell ist nur „möglicherweise“, außer sie nennt die ganze „family“; „nicht
+betroffen“ nur, wenn die Zeilen aller Modelle es sagen – beim CNA, bei der CISA und bei der NVD; als Korrektur steht nur
+eine der eigenen Hauptlinie da, nie die eines anderen Modells), `numbers_before` (die höchste Hauptversion, bevor die
+Nummern einen Sprung machten, wenn keine Release-Linien es zeigen – Gitea: 1, dann 28; siehe unten).
+
+Ohne Feld im Katalog gilt für alle Hersteller: Die **Release-Linie im Produktnamen** einer CVE-Zeile („ColdFusion 2025“,
+„IGEL OS 11“, „Azure DevOps Server 2025“) wird mitgelesen, wenn die Nummern der Zeile dazu passen – „≤ 14“ ist dann
+2025.0.14, „Patch 9“ ist 2025 Patch 9, und der `defaultStatus` einer Zeile gilt nicht für die andere Linie. Und „nicht
+betroffen“ braucht Nummern, die dasselbe zählen wie die installierte Version: Ist deren Hauptversion (oder Jahr) weit von
+allen Nummern des Eintrags entfernt – eine Komponente oder ein Werkzeug mit eigener Zählung, OpenStack „Neutron < 26.0.6“
+bei 2025.1, LMDB „< 0.9.34“ bei OpenLDAP 2.6 –, ist das Ergebnis „möglicherweise“ (`other_scale`). Welche Nummern ein
+Produkt früher hatte, sagen seine Release-Linien, sonst `numbers_before`.
+
+**Namen in CVE-Einträgen (`cna`, `[Hersteller, Produkt]`)** – bis die NVD einen Eintrag analysiert hat (das dauert Wochen,
+oder es geschieht nie), führt nur der Name zum Produkt. Von selbst gelten: der Hersteller vor dem Namen, eine Version
+oder Linie dahinter, eine Abkürzung in Klammern aus den Anfangsbuchstaben („ClearPass Policy Manager (CPPM)“), „(On-Premise)“,
+„Series“ und CU-/SP-Stände, bei Siemens auch die Linie im Namen („SIMATIC WinCC V8.0“). Ohne `cna` zählen die Namen aus den
+CPEs, ein Hersteller auch in einem Wort (`redhat` = „Red Hat“); mit `cna` zählen nur diese. Steht hinter dem Namen das Modell,
+endet der Eintrag mit `*` (`[Moxa, "NPort*"]`, „PowerStore*“) – der Hersteller muss dann genau stimmen, und der Anfang darf
+kein anderes Produkt treffen. Module, Plug-ins, Provider, SDKs und Bibliotheken für ein Produkt sind das Produkt nicht.
+
+Gegen die Release-Linien
 von endoflife.date wird jede Version auf Plausibilität geprüft. Eine Build-Tabelle (`kind: names`) nennt `products`,
 `sources`, `fetched`, optional `strip`, `extract`, `claims`, `hint` und `rows: [{value, names}]` – ein Name, den die
 Tabelle zweimal vergibt, stoppt den Start. Ein Eintrag ohne `label` verschiebt nur ein
@@ -1163,6 +1241,8 @@ keine Klammer (Dockge ist „Louis Lam“, Velociraptor „Rapid7“, PingCastle
 gewöhnliches Wort ist, nennt in Meldungen niemanden („Linux“ – der Kernel ist „Linux Kernel Organization“). Wird eine
 Schreibweise geändert, zieht eine Migration die Regeln mit (0041 für Katalog 2026.11.06-3, ein Test vergleicht sie mit
 dem Katalog).
+
+Höchstens 12 CPEs je Produkt (`MAX_CPES` in `app/catalog_data.py`), denn jede ist eine eigene NVD-Abfrage.
 
 **CPE prüfen** – gibt es sie im CPE-Verzeichnis der NVD? Im Katalog „Nicht im Katalog?“ suchen (dieselbe Abfrage) oder
 `https://services.nvd.nist.gov/rest/json/cpes/2.0?cpeMatchString=cpe:2.3:o:example:firewall_os` (ohne Schlüssel
@@ -1222,7 +1302,106 @@ erledigte Produkte) – ein Neustart macht weiter, nichts doppelt. So gefundene 
 (`vendor_advisory_products.quiet`, Migration 0028): ein Befund, den es nur durch sie gibt, erscheint in der Ansicht,
 wird aber nicht gemeldet (wie die Grundlinie eines neu gefolgten Produkts) – eine Katalogänderung ist keine Neuigkeit,
 und die Hinweise sind alt. Wird ein Hinweis später neu gespeichert (die Quelle ändert ihn), gilt seine Verknüpfung
-wieder normal. Dasselbe gilt für neue CPEs aus der täglichen endoflife.date-Aktualisierung.
+wieder normal. Dasselbe gilt für neue CPEs aus der täglichen endoflife.date-Aktualisierung. Was erst der Abruf der
+neuen CPE bringt, deckt das Nachholen ab (oben, „Nachholen nach einem Update“).
+
+#### Katalog gegen die NVD prüfen
+
+Ein Name, der im Katalog fehlt, fällt nicht auf – die CVEs fehlen einfach (Cisco ASA bis 0.1.61: über 300). Die
+Katalog-Pflege in der App sieht nur, ob die eingetragenen CPEs etwas liefern. Vor jedem Release läuft deshalb von Hand:
+
+```bash
+cd backend
+uv run python -m app.catalog_nvd                       # alle Produkte; Ausgabe leer und Exit-Code 0: alles in Ordnung
+uv run python -m app.catalog_nvd --product cisco-asa   # nur eines
+uv run python -m app.catalog_nvd --cache ~/nvd-feeds   # Ablage der Dateien (Standard: cobe-news-nvd im Temp-Ordner)
+```
+
+Es liest die täglichen Dateien der NVD (CVEs ab 2018 und das CPE-Verzeichnis, beim ersten Mal rund 330 MB, danach nur
+Geändertes; Prüfsumme je Datei, 6,5 s Abstand, kein API-Schlüssel nötig) und rechnet rund zehn Minuten auf allen Kernen
+(`--names`: nur die Namen, knapp eine Minute). Gemeldet wird:
+
+| Prüfung | Was |
+|---|---|
+| `unknown`, `deprecated` | eine CPE, die es nicht (mehr) gibt – mit dem Nachfolger |
+| `sibling` | ein ähnlicher Name mit deutlich mehr CVEs, der nicht eingetragen ist |
+| `none` | ein Produkt, zu dem keine CVE gefunden wird |
+| `name`, `uncovered` | Namen, die der Hersteller in seinen CVE-Einträgen benutzt und die kein `cna` trifft – solche CVEs fehlen, bis die NVD sie analysiert hat |
+| `gap` | eine CVE der letzten 18 Monate ohne Analyse der NVD, die zu keinem Produkt führt, obwohl eine betroffene Zeile eines bekannten Herstellers alle Wörter eines Produktnamens trägt („PowerStore 500T“), oder genau den ganzen Namen eines Produkts, gleich unter welchem Hersteller („VMware / SALT“) – ab dem ersten Eintrag, je Name |
+| `kev` (Produkt `kev`) | eine aktiv ausgenutzte CVE (KEV-Liste der CISA, seit 2018) eines Herstellers im Katalog, die zu keinem Produkt gehört – weder über die CPE noch über den Namen des Herstellers |
+| `kev-name` | eine ausgenutzte CVE der letzten Zeit, die erst mit der Analyse der NVD zu ihrem Produkt fand – der Name im Eintrag des Herstellers fehlt als `cna` |
+| `verdict` | eine Version, die der CVE-Eintrag selbst als betroffen nennt, gilt als „nicht betroffen“ – oder die CVE gehört nicht mehr zum Produkt; umgekehrt gilt eine Version, die der Eintrag als Korrektur nennt, oder die empfohlene Version selbst als „betroffen“ |
+| `example` | die Beispielversion (`example`) eines Produkts ist bei jedem seiner Einträge „nicht betroffen“, und keiner nennt eine Version, die ihr ähnelt – der Katalog und die Einträge zählen womöglich Verschiedenes |
+| `lost` | eine Zuordnung CVE ↔ Produkt, die das letzte Release hatte und dieser Stand nicht mehr hat |
+
+Exit-Code 1: etwas ist anzusehen, 2: keine Daten. Entweder den Eintrag korrigieren (vorher in den CVE-Eintrag schauen –
+ein falscher Name bringt die CVEs eines anderen Produkts) oder als Ausnahme **mit Grund** in
+`app/catalog/nvd_reviewed.yaml` eintragen; überflüssige Ausnahmen nennt das Skript. Es läuft nicht in der
+Release-Pipeline: ein Ausfall der NVD soll keinen Build aufhalten. Die Tests prüfen das Skript mit nachgestellten Daten.
+
+Bei `gap` zuerst in den Eintrag schauen: Geht es um das Produkt oder seine Edition, fehlt ein Name in `cna`; ist es etwas
+Eigenes des Herstellers (OpenShift AI, MySQL Cluster, ein reiner Cloud-Dienst), kommt eine Ausnahme dazu. Module, Plug-ins,
+Provider, SDKs und Bibliotheken meldet die Prüfung nicht (`BESIDE` in `app/catalog_nvd.py`), ebenso wenig Zeilen, die andere in
+einem Eintrag ergänzen, wenn Vendor News die Meldungen des Herstellers selbst liest. Die Prüfung läuft auch mit `--names`.
+Ihre Grenze: Ein Produkt, das wie sein Hersteller heißt (Nextcloud, Plesk, GitLab), findet sie nur unter genau diesem Namen,
+auch mit „Server“, „Core“ oder „Framework“ – nicht „GitLab Runner“ oder einen ganz anderen Namen; Distributionen gar nicht.
+Wie viele das sind, steht am Ende der Ausgabe. Eine OSV-Quelle (`osv`) ersetzt den Namen in `cna` nicht: von 103 neueren
+CVEs für Symfony kannte OSV im Dezember 2026 keine.
+
+Bei `kev` ist die Frage zuerst, ob der Katalog das Produkt hat: dann fehlt ein Name (SAP NetWeaver Java CVE-2025-31324 bis
+0.1.61); sonst kommt eine Ausnahme mit `product: kev` und der gemeldeten CPE dazu – so eng wie möglich, `a:apache:*`
+würde auch den nächsten fehlenden Namen eines vorhandenen Produkts verdecken. Welche CVEs ausgenutzt werden, steht in den
+Dateien der NVD selbst, ein weiterer Abruf ist nicht nötig; mit `--product` entfällt diese Prüfung.
+
+**Alle Einträge durchrechnen (`verdict`, `lost`)** – jede Regel des Abgleichs, die ein gepatchtes System als „nicht
+betroffen“ erkennt, kann auch ein verwundbares treffen, und einzelne Testfälle finden das nicht zuverlässig.
+`app/catalog_oracle.py` kennt diese Regeln nicht und liest jeden CVE-Eintrag so einfach wie möglich: einzeln genannte
+Versionen, Anfang und letztes Ende eines Bereichs, die Version direkt unter dem Fix, die CPEs der NVD mit ihrem
+Update-Feld – jeweils auch so, wie man sie eintippt (`9.3p1`, `9.3 p1`, `v9.3-p1`). Keine davon darf „nicht betroffen“
+sein: weder nur nach den Zeilen des Herstellers (die Tage vor der NVD-Analyse) noch nur nach der NVD, nur nach den
+Zeilen der CISA oder nach allem zusammen. Die Gegenrichtung ebenso: was ein Eintrag als Korrektur nennt (Ende eines
+Bereichs, Wechsel auf „unaffected“, auch ohne den Build dahinter: QNAP `5.2.0.2851`), darf nicht „betroffen“ sein, und
+jede empfohlene Version nicht selbst betroffen. Ein Bereich, dessen zwei Enden gleich gelesen werden (Fabric OS `8.2.0` –
+`8.2.0_cbn3`), wird gemeldet. Widerspricht sich ein Eintrag selbst, zählt das nicht. Bei einem Produkt mit `models` ist es
+kein Widerspruch, wenn eine Version für ein Modell die Korrektur und für ein anderes betroffen ist (S7-1500
+CVE-2023-28831: 2.9.7 und 3.0.3): jede gefragte Version, die die Zeile oder CPE auch nur eines Modells als betroffen nennt,
+darf nicht „nicht betroffen“ sein (`model`). Nennt der CVE-Eintrag selbst das Produkt nicht oder nur die erste betroffene
+Version (ControlLogix CVE-2024-6207), muss auch gelten, was nur die CISA als betroffen nennt: „möglicherweise“ reicht. Eine
+Zeile der CISA steht für jedes Produkt, das ihre CPEs nennen (CVE-2024-6077). Die Beispielversion jedes Produkts darf
+außerdem kein Eintrag freisprechen, dessen Nummern alle weit von ihr entfernt sind (`scale`). Was nicht gefragt wurde, steht am Ende
+mit seinem Grund und der Anzahl da (vom Versionsfeld abgelehnt, keine Version unter dem Ende bekannt, …). Danach beantwortet der Code des letzten Release-Tags (`git
+archive` in einen Temp-Ordner; `--against <Tag>` für einen anderen) dieselben Dateien, und jede verlorene Zuordnung
+wird gemeldet. Eine Ausnahme steht wie oben in `nvd_reviewed.yaml`, mit der CVE, der Seite (`cna`, `nvd`, `adp`, `both`) und der
+Version als `value` (`CVE-2021-26291 both 3.8.1`; mehrere als Liste). Eine Stichprobe echter Einträge läuft in `tests/test_oracle.py` bei
+jedem Test mit.
+
+#### Berichtigte CVE-Einträge
+
+Manchmal ersetzt ein Hersteller eine Korrektur, die nicht gehalten hat, und ändert nur seine Seite, nicht den CVE-Eintrag.
+Dann gälte eine verwundbare Version als „nicht betroffen“ (CVE-2024-38812: vCenter 8.0 U3b, richtig ist 8.0 U3d). Solche
+Fälle stehen in `app/catalog/corrections.yaml`: CVE, Produkte, Adresse der Herstellerseite, Tag der Prüfung, Grund und je
+Versionszweig `from`/`before`. Für diese CVE gilt das statt der CVE-Einträge; ein Dokument des Herstellers selbst (CSAF)
+geht weiter vor. Ebenso, wenn ein Hersteller ältere Linien erst später und nur auf seiner Seite ergänzt (Spring
+CVE-2025-41242: 6.0 und 5.2 ein Jahr danach). Nur eintragen, was auf der Seite des Herstellers steht; jeder Eintrag braucht einen Fall im Referenzsatz.
+
+#### Referenzsatz
+
+`backend/tests/reference/` enthält echte, gekürzte CVE-Einträge wichtiger Produkte mit der Erwartung **aus dem Hinweis
+des Herstellers** – nicht aus unserem Ergebnis: installierte Version → betroffen / nicht betroffen / möglicherweise und
+die Fix-Version, je Fall mit Adresse und Grund. `tests/test_reference.py` geht damit den ganzen Weg vom Eintrag über die
+Zuordnung zum Produkt bis zum Urteil, auch im Zustand vor der NVD-Analyse, und läuft bei jedem Test und damit im
+Release. Ein neuer Fall braucht keinen Code:
+
+```bash
+cd backend
+uv run python tests/reference/add.py CVE-2025-20333 cisco-asa cisco-ftd   # holt und kürzt die Einträge
+```
+
+danach die Zeilen in `cases/*.yaml` (`basis: vendor` – die Seite des Herstellers wurde gelesen; `record` – sie war nicht
+lesbar, die Erwartung steht nur im CVE-Eintrag). Weicht das Ergebnis begründet ab, steht es mit `shown` und `why` dabei;
+„betroffen, als nicht betroffen gezeigt“ nimmt der Test nie an. **Jede gemeldete fehlende oder falsch bewertete CVE
+wird ein Fall.** Dazu kommen Zufallstests (`tests/test_vendor_doubt.py`, immer dieselben): gekürzte, unlesbare und
+widersprüchliche Einträge ergeben nie „nicht betroffen“.
 
 **Signierte Katalog-Updates (geplant, nicht gebaut)** – heute kommen Katalog-Änderungen mit dem Image. Später soll ein
 Katalog auch ohne neues Image kommen können:
@@ -1310,29 +1489,50 @@ ersten Seite lesen jede passende Zeile. Gemessen bei 30 000 Meldungen ohne weite
 die erste Seite mit allen Zahlen, mit einem Wort rund 105 ms, mit drei Wörtern rund 180 ms (die Themen-Zahlen prüfen das
 Wort nur bei Meldungen mit Thema).
 
-**Security-Meldungen per E-Mail oder Teams** (`app/personal_news.py`, Tabellen `person_news` und `person_news_sent`,
+**Security-Meldungen nur für dich** (E-Mail, Teams, Threema) (`app/personal_news.py`, Tabellen `person_news` und `person_news_sent`,
 Migration 0042 – zwei neue Tabellen, der Downgrade entfernt sie): je Person die Auswahl wie bei einer Regel (derselbe
 Abgleich `notify.news_filter`), je Weg (E-Mail, eigener Teams-Webhook aus `person_notify`) ab welcher Ankunftsnummer
 (`<weg>_on_seq`, beim Einschalten die neueste). Fällig ist eine Meldung, die danach eintraf, höchstens eine Woche alt
 ist, auf diesem Weg noch nicht gesendet wurde (`person_news_sent`) und jetzt passt – wie bei einer Regel auch, wenn sie
 erst später passt (laute Änderung: Schwere, Titel/Teaser, Thema, System in `news_items.changes`, frische weitere Quelle
-`news_item_sources.carried_at`). Nach dem Erweitern der Auswahl (`filter_seq`/`filter_at`) zählt eine ältere Meldung
-nur durch eine Änderung danach. Eine Runde (Schritt „personal news“ nach den persönlichen Benachrichtigungen) schreibt
-die Meldungen einer Nachricht als gesendet und markiert die Inanspruchnahme (`<weg>_claim_at`) in einem Commit vor dem
-Senden: nie doppelt; ein Fehler, bei dem sicher nichts ankam, nimmt sie zurück (wachsende Pause `<weg>_next_at`,
-höchstens 12 Versuche), eine nach einer Stunde verwaiste Inanspruchnahme wird aufgegeben, ihre Meldungen bleiben
-gesendet. Höchstens eine Nachricht je 15 Minuten und Weg (`<weg>_sent_at`), bis zu drei Meldungen einzeln, mehr als eine
-Sammelnachricht (zehn gelistet, höchstens 200 je Nachricht). Fällig (an, erlaubt, keine Pause, außerhalb der 15 Minuten)
-entscheidet SQL; je Runde höchstens 500 Person-Wege und 30 Sekunden, die am längsten nicht angesehenen zuerst
-(`<weg>_seen_at` – auch wer gerade Ruhezeit hat, wird markiert und hält niemanden auf). Gleich weiter (ohne Pause der
-Hintergrundrunde) nur, solange ein fälliger Person-Weg in diesem Durchgang noch nicht angesehen wurde. Neu beurteilt wird
-je Runde nur, was seit der letzten Beurteilung dieses Wegs eintraf oder sich änderte (`<weg>_checked_seq` / `_at`, mit
-zehn Minuten Rückblick für spät festgeschriebene Änderungen) – gemessen bei 30 000 Meldungen in der Woche rund 10 ms je
-Person-Weg (die erste Beurteilung nach dem Einschalten liest, was seitdem eintraf). `person_news_sent`
-wird nach acht Tagen aufgeräumt (stündlich, „personal news“). Admin-Schalter: Einstellung `teams.personal_news` (ab
-Werk aus) plus die Wege `personal_email` / `personal_teams`; solange ein Weg nicht erlaubt, die Person abwesend oder
-ein Konto aus ist, rückt `<weg>_on_seq` mit (kein Nachschub beim Einschalten). API: `GET`/`PUT /api/me/news-notify`
-(nur die eigenen Einstellungen; ausschalten und die Auswahl ändern auch, solange der Admin es aus hat).
+`news_item_sources.carried_at`). Nach dem Erweitern der Auswahl zählt eine ältere Meldung, wenn auch die Auswahl davor
+sie durchließ (`person_news.earlier`, Migration `0051`, wie `notify_rules.earlier`: sie wartete schon) oder sie sich
+danach änderte; `filter_seq`/`filter_at` halten das erste Speichern. Eine Runde (Schritt „personal news“ nach den
+persönlichen Benachrichtigungen) schreibt die Meldungen einer Nachricht als gesendet und markiert die Inanspruchnahme
+(`<weg>_claim_at`) in einem Commit vor dem Senden: nie doppelt; ein Fehler, bei dem sicher nichts ankam, nimmt sie
+zurück (wachsende Pause `<weg>_next_at`, höchstens 12 Versuche), eine nach einer Stunde verwaiste Inanspruchnahme wird
+aufgegeben, ihre Meldungen bleiben gesendet. Höchstens eine Nachricht je 15 Minuten und Weg (`<weg>_sent_at`), bis zu
+drei Meldungen einzeln, mehr als eine Sammelnachricht (zehn gelistet, höchstens 200 je Nachricht). Fällig (an,
+erlaubt, keine Pause, außerhalb der 15 Minuten) entscheidet SQL; je Runde höchstens 500 Person-Wege und 30 Sekunden,
+die am längsten nicht angesehenen zuerst (`<weg>_seen_at` – auch wer gerade Ruhezeit hat, wird markiert und hält
+niemanden auf). Gleich weiter (ohne Pause der Hintergrundrunde) nur, solange ein fälliger Person-Weg in diesem
+Durchgang noch nicht angesehen wurde. Neu beurteilt wird je Runde nur, was seit der letzten Beurteilung dieses Wegs
+eintraf oder sich änderte (`<weg>_checked_seq` / `_at`, mit zehn Minuten Rückblick für spät festgeschriebene
+Änderungen) – gemessen bei 30 000 Meldungen in der Woche rund 10 ms je Person-Weg (die erste Beurteilung nach dem
+Einschalten liest, was seitdem eintraf). `person_news_sent` wird nach acht Tagen aufgeräumt (stündlich, „personal
+news“). Admin-Schalter: Einstellung `teams.personal_news` (ab Werk aus) plus die Wege `personal_email` /
+`personal_teams`; solange ein Weg nicht erlaubt, die Person abwesend oder ein Konto aus ist, rückt `<weg>_on_seq` mit
+(kein Nachschub beim Einschalten). Ist nur das Threema Gateway nicht bereit (aus, Schlüssel angehalten), ist das eine
+Pause: siehe „Persönliche Benachrichtigungen“ unten. API: `GET`/`PUT /api/me/news-notify` (nur die eigenen
+Einstellungen; ausschalten und die Auswahl ändern auch, solange der Admin es aus hat).
+
+**Persönliche Benachrichtigungen: Vertretung, Pausen** (`app/personal.py`, `app/absence.py`, Migration `0051`):
+`person_absences.ignore_deputy_filter` (Standard an, auch für alle bestehenden Abwesenheiten) – der Filter der
+abwesenden Person entscheidet, aus: der der Vertretung. Übernimmt die Vertretung ein Ereignis, bekommt die abwesende
+Person dafür eine Zeile in `person_deliveries` mit dem Status `deputy`; jede Runde schließt sie anhand der Zeilen der
+Vertretung ab: gesendet, vielleicht angekommen oder von ihr stummgeschaltet → `skipped`/`deputy` (endgültig, auch wenn
+ihr Weg, Team oder Konto später wegfällt), kommt es bei ihr nicht mehr an → `pending` für die Person. Die Migration
+schreibt für die letzten acht Tage solche abgeschlossenen Zeilen, damit das Update nichts noch einmal schickt; der
+Downgrade entfernt die Spalten und schließt offene `deputy`-Zeilen ab. Pausen eines erlaubten Wegs (das Threema Gateway
+nicht bereit) stehen im Abschnitt `personal_pauses` von `settings` (von/bis als Ankunftsnummer und Zeit, acht Tage):
+Wartendes bleibt liegen und geht danach hinaus, in der Pause Entstandenes nicht. Ein ausgeschaltetes Konto beginnt beim
+Wiedereinschalten neu (`<weg>_since` rückt mit). Der Wochenrückblick beginnt beim vorigen gesendeten des Teams
+(`team_weekly_sends.created_at`), höchstens 14 Tage zurück, der erste mit 7 Tagen.
+
+Ob eine persönliche Nachricht noch einmal versucht wird, hängt daran, ob sie ihr Ziel erreicht haben kann
+(`personal.unsent`): Wurde sie sicher nicht geschrieben – der Proxy (`HTTPS_PROXY`) lehnt ab (`proxy`), die Verbindung
+kam nicht zustande oder brach vorher ab (`refused`) –, geht sie mit wachsender Pause erneut hinaus, höchstens
+`MAX_TRIES`-mal. Wurde sie geschrieben und blieb die Antwort aus (`timeout`, `connection`), nie ein zweites Mal.
 
 **Themen** (`news_items.topics`): Das Thema „Exploit veröffentlicht“ (`poc`) kommt aus der SSVC-Einstufung der CISA in
 den gespeicherten cvelistV5-Einträgen (und dem Wortlaut); ändert sich die Einstufung beim Speichern eines Eintrags,
@@ -1368,7 +1568,13 @@ Regel-Version (`news_topics_v` 2) berechnet der Themen-Job alle gespeicherten Me
 
 - Nach jeder Abrufrunde: jede Meldung **höchstens einmal pro Kanal** – auch wenn zwei Regeln sie an denselben Kanal
   schicken. Eine neue (oder wieder eingeschaltete) Regel und ein Kanal, der einer Regel später hinzugefügt wird, gelten
-  nur für Meldungen, die **danach** eintreffen – kein Schwall alter Meldungen. Ebenso eine Regel, deren Filter erweitert
+  nur für Meldungen, die **danach** eintreffen – kein Schwall alter Meldungen. Ausnahme je Regel
+  (`notify_rules.older_exploited`, ab Werk an, Migration `0052_notify_exploited_partial`): eine ältere Meldung, die KEV
+  oder EUVD danach neu als ausgenutzt führt, kommt – alle anderen Filter der Regel gelten, höchstens einmal je Meldung
+  und
+  Kanal (`notify_deliveries.exploited`: als ausgenutzt verschickt). Persönliche Security-Meldungen verhalten sich
+  ebenso,
+  ohne Schalter. Ebenso eine Regel, deren Filter erweitert
   wird (mehr Schweregrade, Quellen, Themen oder Arten): was erst dadurch passt, kommt ab der Änderung (Eingangsnummer der
   Meldung, bei Vendor News der Zeitpunkt); was schon vorher passte und noch offen ist, kommt weiterhin. Ändert sich eine
   ältere Meldung danach laut, wird je Merkmal geprüft (`news_items.changes`: Anstieg der Schwere mit der Schwere davor,
@@ -1400,18 +1606,48 @@ bekommt so eine zweite Nachricht zum selben Befund.
 - Bis zu 3 Treffer einer Runde kommen einzeln, mehr als **eine Sammelnachricht** (die 10 wichtigsten, Rest gezählt).
 - Die Kanäle werden nebeneinander beliefert, jeder mit eigener Frist (Timeouts überall, nichts blockiert die App): ein
   langsamer oder kaputter Kanal hält die anderen nie auf. Fehlschlag: die Meldungen bleiben für diesen Kanal offen,
-  neuer Versuch nach wachsender Pause (2 Min. … 6 Std.); verlangt der Dienst mit HTTP 429 eine Wartezeit (Discord
-  `retry_after`, Telegram `parameters.retry_after`, sonst `Retry-After`), wartet Cobe News mindestens so lange – bis
+  neuer Versuch nach wachsender Pause (2 Min. … 6 Std.); verlangt der Dienst mit HTTP 429 oder 503 eine Wartezeit
+  (Discord
+  `retry_after`, Telegram `parameters.retry_after`, sonst `Retry-After` als Sekunden oder Datum), wartet Cobe News
+  mindestens so lange – bis
   5 Sekunden direkt, sonst bis zur nächsten Runde. „Testen“ schickt sofort eine Testnachricht und markiert nichts als
   verschickt; kommt sie an, verschwinden der alte Fehler und die Pause (was auf den neuen Versuch wartet, geht in der
   nächsten Runde raus). Ein „nächster Versuch“ wird nur angezeigt, solange er in der Zukunft liegt. Speichern des
   E-Mail-Servers startet die E-Mail-Kanäle ohne Pause und ohne alten Fehler neu.
+- **Eine abgelehnte Nachricht hält den Kanal nicht auf** (`delivery_log.scope`, `notify_channels.partly`): Bei HTTP
+  400/413/422, einem endgültigen Nein des Mail-Servers zum Inhalt oder zur Größe und bei einzelnen Threema-Empfängern
+  geht die nächste Nachricht trotzdem raus, sobald feststeht, dass der Kanal selbst funktioniert (etwas anderes kam an).
+  Die abgelehnte wird für sich versucht (Pause höchstens 30 Min.), eine Sammelnachricht dabei halbiert; nach 5 Versuchen
+  (einzelne Empfänger: 8) gibt die Runde auf (`gave_up` in `delivery_log` und `notify_deliveries`, „Erneut senden“ geht
+  weiterhin). Kommt gar nichts an, gilt es als Fehler des Kanals (`scope` „maybe“) – dann wird nichts aufgegeben, auch
+  nicht, wenn der Kanal erst später anfängt, alles abzulehnen: Aufgegeben wird nur, was abgelehnt blieb, obwohl seit dem
+  ersten Versuch etwas anderes ankam. Solange es unklar ist: höchstens 3 solche Versuche je Runde, eine
+  Sammelnachricht wird ab der zweiten Ablehnung halbiert, und noch nie Versuchtes geht auch in der Pause raus (frühestens
+  2 Min. nach der letzten Ablehnung; das Ende der Pause verschiebt das nicht). Nach einem klaren Kanalfehler
+  (401/403/404, 5xx, keine Verbindung) gilt die Pause für alles.
+- **Vorübergehende Absagen des Mail-Servers** (SMTP 4xx, Kategorie `deferred`: Greylisting, volle Warteschlange): nichts
+  wurde angenommen, also neuer Versuch – bei Kanälen mit der üblichen Pause, bei persönlichen Meldungen bis zu 12-mal,
+  bei Wochenrückblick und Willkommens-Mail bis zu 5-mal. Betrifft es nur eine Adresse, gehen Wochenrückblick und
+  Willkommens-Mail der anderen weiter. Ein 5xx bleibt endgültig.
+- **Abgelehnte E-Mail-Empfänger**: Nimmt der Mail-Server einen Teil nicht an, gilt die Mail als verschickt (Ergebnis
+  `partial`); Adresse, Code und Antwort stehen in `notify_channels.refused` und `delivery_log.refused`. Ein 4xx heißt in der
+  Oberfläche „vorübergehend“; wiederholt wird die Mail auch dann nicht (die anderen hätten sie doppelt).
+- **Regeln nicht auswertbar** (z. B. `statement_timeout`): nur dieser Kanal pausiert, zeigt „Die Regeln des Kanals
+ließen
+  sich nicht auswerten“ und hat einen Eintrag im Protokoll; die anderen werden beliefert.
+- **Ein Sender je Kanal**: Runde, „Erneut senden“, „Testen“ und „An mein Team weiterleiten“ warten aufeinander – die
+  beiden letzten höchstens 8 Sekunden, dann „Der Kanal sendet gerade“ (im Prozess – die App läuft mit einem Worker)
+und
+  lesen danach neu, was der Kanal schon hat.
 - **Mindestens einmal**: Jede Nachricht wird direkt nach dem Versand in einer eigenen kurzen Transaktion als verschickt
   vermerkt, jeder Kanal für sich. Eine Meldung, eine Regel oder ein Kanal, die währenddessen gelöscht werden, oder ein
-  Schreibfehler bei einem Kanal machen nichts bei den anderen rückgängig. Stirbt der Prozess oder scheitert die
+  Schreibfehler bei einem Kanal machen nichts bei den anderen rückgängig. Ein 2xx zählt als zugestellt, auch wenn der
+  Rest
+  der Antwort abbricht. Stirbt der Prozess oder scheitert die
   Datenbank genau zwischen Versand und Vermerk, kommt die Nachricht beim nächsten Mal noch einmal – der Webhook behält
   dafür dieselbe `id` (unten).
-- **Geheimnisse** – Webhook-URLs, das Telegram-Bot-Token, HMAC-Geheimnis und Wert des Auth-Headers, das SMTP-Passwort:
+- **Geheimnisse** – Webhook-URLs, das Telegram-Bot-Token, HMAC-Geheimnis und Wert des Auth-Headers, das SMTP-Passwort,
+  API-Secret und privater Schlüssel des Threema Gateways, der API-Schlüssel von Threema Broadcast:
   verschlüsselt gespeichert (Schlüssel `SECRET_KEY` oder `./data/secret.key`, 0600), nie an den Browser zurückgegeben
   (er sieht nur „gesetzt“ und den Host); leeres Feld beim Speichern behält den alten Wert. Zeigt ein Webhook auf einen
   **anderen Host** (oder wechselt https → http), müssen HMAC-Geheimnis und Header-Wert neu eingegeben werden. Das
@@ -1452,6 +1688,54 @@ bekommt so eine zweite Nachricht zum selben Befund.
   ein Kanal auf eine interne Adresse (z. B. n8n unter `10.…`, `172.16–31.…`, `192.168.…` oder einen internen Namen,
   der dorthin auflöst), meldet er danach „Ziel nicht erlaubt“ – dessen Adresse oder Netz in `WEBHOOK_PRIVATE_NETS` in
   der `.env` eintragen und `docker compose up -d` (die Schublade des Kanals zeigt den Fehler, „Testen“ prüft es).
+- **Threema** (0.1.61, `app/threema.py`, `app/threema_broadcast.py`, `app/threema_channel.py`, `app/threema_link.py`,
+  `app/threema_api.py`, Migrationen `0050`, `0053`): Kanalarten `threema` (Threema Gateway im End-to-End-Modus, PyNaCl
+  `crypto_box`, Container-Typ 0x01 mit PKCS#7-Auffüllung, höchstens 3500 Bytes Text) und `threema_bc` (Threema Broadcast
+  API v1, `X-API-Key`, Verteilerliste oder Gruppe), dazu der persönliche Weg `threema` (Hersteller-News meiner Produkte,
+  beobachtete CVEs, Security-Meldungen). Das Gateway ist ein Abschnitt `threema` in `settings` (Gateway-ID, an/aus,
+  Proxy, Warngrenze der Credits; die zuletzt gelesenen Credits in `threema_state`); API-Secret und privater Schlüssel
+  liegen verschlüsselt wie alle Geheimnisse, der Browser bekommt nur „gesetzt“ und den öffentlichen Schlüssel – den
+  privaten nur ein einziges Mal, in der Antwort auf „Schlüsselpaar erzeugen“ (zum Sichern: Threema behält den Schlüssel
+  einer End-to-End-ID für immer, ein verlorener privater Schlüssel kostet die Gateway-ID). Ersetzen: abgelehnt
+  (`threema_key_in_use`), solange das Gateway an ist und „Prüfen“ den Schlüssel bei Threema bestätigt hat
+  (`key_confirmed` = Gateway-ID und öffentlicher Schlüssel); nach dem Ersetzen `key_replaced` – nichts wird gesendet,
+  bis „Prüfen“ gelaufen ist. Sieht „Prüfen“ bei Threema einen anderen Schlüssel (`key_mismatch`), ist das Gateway nicht
+  bereit: Kanäle `not_configured`, der persönliche Weg pausiert, keine Testnachricht. Nennt Threema für die eigene ID
+  keinen Schlüssel (4xx außer 429), hält das nichts an (`key_match: null`). Nicht entschlüsselbare Geheimnisse
+  (`unreadable`, anderer `SECRET_KEY`): denselben Schlüssel noch einmal eintragen, er wird neu verschlüsselt. Empfänger
+  eines Kanals (`notify_threema_recipients`, höchstens 50) gelten erst nach einem Code (nur sein Hash gespeichert, 10
+  Minuten, fünf Versuche); ihr öffentlicher Schlüssel wird dabei festgehalten – liefert `/pubkeys` später einen anderen,
+  wird der Empfänger pausiert (`key_changed`). Eine persönliche Verknüpfung (`person_threema`, eine aktive je ID) endet
+  dann ebenso. Wechselt die Gateway-ID, werden alle Empfänger pausiert und alle Verknüpfungen beendet (im Protokoll
+  gezählt); wartende Codes verfallen. Versand je Empfänger mit eigenem Vermerk je Meldung (`sent`: Hashes von `art:id`,
+  die letzten 500; die Vermerke ganzer Nachrichten aus 0.1.61 gelten weiter): ein sicherer Teilfehler (429, keine
+  Verbindung, Fehler je Empfänger) wiederholt nur die offenen Empfänger. Lehnt Threema einen Empfänger allein fünfmal
+  über mindestens eine Stunde ab (`failures`, `failing_since`), wird er pausiert (`failing`) und per „Fortsetzen“ ohne
+  Code wieder aufgenommen (Audit `recipient_resumed`). Fehlt die Antwort nach dem Schreiben der Anfrage oder ist sie
+  unlesbar (Lese-Timeout, abgebrochene Verbindung, 200 ohne Nachrichten-ID, die Frist der Runde mitten im Versand), gilt
+  die Nachricht als gesendet (Warnung im Log) – nie doppelt; ebenso beim persönlichen Weg und bei Threema Broadcast. Kam
+  keine Verbindung zustande (Verbindungsaufbau, Namensauflösung, Zeitlimit davor) oder ließ der Proxy sie nicht zu
+  (`proxy`, z. B. HTTP 403/407 auf das CONNECT; beide Threema-Adressen dort erlauben), ging sicher nichts hinaus –
+  maßgeblich ist, ob die Anfrage selbst geschrieben wurde (`netaddr.Wire`): Kanäle und der persönliche Weg versuchen es
+  erneut; ebenso, wenn schon die Abfrage des Schlüssels scheitert (auch deren Zeitlimit – gesendet wurde da noch nichts,
+  ein Code zählt dann nicht gegen die Grenzen). Eine Anfrage beginnt nur, wenn von der Frist des Versuchs noch
+  mindestens Verbindungs-Zeitlimit + 2 s übrig sind (sonst nächste Runde). Blockiert die Threema-App eines Empfängers
+  Unbekannte (*Einstellungen → Datenschutz → Unbekannte blockieren*, bei Threema Work evtl. per Richtlinie), verwirft
+  sie die Nachrichten still, Threema meldet sie trotzdem als gesendet: Die Person fügt die Gateway-ID in Threema als
+  Kontakt hinzu (der persönliche Weg zeigt sie an). HTTP 400/404 beim Senden (`refused`, Absender nicht im
+  End-to-End-Modus o. Ä.) pausiert keinen Empfänger und beendet keine Verknüpfung – nur ein 404 von `/pubkeys` heißt „ID
+  unbekannt“. Schlüssel aus dem Zwischenspeicher beim Senden höchstens 1 Stunde alt. HTTP 402 → „Keine Threema-Credits
+  mehr“, Credits gelten als 0 und werden dann alle 15 Minuten neu abgefragt. Grenzen für Codes im Speicher des Prozesses
+  (ein Worker): Kanal 1/Minute je Empfänger und 20/Stunde je Kanal, persönlich 5/Stunde je Person und 3/Stunde je ID.
+  Broadcast: Threema nennt 10 000 Anfragen je Tag; Cobe News stellt höchstens 9000 für alle Broadcast-Kanäle zusammen,
+  `Retry-After` wird eingehalten; die Listen (Identitäten, Verteilerlisten, Gruppen) haben laut Dokumentation kein
+  Paging. Ziele fest: nur `https://msgapi.threema.ch` und `https://broadcast.threema.ch`, TLS geprüft (`CA_FILE`), nur
+  öffentliche Adressen (`WEBHOOK_PRIVATE_NETS` gilt nicht), keine Weiterleitungen, Zeitlimits; mit `HTTPS_PROXY` über
+  den Proxy, wenn der Schalter „Über den Proxy“ an ist (ab Werk). Fehlertexte nennen nur die Art (Status,
+  Ausnahmeklasse), nie URL, Secret oder Schlüssel. Credits: Schritt `threema credits` in jeder Runde, fragt höchstens
+  alle sechs Stunden (bei 0 Credits und nach einem Fehlversuch alle 15 Minuten) und nur bei eingeschaltetem Gateway;
+  unter der Warngrenze ein Hinweis in der Oberfläche und eine Warnung im Log. Kein Rückkanal (keine Callback-URL, keine
+  Lesebestätigungen).
 - **SMTP-Server** (*Kanäle → E-Mail-Server*): ein Relay im Firmennetz ist in Ordnung, aber nie Loopback,
   Link-Local/Cloud-Metadaten, „any“, Multicast (das auch nicht mit `SMTP_ALLOW_INTERNAL`), die eigenen Docker-Netze oder
   der Docker-Host; der Name wird einmal aufgelöst, geprüft und genau diese Adresse verbunden (TLS prüft weiter den
@@ -1636,11 +1920,11 @@ wegräumen oder `SQLITE_IMPORT=0` setzen.
   ein Timeout für vergessene offene Transaktionen (5 min); die App hält höchstens 15 Verbindungen.
 - Speichergrenze des Containers: `DB_MEM` (Standard 512m). Ein Blick hinein:
   `docker compose exec db psql -U cobe_news cobe_news`.
-- Speichergrenze der App: `APP_MEM` (Standard 512m). Die App hält die ausgewerteten Befunde der gefolgten Produkte im
-  Speicher. Gemessen (0.1.50, Lasttest mit 20 Nutzern): 10 Produkte / 5 000 Hinweise um 200 MiB, 48 Produkte /
-  50 000 Hinweise / 30 000 Meldungen 430 MiB. Ab etwa 30 Produkten oder 20 000 Hinweisen `APP_MEM=768m`, ab 100
-  Produkten `1g`; der Standard bleibt 512m (reicht für die übliche Installation, ein höherer Wert reserviert nichts,
-  begrenzt nur). An der Grenze beendet Docker die App und startet sie neu (`OOMKilled` in `docker inspect`).
+- Speichergrenze der App: `APP_MEM` (Standard 768m, bis 0.1.59 512m). Die App hält die ausgewerteten Befunde der
+  gefolgten Produkte im Speicher. Gemessen (0.1.50, Lasttest mit 20 Nutzern): 10 Produkte / 5 000 Hinweise um 200 MiB,
+  48 Produkte / 50 000 Hinweise / 30 000 Meldungen 430 MiB. Die Sicherung läuft im selben Container (ein zweiter
+  Prozess, dazu 128 MiB für scrypt) – mit 512m beendete Docker die App dabei schon bei 12 Produkten (0.1.60). Ab 100
+  Produkten `1g`; ein höherer Wert reserviert nichts, begrenzt nur. An der Grenze beendet Docker die App und startet sie neu (`OOMKilled` in `docker inspect`).
 
 ### Rollen
 
@@ -2247,6 +2531,10 @@ Pipeline. Ein Release startet nur mit einem Tag:
 git tag v0.1.51 && git push origin v0.1.51   # die Version aus backend/app/__init__.py
 ```
 
+**Vor dem Tag**, von Hand: den Katalog gegen die NVD prüfen – `cd backend && uv run python -m app.catalog_nvd` muss ohne
+Befund enden ([Katalog gegen die NVD prüfen](#katalog-gegen-die-nvd-prüfen)). Den [Referenzsatz](#referenzsatz) prüft
+die Pipeline mit den Backend-Tests.
+
 Die einzige Pipeline, [`.github/workflows/release.yml`](../.github/workflows/release.yml), prüft dann, dass der Tag zu
 allen Versionsangaben passt (`backend/app/__init__.py`, `backend/pyproject.toml`, `backend/uv.lock`,
 `frontend/package.json`, `frontend/package-lock.json`) und `CHANGELOG.md` einen Abschnitt `## <Version> – …` hat, lässt die
@@ -2265,13 +2553,26 @@ drei Digests und den Berichten des Scans. Neue Pakete auf ghcr.io sind zuerst pr
 `cobe-news-db` und `cobe-news-proxy` beide unter *Packages → Package settings* auf *Public* stellen (wie `cobe-news`),
 sonst scheitert das Holen ohne Anmeldung (Portainer: „unauthorized“).
 
+**Vorabversion (seit 0.1.62)**: Für etwas, das sich vor dem Release nicht selbst testen lässt (z. B. Threema mit einem
+echten Gateway-Konto), gibt es einen Vorab-Tag mit `-rc.<n>` hinter der Version:
+
+```bash
+git tag v0.1.62-rc.1 && git push origin v0.1.62-rc.1   # Versionsdateien und CHANGELOG sagen 0.1.62
+```
+
+Dieselbe Pipeline mit denselben Prüfungen, Scans und Signaturen – nur: die Images heißen `…:0.1.62-rc.1` (nie `:0.1.62`,
+nie `:latest`), der Text kommt aus dem Abschnitt `## 0.1.62 – …`, und der GitHub-Release ist als **Pre-release**
+markiert. Wer `latest` oder eine feste Version nutzt, bekommt sie nicht; zum Testen `COBE_NEWS_VERSION=0.1.62-rc.1`. Passt
+alles, wird derselbe Commit danach als `v0.1.62` getaggt (die Images werden dafür neu gebaut und signiert); braucht es
+Korrekturen, folgen `-rc.2` usw. auf dem Release-Branch.
+
 Prüfen der Signaturen (die Images `-db` und `-proxy` gibt es ab 0.1.49):
 
 ```bash
 v=0.1.51
 for i in cobe-news cobe-news-db cobe-news-proxy; do
   cosign verify ghcr.io/g0urmetd/$i:$v \
-    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' \
+    --certificate-identity-regexp '^https://github\.com/G0urmetD/Cobe-News/\.github/workflows/release\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com
 done
 ```

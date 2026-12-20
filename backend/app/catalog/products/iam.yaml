@@ -11,10 +11,22 @@
   kw: [Entra Connect, Azure AD Connect, Cloud Sync]
   aliases: [Azure AD Connect, AAD Connect, Entra Cloud Sync]
   example: 2.4.27.0
+  # Microsoft retires single builds; the end of a line is the retirement date of its last build. Cloud Sync agents
+  # update themselves and have their own numbers.
+  releases: {page: 'https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/reference-connect-version-history', pattern: '(?P<version>2\.\d+\.\d+\.\d+)\s+(?:\d{1,2} [A-Z][a-z]+ \d{4} \([^)\n]{1,120}\)\s+)?(?P<date>\d{1,2} [A-Z][a-z]+ \d{4})'}
+  lines:
+    source: https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/reference-connect-version-history
+    checked: "2026-12-19"
+    rows:
+      - {name: "2.6", released: "2026-02-02"}
+      - {name: "2.5", released: "2025-05-27", eol: "2027-02-02"}
+      - {name: "2.4", released: "2024-10-07", eol: "2026-05-26"}
+      - {name: "2.3", eol: "2025-04-30"}
 
 # ---------------------------------------------------------------- security, endpoint
 - key: keycloak
   vendor: Red Hat
+  cna: [[Keycloak, keycloak], [redhat, keycloak], [Keycloak, keycloak-services]]
   osv: [[Maven, org.keycloak:keycloak-services], [Maven, org.keycloak:keycloak-core]]
 
 # ---------------------------------------------------------------- remote access, IT management
@@ -59,15 +71,22 @@
   cpes: [a:okta:verify]
   kw: [Okta Verify]
   example: 9.40.0
+  # Okta Verify updates itself and has separate numbers per platform (Windows 7.3.1, Android 10.0.0, iOS 9.76.0, macOS
+  # 9.76.1); the release notes show only the newest one.
+  no_lines: rolling
 - key: authentik
   vendor: Authentik Security
   cpes: [a:goauthentik:authentik]
+  cna: [[goauthentik, authentik], [Authentik Security, authentik]]
 - key: pingfederate
   label: PingFederate
   vendor: Ping Identity
   cpes: [a:pingidentity:pingfederate]
+  cna: [[Ping Identity, PingFederate], [pingidentity, pingfederate]]
   kw: [PingFederate]
   example: 12.2.2
+  # Vendor release notes; the headings give only month and year, so no dates.
+  releases: {page: 'https://docs.pingidentity.com/pingfederate/latest/release_notes/pf_release_notes.html', pattern: 'PingFederate (?P<version>\d+\.\d+(?:\.\d+)?) \((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}\)'}
 - key: duo
   label: Cisco Duo (Authentication Proxy, Windows Logon)
   vendor: Cisco
@@ -75,6 +94,10 @@
   kw: [Duo]
   aliases: [Duo Security, Duo MFA]
   example: 6.5.0
+  cna: [[duo, authentication proxy], [cisco, duo], [cisco, duo authentication for windows logon and rdp], [Cisco, Cisco Duo], [Cisco, Cisco Duo Authentication Proxy]]
+  # Release notes of the Authentication Proxy (the catalogue example is one of its versions); Windows Logon has its own
+  # numbers (6.0.1) at duo.com/docs/rdp-notes.
+  releases: {page: 'https://duo.com/docs/authproxy-notes', pattern: 'Version (?P<version>\d+\.\d+\.\d+) - (?P<date>[A-Z][a-z]+ \d{1,2}, \d{4})'}
 - key: privacyidea
   label: privacyIDEA
   vendor: NetKnights
@@ -89,6 +112,9 @@
   kw: [FreeIPA]
   aliases: [IdM, Red Hat Identity Management]
   example: 4.12.3
+  # The project's release notes index lists every release; git tags use dashes and cannot be read; no support dates are
+  # published.
+  releases: {page: 'https://www.freeipa.org/release-notes/index.html', pattern: 'FreeIPA (?P<version>\d+\.\d+\.\d+)(?![-.\w])'}
 - key: fortiauthenticator
   label: FortiAuthenticator
   vendor: Fortinet
@@ -99,6 +125,15 @@
   cna: [[Fortinet, FortiAuthenticator]]
   kw: [FortiAuthenticator]
   example: 6.6.4
+  # Fortinet document library; the page without a version shows the newest line, 6.6 has its own page; support dates
+  # need a login.
+  releases: {page: 'https://docs.fortinet.com/product/fortiauthenticator', pattern: '(?m)^[ ]?(?P<version>[6-9]\.\d\.\d{1,2})[ ]?$'}
+  lines:
+    source: https://docs.fortinet.com/product/fortiauthenticator/6.6
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.0"}
+      - {name: "6.6", latest: "6.6.12"}
 - key: watchguard-authpoint
   label: WatchGuard AuthPoint
   vendor: WatchGuard
@@ -107,10 +142,14 @@
   aliases: [AuthPoint Agent]
   example: 2.6.4
   hint: nocpe
+  # AuthPoint is a cloud service; of its installed parts the Gateway is taken, because Gateway, Logon app (4.1.3) and
+  # the other agents each have their own numbers.
+  releases: {page: 'https://www.watchguard.com/support/release-notes/cloud/Content/en-US/AuthPoint/agent_releases.html', pattern: 'AuthPoint Gateway v(?P<version>\d+\.\d+\.\d+) ?[–—-] Release Date: (?P<date>\d{1,2} [A-Z][a-z]+ \d{4})'}
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: ldap-account-manager
   vendor: LDAP Account Manager
+  cna: [[LDAPAccountManager, lam], [ldap-account-manager, ldap account manager]]
 
 # ---------------------------------------------------------------- Windows Server roles (0.1.45) – the Windows Server CPEs, a filter word picks the role
 - key: windows-ad-ds
@@ -144,12 +183,22 @@
 - key: univention-ucs
   label: "Univention Corporate Server (UCS)"
   vendor: Univention
-  cpes: [a:univention:univention_corporate_server]
+  cpes: [o:univention:univention_corporate_server]
   kw: [Univention, UCS]
   aliases: [UCS]
   example: "5.0-9"
   version_cmd: "ucr search --brief ^version/"
   where: web_about
+  # Univention maintenance table; 5.2 is maintained at least until 2028-01-30 (no end date fixed); versions like 5.2-8
+  # cannot be read by a pattern.
+  lines:
+    source: https://docs.software-univention.de/n/en/maintenance/ucs.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.2", latest: "5.2-8", released: "2025-02-05"}
+      - {name: "5.0", latest: "5.0-10", released: "2021-05-25", eol: "2026-02-05"}
+      - {name: "4.4", latest: "4.4-9", released: "2019-03-12", eol: "2024-01-31"}
+      - {name: "4.3", latest: "4.3-5", eol: "2021-05-31"}
 - key: openldap
   label: OpenLDAP
   vendor: OpenLDAP Foundation
@@ -158,6 +207,8 @@
   example: "2.6.9"
   version_cmd: slapd -VV
   where: linux_package
+  # Download page names the current feature release and the current LTS release.
+  releases: {page: 'https://www.openldap.org/software/download/', pattern: 'OpenLDAP-(?P<version>\d+\.\d+\.\d+)(?![-.\w])'}
 - key: rsa-securid-am
   label: RSA SecurID Authentication Manager
   vendor: RSA
@@ -166,6 +217,16 @@
   aliases: [RSA AM, SecurID AM, RSA SecurID]
   example: "8.7 SP2"
   where: web_about
+  # RSA's support table (end of primary support, end of extended support); months only, the month end is used; the dates
+  # of 8.7 are those of SP2 (SP1 ended June 2026, without service pack May 2025); 8.9 came in January 2026.
+  lines:
+    source: https://community.rsa.com/s/article/RSA-Release-Notes-for-RSA-Authentication-Manager-8-9
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.9"}
+      - {name: "8.8", eoas: "2028-04-30", eol: "2029-04-30"}
+      - {name: "8.7", latest: "8.7 SP2", eoas: "2027-01-31", eol: "2029-01-31"}
+      - {name: "8.6", eoas: "2024-08-31", eol: "2026-08-31"}
 - key: sailpoint-identityiq
   label: SailPoint IdentityIQ
   vendor: SailPoint
@@ -175,6 +236,14 @@
   aliases: [IIQ, SailPoint IIQ]
   example: "8.4p2"
   where: web_about
+  # Versions named in SailPoint's community; patch levels and the end of life policy are behind the customer login.
+  lines:
+    source: https://community.sailpoint.com/discuss/tag/identityiq-8-5/54
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.5"}
+      - {name: "8.4"}
+      - {name: "8.3"}
 - key: omnissa-workspace-one-access
   label: "Omnissa Workspace ONE Access (VMware Identity Manager)"
   vendor: Omnissa
@@ -182,8 +251,19 @@
   cna: [[VMware, VMware Workspace ONE Access], [Omnissa, Omnissa Workspace ONE Access]]
   kw: [Workspace ONE Access, VMware Identity Manager]
   aliases: [vIDM, VMware Identity Manager, WS1 Access]
-  example: "22.09.1.0"
+  example: "24.12.2.0"
   where: web_about
+  # Omnissa lifecycle matrix (end of general support); 24.12 ends with its newest build 24.12.2.0, the builds before
+  # ended 2026-06-19 and 2026-11-30.
+  lines:
+    source: https://docs.omnissa.com/Product-Lifecycle-Matrix/lifecyclematrix/
+    checked: "2026-12-19"
+    rows:
+      - {name: "26.10", latest: "26.10", released: "2026-11-10", eol: "2027-11-09"}
+      - {name: "26.07", latest: "26.07", released: "2026-07-16", eol: "2027-07-15"}
+      - {name: "24.12", latest: "24.12.2.0", released: "2024-12-20", eol: "2027-03-17"}
+      - {name: "24.07", released: "2024-08-12", eol: "2026-02-12"}
+      - {name: "23.09", released: "2023-11-02", eol: "2024-10-31"}
 
 # ---------------------------------------------------------------- added 0.1.54
 - key: entra-id

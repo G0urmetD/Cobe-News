@@ -9,6 +9,10 @@ import newsRangeEn from "./news-range.en"
 import docsEn from "./docs.en"
 import healthEn from "./health.en"
 import vendorEn from "./vendor.en"
+import threemaEn from "./threema.en"
+import shellEn from "./shell.en"
+import adminEn from "./admin.en"
+import profileEn from "./profile.en"
 // Flat key → text map (i18next with keySeparator disabled) – the keys of the news page and settings.
 const en: Record<string, string> = {
   "account.currentPassword": "Current password",
@@ -81,6 +85,10 @@ const en: Record<string, string> = {
   "channels.chatId": "Chat ID",
   "channels.chatIdFormat": "e.g. -1001234567890 or @soc_alerts",
   "channels.chatIdHint": "The number of the chat the bot writes to: groups start with -, channels with -100; public channels also as @name.",
+  "channels.partly": "Single messages did not arrive, the channel goes on: {{error}}",
+  "channels.refused": "Not accepted by the mail server: {{names}}",
+  "channels.temporary": "temporary",
+  "channels.testPartial": "Test message sent, but not to everyone. Not accepted by the mail server: {{names}}",
   "channels.check.headerValueMissing": "The header value is missing.",
   "channels.check.hmacMissing": "Enter or generate a secret.",
   "channels.check.name": "At least 2 characters.",
@@ -292,6 +300,7 @@ const en: Record<string, string> = {
   "errors.forbidden": "You lack the permission for this.",
   "errors.generic": "That didn't work. Please try again.",
   "errors.generic_code": "Error: {{code}}",
+  "errors.header_value_invalid": "The header value may only contain letters without accents, digits, blanks and common signs (ASCII).",
   "errors.header_name_invalid":
     "Not a valid header name: letters, digits and hyphens only (not first), at most 64 characters; Host, Content-Type, Cookie and other reserved headers as well as X-Cobe-… are not allowed.",
   "errors.header_value_missing": "The header name has no value.",
@@ -558,6 +567,9 @@ const en: Record<string, string> = {
   "notify.err.rate_limited": "Throttled by the service (too many messages) – trying again later",
   "notify.err.refused": "Connection refused (check port or firewall)",
   "notify.err.rejected": "Refused by the recipient",
+  "notify.err.deferred": "The mail server does not accept the mail right now (temporary)",
+  "notify.err.busy": "The channel is sending right now – try again in a moment",
+  "notify.err.rules_unreadable": "The channel's rules could not be evaluated (database) – it will be tried again",
   "notify.err.secret_unreadable": "Stored secret unreadable (key changed) – enter it again",
   "notify.err.timeout": "No answer (timeout)",
   "notify.err.tls": "TLS error (check certificate or encryption)",
@@ -570,6 +582,12 @@ const en: Record<string, string> = {
   "notify.newRule": "New rule",
   "notify.nextTry": "next try",
   "notify.noChannel": "No channel – sends nothing",
+  "notify.olderExploited": "Report older stories once they are actively exploited",
+  "notify.olderExploitedHint":
+    "When CISA or ENISA newly lists a vulnerability as exploited, the older story about it is sent as well – at most once per channel. The rule's filters still apply.",
+  "notify.olderExploitedOff": "never older stories",
+  "notify.onlyNewExploited":
+    "A rule only covers stories that arrive after it was saved or switched on. Older stories come only when they are newly listed as actively exploited from then on.",
   "notify.onlyNew": "A rule only covers stories that arrive after it was saved or switched on – older stories are not sent afterwards.",
   "notify.recipients": "Recipients",
   "notify.recipientsHint": "One address per line (at most 20).",
@@ -663,6 +681,11 @@ const en: Record<string, string> = {
   "settings.news.err.empty": "Feed without usable entries",
   "settings.news.err.format": "Not a readable feed (RSS, Atom or JSON catalog)",
   "settings.news.err.http": "The site answers with an error",
+  "settings.news.err.http_4xx": "The site answers with an error (HTTP {{status}})",
+  "settings.news.err.http_5xx": "Server error at the source (HTTP {{status}}) – usually temporary",
+  "settings.news.err.other": "Fetch failed",
+  "settings.news.err.server": "Server error at the source – usually temporary",
+  "settings.news.err.tls": "The source's certificate or TLS connection is not in order",
   "settings.news.err.rate_limited": "The site asks for a pause (too many requests)",
   "settings.news.err.timeout": "No answer within 30 seconds",
   "settings.news.err.too_large": "Feed too large (more than 5 MB)",
@@ -1357,14 +1380,17 @@ const en: Record<string, string> = {
   "forward.commentPlaceholder": "Why does this matter to you?",
   "forward.send": "Forward",
   "forward.sent": "Forwarded to “{{team}}”.",
+  "forward.sentWithout": "Forwarded to “{{team}}” – not to: {{names}}. An admin sees the reason at the channel.",
   "forward.noChannel": "None of your teams has a forward channel yet. An admin sets it in the team under Settings › Teams.",
   "forward.err.timeout": "the channel did not answer in time",
   "forward.err.rejected": "the channel rejected the message",
+  "forward.err.deferred": "the mail server does not accept mail right now – try again in a few minutes",
   "forward.err.auth": "the channel rejected the sign-in",
   "forward.err.http": "the channel rejected the message",
   "forward.err.rate_limited": "the channel is throttling – try again later",
   "forward.err.not_configured": "the channel is not completely set up",
   "forward.err.connection": "no connection to the channel",
+  "forward.err.proxy": "the server's proxy does not let the connection through",
   "forward.err.dns": "no connection to the channel",
   "forward.err.refused": "no connection to the channel",
   "forward.err.tls": "no secure connection to the channel",
@@ -1373,7 +1399,9 @@ const en: Record<string, string> = {
   "forward.err.invalid_url": "the channel's target is not valid",
   "forward.err.secret_unreadable": "the channel has to be set up again",
   "errors.forward_failed": "Forwarding did not work. An admin should check the team's channel.",
+  "errors.forward_busy": "The team's channel is sending right now. Please try again in a moment.",
   "errors.forward_failed_reason": "Forwarding did not work: {{reason}}. An admin should check the team's channel.",
+  "errors.forward_partial": "Only some have it: {{reached}}. Not delivered to {{missing}}: {{reason}}. “Forward” once more sends it only to those who miss it.",
   "errors.forward_no_channel": "This team has no forward channel.",
   "errors.forward_duplicate": "This was just forwarded to this team. Possible again in {{minutes}} min.",
   "errors.forward_rate_limited": "You have forwarded a lot in the last hour. Possible again in {{minutes}} min.",
@@ -1400,7 +1428,7 @@ const en: Record<string, string> = {
   "teams.personal.noSmtp": "No mail server is set up yet (Channels & rules → Mail server). Until then no e-mail goes out.",
   "teams.personal.news": "Security stories by own choice",
   "teams.personal.newsHint":
-    "Each person can have security stories of their own choice (severity, sources, topics, systems, keywords) sent by e-mail or to their Teams webhook – on the ways above. At most one message every 15 minutes, many stories as one summary.",
+    "Each person can have security stories of their own choice (severity, sources, topics, systems, keywords) sent by e-mail, to their Teams webhook or by Threema – on the ways above. At most one message every 15 minutes, many stories as one summary.",
   "teams.personal.newsNoWay": "This needs e-mail or Microsoft Teams above.",
   "teams.routing.title": "Who gets what?",
   "teams.routing.explain": 'Per product: everyone in the team or only chosen members. "My team" in Vendor News and the personal notifications follow it.',
@@ -1445,7 +1473,7 @@ const en: Record<string, string> = {
   "personal.teams.testFailed": "Test did not arrive",
   "personal.teams.saveFirst": "Save first",
   "personal.teams.remove": "Remove URL",
-  "personal.teams.removeShared": "Removes the address for security stories by e-mail or Teams too – Teams is then off for both.",
+  "personal.teams.removeShared": "Removes the address for your security stories too – Teams is then off for both.",
   "personal.what": "What comes?",
   "personal.kind.vendor_vuln": "Vulnerabilities",
   "personal.kind.vendor_version": "Versions & EOL",
@@ -1455,8 +1483,8 @@ const en: Record<string, string> = {
   "personalNews.adminOff": "Switched off by the admin – nothing comes. You can switch your ways off and change the choice.",
   "personalNews.urlShared": "The same address is used for vendor news of my products: removing it switches Teams off for both.",
   "personalNews.tab": "Security stories",
-  "personalNews.title": "Security stories by e-mail or Teams",
-  "personalNews.desc": "Security stories of your own choice – to your e-mail address or your own Teams webhook. Like a rule, just for you.",
+  "personalNews.title": "Security stories just for you",
+  "personalNews.desc": "Security stories of your own choice – by e-mail, to your own Teams webhook or by Threema, as far as an admin allows the way. Like a rule, just for you.",
   "personalNews.teamsHint": "To your own Workflows webhook in Teams – the same address as for vendor news of my products.",
   "personalNews.urlHint": "Microsoft addresses only (Workflows / Power Automate). Stored encrypted and never shown again.",
   "personalNews.topicsExplain":
@@ -1465,7 +1493,7 @@ const en: Record<string, string> = {
     "As in the rules: from the whole catalogue. A story matches when its title or teaser names the product or the vendor, or its details from the source concern it. When the details come later, it comes then – once.",
   "personalNews.excludeHint": "If one of these words is in the title or teaser, the story does not come.",
   "personalNews.about":
-    "Only what is new: what arrives after switching on – or matches only later (rated higher, details, a new topic), each story at most once per way. When you widen your choice, older stories come only through a change of their own after that. At most one message every 15 minutes – up to three stories on their own, more as one summary (the most urgent first). The quiet hours and collecting times of vendor news of my products apply here too; during an absence nothing comes.",
+    "Only what is new: what arrives after switching on – or matches only later (rated higher, details, a new topic), each story at most once per way. When you widen your choice, what matched before and still waits keeps coming – other older stories only through a change of their own after that. At most one message every 15 minutes – up to three stories on their own, more as one summary (the most urgent first). The quiet hours and collecting times of vendor news of my products apply here too; during an absence nothing comes.",
   "personal.systems": "Only these systems",
   "personal.systemsHint": "Empty = all my products. A vendor covers all of its products, also ones assigned later.",
   "personal.systemsExplain": "From your products: only the vendor news of these vendors or products – like a rule's systems. Watched CVEs always come.",
@@ -1545,7 +1573,7 @@ const en: Record<string, string> = {
   "watch.watch": "Watch {{cve}}",
   "watch.unwatch": "Stop watching {{cve}}",
   "watch.hint.teams_off":
-    "Notices about watched CVEs come on your personal ways (e-mail, desktop, Teams). An admin allows them under Settings → Teams – until then the list is a reminder list.",
+    "Notices about watched CVEs come on your personal ways (e-mail, desktop, Teams, Threema). An admin allows them under Settings → Teams – until then the list is a reminder list.",
   "watch.hint.no_way_allowed": "An admin has not allowed a personal way yet (Settings → Teams). Until then the list is a reminder list.",
   "watch.hint.no_way_on": "You have not switched on a personal way yet – until then the list is a reminder list.",
   "watch.hint.toWays": "Switch on a way",
@@ -2044,5 +2072,9 @@ Object.assign(en, deliveryOpsEn)
 Object.assign(en, careEn)
 Object.assign(en, readerEn)
 Object.assign(en, newsRangeEn)
+Object.assign(en, threemaEn)
+Object.assign(en, shellEn)
+Object.assign(en, adminEn)
+Object.assign(en, profileEn)
 
 export default en

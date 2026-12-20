@@ -186,7 +186,7 @@ async def _personal(s: AsyncSession, out: Exposition) -> None:
         )
     ).all()
     got = {(st, way): int(n) for st, way, n in rows}
-    ways = sorted({w for _, w in got} | {"email", "desktop", "teams"})
+    ways = sorted({w for _, w in got} | {"email", "desktop", "teams", "threema"})
     out.family(
         "cobe_news_personal_deliveries",
         "gauge",
@@ -215,7 +215,7 @@ def _deliveries(out: Exposition) -> None:
     out.family(
         "cobe_news_delivery_attempts_total",
         "counter",
-        "Delivery attempts since the start by kind, channel type (personal: way) and outcome: ok, http, timeout, blocked, smtp, error",
+        "Delivery attempts since the start by kind, channel type (personal: way) and outcome: ok, partial, http, timeout, blocked, smtp, error",
         [({"kind": k, "type": t, "outcome": o}, n) for (k, t, o), n in sorted(counts.items())],
     )
 

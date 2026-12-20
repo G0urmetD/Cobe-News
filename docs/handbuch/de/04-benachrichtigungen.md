@@ -28,7 +28,7 @@ Dazu kommen Wege, die nur dich betreffen:
 | Was | Für wen | Wo | Mehr |
 |---|---|---|---|
 | Hersteller-News deiner Produkte – per E-Mail, Desktop-Push oder Microsoft Teams, mit Ruhezeiten, Abwesenheit und Wochenrückblick | Mitglieder eines Teams, wenn ein Admin die Wege freigegeben hat | *Einstellungen → Benachrichtigungen*, Reiter *Hersteller-News meiner Produkte* | [Hersteller-News meiner Produkte](#meine-produkte) |
-| Security-Meldungen nach eigener Auswahl – per E-Mail oder Microsoft Teams | jede Person, wenn ein Admin es erlaubt hat | *Einstellungen → Benachrichtigungen*, Reiter *Security-Meldungen* | [Security-Meldungen per E-Mail oder Teams](#security-meldungen) |
+| Security-Meldungen nach eigener Auswahl – per E-Mail, Microsoft Teams oder Threema | jede Person, wenn ein Admin es erlaubt hat | *Einstellungen → Benachrichtigungen*, Reiter *Security-Meldungen* | [Security-Meldungen nur für dich](#security-meldungen) |
 | Neues zu einzelnen CVEs (Fix, KEV, EPSS, zurückgezogen) | jede Person | Stern an einer CVE, Seitenleiste *Beobachtete CVEs* | [CVEs beobachten](#cves-beobachten) |
 | Support-Ende als Kalender-Abo | jede Person (Leser: die Produkte aus dem Team) | *Einstellungen → Benachrichtigungen*, Reiter *Kalender* | [Kalender (iCal)](#kalender-ical) |
 | Eine Meldung mit Kommentar an dein Team schicken | Mitglieder eines Teams mit Weiterleitungs-Kanal | „Ans Team weiterleiten“ in Meldung und Befund | [An mein Team weiterleiten](#weiterleiten) |
@@ -152,7 +152,7 @@ auf den anderen Bildschirm – oder lege den Bildschirm, auf den du schaust, als
 ## Hersteller-News meiner Produkte {#meine-produkte}
 
 Bist du in einem [Team](/docs/anmeldung#teams) und sind dir Produkte zugeteilt, kannst du dir deren Vendor News selbst
-schicken lassen: per **E-Mail**, als **Desktop-Push** oder in **Microsoft Teams**. Den Bereich gibt es nur, solange Teams
+schicken lassen: per **E-Mail**, als **Desktop-Push**, in **Microsoft Teams** oder per **Threema**. Den Bereich gibt es nur, solange Teams
 eingeschaltet ist und du in einem Team bist – oder eine [CVE beobachtest](#cves-beobachten).
 
 ### Einschalten {#meine-produkte-einschalten}
@@ -166,6 +166,7 @@ eingeschaltet ist und du in einem Team bist – oder eine [CVE beobachtest](#cve
    - **Desktop** nutzt deine Browser mit „Push bei geschlossenem Tab“ ([oben](#desktop-push)). Schalte das dort zuerst
      ein.
    - **Microsoft Teams** braucht deinen eigenen Workflows-Webhook ([unten](#meine-produkte-teams)).
+   - **Threema** geht an deine eigene Threema-ID, die du einmal mit einem Code verknüpfst ([unten](#meine-produkte-threema)).
 4. Wähle, **was** kommt: *Schwachstellen*, *Versionen & EOL* und/oder *[Advisory geändert](/docs/vendor-news#aenderungen)*,
    und ab welcher **Schwere** Schwachstellen und Advisory-Änderungen kommen. Ab Werk sind *Schwachstellen* und
    *Versionen & EOL* an, *Advisory geändert* ist aus, und es kommen alle Schweregrade.
@@ -198,6 +199,32 @@ Teams nimmt die Nachrichten über einen **Workflow** an, den du selbst anlegst. 
   Bereich zeigt dann den Fehler.
 - „Test senden“ geht höchstens alle 10 Sekunden.
 
+### Threema-ID verknüpfen {#meine-produkte-threema}
+
+Threema gibt es als Weg, sobald ein Admin das [Threema Gateway](#threema-gateway) eingerichtet und den Weg unter
+[Einstellungen → Teams](/docs/anmeldung#teams-persoenlich) freigegeben hat. Threema und Threema Work funktionieren
+gleich – du brauchst nur deine Threema-ID.
+
+1. Deine Threema-ID nachsehen: in der Threema-App unter *Mein Profil* (8 Zeichen, z. B. `ABCD1234`).
+2. In Cobe News beim Weg **Threema** die ID eintragen und „Code senden“ klicken. Cobe News schickt dir eine
+   Threema-Nachricht mit einem achtstelligen Code.
+3. Den Code eintragen und „Verknüpfen“ klicken. Danach steht dort „Verknüpft: ABCD1234“.
+4. Den Weg **Threema** einschalten und „Speichern“. „Testnachricht“ schickt eine Probe.
+
+- Die Nachrichten sind **Ende-zu-Ende verschlüsselt**: Cobe News verschlüsselt jede Nachricht selbst für den Schlüssel
+  deiner ID. Threema sieht nur, dass eine Nachricht an dich geht – nicht, was darin steht.
+- Beim Verknüpfen merkt sich Cobe News den **Schlüssel** deiner ID. Ändert er sich (neues Gerät ohne Backup, eine neue
+  ID), geht nichts mehr hinaus: Die Verknüpfung endet, der Weg zeigt den Grund. Einfach neu verknüpfen.
+- Die Verknüpfung gilt für beides – **Hersteller-News meiner Produkte** und **Security-Meldungen**. „Trennen“ schaltet
+  Threema in beiden aus. Beobachtete CVEs kommen über dieselben Wege, also auch per Threema.
+- Eine Threema-ID kann nur mit einem Konto verknüpft sein. Codes gibt es höchstens fünf pro Stunde und Person (und drei
+  pro Stunde an dieselbe ID); ein Code gilt 10 Minuten, nach fünf falschen Versuchen ist er ungültig.
+- Wechselt ein Admin die Gateway-ID, enden alle Verknüpfungen – du verknüpfst dann neu.
+- **Kein Code angekommen?** Ist in der Threema-App *Einstellungen → Datenschutz → Unbekannte blockieren* an (bei Threema
+  Work auch von der Firma vorgegeben), verwirft die App Nachrichten der Gateway-ID still – Threema meldet sie Cobe News
+  trotzdem als gesendet. Die Gateway-ID (`*` und 7 Zeichen – sie steht beim Weg Threema, solange der Code unterwegs ist)
+  in Threema als Kontakt hinzufügen (Kontakt per Threema-ID), dann einen neuen Code anfordern.
+
 ### Was kommt und wann {#meine-produkte-was}
 
 - **Nur Neues.** Du bekommst, was nach dem Einschalten eines Wegs und nach der Zuteilung des Produkts dazukommt. Ältere
@@ -216,9 +243,11 @@ Teams nimmt die Nachrichten über einen **Workflow** an, den du selbst anlegst. 
 - **Große Teams.** Bei sehr vielen Empfängern verteilt Cobe News den Versand auf mehrere Runden: höchstens 2000
   Nachrichten und etwa 30 Sekunden pro Runde. Wer am längsten wartet, kommt zuerst dran. Die nächste Runde folgt
   sofort, und die übrigen Aufgaben (News, Vendor News, Push) laufen dazwischen weiter.
-- **Genau einmal.** Jede Meldung kommt pro Weg höchstens einmal – auch nach einem Neustart. Lehnt der Server ab (z. B.
-  E-Mail-Server nicht erreichbar), versucht Cobe News es später mit wachsender Pause erneut. Nach einem Fehler, bei dem die
-  Nachricht angekommen sein könnte (z. B. Zeitüberschreitung), nicht.
+- **Genau einmal.** Jede Meldung kommt pro Weg höchstens einmal – auch nach einem Neustart. Sagt der Server „gerade
+  nicht“ (z. B. Greylisting) oder kommt gar keine Verbindung zustande (z. B. E-Mail-Server nicht erreichbar, der Proxy
+  lässt sie nicht zu), versucht Cobe News es später mit wachsender Pause erneut, höchstens zwölfmal. Lehnt der
+  Mail-Server deine Adresse endgültig ab, nicht. Ging die Nachricht hinaus und blieb nur die Antwort aus, könnte sie
+  angekommen sein – dann auch nicht.
 - Ein Klick in der Nachricht öffnet die Meldung in [Vendor News](/docs/vendor-news).
 - **Support-Ende.** Mit *Versionen & EOL* kommen auch die [Vorwarnungen](/docs/vendor-news#eol-vorwarnung) 90 und 30
   Tage vor dem Support-Ende jeder eingetragenen Version deiner Produkte.
@@ -254,25 +283,39 @@ Reiter gibt es, wie den *Wochenrückblick*, nur, wenn du in einem Team bist):
    Vergangenheit gilt ab jetzt.
 2. **Vertretung** wählen. Wählbar ist, wer aktiv in einem deiner Teams ist, das dir Produkte gibt. Sie bekommt nur die
    Produkte von Teams, in denen sie selbst Mitglied ist; den Rest bekommst du weiter selbst.
-3. Optional **Trotzdem auch an mich**. Sonst bekommst du in der Zeit nichts davon.
-4. „Speichern“.
+3. **Filter der Vertretung nicht anwenden** (ab Werk an) legt fest, wessen Filter – Systeme, Schweregrad, Arten –
+   entscheidet, was die Vertretung für dich bekommt:
+   - **An:** dein Filter. Die Vertretung bekommt genau das, was du bekommen hättest, auch wenn ihr eigener Filter es
+     aussortieren würde.
+   - **Aus:** der Filter der Vertretung. Was er nicht durchlässt, kommt weiter an dich.
+4. Optional **Trotzdem auch an mich**. Sonst bekommst du in der Zeit nichts davon.
+5. „Speichern“.
 
 - **Genau einmal.** Jede Meldung kommt pro Empfänger und Weg genau einmal – auch wenn die Vertretung das Produkt
-  ohnehin bekommt.
-- **Keine Ketten.** Ist die Vertretung selbst abwesend (oder ausgeschaltet, ohne eingeschalteten Weg), wird nichts
-  weitergeleitet. Die Meldungen kommen dann an dich, und der Reiter zeigt einen Hinweis.
+  ohnehin bekommt. Was sie selbst für ein eigenes Produkt bekommt, richtet sich immer nach ihrem eigenen Filter; einer
+  der beiden Gründe genügt.
+- **Keine Ketten.** Ist die Vertretung selbst abwesend, ihr Konto ausgeschaltet oder hat sie keinen Weg, der sie
+  erreicht (nichts eingeschaltet, keine Adresse, kein Browser …), wird nichts weitergeleitet. Die Meldungen kommen dann
+  an dich, und der Reiter zeigt einen Hinweis.
+- **Kommt es doch nicht an**, etwa weil die Vertretung das Team verlässt, bevor ihre Ruhezeit endet, geht die Meldung an
+  dich. Was sie einmal bekommen hat, kommt nie ein zweites Mal an dich.
+- **Stummgeschaltet:** Was die Vertretung [stummgeschaltet](#stummschalten) hat, bekommt sie auch für dich nicht – und
+  du bekommst es in der Zeit ebenfalls nicht. Es steht weiter in den Vendor News. Deine eigenen Stummschaltungen gelten
+  für die Vertretung nicht.
 - **Privat.** [Beobachtete CVEs](#cves-beobachten) gehen nie an die Vertretung, sondern weiter an dich.
 - **Ende.** Mit dem Ende der Abwesenheit kommt wieder alles an dich. „Jetzt beenden“ beendet eine laufende Abwesenheit
-  sofort; was in der Zeit an die Vertretung ging, kommt danach nicht noch einmal an dich.
-- Die Vertretung sieht im selben Reiter, für wen sie gerade vertritt. Ein Admin kann die Abwesenheit auch im
-  [Team](/docs/anmeldung#teams-abwesenheit) eintragen.
+  sofort; was in der Zeit an die Vertretung ging, kommt danach nicht noch einmal an dich. Solange eine Abwesenheit
+  läuft, lässt sich keine spätere eintragen – beende sie zuerst.
+- Die Vertretung sieht im selben Reiter, für wen sie gerade vertritt und ob ihr Filter dafür gilt. Ein Admin kann
+  die Abwesenheit auch im [Team](/docs/anmeldung#teams-abwesenheit) eintragen.
 
 ### Wochenrückblick {#wochenrueckblick}
 
 Schaltet ein Admin für dein Team den Wochenrückblick ein, kannst du ihn unter
 [*Hersteller-News meiner Produkte*](/settings/notifications?tab=vendor&part=weekly), Reiter **Wochenrückblick**, für
 dich einschalten (ab Werk aus). Er kommt einmal pro Woche per E-Mail an die Adresse deines Kontos – ab der nächsten
-Woche – und fasst die letzten 7 Tage der Produkte des Teams zusammen:
+Woche – und fasst zusammen, was seit dem vorigen Rückblick (höchstens 14 Tage, beim ersten 7) bei den Produkten des
+Teams geschah. Den Zeitraum nennt die Mail. So fehlt kein Tag, wenn der Wochentag wechselt oder ein Rückblick später kam:
 
 - neue Schwachstellen nach Schwere, die schwersten aufgelistet,
 - eigene Versionen, die gerade betroffen sind,
@@ -284,15 +327,16 @@ Woche – und fasst die letzten 7 Tage der Produkte des Teams zusammen:
 Pro Team und Woche kommt er genau einmal, auch nach einem Neustart. Nach einem Ausfall kommt höchstens die letzte
 verpasste Woche, nie mehrere alte. Ohne eingerichteten E-Mail-Server wird nichts versucht.
 
-## Security-Meldungen per E-Mail oder Teams {#security-meldungen}
+## Security-Meldungen nur für dich {#security-meldungen}
 
 Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder deinen eigenen Teams-Webhook – wie eine
 [Regel](#regel-systeme), nur für dich, ohne Admin. Den Reiter *Security-Meldungen* unter
 [*Einstellungen → Benachrichtigungen*](/settings/notifications?tab=news) gibt es, sobald ein Admin es erlaubt
 ([Einstellungen → Teams](/docs/anmeldung#teams-persoenlich), ab Werk aus) – für jede Person, auch ohne Team.
 
-1. Schalte **E-Mail** (an die Adresse aus deinem Konto) und/oder **Microsoft Teams** ein. Für Teams trägst du die
-   Adresse deines [Workflows-Webhooks](#meine-produkte-teams) ein – dieselbe wie bei Hersteller-News meiner Produkte.
+1. Schalte **E-Mail** (an die Adresse aus deinem Konto), **Microsoft Teams** und/oder **Threema** ein. Für Teams trägst
+   du die Adresse deines [Workflows-Webhooks](#meine-produkte-teams) ein – dieselbe wie bei Hersteller-News meiner
+   Produkte. Für Threema [verknüpfst du deine Threema-ID](#meine-produkte-threema) – dieselbe Verknüpfung für beide.
 2. Wähle wie bei den [Desktop-Benachrichtigungen](#desktop-einschalten) **Schweregrade**, **Quellen**, **Themen**,
    **Systeme**, **Schlagwörter** und **Nicht anzeigen, wenn enthalten**. Leer heißt: alle. „Nur Palo Alto, nur Kritisch“:
    Schwere *Kritisch*, System „Alle Produkte von Palo Alto Networks“.
@@ -305,9 +349,12 @@ Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder 
   Quelle nennen PAN-OS, sie bekommt das Thema „Aktiv ausgenutzt“, ein neuer Titel, eine weitere Quelle bringt sie frisch –,
   kommt sie dann; höchstens eine Woche nach ihrem Eintreffen. Was eine Meldung nur durch eine Neuberechnung bekommt
   (etwa nach einem Katalog-Update), bringt sie nicht.
+- **Neu ausgenutzt**: Nimmt die CISA oder die ENISA eine Schwachstelle neu als ausgenutzt auf, kommt auch eine ältere
+  Meldung dazu, die du noch nicht bekommen hast ([wie bei einer Regel](#nur-neues)).
 - **Nur Neues, jede Meldung einmal**: Es kommt, was nach dem Einschalten eines Wegs eintrifft – pro Weg höchstens einmal,
   auch nach einem Neustart. **Erweiterst du die Auswahl** (eine weitere Schwere, Quelle, ein Thema, System oder Wort, ein
-  Ausschluss-Wort weniger), kommt Älteres nur durch eine eigene Änderung danach – kein Schwall alter Meldungen.
+  Ausschluss-Wort weniger), kommt, was schon vorher passte und noch wartet (Ruhezeit, 15 Minuten), wie gewohnt;
+  anderes Ältere nur durch eine eigene Änderung danach – kein Schwall alter Meldungen.
 - **Kein Schwall**: Höchstens eine Nachricht alle 15 Minuten pro Weg. Bis zu drei Meldungen kommen einzeln, mehr als
   eine Sammelnachricht („12 neue Security-Meldungen“) mit den zehn dringendsten (aktiv ausgenutzt oder kritisch zuerst).
 - **Warum**: Mit Systemen oder Schlagwörtern sagt die Nachricht „Treffer: PAN-OS“.
@@ -317,8 +364,9 @@ Security-Meldungen nach **deiner eigenen Auswahl** an deine E-Mail-Adresse oder 
 - **Abwesenheit**: Bist du [abwesend](#abwesenheit) (ohne „Trotzdem auch an mich“), kommt nichts, und nichts wartet auf
   deine Rückkehr – die News-Liste hat alles. Eine Vertretung gibt es hier nicht.
 - **Stummgeschaltet**: Meldungen, deren CVEs du alle [stummgeschaltet](#stummschalten) hast, kommen nicht.
-- **Fehler**: Lehnt der E-Mail-Server oder Teams ab, versucht Cobe News es später mit wachsender Pause erneut; nach einem
-  Fehler, bei dem die Nachricht angekommen sein könnte (z. B. Zeitüberschreitung), nicht. Unter dem Weg steht die
+- **Fehler**: Nimmt der E-Mail-Server gerade nicht an (z. B. Greylisting), antwortet Teams mit einem Fehler oder kommt
+  keine Verbindung zustande, versucht Cobe News es später mit wachsender Pause erneut. Lehnt der Mail-Server deine Adresse
+  endgültig ab oder blieb nur die Antwort aus (die Nachricht könnte angekommen sein), nicht. Unter dem Weg steht die
   letzte Zustellung oder der letzte Fehler.
 - Schaltet ein Admin den Weg aus oder wird dein Konto deaktiviert, kommt in dieser Zeit nichts – auch nicht später. Den
   Reiter siehst du dann weiter, solange ein Weg von dir an ist: ausschalten und die Auswahl ändern geht immer, einschalten
@@ -548,6 +596,11 @@ Gut zu wissen:
   10 Minuten (egal von wem). Die Meldung sagt, wann es wieder geht.
 - Klappt der Versand nicht, steht der Grund im Hinweis (z. B. „der Kanal hat die Nachricht abgelehnt“) – dann sollte
   ein Admin den Kanal prüfen. Du kannst es danach sofort noch einmal versuchen.
+- „Der Kanal des Teams sendet gerade“: Cobe News verschickt in diesem Moment etwas anderes an den Kanal. Es wartet ein
+  paar Sekunden von selbst; dauert es länger, versuch es gleich noch einmal. Dieser Versuch zählt nicht zu den Grenzen.
+- Hat ein Threema-Kanal nur **einen Teil** seiner Empfänger erreicht, nennt der Hinweis, wer die Nachricht hat und wem
+  sie fehlt (mit der Bezeichnung des Empfängers, sonst einer verkürzten Threema-ID). Klickst du in den nächsten
+  10 Minuten noch einmal auf „Weiterleiten“, geht sie nur an die, denen sie fehlt.
 - Cobe News speichert nicht, wer was weitergeleitet hat.
 - Ist *Teams* aus oder bist du in keinem Team, gibt es den Knopf nicht.
 
@@ -754,6 +807,13 @@ Gut zu wissen:
   Cloud-Metadaten, „any“ und Multicast sind immer gesperrt, auch mit Eintrag. Ein Relay, das auf dem Server nur an
   `127.0.0.1` lauscht, erreichst du über die Adresse des Docker-Hosts, nicht über `127.0.0.1`.
 - Fehler zeigen nur die Art (abgelehnt, keine Verbindung, TLS …), nie den Text des Servers.
+- Nimmt der Server nur **einzelne Empfänger** nicht an (etwa eine Adresse, die es nicht mehr gibt), geht die Mail an die
+  übrigen raus und wird nicht wiederholt. Wer sie nicht bekommen hat, steht mit der Antwort des Servers am Kanal und im
+  [Zustellprotokoll](#zustellprotokoll) – auch beim Testen. Nimm die Adresse heraus oder lass sie berichtigen. Steht
+  **vorübergehend** dabei (Code 4xx, z. B. Greylisting), ist die Adresse in Ordnung: Diese eine Mail fehlt dem Empfänger,
+  die nächste kommt in der Regel wieder an.
+- Nimmt der Server die ganze Mail **vorübergehend** nicht an (Code 4xx), versucht Cobe News es wie bei jedem Fehler mit
+  wachsender Pause erneut.
 
 ### Mattermost {#mattermost}
 
@@ -798,10 +858,10 @@ ntfy.sh nehmen oder einen eigenen betreiben.
 | Niedrig | 2 | `small_blue_diamond` |
 | Info | 1 | `information_source` |
 
-Ein Tippen auf die Benachrichtigung öffnet die Meldung in Cobe News (bei einer Sammelnachricht die Startseite). Cobe
-News schickt alles als JSON im Body an die Wurzel des Servers – Titel und Text stehen nie in einem Header; sie sind
-reiner Text (ntfys Markdown bleibt aus), Zeilenumbrüche und Steuerzeichen werden entfernt. Der Token geht nur im
-Header `Authorization: Bearer …` mit.
+Ein Tippen auf die Benachrichtigung öffnet die Meldung in Cobe News (bei einer Sammelnachricht genau deren Meldungen
+als gefilterte Liste). Cobe News schickt alles als JSON im Body an die Wurzel des Servers – Titel und Text stehen nie
+in einem Header; sie sind reiner Text (ntfys Markdown bleibt aus), Zeilenumbrüche und Steuerzeichen werden entfernt.
+Der Token geht nur im Header `Authorization: Bearer …` mit.
 
 ### Gotify {#gotify}
 
@@ -822,16 +882,139 @@ geht nur im Header `X-Gotify-Key` mit, nie in der URL.
 > nie. Als **persönliche Wege** (Hersteller-News meiner Produkte) gibt es sie bisher nicht – nur als Kanäle für Regeln
 > und Team-Weiterleitungen.
 
+### Threema Gateway {#threema-gateway}
+
+Alle Threema-Nachrichten – Kanäle „Threema“, Bestätigungscodes und der persönliche Weg – gehen von **einer Gateway-ID**
+eurer Organisation aus, im **End-to-End-Modus**: Cobe News verschlüsselt jede Nachricht selbst (NaCl), Threema sieht
+den Text nicht. Das Gateway ist ab Werk aus; jede Nachricht kostet Credits (bei Threema zu kaufen).
+
+1. Unter [*Einstellungen → Kanäle & Regeln*](/settings/rules) in der Zeile **Threema Gateway** auf „Einrichten“
+   klicken.
+2. „Schlüsselpaar erzeugen“: Cobe News erzeugt das Schlüsselpaar und zeigt den **öffentlichen Schlüssel**. Den
+   **privaten Schlüssel** zeigt es genau **einmal** in einem Fenster – kopieren und sicher aufbewahren (z. B. im
+   Passwort-Manager), danach nie wieder. Gespeichert wird er verschlüsselt. Habt ihr schon ein Schlüsselpaar (z. B. aus
+   den Gateway-Werkzeugen von Threema), tragt stattdessen den privaten Schlüssel ein (64 Hex-Zeichen oder `private:…`).
+3. Unter gateway.threema.ch eine Gateway-ID im End-to-End-Modus beantragen und dabei den öffentlichen Schlüssel angeben.
+   Threema behält diesen Schlüssel für die ID **für immer**.
+4. **Gateway-ID** (`*XXXXXXX`) und **API-Secret** eintragen und speichern.
+5. „Prüfen“: Cobe News fragt die Credits ab und vergleicht den Schlüssel mit dem, der bei Threema für die ID hinterlegt
+   ist. Mit einer eigenen Threema-ID im Feld „Testnachricht an“ kommt zusätzlich eine Testnachricht. Zum Schlüssel gibt
+   es drei Antworten:
+   - **Er passt.** Alles gut.
+   - **Er gehört nicht zu dieser Gateway-ID.** Bei Threema ist ein anderer hinterlegt; niemand könnte die Nachrichten
+     lesen. Cobe News sendet deshalb nichts (die Zeile zeigt „angehalten – Schlüssel passt nicht“), auch keine
+     Testnachricht, bis der richtige private Schlüssel eingetragen und geprüft ist.
+   - **Nicht prüfbar.** Threema nennt für die Gateway-ID keinen Schlüssel. Das hält nichts an. Schick dir eine
+     Testnachricht: Ist sie in Threema lesbar, passt der Schlüssel.
+6. **Einschalten** und speichern.
+
+- **Credits**: Cobe News fragt sie beim Prüfen und danach alle sechs Stunden ab (nur solange das Gateway an ist). Unter
+  „Warnen unter“ (ab Werk 500) zeigt die Zeile eine Warnung, und das Protokoll des Servers meldet es. Lehnt Threema
+  eine Nachricht mangels Credits ab, steht dort 0, der Kanal zeigt „Keine Threema-Credits mehr“ und versucht es später
+  erneut; die Credits fragt Cobe News dann alle 15 Minuten ab.
+- **Den privaten Schlüssel sichern**: Threema nimmt für eine bestehende Gateway-ID keinen neuen Schlüssel an. Geht der
+  private Schlüssel verloren (Datenbank und Sicherung weg), ist die Gateway-ID unbrauchbar – ihr braucht eine neue.
+  Darum die Kopie aus Schritt 2 (oder den eingetragenen Schlüssel) getrennt aufbewahren; die
+  [Sicherung](/docs/sicherung) von Cobe News enthält ihn nur verschlüsselt mit dem Hauptschlüssel.
+- **Schlüssel ersetzen** ist nur sinnvoll, solange die Gateway-ID noch nicht beantragt ist (oder für eine neue
+  Gateway-ID). Hat „Prüfen“ den Schlüssel des eingeschalteten Gateways bei Threema bestätigt, lehnt Cobe News das
+  Ersetzen ab – zuerst das Gateway ausschalten. Nach dem Ersetzen sendet Cobe News nichts, bis du „Prüfen“ ausführst
+  (die Zeile zeigt „angehalten – „Prüfen“ ausführen“) – und auch dann nichts, wenn der Schlüssel nicht passt.
+- **Geheimnisse nicht lesbar** (z. B. nach einer Wiederherstellung mit einem anderen `SECRET_KEY`): Die Zeile zeigt
+  „angehalten – Geheimnisse nicht lesbar“. Trag API-Secret und **denselben** privaten Schlüssel wie vorher noch einmal
+  ein – das geht auch bei eingeschaltetem Gateway.
+- **Gateway aus oder angehalten** ist für die persönlichen Nachrichten eine Pause: Was schon wartete (etwa in einer
+  Ruhezeit), wird danach gesendet; was in der Pause neu dazukam, wird auf diesem Weg nicht nachgeschickt. Wartendes
+  verfällt nach einer Woche.
+- **Gateway-ID wechseln**: Das ist ein neuer Absender. Alle Empfänger der Threema-Kanäle werden pausiert und müssen neu
+  bestätigt werden, alle persönlichen Verknüpfungen enden. Das API-Secret ist neu einzutragen.
+- **Proxy**: Ist auf dem Server `HTTPS_PROXY` gesetzt, gehen die Anfragen ab Werk darüber („Über den Proxy“). Der Proxy
+  muss `msgapi.threema.ch` (Gateway) und `broadcast.threema.ch` (nur für Threema Broadcast) erlauben, jeweils Port 443.
+  Lehnt er ab, ging nichts hinaus: Cobe News zeigt es als Fehler und versucht es später erneut.
+- Verbindungen gehen nur an `https://msgapi.threema.ch` (TLS geprüft, nur öffentliche Adressen, Zeitlimits) – nie an
+  eine einstellbare Adresse. Cobe News braucht keinen Rückkanal und ist von außen nicht erreichbar; Lesebestätigungen
+  gibt es deshalb nicht.
+
+### Threema {#threema}
+
+Ein Kanal „Threema“ schickt an eine Liste von **bestätigten Threema-IDs** (höchstens 50) – Threema und Threema Work.
+Er braucht das eingerichtete und eingeschaltete [Threema Gateway](#threema-gateway).
+
+1. Einen Kanal „Threema“ anlegen, Namen vergeben, speichern.
+2. Unter **Empfänger** die Threema-ID eintragen (z. B. `ABCD1234`, optional eine Bezeichnung) und „Hinzufügen“.
+3. „Code senden“: Die Person bekommt eine Threema-Nachricht mit einem sechsstelligen Code und nennt ihn dir.
+4. Den Code eintragen und „Bestätigen“. Erst dann bekommt die ID Meldungen.
+
+Kommt kein Code an, blockiert die App der Person vermutlich Unbekannte (*Einstellungen → Datenschutz → Unbekannte
+blockieren*, bei Threema Work evtl. von der Firma vorgegeben): Sie fügt die Gateway-ID in Threema als Kontakt hinzu
+(Kontakt per Threema-ID), dann einen neuen Code senden. Threema meldet solche Nachrichten als gesendet – Cobe News sieht
+das nicht.
+
+- Beim Bestätigen merkt sich Cobe News den **Schlüssel** der ID. Ändert er sich, geht an diese ID nichts mehr: Sie wird
+  **pausiert** („pausiert – Schlüssel geändert“), bis sie mit einem neuen Code bestätigt ist. Die anderen Empfänger bekommen die
+  Meldung trotzdem. Den aktuellen Schlüssel fragt Cobe News beim Senden höchstens stündlich neu ab – eine Änderung fällt
+  also spätestens nach einer Stunde auf.
+- Ein Code gilt 10 Minuten; höchstens einer pro Minute und Empfänger und 20 pro Stunde und Kanal; nach fünf falschen
+  Versuchen ist er ungültig.
+- **Format**: reiner Text, Threemas eigenes Fett nur für die Überschriften. Was aus Feeds kommt, kann kein
+  Threema-Format (`*`, `_`, `~`) und keine Erwähnung (`@[…]`) auslösen. Höchstens 3500 Bytes pro Nachricht, bei vielen
+  Meldungen eine Sammelnachricht.
+- Scheitert die Zustellung an einzelne Empfänger sicher (z. B. gebremst, keine Verbindung), versucht Cobe News es
+  später nur für diese erneut. Gemerkt wird je Empfänger **jede Meldung**, auch die aus einer Sammelnachricht: Wer sie
+  schon hat, bekommt sie nicht noch einmal einzeln.
+- Lehnt Threema Nachrichten an **einen** Empfänger immer wieder ab, während die anderen sie bekommen (mindestens fünf
+  Versuche über mindestens eine Stunde), wird er **pausiert** („pausiert – Zustellung scheitert“, mit dem letzten Fehler)
+  und hält den Kanal nicht mehr auf. „Fortsetzen“ nimmt ihn ohne neuen Code wieder auf; Meldungen aus der Pause kommen
+  nicht nach.
+- Bleibt die Antwort nach dem Senden aus oder ist unlesbar (Zeitüberschreitung, abgebrochene Verbindung), ist die
+  Nachricht vielleicht angekommen: Cobe News zählt sie dann als gesendet und schickt sie nicht noch einmal (das
+  Protokoll des Servers vermerkt es) – lieber eine verlorene als eine doppelte Nachricht.
+
+### Threema Broadcast {#threema-broadcast}
+
+Mit **Threema Broadcast** (Teil von Threema Work) schickt ein Kanal „Threema Broadcast“ an eine **Verteilerliste**
+oder **Gruppe** einer Broadcast-ID. Wer darin ist, verwaltet ihr in Threema Broadcast – Cobe News braucht dafür kein
+Gateway.
+
+1. In Threema Broadcast einen **API-Schlüssel** erstellen: in den Einstellungen unter deinem Profil (englische
+   Oberfläche: *Settings → Your profile → API Keys*).
+2. In Cobe News einen Kanal „Threema Broadcast“ anlegen, den Schlüssel eintragen und „Laden“ klicken.
+3. **Broadcast-ID** und **Verteilerliste oder Gruppe** aus den Listen wählen, speichern und testen.
+
+- Der API-Schlüssel ist ein Geheimnis: verschlüsselt gespeichert, nie zurückgegeben, nur an
+  `https://broadcast.threema.ch`. „Laden“ fragt nur ab, es wird nichts gesendet.
+- Threema erlaubt laut seiner Dokumentation 10 000 Anfragen pro Tag. Cobe News stellt für alle Broadcast-Kanäle
+  zusammen höchstens 9000 und macht danach am nächsten Tag weiter. Bremst Threema (HTTP 429), wartet Cobe News so lange
+  wie verlangt.
+- Bleibt die Antwort nach dem Senden aus oder ist unlesbar, zählt die Nachricht als gesendet – nie zweimal an die ganze
+  Liste oder Gruppe.
+
 ### Testen, Fehler und Pause {#kanal-testen}
 
 „Testen“ schickt sofort eine Testnachricht mit der neuesten Meldung (oder einer Beispielmeldung). Sie ist als Test
 markiert und gilt nicht als verschickt. Getestet wird der **gespeicherte** Kanal – also erst speichern. Zwischen zwei
-Tests desselben Kanals liegen mindestens 3 Sekunden.
+Tests desselben Kanals liegen mindestens 3 Sekunden. „Der Kanal sendet gerade“ heißt: In diesem Moment geht etwas anderes
+an den Kanal – gleich noch einmal testen.
 
 Scheitert der Versand, bleibt die Meldung für diesen Kanal offen. Cobe News versucht es mit wachsender Pause erneut:
-2, 4, 8 … Minuten bis höchstens 6 Stunden. Verlangt der Dienst eine Wartezeit (HTTP 429), wartet Cobe News mindestens
-so lange. Ein kaputter Kanal hält die anderen nie auf. Kommt ein Test an, verschwinden Fehler und Pause; was auf den
-neuen Versuch wartet, geht in der nächsten Runde raus. Ändern des Ziels setzt Fehler und Pause ebenfalls zurück.
+2, 4, 8 … Minuten bis höchstens 6 Stunden. Verlangt der Dienst eine Wartezeit (HTTP 429 oder 503 mit `Retry-After`),
+wartet Cobe News mindestens so lange. Ein kaputter Kanal hält die anderen nie auf. Kommt ein Test an, verschwinden
+Fehler und Pause; was auf den neuen Versuch wartet, geht in der nächsten Runde raus. Ändern des Ziels setzt Fehler und
+Pause ebenfalls zurück.
+
+**Nur eine Nachricht wird abgelehnt** (HTTP 400, 413, 422 oder ein Inhaltsfilter des Mail-Servers), während der Kanal
+sonst funktioniert: Der Kanal läuft weiter, neue Meldungen kommen ohne Pause. Die abgelehnte Nachricht versucht Cobe
+News für sich noch bis zu 5-mal (nach 2, 4, 8 … Minuten, höchstens 30). Eine Sammelnachricht wird dabei halbiert, bis
+nur noch die Meldung übrig ist, an der es liegt – die anderen kommen an. Danach gibt Cobe News auf; im
+Zustellprotokoll lässt sie sich von Hand erneut senden. Am Kanal steht so lange „Einzelne Nachrichten kamen nicht an,
+der Kanal läuft weiter“. Dasselbe gilt, wenn von einem Threema-Kanal nur einzelne Empfänger nicht erreicht wurden.
+
+**Kam noch nichts anderes an**, kann es an der Nachricht liegen oder am Kanal (etwa ein Chat, den es nicht mehr gibt).
+Dann zeigt der Kanal den Fehler und pausiert höchstens 30 Minuten. Neue Meldungen warten diese Pause nicht ab: Cobe News
+versucht sie alle zwei Minuten, höchstens drei Nachrichten auf einmal. Ab der zweiten Ablehnung halbiert es eine
+Sammelnachricht. Kommt etwas an, läuft der Kanal weiter. Aufgegeben wird nur, wenn der Kanal seit dem ersten
+Versuch etwas angenommen hat – ein Kanal, der alles ablehnt, verliert keine Meldung. Nach einem klaren Fehler des Kanals
+(Anmeldung, gelöschte URL, keine Verbindung) wartet dagegen alles bis zum nächsten Versuch.
 
 | Fehler | Was tun |
 |---|---|
@@ -839,17 +1022,24 @@ neuen Versuch wartet, geht in der nächsten Runde raus. Ändern des Ziels setzt 
 | Dieser Host ist nicht erlaubt | Teams/Slack: Host in `WEBHOOK_HOSTS`; Discord: nur `discord.com`. |
 | Anmeldung abgelehnt | HTTP 401/403 oder SMTP-Anmeldung: Token, Passwort oder Auth-Header prüfen. |
 | Vom Empfänger abgelehnt | HTTP 404/410 (URL gelöscht, z. B. Workflow entfernt) oder Empfänger abgelehnt: URL bzw. Adressen prüfen. |
+| Der Mailserver nimmt die Mail gerade nicht an (vorübergehend) | SMTP-Code 4xx, z. B. Greylisting oder eine volle Warteschlange: nichts zu tun, Cobe News versucht es erneut. Bleibt es dabei, den Mail-Server prüfen. |
 | Vom Dienst gebremst | zu viele Nachrichten; Cobe News wartet und versucht es erneut. |
 | Keine Antwort | Zeitüberschreitung: Netz, Proxy und Firewall prüfen. |
 | TLS-Fehler | Zertifikat des Ziels prüfen; eine eigene CA kommt über `CA_FILE`. |
 | Gespeichertes Geheimnis nicht lesbar | Der Schlüssel hat sich geändert: URL, Token bzw. Geheimnis neu eingeben. |
+| Der Proxy lässt die Verbindung nicht zu | Das Ziel im Proxy freigeben (Threema: `msgapi.threema.ch`, `broadcast.threema.ch`) oder die Anmeldung am Proxy prüfen. Gesendet wurde nichts. |
+| Die Regeln des Kanals ließen sich nicht auswerten | Die Datenbank antwortete nicht rechtzeitig; Cobe News versucht es von selbst erneut. Bleibt es dabei, ins Log schauen. Andere Kanäle sind nicht betroffen. |
+| Keine Threema-Credits mehr | Im Threema Gateway Credits kaufen; Cobe News versucht es später erneut. |
+| Kein bestätigter Empfänger | Im Threema-Kanal mindestens eine ID mit Code bestätigen. |
+| Threema hat das Senden abgelehnt | HTTP 400: Ist die Gateway-ID im End-to-End-Modus eingerichtet? Die Empfänger bleiben bestätigt. |
 
 Jeder Versuch – auch jeder Test – steht im [Zustellprotokoll](#zustellprotokoll), mit HTTP-Status bzw. SMTP-Code.
 
 ### Geheimnisse {#geheimnisse}
 
 Webhook-URLs (auch die von Mattermost), das Telegram-Bot-Token, Thema und Token von ntfy, das Gotify-Token, das
-HMAC-Geheimnis, der Wert des Auth-Headers und das SMTP-Passwort werden verschlüsselt gespeichert ([Hauptschlüssel](term:masterkey) `SECRET_KEY` oder die Datei `data/secret.key`). Der
+HMAC-Geheimnis, der Wert des Auth-Headers, das SMTP-Passwort, API-Secret und privater Schlüssel des Threema Gateways
+und der API-Schlüssel von Threema Broadcast werden verschlüsselt gespeichert ([Hauptschlüssel](term:masterkey) `SECRET_KEY` oder die Datei `data/secret.key`). Der
 Browser bekommt sie nie zurück – er sieht nur „gespeichert“ und den Host. Ein leeres Feld beim Speichern behält den
 alten Wert. Thema und Token von ntfy und das Gotify-Token gehören zu ihrem Server: Wer den Server ändert, muss sie neu
 eingeben – sie gehen nie ungefragt an ein neues Ziel. Die Server-Adresse selbst ist kein Geheimnis und wird angezeigt.
@@ -959,8 +1149,11 @@ Antwort des Empfängers:
 
 - **2xx** heißt zugestellt.
 - Weiterleitungen (3xx) folgt Cobe News nicht – sie zählen als Fehler.
-- 401/403 zeigt „Anmeldung abgelehnt“, 404/410 „Vom Empfänger abgelehnt“, 429 „Vom Dienst gebremst“ (ein
-  `Retry-After` wird beachtet), alles andere „Die Gegenstelle hat den Aufruf abgelehnt“.
+- 401/403 zeigt „Anmeldung abgelehnt“, 404/410 „Vom Empfänger abgelehnt“, 429 „Vom Dienst gebremst“, alles
+  andere „Die Gegenstelle hat den Aufruf abgelehnt“. Ein `Retry-After` (Sekunden oder Datum) wird bei 429 und 503
+  beachtet.
+- 400, 413 und 422 gelten als Absage an **diese eine** Nachricht: Der Kanal läuft mit den nächsten weiter (siehe
+  [Testen, Fehler und Pause](#kanal-testen)).
 - Der Empfänger hat 10 Sekunden für den Verbindungsaufbau und insgesamt höchstens 25 Sekunden pro Aufruf. Antworte
   schnell und verarbeite lange Aufgaben danach.
 
@@ -1130,7 +1323,7 @@ Header mit.
 
 Der Name besteht aus Buchstaben, Ziffern und Bindestrichen (höchstens 64 Zeichen). Nicht erlaubt sind Header, die
 Cobe News selbst setzt oder die die Anfrage verändern (z. B. `Host`, `Content-Type`, `Content-Length`, `User-Agent`,
-`Cookie`) und alles, was mit `X-Cobe-` beginnt.
+`Cookie`) und alles, was mit `X-Cobe-` beginnt. Der Wert besteht aus ASCII-Zeichen – keine Umlaute.
 
 Wechselt die URL auf einen anderen Host, Port oder von https auf http, musst du HMAC-Geheimnis und Header-Wert neu
 eingeben. Ein gespeichertes Geheimnis geht nie ungefragt an ein neues Ziel.
@@ -1429,7 +1622,8 @@ eine Regel für genau das, was euch angeht. Beispiel „nur Palo Alto, nur Kriti
   alle. Ein Eigentümer in Klammern macht keinen: „CyberArk (Palo Alto Networks)“ gehört nicht zu Palo Alto Networks.
 - **Schlagwörter:** eigene Wörter, Enter oder Komma fügt eines hinzu (höchstens 30, je 2–60 Zeichen). Eines genügt,
   als ganzes Wort in Titel oder Teaser, Groß-/Kleinschreibung und Akzente egal; Leerzeichen und Bindestrich sind
-  gleich („Citrix Bleed“ findet „Citrix-Bleed“). Reiner Text, keine Muster.
+  gleich („Citrix Bleed“ findet „Citrix-Bleed“), ebenso typografische Striche und Apostrophe („PAN‑OS“, „Let’s
+  Encrypt“). Reiner Text, keine Muster.
 - **Systeme oder Schlagwörter:** eines von beiden genügt – **und** dazu passen Schweregrade, Quellen, Themen und Teams.
   Beides leer heißt: keine Einschränkung, wie bisher.
 - **Nicht senden, wenn enthalten:** Steht eines dieser Wörter in Titel oder Teaser, kommt die Meldung über diese Regel
@@ -1457,8 +1651,17 @@ beim [Erweitern einer Regel](#nur-neues).
 
 ### Nur Neues – kein Schwall alter Meldungen {#nur-neues}
 
-Eine Regel verschickt nur, was **nach** dem Speichern bzw. Einschalten eintrifft. Ältere Meldungen werden nie
-nachgeschickt.
+Eine Regel verschickt nur, was **nach** dem Speichern bzw. Einschalten eintrifft. Ältere Meldungen werden nicht
+nachgeschickt – mit einer Ausnahme, die sich je Regel abschalten lässt:
+
+- **Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden** (Schalter der Regel, ab Werk an, auch bei
+  bestehenden Regeln): Nimmt die CISA (KEV) oder die ENISA (EUVD) eine Schwachstelle neu als ausgenutzt auf, kommt
+  auch eine Meldung, die schon vorher da war – aus dem Rückstand, von vor der Regel oder verschickt, als sie noch
+  nicht als ausgenutzt galt. Das geschieht höchstens einmal je Meldung und Kanal, und nur, wenn der Eintrag im Katalog
+  frisch ist. Eine neu eingeschaltete oder zum ersten Mal gelesene Katalog-Quelle bringt so keine alten Einträge nach.
+  Alle anderen Filter der Regel gelten: Wer nur *Kritisch* gewählt hat, bekommt eine hohe Meldung auch dann nicht.
+
+Sonst gilt:
 
 - **Neue oder wieder eingeschaltete Regel:** zählt ab diesem Moment. Was eintraf, während sie aus war, kommt nicht.
   Maßgeblich ist die Reihenfolge des Eintreffens: Eine Meldung aus einem Abruf, der gerade lief, als du gespeichert
@@ -1486,7 +1689,8 @@ nachgeschickt.
 
 - Nach jeder Abrufrunde schaut Cobe News, was neu ist. Alle 10 Minuten wird zusätzlich alles geprüft – so folgt auch
   eine Meldung, die inzwischen höher eingestuft ist.
-- Jede Meldung geht **höchstens einmal pro Kanal** raus – auch wenn mehrere Regeln sie an denselben Kanal schicken.
+- Jede Meldung geht **höchstens einmal pro Kanal** raus – auch wenn mehrere Regeln sie an denselben Kanal schicken. Nur
+  wenn sie später [neu als ausgenutzt gilt](#nur-neues), kommt sie noch einmal.
 - **Bis zu 3** Meldungen einer Runde kommen einzeln (die älteste zuerst). **Mehr** kommen als **eine
   Sammelnachricht**: die 10 wichtigsten, der Rest gezählt – zuerst aktiv ausgenutzte und kritische, dann, was eure
   Produkte betrifft, dann nach Schwere und die neueste zuerst. Regeln mit verschiedener Sprache bekommen getrennte
@@ -1521,6 +1725,7 @@ insgesamt), die Regeln, Zeit, Versuch und Ergebnis:
 | Ergebnis | Bedeutung |
 |---|---|
 | Zugestellt | angenommen (HTTP 2xx bzw. vom Mail-Server angenommen) |
+| Teilweise zugestellt | der Mail-Server hat die Mail angenommen, aber einzelne Empfänger nicht – sie stehen mit seiner Antwort dabei |
 | HTTP 4xx/5xx | die Gegenstelle hat abgelehnt – der Status steht dabei |
 | Zeitüberschreitung | keine Antwort in der Frist |
 | Vom Egress-Schutz blockiert | das Ziel ist nicht erlaubt (siehe [Erlaubte Ziele](#webhook-ziele)) – nichts wurde gesendet |
@@ -1528,11 +1733,14 @@ insgesamt), die Regeln, Zeit, Versuch und Ergebnis:
 | Fehler | DNS, TLS, Verbindung, Geheimnis nicht lesbar … |
 
 Filtern lässt sich nach Kanal, Ergebnis („Nur Fehler“ oder eine Fehlerart), Art und Zeitraum (24 Stunden, 7 oder 30
-Tage). Der Pfeil rechts klappt alle Versuche einer Zustellung auf, mit kurzem Fehlertext und Dauer.
+Tage). Der Pfeil rechts klappt alle Versuche einer Zustellung auf, mit kurzem Fehlertext und Dauer – und ob nur diese
+Nachricht oder nur einzelne Empfänger betroffen waren. „Letzter automatischer Versuch“ heißt: Cobe News versucht sie
+nicht mehr von selbst.
 
 **Nie im Protokoll:** der Inhalt einer Nachricht, Webhook-URLs (auch nicht ihr Pfad), Tokens, Thema von ntfy,
 HMAC-Geheimnis, Auth-Header, SMTP-Zugangsdaten und Antworten der Gegenstelle. Der Fehlertext wird zusätzlich bereinigt:
-Adressen nur mit Host, alles, was nach Token oder E-Mail-Adresse aussieht, ersetzt. Bei einer **Weiterleitung** stehen
+Adressen nur mit Host, alles, was nach Token oder E-Mail-Adresse aussieht, ersetzt. Einzige Ausnahme sind die Empfänger
+eines E-Mail-Kanals, die der Mail-Server nicht angenommen hat. Bei einer **Weiterleitung** stehen
 weder Absender noch Kommentar drin – nur Team und Meldung. Beim **Wochenrückblick** steht die empfangende Person dabei
 (nur Admins sehen das Protokoll), nie die Mail. **Persönliche Wege** (Hersteller-News meiner Produkte) gehören der
 jeweiligen Person und stehen nicht im Protokoll – unten im Reiter stehen nur ihre Zahlen der letzten 24 Stunden.
@@ -1548,6 +1756,8 @@ es dieselbe Nachricht ist.
 - **Kommt sie an,** gilt sie als verschickt (die nächste Runde schickt sie nicht noch einmal), und Fehler und Pause des
   Kanals enden wie nach einem erfolgreichen Test. **Scheitert sie,** bleibt alles, wie die Runde es hinterlassen hat –
   sie wird weiter automatisch versucht.
+- **Nie doppelt:** Verschickt Cobe News gerade selbst an diesen Kanal, wartet der Klick, bis das fertig ist, und
+  sendet nur, was dann noch fehlt.
 - **Nur einmal:** Ist die Zustellung inzwischen angekommen (auch durch eine automatische Wiederholung), sendet ein
   weiterer Klick nichts. Was der Kanal inzwischen bekommen hat, geht nicht noch einmal mit; sind die Meldungen
   inzwischen gelöscht, gibt es nichts zu senden.

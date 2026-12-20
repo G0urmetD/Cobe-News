@@ -53,8 +53,8 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache, total_ordering
 
-SCHEMES = ("panos", "fortios", "cisco", "windows", "vmware", "ivanti", "veeam", "sfos", "java", "sap", "build", "fw_index", "distro", "cloud", "generic")
-PRE = {"dev": -4, "alpha": -3, "a": -3, "beta": -2, "b": -2, "pre": -1, "preview": -1, "rc": -1, "cr": -1, "ea": -1}
+SCHEMES = ("panos", "fortios", "cisco", "windows", "vmware", "ivanti", "veeam", "sfos", "java", "sap", "build", "fw_index", "agesa", "fos", "distro", "cloud", "generic")
+PRE = {"dev": -4, "alpha": -3, "next": -3, "latest": -3, "a": -3, "beta": -2, "b": -2, "pre": -1, "preview": -1, "rc": -1, "cr": -1, "ea": -1}
 # words that only separate parts ("8.0 Update 3", "21.0 MR1", "11.2.4-h23", "22.7R2", "SP3", "CU14", "build 2573")
 MILESTONE = {"m", "milestone"}  # only after "-" or "." and before a number: Maven's 7.0.0-M1
 SEPARATORS = {"h", "hotfix", "u", "update", "r", "mr", "sp", "cu", "su", "p", "patch", "build", "b", "ga", "release", "fp", "pl", "v", "version"}
@@ -62,7 +62,7 @@ SEPARATORS = {"h", "hotfix", "u", "update", "r", "mr", "sp", "cu", "su", "p", "p
 # Checkmk 2.3.0p34.cee (its editions cre/cee/cce/cme/cse), NetScaler 14.1-29.72.nc, Citrix 2402 LTSR CU1
 TRAILING_IGNORED = {
     "ga", "lts", "ltsr", "final", "release", "stable", "esr", "lts-sts", "ee", "ce", "evo", "sv", "nc",
-    "cre", "cee", "cce", "cme", "cse", "fips", "ndcpp",
+    "cre", "cee", "cce", "cme", "cse", "fips", "ndcpp", "lta", "cd",
 }  # fmt: skip
 # a platform after the version (131.0.2903.86 x64, 24.7.12_4-amd64, "(X64)") – the tokenizer would split x64 into a word
 # and the number 64 (a part more), so it is cut before
@@ -130,11 +130,26 @@ def strict_problem(text: str) -> bool:
     return False
 
 
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_MONTHLY = re.compile(rf"^(\d+(?:\.\d+)+)-(20\d\d)-({'|'.join(_MONTHS)})$")
+
+
 def _generic_key(text: str) -> tuple[int, ...] | None:
     s = strip_platform(text.strip().lower())
     if not s or len(s) > MAX_LEN or not re.search(r"\d", s) or ":" in s:
         return None  # "1:2.3" is a Debian epoch, not the version 1.2.3
     s = re.sub(r"^(?:v(?=\d)|version\s+)", "", s)
+    s = re.sub(r"^(\d+\.\d+)-release(?=-p\d+$)", r"\1", s)  # FreeBSD "13.0-RELEASE-p4": NVD's "13.0:p4"
+    # Zyxel's firmware "V5.36(ABFW.1)C0" is the 5.36 Patch 1 its records speak of (ABFW: the model), ".0" the release, "b2" a beta
+    s = re.sub(r"^(\d+\.\d+)\s?\([a-z]{3,5}\.(\d+)\)(?:c\d+|(b\d+)(?:[cs]\d+)?)?$", lambda m: f"{m[1]}.0.{m[2]}" + (f"-beta{m[3][1:]}" if m[3] else ""), s)
+    # "3.3 Patch 5" is 3.3.0 Patch 5 (Cisco ISE: its records write both, NVD "3.3.0:patch5") – not a release 3.3.5; glued
+    # it is the same ("9.3p1", OpenSSH, and the NVD's "9.3:p1")
+    s = re.sub(r"^(\d+\.\d+)(?=[\s_-]*(?:patch|p)[\s_-]*\d+$)", r"\1.0", s)
+    s = re.sub(r"^((?:19|20)\d\d)(?=[\s_-]*patch[\s_-]*\d+$)", r"\1.0.0", s)  # Azure DevOps Server "2025 Patch 8": before 2025.1
+    # "7.2-64570 Update 4" (Synology) is 7.2.0 build 64570 – not a release 7.2.64570 above 7.2.1-69057
+    s = re.sub(r"^(\d+\.\d+)(?=-\d{4,6}(?:$|[-\s]))", r"\1.0", s)
+    # "2.4.9-2026-oct" (Adobe Commerce, since July 2026): the month's patch – after every -p1 … -p18
+    s = _MONTHLY.sub(lambda m: f"{m[1]}.{m[2]}.{_MONTHS.index(m[3]) + 1}", s)
     spans = [(m.group(0), m.start(), m.end()) for m in re.finditer(r"\d+|[a-z]+", s)]
     out: list[int] = []
     for i, (tok, at, end) in enumerate(spans):
@@ -151,12 +166,14 @@ def _generic_key(text: str) -> tuple[int, ...] | None:
         glued = follows_number and before_number and prev[2] == at and nxt[1] == end
         if tok in PRE and before_number and (tok not in ("a", "b") or glued):
             out.append(PRE[tok])  # 1.2.0-rc1, 3.13.0b2 – before the release
-        elif tok in MILESTONE and before_number and follows_number and s[at - 1 : at] in ("-", "."):
+        elif tok in MILESTONE and before_number and follows_number and (s[at - 1 : at] in ("-", ".") or tok == "milestone"):
             out.append(PRE["beta"])  # Maven: 7.0.0-M1, 11.0.0-M26 – a milestone before the release (not IOS' 15.2(4)M1)
         elif tok in PRE and nxt is None and tok not in ("a", "b"):
             out.append(PRE[tok])  # 1.2.0-beta
         elif before_number:
             continue  # a separator word: 11.2.4-h23, 8.0 U3, 22.7R2.3, 9.8p1, SP3, CU14, build 2573
+        elif len(tok) == 2 and tok[0] == "z" and nxt is None and follows_number and prev[2] == at:
+            out += [26, ord(tok[1]) - 96]  # OpenSSL 1.0.2zm: after z come za, zb …
         elif len(tok) == 1 and follows_number and prev[2] == at:
             out.append(ord(tok) - 96)  # 17.9.4a, 1.0.2u, 8.0 U3c: one more part (glued to its number)
         elif tok in TRAILING_IGNORED or tok in SEPARATORS:
@@ -171,6 +188,8 @@ _ASA = re.compile(r"^(\d+)\.(\d+)\((\d+)\)(\d+)?(?:\.(\d+))?$")  # 9.18(4)22, 9.
 _NXOS = re.compile(r"^(\d+)\.(\d+)\((\d+)([a-z]?)\)$", re.I)  # 10.2(5), 9.3(12), 7.0(3)I7(9) is not taken
 _WIN = re.compile(r"^(?:10\.0\.)?(\d{5})\.(\d{1,6})$")
 # winver: "Version 24H2 (OS Build 26100.2605)", "OS Build 26100.2605", "Build 26100.2605"
+# Windows Server 2008 to 2012 R2 (6.0.6003, 6.1.7601, 6.2.9200, 6.3.9600)
+_WIN6 = re.compile(r"^6\.([0-3])\.(\d{4})\.(\d{1,6})$")
 _WIN_OS_BUILD = re.compile(r"^(?:version\s+\w+\s*\()?\s*(?:os\s*)?build\s*:?\s*((?:10\.0\.)?\d{5}\.\d{1,6})\s*\)?$", re.I)
 # classic IOS: 15.9(3)M9, 12.2(55)SE12, 15.2(7)E10, 15.1(2)SY16 – release (rebuild) and train letters
 _IOS = re.compile(r"^(\d{1,2})\.(\d{1,2})\((\d{1,3})([a-z]?)\)([a-z]{1,3})(\d{0,3})([a-z]?)$", re.I)
@@ -178,6 +197,7 @@ IOS_TRAIN_FROM = 100  # the train letters as a number above every release part: 
 _FTD_BUILD = re.compile(r"\s*\(\s*build\s*\d{1,6}\s*\)$", re.I)  # FTD/FMC "show version": 7.2.5 (build 208)
 _KB = re.compile(r"^kb\s?\d{6,8}$", re.I)
 _IVANTI = re.compile(r"^(\d+)\.(\d+)\s*r(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\s*(?:build\s*)?(\d+))?$", re.I)
+_IVANTI_DOTS = re.compile(r"^(\d{2})\.(\d{1,2})\.(\d{1,2})(?:\.(\d{1,3}))?$")  # since 25.1 without the R: "25.1.4.1"
 _VEEAM = re.compile(r"^(\d{1,3}(?:\.\d{1,6}){1,4})(?:\s*(?:p|patch)\s*(\d{8}))?$", re.I)  # 12.3.2.4934, 11.0.1.1261 P20240304
 _VEEAM_BUILD = re.compile(r"\bbuild\s*(\d{1,3}(?:\.\d{1,6}){3,4})\s*\)?$", re.I)  # "13.1.2 (build 13.1.2.57)"
 VEEAM_BUILD_DEPTH = 4
@@ -201,7 +221,7 @@ _JAVA_OLD = (
     re.compile(r"^1\.(\d{1,2})\.(\d)\s+update\s*_?\s*(\d{1,4})$", re.I),
 )
 _SAP = re.compile(
-    r"^(?:sap[_ ]?)?(?:[a-z][a-z0-9_]{1,15}\s*[_ ]\s*)?(?:(\d)\.(\d{1,2})|(\d{3}))(?:\s*[,;]?\s*(?:sp|support\s+package)\s*(\d{1,4}))?$", re.I
+    r"^(?:sap[_ ]?)?(?:[a-z][a-z0-9_-]{1,15}\s*[_ ]\s*)?(?:(\d)\.(\d{1,2})|(\d{3}))(?:\s*[,;]?\s*(?:sp|support\s+package)\s*(\d{1,4}))?$", re.I
 )
 # build scheme: "14.6 Build 14600", "14.6 (Build 14600)", "Version 14.6, Build 14600", NVD's "11.1 build_11101" /
 # "12.3 build123001" / "14.9 14910", "Build 14600", "14600"; OpManager's three-part "12.8.329" (= build 128329)
@@ -247,10 +267,15 @@ _FWI_ONLY = re.compile(r"^(?:fw\s*)?(\d{1,3})$", re.I)
 _FWI_BARE = re.compile(r"^(?:firmware\s+)?(?:version\s+)?v?(\d{1,2})\.(\d{1,2})\.(\d{1,2})$", re.I)
 
 
+FW_VARIANT = 50  # "04.07.01 (70)", "03.03.08 (80)": a variant of the firmware, no index ("04.07.01 (FW29)" is the same release)
+
+
 def _fw_index(t: str) -> V | None:
     t = t.replace("\\", "")
     if m := _FWI_FULL.match(t):
         a, b, c, idx = (int(x) for x in m.groups())
+        if idx >= FW_VARIANT:
+            return None
         return V((idx,), f"{a:02d}.{b:02d}.{c:02d}({idx})")  # the index is the release (FW23 is 04.02.13(23))
     if m := _FWI_ONLY.match(t):
         return V((int(m.group(1)),), f"FW{int(m.group(1))}")
@@ -258,6 +283,48 @@ def _fw_index(t: str) -> V | None:
 
 
 _JAVA_NEW = re.compile(r"^(\d{1,2}(?:\.\d{1,4}){0,4})(?:[+]\d{1,4})?(?:-perf)?$", re.I)  # 21.0.5, 21.0.5+11, 24
+
+
+def _agesa(t: str) -> V | None:
+    """AMD's platform firmware (AGESA): "GenoaPI 1.0.0.E", "MilanPI-SP3_1.0.0.K", "EmbeddedTurinPI_SP5_1005", "ComboAM4v2PI
+    1.2.0.Cb", or the number alone. The last place counts 1 … 9, A … K (Combo: A … F, then 10), a letter after it is a
+    revision. Each processor series counts for itself – `agesa_series` says which one (app/vendor_match.py)."""
+    m = _AGESA.match(t.strip(" \"'"))
+    if m is None or (m["short"] and not m["head"]):
+        return None
+    a, b, c, last, rev = (m["a"], m["b"], m["c"], m["last"], m["rev"]) if m["a"] else (*m["short"], "")
+    key = (int(a), int(b), int(c), int(last, 16) if last == "10" else int(last, 36))
+    return V((*key, ord(rev.lower()) - 96) if rev else key, t)
+
+
+_FOS = re.compile(r"(?i)^(?:fos\s*)?v?(\d{1,2})\.(\d{1,2})\.(\d{1,2})(?:[\s_-]?cbn_?(\d{1,2})|(?:([a-z])(\d{1,2})?)?(?:[_-][a-z]\w*)?)$")
+FOS_CBN = 100  # above every letter: Brocade's own order (CVE-2020-15372 is fixed in 8.2.0_CBN3, 8.2.0a is affected)
+
+
+def _fos(t: str) -> V | None:
+    """Brocade Fabric OS: 9.2.1, 9.2.1a, 9.2.1c2 (the second patch of c) – the generic rule read a1 and b2 as pre-releases
+    and c2 as less than c. The special builds of 8.2.0 ("8.2.0_CBN3") come after its letters; other words behind a "_"
+    say nothing. A two-part line ("9.2") and "9.2.x" as everywhere."""
+    if (m := _FOS.match(t)) is None:
+        key = _generic_key(t)
+        return V(key, t) if key and len(key) <= 2 else None
+    a, b, c, cbn, letter, n = m.groups()
+    rest = (FOS_CBN, int(cbn)) if cbn else (*((ord(letter.lower()) - 96,) if letter else ()), *((int(n),) if n else ()))
+    return V((int(a), int(b), int(c), *rest), t)
+
+
+_AGESA = re.compile(r"(?i)^(?P<head>[a-z][\w+ -]*?)?[\s_-]*(?:(?P<a>\d)\.(?P<b>\d)\.(?P<c>\d)\.(?P<last>10|[0-9a-z])(?P<rev>[a-z]?)|(?P<short>\d{3}[0-9a-z]))$")
+_SOCKET = re.compile(r"(?:(?:sp|fp|ft|fl|swrx|strx|tr)\d+(?:r\d)?)+(?:v\d+)?(?=(?:pi)?$)")
+
+
+def agesa_series(text: str) -> str:
+    """The processor series an AGESA version names, however it is written: "MilanPI-SP3_1.0.0.K", "Milan PI 1.0.0.D" → milan,
+    "EmbeddedGenoaPI_1.0.0.E" → embgenoa, "ComboAM4 V2 PI 1.2.0.8" → comboam4v2; "" for a number alone or other software."""
+    m = _AGESA.match(text.strip(" \"'"))
+    if m is None or not m["head"]:
+        return ""
+    s = re.sub(r"[^a-z0-9]", "", m["head"].lower()).replace("embedded", "emb")
+    return re.sub(r"pi$", "", _SOCKET.sub("", s))
 
 
 @lru_cache(maxsize=65536)
@@ -280,6 +347,9 @@ def parse(scheme: str, text: str) -> V | None:
     if scheme == "windows":
         if m := _WIN_OS_BUILD.match(t):
             t = m.group(1)
+        if m := _WIN6.match(t):
+            key = (6, *(int(x) for x in m.groups()))
+            return V(key, ".".join(str(x) for x in key))
         m = _WIN.match(t)
         if not m:
             return None
@@ -290,6 +360,10 @@ def parse(scheme: str, text: str) -> V | None:
         return _build(t)
     if scheme == "fw_index":
         return _fw_index(t)
+    if scheme == "agesa":
+        return _agesa(t)
+    if scheme == "fos":
+        return _fos(t)
     if scheme == "java":
         return _java(t)
     if scheme == "sap":
@@ -318,6 +392,8 @@ def parse(scheme: str, text: str) -> V | None:
         if m := _IVANTI.match(t):
             parts = [int(x) if x else 0 for x in m.groups()[:5]]
             return V(tuple(parts), t)
+        if m := _IVANTI_DOTS.match(t):
+            return V((*(int(x) if x else 0 for x in m.groups()), 0), t)
         return None
     if scheme == "veeam":
         if m := _VEEAM_BUILD.search(t):
@@ -404,14 +480,19 @@ def _java(t: str) -> V | None:
     return None
 
 
-def from_cpe(scheme: str, version: str, update: str = "*") -> tuple[V | None, bool]:
+def from_cpe(scheme: str, version: str, update: str = "*", b_is_build: bool = False) -> tuple[V | None, bool]:
     """A version of a CPE (version + update field) in this scheme – and whether the update field was "any" (*): then
-    the CPE stands for every hotfix/update of that version (less precise than an installed 11.2.4-h23)."""
+    the CPE stands for every hotfix/update of that version (less precise than an installed 11.2.4-h23). The NVD writes a
+    beta as "b1" (Adobe Commerce "2.4.7:b1", Checkmk, BIND) – only Palo Alto's SD-WAN means a build by it."""
     version = (version or "").replace("\\", "")
     update = (update or "*").replace("\\", "").lower()
     if version in ("*", "-", ""):
         return None, True
     any_update = update in ("*", "")
+    if scheme == "generic" and not b_is_build and (m := re.fullmatch(r"b(\d+)(-p\d+)?", update)):
+        update = f"beta{m[1]}{m[2] or ''}"  # … FreeBSD "13.1:b1-p1"
+    if scheme == "generic" and (m := re.fullmatch(r"m(?:ilestone)?_?(\d+)", update)):
+        update = f"milestone{m[1]}"  # tomcat "9.0.0:milestone23" is 9.0.0-M23
     if update in ("*", "-", "", "na"):
         text = version
     elif scheme == "panos" and re.fullmatch(r"h\d+", update):
@@ -445,6 +526,8 @@ def validate(scheme: str, text: str) -> tuple[bool, str, str]:
     v = parse(scheme, t)
     if v is None and scheme == "fw_index" and (m := _FWI_BARE.match(t)):
         return True, ".".join(f"{int(x):02d}" for x in m.groups()), ""  # no index known: stored, compared as unknown
+    if v is None and scheme == "fw_index" and (m := _FWI_FULL.match(t)):
+        return True, "{:02d}.{:02d}.{:02d}({})".format(*(int(x) for x in m.groups())), ""  # a variant (70): the same
     if v is None:
         return False, t, "format"
     if scheme == "generic" and strict_problem(t):
@@ -467,6 +550,8 @@ EXAMPLES = {
     "sap": "S4CORE 108 · SAP_BASIS 758",
     "build": "14.6 Build 14600",
     "fw_index": "04.06.03(28)",
+    "agesa": "GenoaPI 1.0.0.E",
+    "fos": "9.2.1c2",
     "distro": "12 · 9.4 · 24.04",
     "cloud": "",
     "generic": "8.3.14",
@@ -485,7 +570,7 @@ def in_range(v: V, *, start: V | None = None, start_incl: bool = True, end: V | 
 
 
 # Windows: which build belongs to which product name in the CPE dictionary (NVD lists Windows CVEs per release)
-WINDOWS_SERVER = {14393: "windows_server_2016", 17763: "windows_server_2019", 20348: "windows_server_2022", 25398: "windows_server_2022_23h2", 26100: "windows_server_2025"}
+WINDOWS_SERVER = {7601: "windows_server_2008", 9200: "windows_server_2012", 9600: "windows_server_2012", 14393: "windows_server_2016", 17763: "windows_server_2019", 20348: "windows_server_2022", 25398: "windows_server_2022_23h2", 26100: "windows_server_2025"}
 WINDOWS_CLIENT = {
     14393: "windows_10_1607",
     17763: "windows_10_1809",
@@ -495,6 +580,7 @@ WINDOWS_CLIENT = {
     22631: "windows_11_23h2",
     26100: "windows_11_24h2",
     26200: "windows_11_25h2",
+    28000: "windows_11_26h1",
 }
 
 

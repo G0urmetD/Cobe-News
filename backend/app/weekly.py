@@ -2,10 +2,12 @@
 time zone (Monday 08:00 Europe/Berlin); members who switched it on for themselves (Hersteller-News meiner Produkte –
 off by default), with an active account and an e-mail address, get one mail a week about the team's products.
 
-- **Content** of the seven days before: new vulnerabilities by severity (the most severe listed), own versions affected
-  now, advisory changes with an effect on them, EOL within 90 days, new versions – each with a link into Cobe News.
-  A confirmed finding (app/finding_confirm.py) is handled: neither among the new ones nor counted as affecting.
-  HTML and a text alternative as the other mails; every value from the feeds is escaped (Jinja autoescape) or plain text.
+- **Content** since the team's previous review (at most 14 days; the first one: the seven days before) – no day left
+  out or told twice when the weekday moves or a review comes late; the mail says the period. New vulnerabilities by
+  severity (the most severe listed), own versions affected now, advisory changes with an effect on them, EOL within 90
+  days, new versions – each with a link into Cobe News. A confirmed finding (app/finding_confirm.py) is handled:
+  neither among the new ones nor counted as affecting. HTML and a text alternative as the other mails; every value
+  from the feeds is escaped (Jinja autoescape) or plain text.
 - **Exactly once** per team, person and ISO week (team_weekly_sends, keyed): queued once per week (team_weekly.last_week),
   claimed (pending → sending) and committed before the mail goes out – a restart or a crash in between never sends it
   twice (a row left at "sending" is marked failed after an hour). Retried only after a failure that certainly delivered
@@ -40,7 +42,8 @@ ROUND_S = 20.0
 CLAIM = 25  # rows claimed and committed together
 TRIES = 5
 STALE = timedelta(hours=1)
-WINDOW = timedelta(days=7)
+WINDOW = timedelta(days=7)  # of a team's first review; later ones: since the previous one (_start)
+WINDOW_MAX = timedelta(days=14)
 EOL_DAYS = 90
 LIST = 8
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -61,8 +64,10 @@ TEXTS = {
         "versions": "Neue Versionen",
         "version_line": "{product} {version} → {latest}",
         "review": "Versionen zu prüfen",
-        "review_lead": "Seit über {days} Tagen nicht bestätigt – läuft das noch so? In Vendor News bestätigen oder ändern.",
+        "review_lead": "Seit über {days} Tagen nicht bestätigt oder unklar – läuft das noch so? In Vendor News bestätigen oder ändern.",
         "review_line": "{product} {version}: seit {n} Tagen nicht bestätigt",
+        "review_unlisted": "{product} {version}: Version unbekannt – in keiner Quelle zu finden",
+        "review_invalid": "{product} {version}: keine gültige Version dieses Produkts",
         "none": "Nichts.",
         "more": "… und {n} weitere",
         "open": "Öffnen",
@@ -88,8 +93,10 @@ TEXTS = {
         "versions": "New versions",
         "version_line": "{product} {version} → {latest}",
         "review": "Versions to review",
-        "review_lead": "Not confirmed for more than {days} days – still running like this? Confirm or change them in Vendor News.",
+        "review_lead": "Not confirmed for more than {days} days or unclear – still running like this? Confirm or change them in Vendor News.",
         "review_line": "{product} {version}: not confirmed for {n} days",
+        "review_unlisted": "{product} {version}: unknown version – no source names it",
+        "review_invalid": "{product} {version}: not a valid version of this product",
         "none": "Nothing.",
         "more": "… and {n} more",
         "open": "Open",
@@ -354,8 +361,12 @@ async def _one(db: AsyncSession, smtp: dict, cache: dict, team_id: uuid.UUID, us
         try:
             await delivery_log.record(db, error=exc, started=started, **logged)
             again = exc.category in teams.WELCOME_RETRY and tries < TRIES
-            await _done(db, team_id, user_id, week, status="pending" if again else "failed", error=exc.category)
+            own = exc.category == "deferred" and bool(exc.refused)  # the server puts off this recipient: only this mail waits
+            later = {"claimed_at": notify._failure(max(tries - 1, 0), exc, datetime.now(UTC))["next_try_at"]} if own and again else {}
+            await _done(db, team_id, user_id, week, status="pending" if again else "failed", error=exc.category, **later)
             log.info("weekly: not sent (%s)", exc.category)
+            if own:
+                return False
             until = await _pause(db, tries, exc, datetime.now(UTC)) if exc.category in teams.WELCOME_RETRY else None
         except Exception:  # noqa: BLE001 - the state could not be written: left at "sending" (failed after STALE)
             await db.rollback()
@@ -435,12 +446,20 @@ async def _eol(db: AsyncSession, follows: list[VendorFollow], today: date) -> li
     return sorted(out, key=lambda x: x["date"])
 
 
+async def _start(db: AsyncSession, team_id: uuid.UUID, until: datetime) -> datetime:
+    """Where the review queued at `until` starts: where the team's previous one ended (the newest that went out), at
+    most WINDOW_MAX ago – the first one WINDOW."""
+    sent = select(func.max(TeamWeeklySend.created_at)).where(TeamWeeklySend.team_id == team_id, TeamWeeklySend.status == "sent", TeamWeeklySend.created_at < until)
+    last = await db.scalar(sent)
+    return max(last, until - WINDOW_MAX) if last is not None else until - WINDOW
+
+
 async def content(db: AsyncSession, team_id: uuid.UUID, until: datetime) -> dict:
-    """What the review of a team says for the seven days before `until`."""
+    """What the review of a team says for the time since the previous one (_start) up to `until`."""
     from app import finding_confirm, personal
     from app import vendor as vendor_svc
 
-    since = until - WINDOW
+    since = await _start(db, team_id, until)
     follows = list(await db.scalars(select(VendorFollow).join(TeamProduct, TeamProduct.follow_id == VendorFollow.id).where(TeamProduct.team_id == team_id, VendorFollow.enabled.is_(True))))
     labels = {f.product: ((vendor_svc.product_of(f) or {}).get("label") or f.product) for f in follows}
     base = get_config().base_url
@@ -499,6 +518,12 @@ async def content(db: AsyncSession, team_id: uuid.UUID, until: datetime) -> dict
     }
 
 
+def _why(v: dict) -> str:
+    """The text of a version to review: why it is on the list."""
+    odd = v.get("unlisted")
+    return "review_invalid" if v.get("invalid") else "review_unlisted" if odd and not odd["confirmed"] else "review_line"
+
+
 async def _review(db: AsyncSession, follows: list[VendorFollow], labels: dict[str, str], until: datetime, base: str) -> dict | None:
     """"Versionen zu prüfen" (app/catalog_care.py): the team's versions not confirmed within the interval – the
     reminder of the people responsible, once a week with the review. None: the review of versions is off."""
@@ -512,8 +537,8 @@ async def _review(db: AsyncSession, follows: list[VendorFollow], labels: dict[st
         key = x["product"]["key"]
         for v in x["versions"]:
             version = v["version"] + (f" ({v['label']})" if v["label"] else "")
-            items.append({"product": labels.get(key, key), "version": version, "n": v["age_days"], "link": f"{base}/vendor?product={key}&view=versions"})
-    return {"days": days, "items": sorted(items, key=lambda x: -x["n"])}
+            items.append({"product": labels.get(key, key), "version": version, "n": v["age_days"], "why": _why(v), "link": f"{base}/vendor?product={key}&view=versions"})
+    return {"days": days, "items": sorted(items, key=lambda x: (x["why"] == "review_line", -x["n"]))}  # the unclear ones first
 
 
 def _date(d: datetime | date, lang: str) -> str:
@@ -548,7 +573,7 @@ def render(team: str, week: str, c: dict, lang: str) -> tuple[str, str, str]:
         items, more = capped(c[key], line)
         sections.append({"title": tx[key], "lead": "" if items else tx["none"], "items": items, "more": more})
     if c.get("review") is not None:  # the review of versions is on: what the team should confirm
-        items, more = capped(c["review"]["items"], lambda x: tx["review_line"].format(product=x["product"], version=x["version"], n=x["n"]))
+        items, more = capped(c["review"]["items"], lambda x: tx[x["why"]].format(product=x["product"], version=x["version"], n=x["n"]))
         sections.append({"title": tx["review"], "lead": tx["review_lead"].format(days=c["review"]["days"]) if items else tx["none"], "items": items, "more": more})
     url = get_config().base_url + "/vendor"
     for s in sections:

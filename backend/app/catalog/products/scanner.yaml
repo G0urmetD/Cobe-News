@@ -10,12 +10,36 @@
   cpes: [a:tenable:nessus]
   kw: [Nessus]
   example: 10.8.4
+  # The download page always names the newest release (the release notes have one page per year); older lines from
+  # release notes and lifecycle matrix; 11.0.0 is early access only.
+  releases: {page: 'https://www.tenable.com/downloads/nessus', pattern: 'Nessus - (?P<version>\d+\.\d+\.\d+)(?:[\s\S]{0,400}?Release Date:\s*(?P<date>[A-Z][a-z]{2} \d{1,2}, \d{4}))?'}
+  lines:
+    source: https://docs.tenable.com/pdfs/product-lifecycle-management/tenable-software-release-lifecycle-matrix.pdf
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.9", latest: "10.9.6", released: "2025-06-30", eoas: "2026-12-31", eol: "2027-06-30"}
+      - {name: "10.10", latest: "10.10.3", released: "2025-10-14", eoas: "2027-04-30", eol: "2027-10-31"}
+      - {name: "10.11", latest: "10.11.4", released: "2025-11-20", eoas: "2027-05-31", eol: "2027-11-30"}
+      - {name: "10.12", latest: "10.12.7", released: "2026-04-23", eoas: "2027-10-31", eol: "2028-04-30"}
 - key: tenable-agent
   label: Tenable Nessus Agent
   vendor: Tenable
   cpes: [a:tenable:nessus_agent]
+  cna: [[Tenable, Agent], [tenable, nessus agent]]
   kw: [Nessus Agent]
   example: 10.8.2
+  # The download page always names the newest release; older lines from release notes and lifecycle matrix (10.8 is "End
+  # of Life" there without a date).
+  releases: {page: 'https://www.tenable.com/downloads/nessus-agents', pattern: 'Nessus Agents - (?P<version>\d+\.\d+\.\d+)(?![\d.])'}
+  lines:
+    source: https://docs.tenable.com/pdfs/product-lifecycle-management/tenable-software-release-lifecycle-matrix.pdf
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.8", latest: "10.8.5"}
+      - {name: "10.9", latest: "10.9.3", released: "2025-06-12", eoas: "2026-12-31", eol: "2027-06-30"}
+      - {name: "11.0", latest: "11.0.4", released: "2025-09-15", eoas: "2027-03-31", eol: "2027-09-30"}
+      - {name: "11.1", latest: "11.1.4", released: "2026-01-21", eoas: "2027-08-31", eol: "2028-02-29"}
+      - {name: "11.2", latest: "11.2.4", released: "2026-05-26", eoas: "2028-03-31", eol: "2028-09-30"}
 - key: greenbone
   label: Greenbone / OpenVAS
   vendor: Greenbone
@@ -25,12 +49,23 @@
   kw: [Greenbone, OpenVAS]
   aliases: [OpenVAS, GVM, gvmd, Greenbone Community Edition]
   example: "22.4"
+  # Greenbone OS lines (appliance, OPENVAS SCAN); the Community Edition has no supported lines, its components count
+  # separately.
+  releases: {page: 'https://www.greenbone.net/en/roadmap-lifecycle/', pattern: 'OPENVAS SCAN \d+\.\d+\s+(?:Current Patch Level:|[A-Z][a-z]+(?: [A-Za-z]+)?)\s+(?P<version>\d+\.\d+\.\d+) \((?P<date>\d{4}-\d{2}-\d{2})\)'}
+  lines:
+    source: https://www.greenbone.net/en/roadmap-lifecycle/
+    checked: "2026-12-19"
+    rows:
+      - {name: "24.10", released: "2025-02-03", eol: "2027-04-30"}
+      - {name: "25.0", released: "2025-12-19"}
 - key: qualys-agent
   label: Qualys Cloud Agent
   vendor: Qualys
   cpes: [a:qualys:cloud_agent]
   kw: [Qualys Cloud Agent, Qualys]
   example: 6.1.0
+  # Release notes index, Windows agent; Linux, macOS and Unix agents count on their own and are left out.
+  releases: {page: 'https://www.qualys.com/documentation/release-notes', pattern: 'Cloud Agent Windows (?P<version>\d+\.\d+(?:\.\d+)?)(?![\d.])'}
 
 # ---------------------------------------------------------------- added 0.1.47 – AD/M365 assessment tools: no CPE and no CVE in NVD (checked 2026-11-03), news only
 - key: pingcastle
@@ -47,6 +82,8 @@
   cpes: []
   kw: [Purple Knight]
   hint: nocpe
+  # The download page names the current Community version; only the newest is offered.
+  releases: {page: 'https://www.semperis.com/purple-knight/', pattern: 'Version: Purple Knight (?P<version>\d+\.\d+)(?![\d.])', lines: 1}
 - key: gpozaurr
   label: GPOZaurr
   vendor: Evotec

@@ -2,27 +2,28 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { useQueryClient } from "@tanstack/react-query"
-import {
-  Bell,
-  ChevronDown,
-  Copy,
-  FlaskConical,
-  Hash,
-  KeyRound,
-  Loader2,
-  Mail,
-  MessageCircle,
-  MessageSquareText,
-  MessagesSquare,
-  Pencil,
-  Plus,
-  RadioTower,
-  Send,
-  Smartphone,
-  Trash2,
-  Webhook,
-  XCircle,
-} from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { Alert20Regular } from "@fluentui/react-icons/headless/svg/alert"
+import { Beaker16Regular } from "@fluentui/react-icons/headless/svg/beaker"
+import { Chat20Regular } from "@fluentui/react-icons/headless/svg/chat"
+import { ChatLock20Regular } from "@fluentui/react-icons/headless/svg/chat-lock"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
+import { CommentMultiple20Regular } from "@fluentui/react-icons/headless/svg/comment-multiple"
+import { CommentText20Regular } from "@fluentui/react-icons/headless/svg/comment-text"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { DismissCircle16Regular } from "@fluentui/react-icons/headless/svg/dismiss-circle"
+import { Edit16Regular } from "@fluentui/react-icons/headless/svg/edit"
+import { Key16Regular } from "@fluentui/react-icons/headless/svg/key"
+import { Live20Regular } from "@fluentui/react-icons/headless/svg/live"
+import { LockClosedKey20Regular } from "@fluentui/react-icons/headless/svg/lock-closed-key"
+import { Mail16Regular, Mail20Regular } from "@fluentui/react-icons/headless/svg/mail"
+import { Megaphone20Regular } from "@fluentui/react-icons/headless/svg/megaphone"
+import { NumberSymbol20Regular } from "@fluentui/react-icons/headless/svg/number-symbol"
+import { Phone20Regular } from "@fluentui/react-icons/headless/svg/phone"
+import { PlugConnected20Regular } from "@fluentui/react-icons/headless/svg/plug-connected"
+import { Send20Regular } from "@fluentui/react-icons/headless/svg/send"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -31,9 +32,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet } from "@/components/ui/sheet"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
-import { Pill } from "@/components/cobe/badges"
+import { Tone } from "@/components/cobe/badges"
 import { confirmAction } from "@/components/cobe/confirm"
-import { EmptyState, Section } from "@/components/cobe/common"
+import { EmptyState, MessageBar, Note, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Explained } from "@/components/cobe/explained"
 import { Field, ToggleRow } from "@/components/cobe/form"
@@ -45,8 +46,8 @@ import {
   type ChannelForm,
   MAX_RECIPIENTS,
   badRecipients,
+  channelProblem,
   channelProblems,
-  errorCategoryText,
   NTFY_TAGS_MAX,
   hasServer,
   hasUrl,
@@ -55,6 +56,7 @@ import {
   needsSecretsAgain,
   parseRecipients,
   randomSecret,
+  refusedText,
   sendError,
   smtpReady,
   smtpTarget,
@@ -69,17 +71,21 @@ import { confirmDiscard } from "@/lib/unsaved"
 import { ChannelLog, HealthBadge } from "@/pages/settings-delivery-log"
 import { IntegrationSheetContent, Loading, SaveBar, SheetActions, SheetBody, SheetLoading, StaleNotice } from "@/pages/settings-shared"
 import { iso } from "@/lib/bidi"
+import { threemaSummary } from "@/lib/threema"
+import { BroadcastFields, ThreemaChannelFields, ThreemaGatewayLine, ThreemaGatewayPane } from "@/pages/settings-threema"
 
 const ICON: Record<ChannelType, React.ElementType> = {
-  email: Mail,
-  teams: MessagesSquare,
-  slack: Hash,
-  discord: MessageCircle,
-  telegram: Send,
-  webhook: Webhook,
-  ntfy: Bell,
-  gotify: Smartphone,
-  mattermost: MessageSquareText,
+  email: Mail20Regular,
+  teams: CommentMultiple20Regular,
+  slack: NumberSymbol20Regular,
+  discord: Chat20Regular,
+  telegram: Send20Regular,
+  webhook: PlugConnected20Regular,
+  ntfy: Alert20Regular,
+  gotify: Phone20Regular,
+  mattermost: CommentText20Regular,
+  threema: ChatLock20Regular,
+  threema_bc: Megaphone20Regular,
 }
 // the section of the handbook (/docs/benachrichtigungen#…) that explains a channel type
 const CHANNEL_HELP: Record<ChannelType, string> = {
@@ -92,6 +98,8 @@ const CHANNEL_HELP: Record<ChannelType, string> = {
   ntfy: "ntfy",
   gotify: "gotify",
   mattermost: "mattermost",
+  threema: "threema",
+  threema_bc: "threema-broadcast",
 }
 
 export function ChannelIcon({ type, className }: { type: ChannelType; className?: string }) {
@@ -147,7 +155,7 @@ function SendStatus({ c }: { c: NotifyChannel }) {
   const { t } = useTranslation()
   const smtp = useSmtp().data
   // one flowing line: on a phone it wraps like text instead of leaving the icon on a line of its own
-  const icon = <XCircle className="mr-1 inline size-3.5 align-[-3px]" />
+  const icon = <DismissCircle16Regular className="mr-1 inline size-3.5 align-[-3px]" />
   if (mailServerMissing(c, smtp))
     return (
       <p className="text-xs text-warning">
@@ -160,7 +168,7 @@ function SendStatus({ c }: { c: NotifyChannel }) {
     return (
       <p className="text-xs text-warning">
         {icon}
-        {errorCategoryText(t, c.last_error)}
+        {channelProblem(t, c)}
         {c.last_error_at && (
           <>
             {" "}
@@ -173,6 +181,13 @@ function SendStatus({ c }: { c: NotifyChannel }) {
             · {t("notify.nextTry")} <Ts at={next} rel />
           </span>
         )}
+      </p>
+    )
+  if (c.refused?.length)
+    return (
+      <p className="text-xs [overflow-wrap:anywhere] text-warning">
+        {icon}
+        {channelProblem(t, c)}
       </p>
     )
   return (
@@ -214,7 +229,8 @@ function TestChannelButton({ channel, iconOnly = false, disabled = false }: { ch
     setBusy(true)
     try {
       const r = await api.post<SendResult>(`/api/admin/notify/channels/${channel.id}/test`, { lang: uiLang(i18n.language) })
-      if (r.ok) toast.success(t("notify.testSent", { name: channel.name }))
+      if (r.ok && r.refused?.length) toast.warning(t("channels.testPartial", { names: r.refused.map((x) => refusedText(t, x)).join(", ") }))
+      else if (r.ok) toast.success(t("notify.testSent", { name: channel.name }))
       else toast.error(sendError(t, r))
     } catch (e) {
       toast.error(errorText(t, e))
@@ -227,11 +243,11 @@ function TestChannelButton({ channel, iconOnly = false, disabled = false }: { ch
   const title = noServer ? t("channels.mailMissing") : disabled ? t("notify.testSavedOnly") : t("notify.test")
   return iconOnly ? (
     <Button variant="ghost" size="icon-sm" disabled={busy || disabled || noServer} aria-label={t("notify.test")} title={title} onClick={() => void run()}>
-      {busy ? <Loader2 className="animate-spin" /> : <FlaskConical />}
+      {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Beaker16Regular />}
     </Button>
   ) : (
     <Button variant="outline" disabled={busy || disabled || noServer} onClick={() => void run()} title={disabled || noServer ? title : undefined}>
-      {busy ? <Loader2 className="animate-spin" /> : <FlaskConical />} {t("notify.test")}
+      {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Beaker16Regular />} {t("notify.test")}
     </Button>
   )
 }
@@ -285,6 +301,17 @@ export function ChannelsPane() {
       toast.error(errorText(t, e))
     }
   }
+  // the Threema Gateway's drawer – from its line above the channels, or from a Threema channel's drawer
+  const [gatewayOpen, setGatewayOpen] = useState(() => params.get("tab") === "threema")
+  const openGateway = () => {
+    if (!sheet.open) return setGatewayOpen(true)
+    void confirmDiscard().then((ok) => ok && (setSheet((s) => ({ ...s, open: false })), setGatewayOpen(true)))
+  }
+  const closeGateway = () => {
+    setGatewayOpen(false)
+    if (params.get("tab") === "threema") setParams({}, { replace: true })
+  }
+  const summary = (c: NotifyChannel) => (c.type === "threema" || c.type === "threema_bc" ? threemaSummary(t, c) : targetSummary(c))
   if (!q.data) return <Loading error={q.error} onRetry={q.refetch} />
   const channel = sheet.id ? (q.data.find((c) => c.id === sheet.id) ?? null) : null
   // a new e-mail channel while no mail server is set up: the server first, in the same drawer
@@ -300,7 +327,7 @@ export function ChannelsPane() {
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button size="sm">
-                  <Plus /> {t("channels.add")} <ChevronDown />
+                  <Add16Regular /> {t("channels.add")} <ChevronDown16Regular />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
@@ -323,24 +350,23 @@ export function ChannelsPane() {
             </p>
           )
         )}
+        <ThreemaGatewayLine needed={q.data.some((c) => c.type === "threema")} onEdit={openGateway} />
         {q.data.length === 0 ? (
           <div className="p-5">
-            <EmptyState icon={RadioTower} title={t("channels.emptyTitle")} text={t("channels.emptyText")} />
+            <EmptyState icon={Live20Regular} title={t("channels.emptyTitle")} text={t("channels.emptyText")} />
           </div>
         ) : (
           <ul className="divide-y">
             {q.data.map((c) => (
               <li key={c.id} className="flex items-start gap-3 px-5 py-3">
-                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
-                  <ChannelIcon type={c.type} className="size-4" />
-                </span>
+                <ChannelIcon type={c.type} className="mt-px size-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                     {c.name}
-                    <Pill color="--muted-foreground">{t(`notify.channel.${c.type}`)}</Pill>
+                    <Tone color="--muted-foreground">{t(`notify.channel.${c.type}`)}</Tone>
                   </p>
-                  <p className="truncate font-mono text-xs text-muted-foreground" title={targetSummary(c)}>
-                    {targetSummary(c)}
+                  <p className="truncate font-mono text-xs text-muted-foreground" title={summary(c)}>
+                    {summary(c)}
                   </p>
                   <UsedBy c={c} />
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -351,10 +377,10 @@ export function ChannelsPane() {
                 <div className="flex shrink-0 items-center gap-1">
                   <TestChannelButton channel={c} iconOnly />
                   <Button variant="ghost" size="icon-sm" aria-label={t("common.edit")} title={t("common.edit")} onClick={() => openEdit(c)}>
-                    <Pencil />
+                    <Edit16Regular />
                   </Button>
                   <Button variant="ghost" size="icon-sm" aria-label={t("common.remove")} title={t("common.remove")} onClick={() => void remove(c)}>
-                    <Trash2 />
+                    <Delete16Regular />
                   </Button>
                 </div>
               </li>
@@ -373,7 +399,7 @@ export function ChannelsPane() {
           {(sheet.id && !channel) || (sheet.type === "email" && !smtp.data) ? (
             <SheetLoading error={sheet.type === "email" ? smtp.error : undefined} onRetry={() => void smtp.refetch()} />
           ) : serverFirst ? (
-            <SmtpPane intro={<p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs leading-relaxed">{t("channels.mailFirst")}</p>} />
+            <SmtpPane intro={<MessageBar kind="info">{t("channels.mailFirst")}</MessageBar>} />
           ) : (
             <ChannelEditor
               key={sheet.key}
@@ -386,13 +412,24 @@ export function ChannelsPane() {
               }
               onStale={refresh}
               onSmtp={openSmtp}
+              onGateway={openGateway}
               onCancel={() => void confirmDiscard().then((ok) => ok && setSheet((s) => ({ ...s, open: false })))}
             />
           )}
         </IntegrationSheetContent>
       </Sheet>
+      <Sheet open={gatewayOpen} onOpenChange={(o) => !o && void confirmDiscard().then((ok) => ok && closeGateway())}>
+        <IntegrationSheetContent
+          icon={LockClosedKey20Regular}
+          title={t("threema.gateway.title")}
+          description={t("threema.gateway.desc")}
+          help={{ chapter: "benachrichtigungen", section: "threema-gateway" }}
+        >
+          <ThreemaGatewayPane />
+        </IntegrationSheetContent>
+      </Sheet>
       <Sheet open={smtpOpen} onOpenChange={(o) => !o && void confirmDiscard().then((ok) => ok && closeSmtp())}>
-        <IntegrationSheetContent icon={Mail} title={t("settings.tab.smtp")} description={t("notify.smtpHint")} help={{ chapter: "benachrichtigungen", section: "e-mail" }}>
+        <IntegrationSheetContent icon={Mail20Regular} title={t("settings.tab.smtp")} description={t("notify.smtpHint")} help={{ chapter: "benachrichtigungen", section: "e-mail" }}>
           <SmtpPane />
         </IntegrationSheetContent>
       </Sheet>
@@ -406,14 +443,14 @@ function MailServerLine({ smtp, needed, onEdit }: { smtp: SmtpSettings; needed: 
   const ready = smtpReady(smtp)
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b px-5 py-3">
-      <Mail className="size-4 shrink-0 text-muted-foreground" />
+      <Mail16Regular className="size-4 shrink-0 text-muted-foreground" />
       <span className="text-sm font-medium">{t("channels.mailServer")}</span>
       {smtp.host && <span className="min-w-0 font-mono text-xs [overflow-wrap:anywhere] text-muted-foreground">{smtpTarget(smtp)}</span>}
-      <Pill color={ready ? "--success" : needed ? "--warning" : "--muted-foreground"} dot title={ready ? undefined : t("channels.mailNotReadyHint")}>
+      <Tone color={ready ? "--success" : needed ? "--warning" : "--muted-foreground"} dot title={ready ? undefined : t("channels.mailNotReadyHint")}>
         {ready ? t("channels.mailReady") : t("channels.mailNotReady")}
-      </Pill>
+      </Tone>
       <Button variant="outline" size="sm" className="ml-auto" onClick={onEdit}>
-        <Pencil /> {ready ? t("common.edit") : t("settings.int.configure")}
+        <Edit16Regular /> {ready ? t("common.edit") : t("settings.int.configure")}
       </Button>
     </div>
   )
@@ -426,6 +463,7 @@ function ChannelEditor({
   channel,
   onSaved,
   onSmtp,
+  onGateway,
   onCancel,
   onReload,
   onStale,
@@ -434,6 +472,7 @@ function ChannelEditor({
   channel: NotifyChannel | null
   onSaved: (c: NotifyChannel) => void
   onSmtp: () => void
+  onGateway: () => void
   onCancel: () => void
   /** a fresh form on the channel as it is stored now */
   onReload: () => void
@@ -441,8 +480,8 @@ function ChannelEditor({
   onStale: () => void
 }) {
   const { t } = useTranslation()
-  const [f, setF] = useState<ChannelForm>(() => initialForm(channel))
-  const [start] = useState(() => JSON.stringify(toChannelIn(type, initialForm(channel), channel)))
+  const [f, setF] = useState<ChannelForm>(() => initialForm(channel, type))
+  const [start] = useState(() => JSON.stringify(toChannelIn(type, initialForm(channel, type), channel)))
   // the stored state this edit is made on – another admin's save in between makes the server refuse it (409 stale)
   const [version] = useState(channel?.version)
   const [stale, setStale] = useState(false)
@@ -501,9 +540,11 @@ function ChannelEditor({
           {type === "telegram" && <TelegramFields f={f} set={set} channel={channel} shown={shown} />}
           {type === "webhook" && <WebhookFields f={f} set={set} channel={channel} problems={problems} />}
           {hasServer(type) && <PushFields type={type} f={f} set={set} channel={channel} shown={shown} />}
+          {type === "threema" && <ThreemaChannelFields channel={channel} onGateway={onGateway} />}
+          {type === "threema_bc" && <BroadcastFields f={f} set={set} channel={channel} shown={shown} />}
           {channel && (
-            <div className="space-y-1 rounded-lg border p-3">
-              <p className="text-xs font-medium">{t("channels.status")}</p>
+            <div className="space-y-1 border-t pt-4">
+              <p className="text-sm font-semibold">{t("channels.status")}</p>
               <SendStatus c={channel} />
               <HealthBadge c={channel} />
               <UsedBy c={channel} />
@@ -531,16 +572,19 @@ function SetupHint({ type, onSmtp }: { type: ChannelType; onSmtp: () => void }) 
   return (
     <>
       {missing && (
-        <div className="space-y-1.5 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-          <p className="font-medium">{t("channels.mailMissing")}</p>
-          <p className="leading-relaxed">{t("channels.mailNotReadyHint")}</p>
-          <Button variant="outline" size="sm" onClick={onSmtp}>
-            <Mail /> {t("channels.toMailServer")}
-          </Button>
-        </div>
+        <MessageBar
+          title={t("channels.mailMissing")}
+          actions={
+            <Button variant="outline" size="sm" onClick={onSmtp}>
+              <Mail16Regular /> {t("channels.toMailServer")}
+            </Button>
+          }
+        >
+          <p>{t("channels.mailNotReadyHint")}</p>
+        </MessageBar>
       )}
-      <div className="space-y-1.5 rounded-lg bg-muted/60 p-3 text-xs">
-        <p className="font-medium">{t("channels.setupTitle")}</p>
+      <section className="space-y-1 text-xs">
+        <p className="text-sm font-semibold">{t("channels.setupTitle")}</p>
         <p className="leading-relaxed whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">{t(`channels.setup.${type}`)}</p>
         {type === "email" && smtp && !missing && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -552,7 +596,7 @@ function SetupHint({ type, onSmtp }: { type: ChannelType; onSmtp: () => void }) 
             </Button>
           </p>
         )}
-      </div>
+      </section>
     </>
   )
 }
@@ -670,7 +714,7 @@ function PushFields({
   )
   return (
     <>
-      {needsSecretsAgain(f, channel) && <p className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">{t("channels.push.secretsAgain")}</p>}
+      {needsSecretsAgain(f, channel) && <MessageBar>{t("channels.push.secretsAgain")}</MessageBar>}
       <Field label={<Explained label={t("channels.push.server")} text={t(`channels.push.serverHint.${type}`)} />} hint={serverError ?? t("channels.push.serverFormat")}>
         <Input
           value={f.server_url}
@@ -722,7 +766,7 @@ function PushFields({
           />
         </Field>
       )}
-      <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">{t(`channels.push.priority.${type}`)}</p>
+      <Note>{t(`channels.push.priority.${type}`)}</Note>
     </>
   )
 }
@@ -741,7 +785,7 @@ function WebhookFields({ f, set, channel, problems }: Part & { channel: NotifyCh
   }
   return (
     <>
-      {needsSecretsAgain(f, channel) && <p className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">{t("channels.secretRequired")}</p>}
+      {needsSecretsAgain(f, channel) && <MessageBar>{t("channels.secretRequired")}</MessageBar>}
       <ToggleRow
         label={t("channels.allowHttp")}
         description={t("channels.allowHttpHint")}
@@ -749,7 +793,7 @@ function WebhookFields({ f, set, channel, problems }: Part & { channel: NotifyCh
         onCheckedChange={(x) => set({ allow_http: x })}
         className="py-0"
       />
-      {f.allow_http && <p className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">{t("channels.allowHttpWarn")}</p>}
+      {f.allow_http && <MessageBar>{t("channels.allowHttpWarn")}</MessageBar>}
       <ToggleRow
         label={<Explained label={t("channels.useProxy")} text={t("channels.useProxyExplained")} />}
         description={t("channels.useProxyHint")}
@@ -780,11 +824,11 @@ function WebhookFields({ f, set, channel, problems }: Part & { channel: NotifyCh
             />
             {revealed && f.hmac_secret && (
               <Button variant="outline" size="icon" aria-label={t("common.copy")} title={t("common.copy")} onClick={() => void copyWithToast(f.hmac_secret)}>
-                <Copy />
+                <Copy16Regular />
               </Button>
             )}
             <Button variant="outline" onClick={generate}>
-              <KeyRound /> {t("channels.generate")}
+              <Key16Regular /> {t("channels.generate")}
             </Button>
           </div>
         </Field>
@@ -820,12 +864,13 @@ function WebhookFields({ f, set, channel, problems }: Part & { channel: NotifyCh
       </ToggleRow>
       <div className="space-y-2">
         <Button variant="ghost" size="sm" onClick={() => setExample(!example)} aria-expanded={example}>
-          <ChevronDown className={example ? "rotate-180 transition-transform" : "transition-transform"} /> {example ? t("channels.exampleHide") : t("channels.exampleShow")}
+          <ChevronDown16Regular className={example ? "rotate-180 transition-transform" : "transition-transform"} />{" "}
+          {example ? t("channels.exampleHide") : t("channels.exampleShow")}
         </Button>
         {example && (
           <div className="space-y-1.5">
             <p className="text-xs text-muted-foreground">{t("channels.exampleHint")}</p>
-            <pre className="max-h-64 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-[11px] leading-relaxed">{EXAMPLE_PAYLOAD}</pre>
+            <pre className="max-h-64 overflow-auto rounded-md border bg-surface-2 p-3 font-mono text-[11px] leading-relaxed">{EXAMPLE_PAYLOAD}</pre>
           </div>
         )}
       </div>
@@ -916,7 +961,7 @@ function SmtpForm({ initial, intro, onReload }: { initial: SmtpSettings; intro?:
             </Select>
           </Field>
         </div>
-        {v.encryption === "none" && <p className="rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">{t("notify.smtpPlainWarn")}</p>}
+        {v.encryption === "none" && <MessageBar>{t("notify.smtpPlainWarn")}</MessageBar>}
         {v.encryption !== "none" && (
           <ToggleRow
             label={t("notify.smtpVerify")}
@@ -951,7 +996,7 @@ function SmtpForm({ initial, intro, onReload }: { initial: SmtpSettings; intro?:
             <Input value={v.from_name} onChange={(e) => setV({ ...v, from_name: e.target.value })} maxLength={100} />
           </Field>
         </div>
-        <div className="space-y-2 rounded-lg border border-dashed p-3">
+        <div className="border-t pt-4">
           <Field label={t("notify.smtpTestTo")} hint={t("notify.smtpTestHint")}>
             <Input value={to} onChange={(e) => setTo(e.target.value.trim())} placeholder="du@corp.example" />
           </Field>
@@ -959,7 +1004,7 @@ function SmtpForm({ initial, intro, onReload }: { initial: SmtpSettings; intro?:
       </SheetBody>
       <SheetActions>
         <Button variant="outline" disabled={busy !== null || !v.host || !v.from_addr || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)} onClick={() => void test()}>
-          {busy === "test" ? <Loader2 className="animate-spin" /> : <FlaskConical />} {t("notify.smtpTest")}
+          {busy === "test" ? <SpinnerIos16Regular className="animate-spin" /> : <Beaker16Regular />} {t("notify.smtpTest")}
         </Button>
         <SaveBar busy={busy === "save"} dirty={dirty} disabled={!valid || stale} onSave={() => void save()} />
       </SheetActions>

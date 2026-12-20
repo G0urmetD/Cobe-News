@@ -10,16 +10,16 @@
 - key: windows
   label: Microsoft Windows (Client)
   vendor: Microsoft
-  cpes: [o:microsoft:windows_10_22h2, o:microsoft:windows_11_23h2, o:microsoft:windows_11_24h2, o:microsoft:windows_11_25h2]
+  cpes: [o:microsoft:windows_10_22h2, o:microsoft:windows_11_23h2, o:microsoft:windows_11_24h2, o:microsoft:windows_11_25h2, o:microsoft:windows_10_1607, o:microsoft:windows_10_1809, o:microsoft:windows_11_26h1]
   scheme: windows
-  cna: [[Microsoft, Windows 1]]
+  cna: [[Microsoft, Windows 10], [Microsoft, Windows 11]]
   kw: [Windows 10, Windows 11]
   example: 10.0.26100.2605
   hint: windows
 - key: windows-server
   label: Microsoft Windows Server
   vendor: Microsoft
-  cpes: [o:microsoft:windows_server_2016, o:microsoft:windows_server_2019, o:microsoft:windows_server_2022, o:microsoft:windows_server_2025]
+  cpes: [o:microsoft:windows_server_2016, o:microsoft:windows_server_2019, o:microsoft:windows_server_2022, o:microsoft:windows_server_2025, o:microsoft:windows_server_2022_23h2]
   scheme: windows
   cna: [[Microsoft, Windows Server]]
   kw: [Windows Server]
@@ -47,6 +47,7 @@
   hint: distro
 - key: sles
   vendor: SUSE
+  cpes: [o:suse:linux_enterprise_server, o:suse:suse_linux_enterprise_server]
   scheme: distro
   hint: distro
 - key: almalinux
@@ -55,6 +56,7 @@
   hint: distro
 - key: rocky-linux
   vendor: Rocky Linux
+  cpes: [o:rockylinux:rocky_linux]
   scheme: distro
   hint: distro
 - key: oracle-linux
@@ -85,6 +87,7 @@
   hint: distro
 - key: suse-linux-micro
   vendor: SUSE
+  cpes: [o:suse:linux_micro]
   scheme: distro
   hint: distro
 - key: photon
@@ -101,6 +104,15 @@
   aliases: [IGEL]
   example: "12.5.0"
   where: client_about
+  # IGEL knowledge base version list (12.8.0 is an LTS release) and IGEL's lifecycle page (OS 11 end of maintenance June
+  # 30, 2026; OS 12 next review December 2029).
+  releases: {page: 'https://kb.igel.com/en/igel-os-base-system/current', pattern: '(?m)^[ ]?(?P<version>1\d\.\d+\.\d+)(?: LTS)?[ ]?$', lines: 1}
+  lines:
+    source: https://kb.igel.com/en/igel-os-base-system/current
+    checked: "2026-12-19"
+    rows:
+      - {name: "12"}
+      - {name: "11", eol: "2026-06-30"}
 
 # ---------------------------------------------------------------- endoflife.date products: their vendor
 # (endoflife.date names none – the catalogue would show the first word of the label or the CPE's vendor)
@@ -114,6 +126,7 @@
   vendor: IBM
 - key: kde-plasma
   vendor: KDE
+  cpes: [a:kde:plasma-workspace]
 - key: lineageos
   vendor: LineageOS
 - key: linuxmint
@@ -122,6 +135,7 @@
   vendor: MX Linux
 - key: netbsd
   vendor: NetBSD
+  cna: [[netbsd, netbsd], [The NetBSD Foundation, NetBSD]]
 - key: nixos
   vendor: NixOS
 - key: openbsd
@@ -134,3 +148,13 @@
   vendor: Tor Project
 - key: yocto
   vendor: The Linux Foundation
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: ios
+  cna: [[Apple, iOS and iPadOS], [apple, iphone os]]
+- key: ipados
+  cna: [[Apple, iOS and iPadOS], [apple, ipados]]
+- key: watchos
+  cpes: [o:apple:watchos]
+- key: ibm-i
+  cpes: [o:ibm:i, a:ibm:i]
+  cna: [[IBM, i]]

@@ -149,6 +149,9 @@ async def fresh_db(tmp_path, monkeypatch):
     async with db.session() as s:
         await news.ensure_sources(s)  # as at the start of the app
     news._host_last.clear()
+    from app import auth_api
+
+    auth_api._oidc_starts.clear()  # 30 starts per address: a whole run would lock out its own last tests
     api.limits.manual_at = api.limits.test_at = -1e9
     notify_api._last_test.clear()
     notify_api._dry_at.clear()
@@ -176,6 +179,16 @@ async def fresh_db(tmp_path, monkeypatch):
     monkeypatch.setattr(bruteforce, "DELAY_STEP", 0.0)
     monkeypatch.setattr(notify, "transport", None)
     monkeypatch.setattr(entra, "transport", None)
+    from app import threema, threema_api, threema_broadcast, threema_channel, threema_link
+
+    # Threema (0.1.61): no transport unless a test mocks one; key cache, budgets and code limits of the previous test
+    monkeypatch.setattr(threema, "transport", None)
+    monkeypatch.setattr(threema_broadcast, "transport", None)
+    threema.reset()
+    threema_broadcast.reset()
+    threema_channel.reset()
+    threema_link.reset()
+    threema_api.reset()
     entra._jwks_cache.clear()
     entra._app_tokens.clear()
     yield

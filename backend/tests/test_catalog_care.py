@@ -230,6 +230,11 @@ async def test_weekly_review_lists_the_teams_versions_to_review(admin_client):
     assert c["review"]["days"] == 90 and [(x["version"], x["n"]) for x in c["review"]["items"]] == [("11.2.4-h23", 130)]
     subject, body, html = weekly.render("Netzwerk", "2026-W44", c, "de")
     assert "Versionen zu prüfen" in body and "seit 130 Tagen nicht bestätigt" in body and "Versionen zu prüfen" in html
+    # a version nobody has confirmed to exist says so – not "seit 0 Tagen nicht bestätigt" –, and comes first
+    items = [{"product": "TeamViewer", "version": "4.35", "n": 0, "why": weekly._why({"unlisted": {"confirmed": False}}), "link": "x"}, *c["review"]["items"]]
+    for lang, words in (("de", "4.35: Version unbekannt"), ("en", "4.35: unknown version")):
+        assert words in weekly.render("Netzwerk", "2026-W44", {**c, "review": {**c["review"], "items": items}}, lang)[1]
+    assert weekly._why({"unlisted": {"confirmed": True}}) == "review_line" and weekly._why({"invalid": "x"}) == "review_invalid"
     # the review of versions off: no section at all
     async with db.session() as s:
         await settings_store.put(s, "vendor", {**(await settings_store.get(s, "vendor")), "review_days": 0})

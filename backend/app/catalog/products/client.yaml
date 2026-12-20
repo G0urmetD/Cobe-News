@@ -12,6 +12,8 @@
   cna: [[Microsoft, Microsoft Edge (Chromium-based)]]
   kw: [Microsoft Edge]
   example: 131.0.2903.86
+  # Stable and Extended Stable release notes; the major is the line.
+  releases: {page: 'https://learn.microsoft.com/en-us/deployedge/microsoft-edge-relnote-stable-channel', pattern: 'Version (?P<version>\d+\.\d+\.\d+\.\d+): (?P<date>[A-Z][a-z]+ \d{1,2}, \d{4}) \((?:Extended )?Stable\)', lines: 1}
 - key: firefox  # the release channel (endoflife.date's product); Firefox ESR is its own product
   label: Mozilla Firefox  # endoflife.date says "Firefox" – named like Mozilla Firefox ESR and Mozilla Thunderbird
   vendor: Mozilla
@@ -19,6 +21,7 @@
   kw: [Firefox]  # the word NVD's keyword search and the related stories look for (the label was "Firefox" before)
   cpe_editions: [[a:mozilla:firefox, "*"], [a:mozilla:firefox, "-"]]  # the release channel; "esr" is Firefox ESR
   belongs: [{pattern: '(?i)esr\s*$', to: firefox-esr}]
+  excluded_names: [Firefox for iOS]
 - key: firefox-esr
   label: Mozilla Firefox ESR
   vendor: Mozilla
@@ -26,6 +29,7 @@
   eol: firefox
   cpe_editions: [[a:mozilla:firefox, esr]]  # NVD: firefox with sw_edition esr (older records: firefox_esr)
   cna: [[Mozilla, Firefox ESR], [Mozilla, Firefox]]
+  excluded_names: [Firefox for iOS]
   kw: [Firefox ESR]
   aliases: [Firefox Extended Support Release]
   example: 140.4.0esr
@@ -38,6 +42,8 @@
   kw: [Thunderbird]
   aliases: [Thunderbird ESR, Mozilla Thunderbird ESR]
   example: 128.5.2
+  # All releases and ESR releases of Thunderbird; the major is the line.
+  releases: {page: 'https://www.thunderbird.net/en-US/thunderbird/releases/', pattern: '(?m)^\s*(?P<version>\d{2,3}\.\d+(?:\.\d+){0,2})(?:esr)?\s*$', lines: 1}
 - key: adobe-acrobat
   label: Adobe Acrobat / Acrobat Reader
   vendor: Adobe
@@ -46,10 +52,18 @@
   kw: [Acrobat]
   example: 24.005.20320
   normalize: [two_digit_year]  # About may show 2024.005.20320 – advisories write 24.005.20320
+  # Continuous and Classic track; the support dates are those of Acrobat 2024 (Classic, 24.001).
+  releases: {page: 'https://www.adobe.com/devnet-docs/acrobatetk/tools/ReleaseNotesDC/index.html', pattern: '(?P<version>\d\d\.\d{3}\.\d{5}) (?:Planned|Optional|Out of cycle) update, (?P<date>[A-Z][a-z]{2,8} \d{1,2}, \d{4})'}
+  lines:
+    source: https://helpx.adobe.com/support/programs/eol-matrix.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "24.001", released: "2024-07-15", eol: "2029-07-15"}
 - key: 7-zip
   label: 7-Zip
   vendor: Igor Pavlov
   cpes: [a:7-zip:7-zip]
+  cna: [[ipavlov, "7-Zip"], [mcmilk, "7-Zip"], ["7-zip", "7-zip"]]
   kw: [7-Zip]
   example: "24.09"
   releases: {github: ip7z/7zip, lines: 1}  # tags 26.06 – YY.MM, only the newest is maintained: the year is the line (checked 2026-11-25)
@@ -57,8 +71,11 @@
   label: WinRAR
   vendor: RARLAB
   cpes: [a:rarlab:winrar]
+  cna: [[win.rar GmbH, WinRAR], [rarlab, winrar]]
   kw: [WinRAR]
   example: "7.01"
+  # What's new of every release; only the newest is maintained, the major is the line.
+  releases: {page: 'https://www.win-rar.com/whatsnew.html', pattern: '(?m)^\s*Version (?P<version>\d+\.\d+)\s*$', lines: 1}
 - key: office
   label: Microsoft Office / Microsoft 365 Apps
   vendor: Microsoft
@@ -73,10 +90,12 @@
   pattern_hint: office_build
 - key: libreoffice
   vendor: LibreOffice
+  cna: [[The Document Foundation, LibreOffice], [libreoffice, libreoffice]]
 - key: notepad-plus-plus
   label: Notepad++
   vendor: Notepad++
   cpes: [a:notepad-plus-plus:notepad\+\+]
+  cna: [[notepad-plus-plus, notepad-plus-plus], [notepad-plus-plus, notepad++]]
   kw: [Notepad++]
   example: 8.7.4
 - key: putty
@@ -85,24 +104,42 @@
   cpes: [a:putty:putty]
   kw: [PuTTY]
   example: "0.82"
+  # PuTTY's own change log; only the newest version is maintained.
+  releases: {page: 'https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html', pattern: '(?m)^\s*(?P<version>0\.\d{2})\s+\(released (?P<date>\d{4}-\d\d-\d\d)\)'}
 - key: winscp
   label: WinSCP
   vendor: WinSCP
   cpes: [a:winscp:winscp]
   kw: [WinSCP]
   example: 6.3.6
+  # Version history; unreleased, RC and beta versions are left out.
+  releases: {page: 'https://winscp.net/eng/docs/history', pattern: '(?m)^\s*(?P<version>\d+\.\d+(?:\.\d+)?)\s+(?P<date>20\d\d-\d\d-\d\d)\s*$'}
 - key: vlc
   label: VLC media player
   vendor: VideoLAN
   cpes: [a:videolan:vlc_media_player]
   kw: [VLC]
   example: 3.0.21
+  # VideoLAN's list of releases.
+  releases: {page: 'https://www.videolan.org/vlc/releases/', pattern: 'VLC (?:\d+\.\d+\.\d+/)?(?P<version>\d+\.\d+\.\d+)'}
 - key: outlook
   label: Microsoft Outlook (classic)
   vendor: Microsoft
   cpes: [a:microsoft:outlook]
   kw: [Outlook]
-  example: 16.0.18227.20162
+  example: 16.0.20625.20232
+  # Microsoft's build tables - 2611, 2610 and 2609 with the latest end of service of their channels, then the builds of
+  # Office LTSC 2024, LTSC 2021 and Office 2019.
+  lines:
+    source: https://learn.microsoft.com/en-us/officeupdates/update-history-microsoft365-apps-by-date
+    checked: "2026-12-19"
+    rows:
+      - {name: "16.0.20625", latest: "16.0.20625.20232", released: "2026-11-17", eol: "2027-06-08"}
+      - {name: "16.0.20527", latest: "16.0.20527.20288", eol: "2027-05-11"}
+      - {name: "16.0.20430", latest: "16.0.20430.20334", eol: "2027-01-12"}
+      - {name: "16.0.17932", latest: "16.0.17932.21216"}
+      - {name: "16.0.14334", latest: "16.0.14334.21116"}
+      - {name: "16.0.10417", latest: "16.0.10417.20251", eol: "2025-10-14"}
 
 # ---------------------------------------------------------------- added 0.1.45 (Katalog-Erweiterung)
 - key: citrix-workspace-app
@@ -115,6 +152,27 @@
   example: "2409"
   hint: citrix
   where: client_about
+  # Citrix' lifecycle table of the Windows app with release and end dates (2607, 2507, 2402 and 2203 are the LTSR
+  # lines); 2603.2 is newer than 2603.11, so no automatic reading.
+  lines:
+    source: https://www.citrix.com/support/product-lifecycle/workspace-app
+    checked: "2026-12-19"
+    rows:
+      - {name: "2701", latest: "2701", released: "2026-12-15", eol: "2028-06-15"}
+      - {name: "2610", latest: "2610", released: "2026-10-21", eol: "2028-04-21"}
+      - {name: "2607", latest: "2607 HF 1", released: "2026-09-04", eol: "2029-10-06", lts: true}
+      - {name: "2603", latest: "2603.2", released: "2026-04-30", eol: "2028-03-28"}
+      - {name: "2511", latest: "2511.1", released: "2025-12-23", eol: "2027-08-17"}
+      - {name: "2508", latest: "2508.1", released: "2025-09-29", eol: "2027-05-03"}
+      - {name: "2507", latest: "2507.1", released: "2025-09-16", eol: "2028-09-16", lts: true}
+      - {name: "2503", latest: "2503.2", released: "2025-05-22", eol: "2026-11-22"}
+      - {name: "2409", latest: "2409.1", released: "2024-11-26", eol: "2026-07-16"}
+      - {name: "2405", latest: "2405.11", released: "2024-07-08", eol: "2026-04-07"}
+      - {name: "2403", latest: "2403.1", released: "2024-04-24", eol: "2025-11-21"}
+      - {name: "2402", released: "2024-04-08", eol: "2027-04-08", lts: true}
+      - {name: "2311", latest: "2311", released: "2023-12-26", eol: "2025-06-25"}
+      - {name: "2309", latest: "2309.1", released: "2023-10-05", eol: "2025-05-02"}
+      - {name: "2203", latest: "2203.1", released: "2022-03-23", eol: "2025-03-23"}
 
 # ---------------------------------------------------------------- endoflife.date products: their vendor
 # (endoflife.date names none – the catalogue would show the first word of the label or the CPE's vendor)
@@ -128,6 +186,7 @@
   vendor: Apache Software Foundation
 - key: cfengine
   vendor: Northern.tech
+  cpes: [a:northern.tech:cfengine, a:northern:cfengine]
 - key: chef-infra-client
   vendor: Progress (Chef)
 - key: chef-inspec
@@ -140,12 +199,15 @@
   vendor: Mondoo
 - key: composer
   vendor: Composer
+  cna: [[composer, composer], [getcomposer, composer]]
 - key: dbt-core
   vendor: dbt Labs
 - key: eslint
   vendor: OpenJS Foundation
 - key: filemaker
   vendor: Claris
+  cpes: [a:claris:filemaker_server, a:claris:filemaker_pro]
+  cna: [[Claris, FileMaker Server], [Claris, FileMaker Pro]]
 - key: git
   vendor: Git
 - key: godot
@@ -154,12 +216,15 @@
   vendor: Grunt
 - key: internet-explorer
   vendor: Microsoft
+  cpes: [a:microsoft:internet_explorer]
 - key: jekyll
   vendor: Jekyll
 - key: jhipster
   vendor: JHipster
 - key: nix
   vendor: NixOS
+  cpes: [a:nixos:nix]
+  cna: [[NixOS, Nix]]
 - key: pnpm
   vendor: pnpm
 - key: terraform
@@ -172,3 +237,22 @@
   vendor: Wireshark Foundation
 - key: yarn
   vendor: Yarn
+- key: openvpn
+  cpes: [a:openvpn:openvpn]
+  cna: [[OpenVPN, OpenVPN]]
+- key: opentofu
+  cna: [[opentofu, opentofu]]
+- key: goaccess
+  cna: [[allinurl, goaccess]]
+- key: renovate
+  cna: [[renovatebot, renovate]]
+- key: visual-studio
+  cpes: [a:microsoft:visual_studio_2017, a:microsoft:visual_studio_2019, a:microsoft:visual_studio_2022, a:microsoft:visual_studio_2026]
+  cna: [[Microsoft, Visual Studio]]
+  cpe_lines:  # NVD names one product per release
+    - {cpe: "a:microsoft:visual_studio_2017", from: "15.0", below: "16"}
+    - {cpe: "a:microsoft:visual_studio_2019", from: "16.0", below: "17"}
+    - {cpe: "a:microsoft:visual_studio_2022", from: "17.0", below: "18"}
+    - {cpe: "a:microsoft:visual_studio_2026", from: "18.0", below: "19"}
+- key: nvidia
+  cna: [[NVIDIA, GeForce], [NVIDIA, Tesla], [NVIDIA, "RTX, Quadro, NVS"], [NVIDIA, "RTX PRO, RTX, Quadro"], [NVIDIA, Guest driver], [NVIDIA, GPU Display Driver], [NVIDIA, GPU Display Drivers]]

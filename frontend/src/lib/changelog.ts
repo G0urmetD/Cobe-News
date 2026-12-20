@@ -46,26 +46,28 @@ export function splitChangelog(data: Changelog): { current: ChangelogEntry | nul
   return { current, older: data.entries.filter((e) => e !== current) }
 }
 
-export type InlineToken = { kind: "text" | "code"; text: string; bold: boolean }
+export type InlineToken = { kind: "text" | "code"; text: string; bold: boolean; italic: boolean }
 
 /**
- * The little markdown a changelog line uses – **bold** and `code` – as tokens; everything else stays plain text (no
- * HTML, no links: rendered as React text, never as markup). An unclosed ** or ` is shown as it is. Code inside bold
- * stays code; ** inside code is literal.
+ * The little markdown a changelog line uses – **bold**, *italic* (the menu paths: *Einstellungen → Teams*) and `code` –
+ * as tokens; everything else stays plain text (no HTML, no links: rendered as React text, never as markup). A marker
+ * only counts with its other half: an unclosed ** or * or ` is shown as it is, a * opens only before a non-space and
+ * closes only after one ("2 * 3" stays text). Code inside bold or italic stays code; ** and * inside code are literal.
  */
 export function inlineTokens(line: string): InlineToken[] {
   const out: InlineToken[] = []
-  const push = (kind: InlineToken["kind"], text: string, bold: boolean) => {
+  const push = (kind: InlineToken["kind"], text: string) => {
     if (!text) return
     const last = out[out.length - 1]
-    if (last && last.kind === "text" && kind === "text" && last.bold === bold) last.text += text
-    else out.push({ kind, text, bold })
+    if (last && last.kind === "text" && kind === "text" && last.bold === bold && last.italic === italic) last.text += text
+    else out.push({ kind, text, bold, italic })
   }
   let bold = false
+  let italic = false
   let i = 0
   let plain = ""
   const flush = () => {
-    push("text", plain, bold)
+    push("text", plain)
     plain = ""
   }
   while (i < line.length) {
@@ -73,7 +75,7 @@ export function inlineTokens(line: string): InlineToken[] {
       const end = line.indexOf("`", i + 1)
       if (end > i + 1) {
         flush()
-        push("code", line.slice(i + 1, end), bold)
+        push("code", line.slice(i + 1, end))
         i = end + 1
         continue
       }
@@ -85,12 +87,43 @@ export function inlineTokens(line: string): InlineToken[] {
         i += 2
         continue
       }
+    } else if (line[i] === "*") {
+      // *italic*: opens before a non-space when a closing * follows; closes after a non-space
+      const opens = !italic && i + 1 < line.length && !/\s/.test(line[i + 1]) && hasClosingItalic(line, i + 1)
+      const closes = italic && i > 0 && !/\s/.test(line[i - 1])
+      if (opens || closes) {
+        flush()
+        italic = !italic
+        i += 1
+        continue
+      }
     }
     plain += line[i]
     i += 1
   }
   flush()
   return out
+}
+
+/** A closing single * after `from` (not inside `code`, not part of **), right after a non-space. */
+function hasClosingItalic(line: string, from: number): boolean {
+  let i = from
+  while (i < line.length) {
+    if (line[i] === "`") {
+      const end = line.indexOf("`", i + 1)
+      if (end > i + 1) {
+        i = end + 1
+        continue
+      }
+    }
+    if (line.startsWith("**", i)) {
+      i += 2
+      continue
+    }
+    if (line[i] === "*") return i > from && !/\s/.test(line[i - 1])
+    i += 1
+  }
+  return false
 }
 
 function hasClosingBold(line: string, from: number): boolean {

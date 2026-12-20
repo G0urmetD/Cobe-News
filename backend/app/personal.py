@@ -1,5 +1,6 @@
 """Personal notifications: the Vendor News of a person's own products ("Hersteller-News meiner Produkte"), by e-mail,
-desktop push and a Microsoft Teams Workflows webhook of their own.
+desktop push, a Microsoft Teams Workflows webhook of their own and their own Threema ID (0.1.61, app/threema_link.py –
+through the organisation's Threema Gateway, end-to-end encrypted, only to the key pinned when the person linked it).
 
 - **Routing.** A team's product goes to all its members (team_products.all_members, the default) or to the chosen ones
   (team_product_members). A new Vendor News event of a product goes to the people of every team that has it – while
@@ -11,8 +12,8 @@ desktop push and a Microsoft Teams Workflows webhook of their own.
   severity) left out then is "skipped" and never sent later, when the filter is widened – no flood.
 - **Exactly once.** Each row is claimed (pending → sending) and committed before anything is sent: a second round, a
   restart or a crash in between never sends it twice. A row left at "sending" is marked failed ("interrupted") after
-  an hour. A failure that certainly delivered nothing (refused, DNS, TLS, an HTTP error answer, a rate limit …) puts
-  the rows back with the channels' growing pause (notify._failure: 2 min … 6 h) – at most MAX_TRIES times; one that may
+  an hour. A failure that certainly delivered nothing (refused, DNS, TLS, an HTTP error answer, a rate limit, a
+  proxy that does not let it through, no connection at all: unsent) puts the rows back with the channels' growing pause (notify._failure: 2 min … 6 h) – at most MAX_TRIES times; one that may
   have delivered (a timeout, a broken connection) or a dead target (404/410) marks them failed.
 - **Digest.** Per person, way and round one message: one mail, one Teams card, one push (a single event as itself,
   more as a summary) – at most CLAIM_MAX events, the LIST most severe listed, the rest counted.
@@ -32,7 +33,13 @@ desktop push and a Microsoft Teams Workflows webhook of their own.
   go to the deputy (a recipient like any other: keyed per person and way, so exactly once also when the deputy gets the
   product anyway) – never a watched CVE, never on to a deputy who is away themselves, nor to one without a way that
   can carry it (allowed by an admin, switched on before the event, an address / a browser / a Teams URL): then to the
-  person.
+  person. Whose filter decides is the absence's choice (`ignore_deputy_filter`): the absent person's (the default) or the
+  deputy's – what that one refuses stays with the person. What the deputy gets for a product of their own follows
+  their own filter as always: one of the two reasons is enough, and the key keeps it at once.
+  **Decided once, followed up**: an event handed over is written down for the absent person, too – status "deputy" on
+  each of their ways. _handover settles it by the deputy's own rows: sent (or it may have arrived, or the deputy muted
+  it – their decision) → "skipped"/"deputy" for good, whatever becomes of the deputy's ways, team or account later;
+  none of them can arrive any more (no browser, left the team, account deleted …) → the person gets it after all.
 - **Muted** (app/reader.py, person_mutes): what a person muted for a while – a product, or a CVE (all CVEs of the
   event; a watched CVE's events too) – is skipped ("muted") for that person, when queued and again before it is sent;
   never sent later when the mute ends. Only that person's rows: team channels, the admins' rules and everybody else are
@@ -44,7 +51,9 @@ desktop push and a Microsoft Teams Workflows webhook of their own.
   person's input: https on the Teams / Power Automate hosts only (TEAMS_HOSTS), public addresses only – never
   WEBHOOK_PRIVATE_NETS (notify.PUBLIC_ONLY), also through HTTPS_PROXY as far as this server can resolve the name
   (post_teams) –, encrypted at rest (crypto) and never sent back or logged. Desktop push
-  through the person's Web Push subscriptions (webpush.py).
+  through the person's Web Push subscriptions (webpush.py). Threema through the Gateway (threema.py: msgapi.threema.ch
+  only) to the person's linked ID – a changed key or an ID Threema no longer knows ends the link (nothing is sent to a
+  key nobody confirmed); the rows fail, the person sees why and links again.
 """
 
 import asyncio
@@ -55,7 +64,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
-from sqlalchemy import Integer, Uuid, and_, case, cast, delete, exists, false, func, literal, or_, select, text, true, tuple_, union, update
+import aiosmtplib
+import httpx
+from sqlalchemy import Integer, Uuid, and_, case, cast, delete, exists, func, literal, not_, null, or_, select, text, true, tuple_, union, update
 from sqlalchemy import Text as SqlText
 from sqlalchemy.dialects.postgresql import ARRAY, TIMESTAMP
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -63,7 +74,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app import db as dbm
-from app import concerns, delivery_log, finding_confirm, netaddr, notify, quiet, reader, teams, webpush
+from app import concerns, delivery_log, finding_confirm, netaddr, notify, quiet, reader, teams, threema, threema_link, webpush
 from app import systems as systems_svc
 from app import settings as settings_store
 from app.config import get_config
@@ -74,6 +85,7 @@ from app.models import (
     PersonDelivery,
     PersonNotify,
     PersonRoute,
+    PersonThreema,
     PushSubscription,
     TeamMember,
     TeamProduct,
@@ -85,7 +97,7 @@ from app.models import (
 
 log = logging.getLogger("cobe_news.personal")
 
-WAYS = ("email", "desktop", "teams")
+WAYS = ("email", "desktop", "teams", "threema")
 KINDS = ("vendor_vuln", "vendor_version", "vendor_change")
 DEFAULT_KINDS = ("vendor_vuln", "vendor_version")  # "Advisory geändert" only when the person picks it
 SEVERITIES = ("critical", "high", "medium", "low", "info")
@@ -109,8 +121,11 @@ BATCH = 100  # person-ways read, claimed, sent and settled together (a crash mid
 PER_GROUP = 2000  # open rows of one person and way checked in one round (the oldest first)
 IN_CHUNK = 5000  # ids in one IN list (the driver's limit on parameters is 32767)
 # failures after which the message certainly never arrived: tried again (the welcome e-mail's list, plus an answer of
-# the service that refused it – an HTTP error status or a rate limit – and a target refused before connecting)
-RETRY = teams.WELCOME_RETRY | {"rate_limited", "http", "host_not_allowed", "invalid_url"}
+# the service that refused it – an HTTP error status or a rate limit –, a target refused before connecting and a proxy
+# that did not let the connection through)
+RETRY = teams.WELCOME_RETRY | {"rate_limited", "http", "host_not_allowed", "invalid_url", "no_credits", "proxy"}
+# failures after which the message may have arrived (_handover: nobody else is told then)
+MAYBE = ("timeout", "connection", "interrupted")
 
 LABELS = {
     "de": {
@@ -163,7 +178,48 @@ async def allowed(db: AsyncSession) -> dict[str, bool]:
         "email": bool(conf.get("personal_email")),
         "desktop": bool(conf.get("personal_desktop")) and get_config().web_push,
         "teams": bool(conf.get("personal_teams")),
+        # Threema: also the Gateway set up and switched on (app/threema.py)
+        "threema": bool(conf.get("personal_threema")) and threema.ready(await threema.config(db)),
     }
+
+
+async def waiting_ways(db: AsyncSession) -> frozenset[str]:
+    """The ways an admin allows that cannot send for now: Threema while the Gateway is not ready (switched off, its key
+    replaced and not checked yet, …). A pause, not a "no": what waits for such a way keeps waiting."""
+    conf = await teams.config(db)
+    if not conf.get("enabled") or not conf.get("personal_threema") or threema.ready(await threema.config(db)):
+        return frozenset()
+    return frozenset({"threema"})
+
+
+PAUSES = "personal_pauses"  # settings section: {way: [[seq, at, seq | None, at | None], …]} – the last one may be open
+
+
+async def pauses(db: AsyncSession) -> dict[str, list[tuple[int, datetime, int, datetime]]]:
+    """The pauses of the ways (waiting_ways) within MAX_AGE as (from, until) – by the stories' arrival number and by
+    time. What came during one is not sent when the way is back (no burst); what waited before it still is. Looked at
+    by every round of the Vendor News and of the security stories (app/personal_news.py); written (committed) only when
+    a pause begins or ends. It lasts from the first to the last round that saw it: what came between two rounds is sent
+    rather than lost."""
+    from app import news as news_svc
+
+    now = datetime.now(UTC)
+    waiting = await waiting_ways(db)
+    stored = await settings_store.get(db, PAUSES)
+    new: dict[str, list] = {}
+    for way in {*stored, *waiting}:
+        rows = [list(r) for r in stored.get(way) or []]
+        if rows and rows[-1][3] is None and way not in waiting:
+            rows[-1][2:] = _seen.waited.get(way) or [await news_svc.last_seq(db), now.isoformat()]
+        elif way in waiting and not (rows and rows[-1][3] is None):
+            rows.append([await news_svc.last_seq(db), now.isoformat(), None, None])
+        if rows := [r for r in rows if r[3] is None or datetime.fromisoformat(r[3]) > now - MAX_AGE]:
+            new[way] = rows
+    _seen.waited = {way: [await news_svc.last_seq(db), now.isoformat()] for way in waiting}
+    if new != stored:
+        await settings_store.put(db, PAUSES, new)
+        await db.commit()
+    return {way: [(r[0], datetime.fromisoformat(r[1]), r[2], datetime.fromisoformat(r[3])) for r in rows if r[3] is not None] for way, rows in new.items()}
 
 
 def _host_ok(host: str) -> bool:
@@ -192,6 +248,42 @@ def check_teams_url(url: str) -> str:
 TEAMS_DNS_S = netaddr.DNS_BUDGET_S  # the own look-up of a Teams host before it goes through the proxy, at most
 
 
+# no connection was made: nothing of the message was written
+_UNCONNECTED = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout, httpx.ProxyError, aiosmtplib.SMTPConnectError)
+
+
+def unsent(exc: notify.NotifyError, written: bool | None = None, *, mail: bool = False) -> notify.NotifyError:
+    """"timeout" and "connection" say nothing about whether the message went out: one that certainly did not becomes
+    "proxy" (the proxy said no) or "refused" – both tried again (RETRY) –, anything else stays as it is and never goes
+    out twice. `written`: known from the request itself (_Body); else the exception behind the error tells. `mail`: a
+    plain OSError / TimeoutError is the socket to the mail server (netaddr.mail_socket) – aiosmtplib has its own for
+    everything after that; over HTTP a TimeoutError is the whole request's deadline."""
+    if exc.category not in ("timeout", "connection"):
+        return exc
+    cause = exc.__cause__
+    if isinstance(cause, httpx.ProxyError) and (status := netaddr.proxy_status(cause)):
+        out = notify.NotifyError("proxy", status)
+    elif written is False or isinstance(cause, _UNCONNECTED) or (mail and type(cause) in (OSError, TimeoutError)):
+        out = notify.NotifyError("refused", f"{exc.category} {exc.detail}".strip())
+    else:
+        return exc
+    out.__cause__ = cause
+    return out
+
+
+class _Body:
+    """A request body that notes whether it was asked for: only once the connection to the target stands and its headers
+    are written – a proxy's CONNECT and the TLS handshake come before. Not asked for: certainly nothing delivered."""
+
+    def __init__(self, data: bytes) -> None:
+        self.data = data
+        self.written = False
+
+    async def __aiter__(self):  # noqa: ANN204
+        self.written = True
+        yield self.data
+
+
 async def post_teams(url: str, body: bytes) -> notify.Reply:
     """A card to a person's Teams URL (checked by check_teams_url first) – public addresses only (notify.PUBLIC_ONLY).
 
@@ -209,7 +301,11 @@ async def post_teams(url: str, body: bytes) -> notify.Reply:
             bad = False  # no answer in time: no DNS of its own – the proxy resolves it
         if bad:
             raise notify.NotifyError("forbidden_target")
-    return await notify.post(url, body, notify.JSON_HEADERS, policy=notify.PUBLIC_ONLY)
+    content = _Body(body)
+    try:  # the length set: sent as one piece, not chunked
+        return await notify.post(url, content, {**notify.JSON_HEADERS, "Content-Length": str(len(body))}, policy=notify.PUBLIC_ONLY)  # type: ignore[arg-type]
+    except notify.NotifyError as exc:
+        raise unsent(exc, content.written) from exc.__cause__
 
 
 def masked(p: PersonNotify | None) -> str | None:
@@ -278,52 +374,66 @@ async def set_routing(db: AsyncSession, tp: TeamProduct, all_members: bool, memb
     tp.all_members = all_members
 
 
+Pauses = list[tuple[int, datetime, int, datetime]]
+
+
+def _since(where: list, since, *, after: datetime | None, off: Pauses | None) -> None:  # noqa: ANN001
+    """The bounds in time every route has: the event after the way was switched on by the person (`since`) and allowed by
+    an admin (`after`), not from a pause of the way (`off`), not older than MAX_AGE."""
+    where += [VendorEvent.created_at > datetime.now(UTC) - MAX_AGE, since.is_not(None), VendorEvent.created_at > since]
+    if after is not None:
+        where.append(VendorEvent.created_at > after)
+    where += [not_(and_(VendorEvent.created_at > a, VendorEvent.created_at <= b)) for _x, a, _y, b in off or []]
+
+
 def _routes(
     way: str,
     *,
-    user_id: uuid.UUID | None = None,
     user_ids: list[uuid.UUID] | None = None,
     event_ids: list[uuid.UUID] | None = None,
     fresh: bool = True,
     after: datetime | None = None,
-    cover: dict[str, datetime | None] | None = None,
+    off: Pauses | None = None,
 ):  # noqa: ANN202
-    """SQL: (event id, kind, severity, person, created, product) – a Vendor News event of a product of a team whose member gets
-    it on `way`: not a baseline, not older than MAX_AGE, the account active, the way switched on before the event, the
-    event after the assignment, the joining and the routing. `fresh`: only those not decided for that way yet. `cover`:
-    the ways an admin allows, each with since when (_cover) – an absent member's event goes to the deputy only when one
-    of them can carry it (_covered); without it the member keeps it."""
+    """SQL: (event id, kind, severity, person, created, product, deputy) – a Vendor News event of a product of a team
+    whose member gets it on `way`: not a baseline, not older than MAX_AGE, the account active, the way switched on
+    before the event, the event after the assignment, the joining and the routing. `fresh`: only those not decided for
+    that way yet. Not `fresh` – a row queued before, looked at again before it is sent: whether the person is
+    responsible now; since when was decided when it was queued (a person or a product moved to another team meanwhile
+    keeps what waits). `deputy`: who stands in for the member for this event (_handed) – None: nobody."""
     on = getattr(PersonNotify, f"{way}_on")
-    since = getattr(PersonNotify, f"{way}_since")
     chosen = exists().where(TeamProductMember.team_product_id == TeamProduct.id, TeamProductMember.user_id == TeamMember.user_id)
     later = exists().where(PersonRoute.team_product_id == TeamProduct.id, PersonRoute.user_id == TeamMember.user_id, PersonRoute.since >= VendorEvent.created_at)
     where = [
         VendorEvent.baseline.is_(False),
         VendorEvent.kind.in_(tuple(EVENT_KINDS)),
-        VendorEvent.created_at > datetime.now(UTC) - MAX_AGE,
         User.is_active.is_(True),
         on.is_(True),
-        since.is_not(None),
-        VendorEvent.created_at > since,
-        VendorEvent.created_at > TeamProduct.added_at,
-        VendorEvent.created_at > TeamMember.added_at,
         or_(TeamProduct.all_members.is_(True), chosen),
-        ~later,
-        ~_covered(cover or {}),  # away: the deputy gets it instead (unless "also to me")
         ~finding_confirm.held(),  # a confirmed finding (app/finding_confirm.py): handled – not sent, not later either
     ]
-    if after is not None:
-        where.append(VendorEvent.created_at > after)  # the way allowed by an admin only since then
-    if user_id is not None:
-        where.append(TeamMember.user_id == user_id)
+    _since(where, getattr(PersonNotify, f"{way}_since"), after=after, off=off)
     if user_ids is not None:
         where.append(TeamMember.user_id.in_(user_ids))
     if event_ids is not None:
         where.append(VendorEvent.id.in_(event_ids))
     if fresh:
-        where.append(~exists().where(PersonDelivery.event_id == VendorEvent.id, PersonDelivery.user_id == TeamMember.user_id, PersonDelivery.way == way))
+        where += [
+            VendorEvent.created_at > TeamProduct.added_at,
+            VendorEvent.created_at > TeamMember.added_at,
+            ~later,
+            ~exists().where(PersonDelivery.event_id == VendorEvent.id, PersonDelivery.user_id == TeamMember.user_id, PersonDelivery.way == way),
+        ]
     team = (
-        select(VendorEvent.id, VendorEvent.kind, VendorEvent.severity, TeamMember.user_id, VendorEvent.created_at, VendorEvent.product)
+        select(
+            VendorEvent.id,
+            VendorEvent.kind,
+            VendorEvent.severity,
+            TeamMember.user_id,
+            VendorEvent.created_at,
+            VendorEvent.product,
+            (_handed() if fresh else cast(null(), Uuid())).label("deputy"),
+        )
         .join(VendorFollow, VendorFollow.product == VendorEvent.product)
         .join(TeamProduct, TeamProduct.follow_id == VendorFollow.id)
         .join(TeamMember, TeamMember.team_id == TeamProduct.team_id)
@@ -332,63 +442,73 @@ def _routes(
         .where(*where)
         .distinct()
     )
-    deputy = _deputy_routes(way, on, since, user_id=user_id, user_ids=user_ids, event_ids=event_ids, fresh=fresh, after=after)
-    return union(team, _watch_routes(way, on, since, user_id=user_id, user_ids=user_ids, event_ids=event_ids, fresh=fresh, after=after), deputy)
+    return union(team, _watch_routes(way, user_ids=user_ids, event_ids=event_ids, fresh=fresh, after=after, off=off))
 
 
-def _cover(ways: dict[str, bool], since: dict[str, datetime | None]) -> dict[str, datetime | None]:
-    """The ways a deputy can take an event on (_covered): those an admin allows, each with since when (allowed_since)."""
-    return {w: since.get(w) for w in WAYS if ways.get(w)}
-
-
-def _deputy_ok(pa, team_id, at, cover: dict[str, datetime | None]):  # noqa: ANN001, ANN202
-    """SQL: the deputy of absence `pa` takes an event of a product of team `team_id` created at `at`: an active account,
-    a member of that team since before the event, not away then themselves (no chains), with a way of their own the
-    deputy routes (_deputy_routes) carry it on – allowed by an admin (`cover`, since before the event), switched on
-    before the event, and usable the way the round sends (_prepare): e-mail with an address, desktop with a browser
-    subscribed, Teams with a URL. No such way: nobody would get it (the round skips the deputy's row as no_address,
-    no_device, no_url) – the member keeps it."""
-    du, dm, dp, away = aliased(User), aliased(TeamMember), aliased(PersonNotify), aliased(PersonAbsence)
-    eu, ps = aliased(User), aliased(PushSubscription)
-    carried = []
-    for way, after in cover.items():
-        since = getattr(dp, f"{way}_since")
-        one = [getattr(dp, f"{way}_on").is_(True), since.is_not(None), at > since]
-        if after is not None:
-            one.append(at > after)
-        if way == "email":
-            one.append(exists().where(eu.id == dp.user_id, eu.email.is_not(None), eu.email != "").correlate_except(eu))
-        elif way == "desktop":
-            one.append(exists().where(ps.user_id == dp.user_id).correlate_except(ps))
-        elif way == "teams":
-            one.append(dp.teams_url_enc.is_not(None))
-        carried.append(and_(*one))
-    # nested two levels deep: correlated explicitly (everything but the subquery's own table comes from outside)
-    return and_(
-        exists().where(du.id == pa.deputy_id, du.is_active.is_(True)).correlate_except(du),
-        exists().where(dm.team_id == team_id, dm.user_id == pa.deputy_id, dm.added_at < at).correlate_except(dm),
-        ~exists().where(away.user_id == pa.deputy_id, away.starts_at <= at, away.ends_at > at).correlate_except(away),
-        exists().where(dp.user_id == pa.deputy_id, or_(false(), *carried)).correlate_except(dp),
+def _handed():  # noqa: ANN202
+    """SQL (inside the team routes): who stands in for the member for this event – away when it came, not "also to me",
+    the deputy an active account, in the product's team since before the event and not away then themselves (no chains).
+    Whether one of their ways takes it: enqueue."""
+    pa, du, dm, away = aliased(PersonAbsence), aliased(User), aliased(TeamMember), aliased(PersonAbsence)
+    at = VendorEvent.created_at
+    return (
+        select(pa.deputy_id)
+        .where(
+            pa.user_id == TeamMember.user_id,
+            pa.also_me.is_(False),
+            pa.starts_at <= at,
+            pa.ends_at > at,
+            exists().where(du.id == pa.deputy_id, du.is_active.is_(True)).correlate_except(du),
+            exists().where(dm.team_id == TeamProduct.team_id, dm.user_id == pa.deputy_id, dm.added_at < at).correlate_except(dm),
+            ~exists().where(away.user_id == pa.deputy_id, away.starts_at <= at, away.ends_at > at).correlate_except(away),
+        )
+        .limit(1)
+        .correlate_except(pa)
+        .scalar_subquery()
     )
 
 
-def _covered(cover: dict[str, datetime | None]):  # noqa: ANN202
-    """SQL (inside the team routes): the member was away when the event came and a deputy took it on a way that can
-    carry it (_deputy_ok) – not "also to me"."""
-    pa = aliased(PersonAbsence)
-    return exists().where(
-        pa.user_id == TeamMember.user_id,
-        pa.also_me.is_(False),
-        pa.starts_at <= VendorEvent.created_at,
-        pa.ends_at > VendorEvent.created_at,
-        _deputy_ok(pa, TeamProduct.team_id, VendorEvent.created_at, cover),
-    )
+def _usable(way: str, p=PersonNotify):  # noqa: ANN001, ANN202
+    """SQL: a message on this way of the person (`p`: their row) has where to go, as _prepare asks it: an address, a
+    subscribed browser, a Teams URL, a linked Threema ID. Without one the round would only skip it."""
+    if way == "email":
+        u = aliased(User)
+        return exists().where(u.id == p.user_id, u.email.is_not(None), u.email != "").correlate_except(u)
+    if way == "desktop":
+        ps = aliased(PushSubscription)
+        return exists().where(ps.user_id == p.user_id).correlate_except(ps)
+    if way == "threema":
+        pt = aliased(PersonThreema)
+        return exists().where(pt.user_id == p.user_id, pt.status == "active").correlate_except(pt)
+    return p.teams_url_enc.is_not(None)
 
 
-def _deputy_routes(way: str, on, since, *, user_id, user_ids, event_ids, fresh: bool, after):  # noqa: ANN001, ANN202
-    """SQL: the same columns for the deputies – an event of a product routed to an absent person, created during the
-    absence, to the deputy (a member of the product's team) on the deputy's own way. Watched CVEs never (they are the
-    person's own), and never on to a deputy who is away then."""
+NO_TARGET = {"email": "no_address", "desktop": "no_device", "teams": "no_url", "threema": "no_threema"}
+
+
+async def reachable(db: AsyncSession, user_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Who of these people has a way a message can take now: allowed by an admin, switched on, with somewhere to go."""
+    ways = [w for w, ok in (await allowed(db)).items() if ok]
+    if not ways or not user_ids:
+        return set()
+    any_way = or_(*(and_(getattr(PersonNotify, f"{w}_on").is_(True), _usable(w)) for w in ways))
+    return set(await db.scalars(select(PersonNotify.user_id).where(PersonNotify.user_id.in_(user_ids), any_way)))
+
+
+def _deputy_routes(
+    way: str,
+    *,
+    user_ids: list[uuid.UUID] | None = None,
+    event_ids: list[uuid.UUID] | None = None,
+    fresh: bool = True,
+    after: datetime | None = None,
+    off: Pauses | None = None,
+):  # noqa: ANN202
+    """SQL: (event id, kind, severity, deputy, created, product, absent person, ignore_deputy_filter, usable) – an event
+    of a product routed to an absent person, created during the absence, for the deputy (a member of the product's team)
+    on the deputy's own way. Watched CVEs never (they are the person's own), and never on to a deputy who is away then.
+    `fresh` as in _routes; `usable`: the way has somewhere to go (_usable)."""
+    on = getattr(PersonNotify, f"{way}_on")
     pa, am, au, dm, du = aliased(PersonAbsence), aliased(TeamMember), aliased(User), aliased(TeamMember), aliased(User)
     away = aliased(PersonAbsence)
     chosen = exists().where(TeamProductMember.team_product_id == TeamProduct.id, TeamProductMember.user_id == am.user_id)
@@ -396,34 +516,40 @@ def _deputy_routes(way: str, on, since, *, user_id, user_ids, event_ids, fresh: 
     where = [
         VendorEvent.baseline.is_(False),
         VendorEvent.kind.in_(tuple(EVENT_KINDS)),
-        VendorEvent.created_at > datetime.now(UTC) - MAX_AGE,
         au.is_active.is_(True),
         du.is_active.is_(True),
         on.is_(True),
-        since.is_not(None),
-        VendorEvent.created_at > since,
-        VendorEvent.created_at > TeamProduct.added_at,
-        VendorEvent.created_at > am.added_at,
-        VendorEvent.created_at > dm.added_at,
         pa.starts_at <= VendorEvent.created_at,
         pa.ends_at > VendorEvent.created_at,
         or_(TeamProduct.all_members.is_(True), chosen),
-        ~later,
         ~exists().where(away.user_id == pa.deputy_id, away.starts_at <= VendorEvent.created_at, away.ends_at > VendorEvent.created_at),
         ~finding_confirm.held(),
     ]
-    if after is not None:
-        where.append(VendorEvent.created_at > after)
-    if user_id is not None:
-        where.append(pa.deputy_id == user_id)
+    _since(where, getattr(PersonNotify, f"{way}_since"), after=after, off=off)
     if user_ids is not None:
         where.append(pa.deputy_id.in_(user_ids))
     if event_ids is not None:
         where.append(VendorEvent.id.in_(event_ids))
     if fresh:
-        where.append(~exists().where(PersonDelivery.event_id == VendorEvent.id, PersonDelivery.user_id == pa.deputy_id, PersonDelivery.way == way))
+        where += [
+            VendorEvent.created_at > TeamProduct.added_at,
+            VendorEvent.created_at > am.added_at,
+            VendorEvent.created_at > dm.added_at,
+            ~later,
+            ~exists().where(PersonDelivery.event_id == VendorEvent.id, PersonDelivery.user_id == pa.deputy_id, PersonDelivery.way == way),
+        ]
     return (
-        select(VendorEvent.id, VendorEvent.kind, VendorEvent.severity, pa.deputy_id, VendorEvent.created_at, VendorEvent.product)
+        select(
+            VendorEvent.id,
+            VendorEvent.kind,
+            VendorEvent.severity,
+            pa.deputy_id,
+            VendorEvent.created_at,
+            VendorEvent.product,
+            pa.user_id.label("member"),
+            pa.ignore_deputy_filter,
+            _usable(way).label("usable"),
+        )
         .join(VendorFollow, VendorFollow.product == VendorEvent.product)
         .join(TeamProduct, TeamProduct.follow_id == VendorFollow.id)
         .join(am, am.team_id == TeamProduct.team_id)
@@ -433,26 +559,34 @@ def _deputy_routes(way: str, on, since, *, user_id, user_ids, event_ids, fresh: 
         .join(du, du.id == pa.deputy_id)
         .join(PersonNotify, PersonNotify.user_id == pa.deputy_id)
         .where(*where)
+        .distinct()
     )
 
 
-def _watch_routes(way: str, on, since, *, user_id, user_ids, event_ids, fresh: bool, after):  # noqa: ANN001, ANN202
+async def _filters_of(db: AsyncSession, rows: list) -> dict[uuid.UUID, PersonNotify]:
+    """Whose filter decides about these deputy routes: the absent person's (one who never saved any: the defaults) or
+    the deputy's (PersonAbsence.ignore_deputy_filter)."""
+    ids = {r.member if r.ignore_deputy_filter else r.deputy_id for r in rows}
+    prefs = await _prefs(db, ids)
+    return {i: prefs.get(i) or PersonNotify(user_id=i, kinds=list(DEFAULT_KINDS), min_severity="info", systems=[]) for i in ids}
+
+
+def _deputy_wants(r, filters: dict[uuid.UUID, PersonNotify], chosen: _Keys) -> bool:  # noqa: ANN001
+    p = filters[r.member if r.ignore_deputy_filter else r.deputy_id]
+    return wants(p, r.kind, r.severity, r.product, chosen.of(p))
+
+
+def _watch_routes(way: str, *, user_ids, event_ids, fresh: bool, after, off):  # noqa: ANN001, ANN202
     """SQL: the same columns for the events of watched CVEs (kind "watch", scope watch:<CVE>) – to the people who watch
     the CVE since before the event, active, the way switched on before the event. No team needed."""
     where = [
         VendorEvent.kind == WATCH,
         VendorEvent.baseline.is_(False),
-        VendorEvent.created_at > datetime.now(UTC) - MAX_AGE,
         User.is_active.is_(True),
-        on.is_(True),
-        since.is_not(None),
-        VendorEvent.created_at > since,
+        getattr(PersonNotify, f"{way}_on").is_(True),
         VendorEvent.created_at > CveWatch.created_at,
     ]
-    if after is not None:
-        where.append(VendorEvent.created_at > after)
-    if user_id is not None:
-        where.append(CveWatch.user_id == user_id)
+    _since(where, getattr(PersonNotify, f"{way}_since"), after=after, off=off)
     if user_ids is not None:
         where.append(CveWatch.user_id.in_(user_ids))
     if event_ids is not None:
@@ -460,7 +594,7 @@ def _watch_routes(way: str, on, since, *, user_id, user_ids, event_ids, fresh: b
     if fresh:
         where.append(~exists().where(PersonDelivery.event_id == VendorEvent.id, PersonDelivery.user_id == CveWatch.user_id, PersonDelivery.way == way))
     return (
-        select(VendorEvent.id, VendorEvent.kind, VendorEvent.severity, CveWatch.user_id, VendorEvent.created_at, VendorEvent.product)
+        select(VendorEvent.id, VendorEvent.kind, VendorEvent.severity, CveWatch.user_id, VendorEvent.created_at, VendorEvent.product, cast(null(), Uuid()).label("deputy"))
         .join(CveWatch, VendorEvent.scope == literal("watch:") + CveWatch.cve)
         .join(User, User.id == CveWatch.user_id)
         .join(PersonNotify, PersonNotify.user_id == CveWatch.user_id)
@@ -468,36 +602,118 @@ def _watch_routes(way: str, on, since, *, user_id, user_ids, event_ids, fresh: b
     )
 
 
+async def _insert(db: AsyncSession, values: list[dict]) -> None:
+    """New rows, 1000 at a time, each chunk on its own (short transactions): keyed, a row written twice adds nothing."""
+    await dbm.release(db)  # what was read: no transaction stays open
+    for i in range(0, len(values), 1000):
+        await db.execute(pg_insert(PersonDelivery).values(values[i : i + 1000]).on_conflict_do_nothing())
+        await db.commit()
+
+
 async def enqueue(db: AsyncSession, ways: dict[str, bool]) -> int:
     """New events → a row per person and allowed way: pending, or skipped when the person's filter leaves it out (then
-    it stays out, also after a wider filter later). Returns the pending rows added."""
+    it stays out, also after a wider filter later) – or "deputy": an absent person's event their deputy takes (decided
+    here, once; _handover follows it up). First what the deputies take, then everybody's own. Returns the pending rows
+    added."""
     now = datetime.now(UTC)
-    added = 0
     marks: dict[uuid.UUID, int] = {}  # per event, what makes it urgent (app/quiet.py) – read once for all ways
-    since = await allowed_since(db)
+    since, off = await allowed_since(db), await pauses(db)
+    chosen = _Keys()
+    added = 0
+
+    def row(ev_id, uid, way, why, status=None) -> dict:  # noqa: ANN001
+        return {"event_id": ev_id, "user_id": uid, "way": way, "status": status or ("skipped" if why else "pending"), "error": why, "tries": 0, "created_at": now, "marks": marks.get(ev_id, 0)}
+
+    # the deputies: what they take on a way of theirs – wanted by the filter that decides, not muted by them, with
+    # somewhere to go
+    handed = {w: list(await db.execute(_deputy_routes(w, after=since.get(w), off=off.get(w)))) for w in WAYS if ways.get(w)}
+    every = [r for rows in handed.values() for r in rows]
+    taken: set[tuple[uuid.UUID, uuid.UUID]] = set()  # (event, deputy): the deputy gets it – or muted it (their decision)
+    left: list[dict] = []  # what a deputy does not get on a way – written last: their own routes come first
+    if every:
+        filters = await _filters_of(db, every)
+        await _marks(db, {r.id for r in every}, marks)
+        hushed = await reader.muted_events(db, sorted({(r.id, r.deputy_id) for r in every}))
+        go: dict[tuple, dict] = {}
+        nowhere: dict[str, set[uuid.UUID]] = {w: set() for w in WAYS}
+        for way, rows in handed.items():
+            for r in rows:
+                key = (r.id, r.deputy_id)
+                # a way that leads nowhere first: a mute decides only where the message would have arrived
+                why = "filtered" if not _deputy_wants(r, filters, chosen) else NO_TARGET[way] if not r.usable else "muted" if key in hushed else None
+                if why in (None, "muted"):
+                    taken.add(key)
+                if why is None:
+                    go[(*key, way)] = row(*key, way, None)
+                else:
+                    left.append(row(*key, way, why))
+                    if why == NO_TARGET[way]:
+                        nowhere[way].add(r.deputy_id)
+        await _insert(db, list(go.values()))
+        added += len(go)
+        for way, uids in nowhere.items():  # as a round says it (_skip_groups)
+            await _patch_states(db, way, [(u, {"last_error": NO_TARGET[way], "last_error_at": now.isoformat()}) for u in sorted(uids)])
+        await db.commit()
     for way in WAYS:
         if not ways.get(way):
             continue
-        rows = list(await db.execute(_routes(way, after=since.get(way), cover=_cover(ways, since))))
+        rows = list(await db.execute(_routes(way, after=since.get(way), off=off.get(way))))
         if not rows:
             continue
-        prefs = await _prefs(db, {r[3] for r in rows})
-        await _marks(db, {r[0] for r in rows} - set(marks), marks)
+        prefs = await _prefs(db, {r.user_id for r in rows})
+        await _marks(db, {r.id for r in rows} - set(marks), marks)
         # muted by the person for a while (app/reader.py): decided now, like the filter – not sent later either
-        hushed = await reader.muted_events(db, [(r[0], r[3]) for r in rows])
-        values = []
-        chosen = _Keys()
-        for ev_id, kind, sev, uid, _at, product in rows:
-            ok = wants(prefs[uid], kind, sev, product, chosen.of(prefs[uid])) and (ev_id, uid) not in hushed
-            why = None if ok else "muted" if (ev_id, uid) in hushed else "filtered"
-            values.append({"event_id": ev_id, "user_id": uid, "way": way, "status": "pending" if ok else "skipped", "error": why, "tries": 0, "created_at": now, "marks": marks.get(ev_id, 0)})
-            added += ok
-        await dbm.release(db)  # what was read: no transaction stays open
-        for i in range(0, len(values), 1000):
-            # each chunk on its own (short transactions): the rows are keyed, a chunk written twice adds nothing
-            await db.execute(pg_insert(PersonDelivery).values(values[i : i + 1000]).on_conflict_do_nothing())
-            await db.commit()
+        hushed = await reader.muted_events(db, [(r.id, r.user_id) for r in rows])
+        # in two teams that have the product, the deputy only in one of them: the person keeps it
+        keeps = {(r.id, r.user_id) for r in rows if r.deputy is None}
+        before = await _decided(db, {(r.id, r.deputy) for r in rows if r.deputy is not None} - taken, now)
+        values = {}
+        for r in rows:
+            key = (r.id, r.user_id)
+            why = "muted" if key in hushed else None if wants(prefs[r.user_id], r.kind, r.severity, r.product, chosen.of(prefs[r.user_id])) else "filtered"
+            to = why is None and key not in keeps and ((r.id, r.deputy) in taken or (r.id, r.deputy) in before)
+            values[key] = row(*key, way, why, "deputy" if to else None)
+        added += sum(v["status"] == "pending" for v in values.values())
+        await _insert(db, list(values.values()))
+    await _insert(db, left)
     return added
+
+
+async def _decided(db: AsyncSession, pairs: set[tuple[uuid.UUID, uuid.UUID]], now: datetime) -> set[tuple[uuid.UUID, uuid.UUID]]:
+    """Of these (event, deputy) the ones an earlier round decided already: the deputy's rows say what became of it."""
+    out: set[tuple[uuid.UUID, uuid.UUID]] = set()
+    want = sorted(pairs)
+    for i in range(0, len(want), 1000):
+        q = select(PersonDelivery.event_id, PersonDelivery.user_id).where(tuple_(PersonDelivery.event_id, PersonDelivery.user_id).in_(want[i : i + 1000]), PersonDelivery.created_at < now)
+        out.update((e, u) for e, u in await db.execute(q))
+    return out
+
+
+async def _handover(db: AsyncSession) -> int:
+    """The events handed over to a deputy (status "deputy" on the absent person's ways), settled by the deputy's own
+    rows – whoever the deputy is now: one was sent, may have arrived (MAYBE) or was muted by the deputy → done, the
+    person never gets it ("skipped"/"deputy"; a finding confirmed meanwhile: "confirmed", for both); one still waits →
+    it waits, too; none of them can arrive any more (no address or browser, the way off, out of the team, the account
+    switched off or deleted) → pending for the person.
+    Returns how many came back. Committed."""
+    res = await db.execute(
+        text(
+            "UPDATE person_deliveries m SET status = CASE WHEN x.done THEN 'skipped' ELSE 'pending' END, error = CASE WHEN x.done THEN x.why END "
+            "FROM (SELECT o.event_id, o.user_id, o.way, "
+            "  COALESCE(bool_or(d.status = 'sent' OR (d.status = 'failed' AND d.error = ANY(:maybe)) OR (d.status = 'skipped' AND d.error IN ('muted', 'confirmed'))), false) AS done, "
+            "  CASE WHEN bool_or(d.status <> 'skipped' OR d.error = 'muted') THEN 'deputy' ELSE 'confirmed' END AS why, "
+            "  COALESCE(bool_or(d.status IN ('pending', 'sending')), false) AS open "
+            "  FROM person_deliveries o JOIN vendor_events e ON e.id = o.event_id "
+            "  LEFT JOIN person_absences a ON a.user_id = o.user_id AND a.starts_at <= e.created_at AND a.ends_at > e.created_at AND NOT a.also_me "
+            "  LEFT JOIN person_deliveries d ON d.event_id = o.event_id AND d.user_id = a.deputy_id "
+            "  WHERE o.status = 'deputy' GROUP BY o.event_id, o.user_id, o.way) x "
+            "WHERE m.event_id = x.event_id AND m.user_id = x.user_id AND m.way = x.way AND m.status = 'deputy' AND (x.done OR NOT x.open) RETURNING m.status"
+        ),
+        {"maybe": list(MAYBE)},
+    )
+    back = sum(st == "pending" for st in res.scalars())
+    await db.commit()
+    return back
 
 
 async def _marks(db: AsyncSession, ids: set[uuid.UUID], into: dict[uuid.UUID, int]) -> None:
@@ -554,6 +770,15 @@ def render_teams(events: list[VendorEvent], lang: str, *, test: bool = False, tz
     return notify.render_teams(LABELS[lang]["label"], stories, len(events) or 1, lang, test=test, tz=tz)
 
 
+def render_threema(events: list[VendorEvent], lang: str, tz: str | None = None) -> str:
+    """The person's Threema message – cut and ordered as the mail (_ordered), times in their zone (`tz`)."""
+    lang = _lang(lang)
+    pairs = _ordered(events, lang)
+    shown = [s for _, s in pairs[:LIST]]
+    refs = [(notify._ref_kind(s), s.id) for _, s in pairs]
+    return notify.render_threema(LABELS[lang]["label"], shown, len(events), lang, refs=refs, footer=LABELS[lang]["footer"][:1], tz=tz)
+
+
 def push_payloads(events: list[VendorEvent], lang: str) -> list[dict]:
     """One event: itself (product, title, severity, a link to it in Vendor News); more: one summary."""
     lang = _lang(lang)
@@ -597,6 +822,7 @@ class _Seen:
     marks: tuple | None = None
     full_at: float = -1e9
     more: bool = False  # the last round stopped at its budget with work left
+    waited: dict[str, list] = field(default_factory=dict)  # per waiting way the last look at it (pauses): [seq, time]
 
 
 _seen = _Seen()
@@ -624,6 +850,8 @@ class _Job:
     subs: list[PushSubscription] = field(default_factory=list)
     error: notify.NotifyError | None = None  # could not even be set up (the URL unreadable)
     tz: str = quiet.DEFAULT_TZ  # the person's zone (the mail's times)
+    threema_id: str = ""  # Threema: the linked ID and the key pinned for it
+    threema_key: str = ""
 
 
 _LATE = object()  # a message not started before the round's deadline: claimed, certainly not sent
@@ -686,20 +914,26 @@ async def _patch_states(db: AsyncSession, way: str, patches: list[tuple[uuid.UUI
     )
 
 
-async def _sweep(db: AsyncSession, ways: dict[str, bool], now: datetime) -> None:
-    """What will not be sent, decided for all open rows at once: a way an admin switched off, an account switched off,
-    a way the person switched off, an event too old to be news any more (a long outage of the way). Committed."""
+async def _sweep(db: AsyncSession, ways: dict[str, bool], now: datetime, waiting: frozenset[str] = frozenset()) -> None:
+    """What will not be sent, decided for all open rows at once: a way an admin switched off (not one that only waits,
+    waiting_ways), an account switched off, a way the person switched off, an event too old to be news any more (a long
+    outage of the way). Committed."""
 
-    def skip(why: str, *where) -> object:  # noqa: ANN002
-        return update(PersonDelivery).where(PersonDelivery.status == "pending", *where).values(status="skipped", error=why).execution_options(synchronize_session=False)
+    def skip(why: str, *where, states: tuple[str, ...] = ("pending",)) -> object:  # noqa: ANN002
+        return update(PersonDelivery).where(PersonDelivery.status.in_(states), *where).values(status="skipped", error=why).execution_options(synchronize_session=False)
 
-    off = [w for w in WAYS if not ways.get(w)]
+    off = [w for w in WAYS if not ways.get(w) and w not in waiting]
     if off:
-        await db.execute(skip("way_off", PersonDelivery.way.in_(off)))
+        await db.execute(skip("way_off", PersonDelivery.way.in_(off), states=("pending", "deputy")))
     await db.execute(skip("inactive", PersonDelivery.user_id.in_(select(User.id).where(User.is_active.is_(False)))))
-    on = case((PersonDelivery.way == "email", PersonNotify.email_on), (PersonDelivery.way == "desktop", PersonNotify.desktop_on), else_=PersonNotify.teams_on)
+    on = case(
+        (PersonDelivery.way == "email", PersonNotify.email_on),
+        (PersonDelivery.way == "desktop", PersonNotify.desktop_on),
+        (PersonDelivery.way == "threema", PersonNotify.threema_on),
+        else_=PersonNotify.teams_on,
+    )
     await db.execute(skip("off", ~exists().where(PersonNotify.user_id == PersonDelivery.user_id, on.is_(True))))
-    await db.execute(skip("expired", PersonDelivery.event_id.in_(select(VendorEvent.id).where(VendorEvent.created_at <= now - MAX_AGE))))
+    await db.execute(skip("expired", PersonDelivery.event_id.in_(select(VendorEvent.id).where(VendorEvent.created_at <= now - MAX_AGE)), states=("pending", "deputy")))
     await db.commit()
 
 
@@ -724,8 +958,9 @@ async def _holds(db: AsyncSession, now: datetime) -> list[Hold]:
 
 
 def _eligible(holds: list[Hold] | None):  # noqa: ANN202
-    """SQL: this person_deliveries row may go now – not held, or urgent for its person, or queued before its way's
-    collecting time. One array-valued table for all held person-ways (no parameter per person)."""
+    """SQL: this person_deliveries row may go now – not held, or urgent for its person, or its event from before its
+    way's collecting time (the event's own time: one of 07:59 queued a moment after 08:00 does not wait a day). One
+    array-valued table for all held person-ways (no parameter per person)."""
     if not holds:
         return true()
     h = (
@@ -738,29 +973,31 @@ def _eligible(holds: list[Hold] | None):  # noqa: ANN202
         .table_valued("u", "w", "c", "m")
         .render_derived(name="h")
     )
+    came = select(VendorEvent.created_at).where(VendorEvent.id == PersonDelivery.event_id).correlate(PersonDelivery).scalar_subquery()
     blocked = (
         select(literal(1))
         .select_from(h)
-        .where(h.c.u == PersonDelivery.user_id, h.c.w == PersonDelivery.way, PersonDelivery.marks.op("&")(h.c.m) == 0, or_(h.c.c.is_(None), PersonDelivery.created_at > h.c.c))
+        .where(h.c.u == PersonDelivery.user_id, h.c.w == PersonDelivery.way, PersonDelivery.marks.op("&")(h.c.m) == 0, or_(h.c.c.is_(None), came > h.c.c))
         .correlate(PersonDelivery)
         .exists()
     )
     return ~blocked
 
 
-async def _candidates(db: AsyncSession, now: datetime, limit: int, holds: list[Hold] | None = None) -> list[tuple[uuid.UUID, str]]:
-    """The person-ways with pending rows whose pause is over, the one waiting longest first (its oldest pending row) –
+async def _candidates(db: AsyncSession, ways: dict[str, bool], now: datetime, limit: int, holds: list[Hold] | None = None) -> list[tuple[uuid.UUID, str]]:
+    """The person-ways (of the ways that can send now) with pending rows whose pause is over, the one waiting longest first (its oldest pending row) –
     fair: whoever is not served this round is ahead of everything that came later. Desktop: only with a browser that
     is not pausing (or with none – then the round skips it as "no_device")."""
     g = (
         select(PersonDelivery.user_id, PersonDelivery.way, func.min(PersonDelivery.created_at).label("oldest"))
-        .where(PersonDelivery.status == "pending", _eligible(holds))
+        .where(PersonDelivery.status == "pending", PersonDelivery.way.in_([w for w in WAYS if ways.get(w)]), _eligible(holds))
         .group_by(PersonDelivery.user_id, PersonDelivery.way)
         .subquery()
     )
     nxt = case(
         (g.c.way == "email", func.jsonb_extract_path_text(PersonNotify.state_email, "next_try_at")),
         (g.c.way == "desktop", func.jsonb_extract_path_text(PersonNotify.state_desktop, "next_try_at")),
+        (g.c.way == "threema", func.jsonb_extract_path_text(PersonNotify.state_threema, "next_try_at")),
         else_=func.jsonb_extract_path_text(PersonNotify.state_teams, "next_try_at"),
     )
     # a value that is no timestamp counts as no pause (CASE: the cast is only tried on one that looks like one)
@@ -782,14 +1019,13 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
     routing, the filter may have changed since they were queued), claimed and committed – nothing is sent before the
     claim is in the database. A fixed number of statements, whatever the number of people."""
     if groups is None:
-        await _sweep(db, ways, now)
+        await _sweep(db, ways, now, await waiting_ways(db))
         holds = await _holds(db, now)
-        groups = await _candidates(db, now, BATCH, holds)
+        groups = await _candidates(db, ways, now, BATCH, holds)
     groups = [g for g in groups if ways.get(g[1])]
     if not groups:
         await db.commit()
         return []
-    cover = _cover(ways, await allowed_since(db))
     uids = sorted({u for u, _ in groups})
     people = {p.user_id: (p, email) for p, email in await db.execute(select(PersonNotify, User.email).join(User, User.id == PersonNotify.user_id).where(PersonNotify.user_id.in_(uids)))}
     # the open rows of these person-ways, at most PER_GROUP each (the oldest first)
@@ -802,8 +1038,9 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
     open_: dict[tuple[uuid.UUID, str], list[uuid.UUID]] = {}
     for uid, way, ev in await db.execute(select(sub.c.user_id, sub.c.way, sub.c.event_id).where(sub.c.rn <= PER_GROUP)):
         open_.setdefault((uid, way), []).append(ev)
-    # still routed and still wanted – one query per way for the whole batch
-    still: dict[tuple[uuid.UUID, str], list[tuple]] = {}
+    # still routed and still wanted – a query per way for the whole batch: for the person's own responsibility, and a
+    # second one for the people they stand in for (one of the two is enough: only for the rows still left)
+    found: dict[tuple[uuid.UUID, str], dict[uuid.UUID, tuple]] = {}
     chosen = _Keys()
     for way in WAYS:
         keys = [k for k in open_ if k[1] == way]
@@ -813,10 +1050,20 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
         mine = {(k[0], e) for k in keys for e in open_[k]}
         who = sorted({k[0] for k in keys})
         for i in range(0, len(evs), IN_CHUNK):
-            for ev, kind, sev, uid, at, product in await db.execute(_routes(way, user_ids=who, event_ids=evs[i : i + IN_CHUNK], fresh=False, cover=cover)):
-                entry = people.get(uid)
-                if (uid, ev) in mine and entry is not None and wants(entry[0], kind, sev, product, chosen.of(entry[0])):
-                    still.setdefault((uid, way), []).append((ev, sev, at))
+            part = {"user_ids": who, "event_ids": evs[i : i + IN_CHUNK], "fresh": False}
+            for r in await db.execute(_routes(way, **part)):
+                entry = people.get(r.user_id)
+                if (r.user_id, r.id) in mine and entry is not None and wants(entry[0], r.kind, r.severity, r.product, chosen.of(entry[0])):
+                    found.setdefault((r.user_id, way), {})[r.id] = (r.id, r.severity, r.created_at)
+            chunk = set(part["event_ids"])
+            if all(ev in found.get((uid, way), {}) for uid, ev in mine if ev in chunk):
+                continue  # nobody left who could only be standing in
+            standing_in = [r for r in await db.execute(_deputy_routes(way, **part)) if (r.deputy_id, r.id) in mine and r.deputy_id in people]
+            filters = await _filters_of(db, standing_in) if standing_in else {}
+            for r in standing_in:
+                if _deputy_wants(r, filters, chosen):
+                    found.setdefault((r.deputy_id, way), {})[r.id] = (r.id, r.severity, r.created_at)
+    still = {k: list(v.values()) for k, v in found.items()}
     # muted since it was queued (app/reader.py): skipped as "muted", never sent after the mute ends either
     hushed = await reader.muted_events(db, [(r[0], uid) for (uid, _way), rows in still.items() for r in rows])
     if hushed:
@@ -829,7 +1076,12 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
     await _skip_rows(db, [g for g in gone if (g[0], g[1]) not in hushed and g[0] in confirmed], "confirmed")
     await _skip_rows(db, [g for g in gone if (g[0], g[1]) not in hushed and g[0] not in confirmed], "not_routed")
     jobs: list[_Job] = []
-    no: dict[str, list[tuple[uuid.UUID, str]]] = {"no_address": [], "no_device": [], "no_url": []}
+    no: dict[str, list[tuple[uuid.UUID, str]]] = {"no_address": [], "no_device": [], "no_url": [], "no_threema": []}
+    links: dict[uuid.UUID, PersonThreema] = {}
+    if any(way == "threema" for _, way in still):
+        gw_id = threema.gateway_id_ok((await threema.config(db)).get("gateway_id") or "") or ""
+        want_links = sorted({uid for uid, way in still if way == "threema"})
+        links = {p.user_id: p for p in await db.scalars(select(PersonThreema).where(PersonThreema.user_id.in_(want_links))) if threema_link.active(p, gw_id)}
     desktop = sorted({uid for uid, way in still if way == "desktop"})
     subs: dict[uuid.UUID, list[PushSubscription]] = {}
     if desktop:
@@ -851,6 +1103,12 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
             job.subs = [s for s in mine_subs if s.next_try_at is None or s.next_try_at <= now]
             if not job.subs:
                 continue  # every browser is pausing: the next round
+        elif way == "threema":
+            link = links.get(uid)
+            if link is None:  # not linked (or the link ended: a changed key, another Gateway ID)
+                no["no_threema"].append((uid, way))
+                continue
+            job.threema_id, job.threema_key = link.threema_id, link.public_key or ""
         else:
             try:
                 job.url = decrypt_str(p.teams_url_enc) if p.teams_url_enc else ""
@@ -863,6 +1121,8 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
     await _skip_groups(db, no["no_address"], "no_address", now)
     await _skip_groups(db, no["no_device"], "no_device", now)
     await _skip_groups(db, no["no_url"], "no_url")
+    if no["no_threema"]:
+        await _skip_groups(db, no["no_threema"], "no_threema", now)
     # the claim: per person and way the most severe and newest first, at most CLAIM_MAX – the rest waits for the next round
     top: list[tuple[uuid.UUID, uuid.UUID, str]] = []
     for job in jobs:
@@ -891,12 +1151,16 @@ async def _prepare(db: AsyncSession, ways: dict[str, bool], now: datetime, group
     return out
 
 
-async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None) -> tuple[notify.NotifyError | None, list]:
+async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None, gw: threema.Gateway | None = None) -> tuple[notify.NotifyError | None, list]:
     """One message (or one per browser) – no database work. (outcome, [(subscription, its outcome)])."""
     if job.error is not None:
         return job.error, []
     try:
         async with asyncio.timeout(SEND_DEADLINE):
+            if job.way == "threema":
+                if gw is None:
+                    return notify.NotifyError("not_configured"), []
+                return await threema_link.send(gw, job.threema_id, job.threema_key, render_threema(job.events, job.lang, job.tz)), []
             if job.way == "email":
                 subject, text_, html = render_mail(job.events, job.lang, job.tz)
                 await notify.send_mail(smtp, [job.address], subject, text_, html)
@@ -907,7 +1171,8 @@ async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None) -> tuple[notif
                 if key is None:
                     return notify.NotifyError("not_configured"), []
                 payloads = push_payloads(job.events, job.lang)
-                outs = [(s, await webpush.send_all(s, payloads, key)) for s in job.subs]
+                # each browser its own list
+                outs = [(s, unsent(o) if isinstance(o := await webpush.send_all(s, list(payloads), key), notify.NotifyError) else o) for s in job.subs]
                 if any(o is None for _, o in outs):
                     return None, outs
                 errs = [o for _, o in outs if isinstance(o, notify.NotifyError)]
@@ -915,7 +1180,7 @@ async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None) -> tuple[notif
                 retry = [e for e in errs if e.category in RETRY]
                 return (retry or errs or [notify.NotifyError("rejected")])[0], outs
     except notify.NotifyError as exc:
-        return exc, []
+        return unsent(exc, mail=job.way == "email"), []
     except TimeoutError:
         return notify.NotifyError("timeout"), []
     except Exception as exc:  # noqa: BLE001 - one broken target must not stop the round
@@ -924,7 +1189,7 @@ async def _send(job: _Job, smtp: dict, key: webpush.Vapid | None) -> tuple[notif
     return None, []
 
 
-async def _send_batch(jobs: list[_Job], smtp: dict, key: webpush.Vapid | None, deadline: float) -> list:
+async def _send_batch(jobs: list[_Job], smtp: dict, key: webpush.Vapid | None, deadline: float, gw: threema.Gateway | None = None) -> list:
     """CONCURRENCY messages at a time, each within SEND_DEADLINE; one not started before `deadline` is not sent at all
     (_LATE). No database work."""
     gate = asyncio.Semaphore(CONCURRENCY)
@@ -933,7 +1198,7 @@ async def _send_batch(jobs: list[_Job], smtp: dict, key: webpush.Vapid | None, d
         async with gate:
             if time.monotonic() >= deadline:
                 return _LATE
-            return await _send(j, smtp, key)
+            return await _send(j, smtp, key, gw)
 
     return list(await asyncio.gather(*(one(j) for j in jobs)))
 
@@ -964,8 +1229,16 @@ async def _settle(db: AsyncSession, job: _Job, outcome: notify.NotifyError | Non
         sent = 0
     if p is not None:
         await _set_state(db, job.user_id, job.way, new)
+    for st in _ended([(job, outcome)]):
+        await db.execute(st)
     await db.commit()
     return sent
+
+
+def _ended(pairs: list) -> list:
+    """Statements ending the Threema links a message found changed (a new key, an ID Threema no longer knows)."""
+    rows = [(j.user_id, j.threema_key, threema_link.ENDING[o.category]) for j, o in pairs if j.way == "threema" and o is not None and o.category in threema_link.ENDING]
+    return threema_link.ended(rows)
 
 
 async def _settle_batch(db: AsyncSession, jobs: list[_Job], outcomes: list, now: datetime) -> dict[str, int]:
@@ -1041,6 +1314,8 @@ async def _settle_batch(db: AsyncSession, jobs: list[_Job], outcomes: list, now:
             )
         for way, patches in states.items():
             await _patch_states(db, way, patches)
+        for st in _ended([(job, res[0]) for job, res in zip(jobs, outcomes, strict=True) if res is not _LATE]):
+            await db.execute(st)
         await db.commit()
         return out
     except Exception:  # noqa: BLE001 - written message by message instead
@@ -1070,11 +1345,21 @@ async def _settle_batch(db: AsyncSession, jobs: list[_Job], outcomes: list, now:
     return out
 
 
+async def _idle(db: AsyncSession, now: datetime) -> None:
+    """Accounts switched off: their ways start anew from now on (as their security stories, personal_news._housekeeping)
+    – an account switched on again gets what comes then, not a week of old events at once. Not committed."""
+    off = select(User.id).where(User.is_active.is_(False))
+    for way in WAYS:
+        on, since = getattr(PersonNotify, f"{way}_on"), getattr(PersonNotify, f"{way}_since")
+        await db.execute(update(PersonNotify).where(on.is_(True), since < now, PersonNotify.user_id.in_(off)).values({since: now}).execution_options(synchronize_session=False))
+
+
 async def dispatch(db: AsyncSession) -> dict[str, int]:
     """After the rule dispatch: queue what is new for whom, then one message per person and way – at most ROUND_JOBS
     and none started after ROUND_S; the rest the next round (backlog() says so)."""
     _seen.more = False
-    ways = await allowed(db)
+    ways, waiting = await allowed(db), await waiting_ways(db)
+    await pauses(db)  # a pause that begins or ends now is noted before anything is queued
     now = datetime.now(UTC)
     # claimed but never settled (the process stopped mid-way): never sent again – failed, so the state says so
     await db.execute(
@@ -1083,21 +1368,23 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
         .values(status="failed", error="interrupted")
         .execution_options(synchronize_session=False)
     )
-    if not any(ways.values()):
+    if not any(ways.values()) and not waiting:
         # Teams or every way switched off: nothing waits for later (no burst when switched on again)
-        await db.execute(update(PersonDelivery).where(PersonDelivery.status == "pending").values(status="skipped", error="way_off").execution_options(synchronize_session=False))
+        await db.execute(update(PersonDelivery).where(PersonDelivery.status.in_(("pending", "deputy"))).values(status="skipped", error="way_off").execution_options(synchronize_session=False))
         await db.commit()
         await dbm.release(db)
         return {}
     await db.commit()
     marks = (await db.scalar(select(func.max(VendorEvent.n))), tuple(sorted(ways.items())))
     if marks != _seen.marks or time.monotonic() - _seen.full_at > FULL_EVERY:
+        await _idle(db, now)
         await enqueue(db, ways)
         _seen.marks, _seen.full_at = marks, time.monotonic()
     deadline = time.monotonic() + ROUND_S
-    await _sweep(db, ways, now)
+    await _sweep(db, ways, now, waiting)
+    await _handover(db)
     holds = await _holds(db, now)  # quiet hours and collecting times: once per round
-    groups = await _candidates(db, now, ROUND_JOBS + 1, holds)
+    groups = await _candidates(db, ways, now, ROUND_JOBS + 1, holds)
     more = len(groups) > ROUND_JOBS
     groups = groups[:ROUND_JOBS]
     if not groups:
@@ -1105,6 +1392,12 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
         return {}
     smtp = await settings_store.get(db, "smtp") if any(w == "email" for _, w in groups) else {}
     key = await webpush.vapid(db) if any(w == "desktop" for _, w in groups) else None
+    gw = None
+    if any(w == "threema" for _, w in groups):
+        try:
+            gw = await threema.gateway(db)
+        except threema.ThreemaError:
+            gw = None  # off or unreadable meanwhile: the rows go back (not_configured is retried)
     await dbm.release(db)
     out = {"sent": 0, "failed": 0}
     for i in range(0, len(groups), BATCH):
@@ -1114,11 +1407,17 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
         jobs = await _prepare(db, ways, datetime.now(UTC), groups[i : i + BATCH], holds)
         if not jobs:
             continue
-        outcomes = await _send_batch(jobs, smtp, key, deadline)  # nothing open in the database while sending
+        outcomes = await _send_batch(jobs, smtp, key, deadline, gw)  # nothing open in the database while sending
         more = more or any(o is _LATE for o in outcomes)
         got = await _settle_batch(db, jobs, outcomes, datetime.now(UTC))
         out = {k: out[k] + got[k] for k in out}
     _seen.more = more
+    await _handover(db)  # what the deputies got is settled at once – also should their account go a moment later
+    if gw is not None and gw.credits_zero:
+        from app import threema_channel
+
+        await threema_channel.remember_zero(db)
+        await db.commit()
     await dbm.release(db)
     return {k: v for k, v in out.items() if v}
 

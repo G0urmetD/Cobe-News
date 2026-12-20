@@ -3,6 +3,7 @@
 compact list. Per channel: the payload's shape, escaping, the platform limits, a missing product left out."""
 
 import json
+import re
 import uuid
 from datetime import UTC, datetime
 from unittest.mock import ANY
@@ -218,3 +219,57 @@ def test_webhook_carries_topics_and_product():
     st = notify.render_webhook("c", [], [story()], 1, "de")["stories"][0]
     assert st["topics"] == ["zeroday", "exploited"] and st["product"] == "Chrome < 142.0.7444.59"
     assert notify.render_webhook("c", [], [story(product="", topics=[])], 1, "de")["stories"][0] == {**st, "topics": [], "product": "", "id": ANY, "link": ANY}
+
+
+# ---------------------------------------------------------------- cut where nothing breaks, counted what was cut
+
+
+def _many(title: str, n: int = 10, **kw) -> list[notify.Story]:  # noqa: ANN003
+    return [story(id=f"00000000-0000-4000-8000-{i:012d}", title=title.format(i=i), **kw) for i in range(n)]
+
+
+def test_a_mattermost_summary_counts_what_it_cut():
+    stories = _many("[{i}] (Update) " + "*CVE_2026_* [x] " * 20, product="Example [Gateway] (all_versions) " * 5)
+    out = notify.render_mattermost("Regel", stories, 12, "de")
+    lines = out["attachments"][0]["text"].split("\n")
+    assert all(re.search(r"\]\(https?://[^)\s]+\) · .", x) for x in lines) and len("\n".join(lines)) <= notify.MM_LIST
+    said = int(re.search(r"(\d+)", out["text"].split("\n")[-1]).group(1))
+    assert 0 < len(lines) < 10 and len(lines) + said == 12
+
+
+@pytest.mark.parametrize("channel", ["slack", "discord", "mattermost", "teams"])
+def test_a_cut_title_keeps_its_link(channel):
+    """Cut after escaping, a title could end in the backslash of an escape (or half an "&amp;") – and break its link."""
+    for pad in range(12):
+        s = story(title="a" * pad + "-_&" * 400)
+        if channel == "slack":
+            line = notify.render_slack("R", [s] * 4, 4, "de")["blocks"][1]["text"]["text"].split("\n")[0]
+            assert not re.search(r"&(?!amp;|lt;|gt;)", line.split("|", 1)[1]), line
+            continue
+        if channel == "discord":
+            line = notify.render_discord("R", [s] * 4, 4, "de")["embeds"][0]["description"].split("\n")[0]
+            one = notify.render_discord("R", [s], 1, "de")["embeds"][0]["title"]
+            assert len(one) <= 250 and (len(one) - len(one.rstrip("\\"))) % 2 == 0
+        elif channel == "mattermost":
+            line = notify.render_mattermost("R", [s] * 4, 4, "de")["attachments"][0]["text"].split("\n")[0]
+        else:
+            line = notify.render_teams("R", [s] * 4, 4, "de")["attachments"][0]["content"]["body"][1]["text"]
+        label = line.split("](")[0]
+        assert "…" in label and (len(label) - len(label.rstrip("\\"))) % 2 == 0, (pad, label[-5:])
+
+
+def test_fit_keeps_what_fits():
+    assert notify.fit(notify.mm_esc, "a_b", 4) == "a\\_b" and notify.fit(notify.mm_esc, "a_b", 3) == "a…"
+    assert notify.fit(notify.mm_esc, "", 5) == "" and notify.fit(notify.mm_esc, "___", 1) == "…"
+
+
+@pytest.mark.parametrize("word", ["уязвимость в продукте ", "脆弱性情報の更新 "])
+def test_an_ntfy_message_stays_below_its_4096_bytes(word):
+    stories = _many((word * 30)[:190], source="Feed", product=(word * 30)[:60])
+    title, msg, sev, click = notify.render_push("Regel", stories, 12, "de")
+    assert len(notify.ntfy_payload("t", title, msg, sev, click)["message"].encode()) <= 4096
+    shown = msg.count("• ")
+    assert 0 < shown < 10 and notify.LABELS["de"]["more"].format(n=12 - shown) in msg  # whole stories, the rest counted
+    # one long story on its own: cut between two characters, never left out
+    title, msg, sev, click = notify.render_push("Regel", [story(title=word * 20, summary=word * 60, product=word * 30, source=word * 30)], 1, "de")
+    assert word.split()[0] in msg and len(msg.encode()) <= notify.PUSH_TEXT_MAX and "�" not in msg

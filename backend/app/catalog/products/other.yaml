@@ -5,9 +5,11 @@
 
 # ---------------------------------------------------------------- open-source server software: their packages in OSV
 - key: drupal
+  cna: [[Drupal, Drupal core], [drupal, drupal]]
   osv: [[Packagist, drupal/core]]
 - key: typo3
   vendor: TYPO3
+  cna: [[TYPO3, TYPO3 CMS], [typo3, typo3]]
   osv: [[Packagist, typo3/cms-core]]
 - key: consul
   vendor: HashiCorp
@@ -21,11 +23,13 @@
   label: PaperCut NG / MF
   vendor: PaperCut
   cpes: [a:papercut:papercut_ng, a:papercut:papercut_mf]
-  cna: [[PaperCut, NG], [PaperCut, MF], [PaperCut, PaperCut NG], [PaperCut, PaperCut MF]]
+  cna: [[PaperCut, NG], [PaperCut, MF], [PaperCut, PaperCut NG], [PaperCut, PaperCut MF], [PaperCut, PaperCut NG/MF], [PaperCut, PaperCut MF/NG]]
   kw: [PaperCut]
   aliases: [PaperCut NG, PaperCut MF]
   example: "22.0.5 (Build 63914)"
   where: web_about
+  # PaperCut's own feed of the NG releases (MF has the same versions).
+  releases: {page: 'https://www.papercut.com/products/ng/release-history.atom', pattern: 'papercut\.com,(?P<date>\d{4}-\d\d-\d\d):ng/releases/(?P<version>\d+\.\d+\.\d+)'}
 
 # ---------------------------------------------------------------- endoflife.date products: their vendor
 # (endoflife.date names none – the catalogue would show the first word of the label or the CPE's vendor)
@@ -33,6 +37,8 @@
   vendor: Apache Software Foundation
 - key: apache-artemis
   vendor: Apache Software Foundation
+  cpes: [a:apache:artemis]
+  cna: [[Apache Software Foundation, Apache ActiveMQ Artemis], [Apache Software Foundation, Apache Artemis]]
 - key: apache-celeborn
   vendor: Apache Software Foundation
 - key: apache-flink
@@ -47,22 +53,33 @@
   vendor: Apache Software Foundation
 - key: apache-subversion
   vendor: Apache Software Foundation
+  cpes: [a:apache:subversion]
+  cna: [[Apache Software Foundation, Apache Subversion]]
 - key: backdrop
   vendor: Backdrop CMS
+  cpes: [a:backdropcms:backdrop]
+  cna: [[backdropcms, backdrop], [Backdrop, CMS], [backdrop, backdrop]]
 - key: calico
   vendor: Project Calico
+  cpes: [a:tigera:calico]
+  cpe_editions: [["a:tigera:calico", open_source], ["a:tigera:calico", "*"]]
 - key: chef-infra-server
   vendor: Progress (Chef)
 - key: chef-supermarket
   vendor: Progress (Chef)
 - key: concrete-cms
   vendor: Concrete CMS
+  cna: [[Concrete CMS, Concrete CMS], [concretecms, concrete cms]]
 - key: controlm
   vendor: BMC Software
+  cpes: [a:bmc:control-m/server]
+  cna: [[bmc, control-m], [bmc, control-m/server], [BMC, Control-M/Agent], [BMC, Control-M/Enterprise Manager]]
 - key: craft-cms
   vendor: Craft CMS
+  cna: [[craftcms, cms], [craftcms, craft cms], [Craft, CMS]]
 - key: dependency-track
   vendor: OWASP
+  cna: [[owasp, dependency-track], [DependencyTrack, dependency-track]]
 - key: flux
   vendor: Flux
 - key: foreman
@@ -73,6 +90,8 @@
   vendor: HashiCorp
 - key: ibm-mq
   vendor: IBM
+  excluded_names: [MQ for HPE NonStop]  # 8.1, releases of its own
+  cpes: [a:ibm:websphere_mq]
 - key: jfrog-xray
   vendor: JFrog
 - key: kirby
@@ -80,15 +99,26 @@
 - key: longhorn
   vendor: The Linux Foundation
 - key: magento
+  label: Adobe Commerce / Magento
   vendor: Adobe
+  cpes: [a:adobe:commerce, a:adobe:magento, a:adobe:magento_open_source, a:magento:magento]
+  cna: [[Adobe, Adobe Commerce], [Adobe, Magento Open Source], [Adobe, Magento Commerce], [Magento, Magento Open Source], [Magento, Magento Commerce]]
+  kw: [Adobe Commerce, Magento]
+  aliases: [Magento, Magento Open Source]
+  example: 2.4.8-p3
+  normalize: [dash_beta]
 - key: mastodon
   vendor: Mastodon
+  cna: [[mastodon, mastodon], [joinmastodon, mastodon]]
 - key: mediawiki
   vendor: Wikimedia Foundation
+  cna: [[Wikimedia Foundation, MediaWiki], [mediawiki, mediawiki]]
 - key: mulesoft-runtime
   vendor: MuleSoft
+  cpes: [a:mulesoft:mule_runtime, a:salesforce:mule]
 - key: otobo
   vendor: Rother OSS
+  cna: [[Rother OSS, OTOBO]]
 - key: phpbb
   vendor: phpBB
 - key: privatebin
@@ -97,14 +127,25 @@
   vendor: ProFTPD
 - key: rabbitmq
   vendor: Broadcom (RabbitMQ)
+  cpes: [a:broadcom:rabbitmq_server]
+  cna: [[rabbitmq, rabbitmq-server], [Pivotal, RabbitMQ], [VMware Tanzu, RabbitMQ]]
 - key: red-hat-ansible-automation-platform
   vendor: Red Hat
 - key: redhat-satellite
   vendor: Red Hat
+  cpes: [a:redhat:satellite]
 - key: rtpengine
   vendor: Sipwise
+  cna: [[Sipwise, rtpengine]]
 - key: salt
   vendor: SaltStack
+  cna: [[saltstack, salt], [Salt Project, Salt], [VMware, SALT]]
+- key: plesk
+  vendor: Plesk
+  cna: [[plesk, plesk], [WebPros, Plesk]]
+- key: puppet
+  vendor: Puppet
+  cna: [[puppet, puppet], [Perforce, Puppet Core]]  # (Puppet Enterprise counts for itself: 2023.8, 2025.x)
 - key: solr
   vendor: Apache Software Foundation
 - key: sonarqube-community
@@ -113,7 +154,48 @@
   vendor: UnrealIRCd
 - key: wordpress
   vendor: WordPress
+  cna: [[wordpress, wordpress], [Automattic, WordPress]]
 - key: youtrack
   vendor: JetBrains
+  cpes: [a:jetbrains:youtrack]
+  cna: [[JetBrains, YouTrack]]
 - key: zookeeper
   vendor: Apache Software Foundation
+# endoflife.date products: the names NVD and the CNAs really use (checked 2026-12-18)
+- key: bamboo
+  cna: [[Atlassian, Bamboo Data Center], [atlassian, bamboo]]
+- key: contao
+  cpes: [a:contao:contao_cms]
+- key: joomla
+  cna: [["Joomla! Project", "Joomla! CMS"], [joomla, "joomla!"]]
+- key: statamic
+  cna: [[statamic, cms], [statamic, statamic]]
+- key: openbao
+  cpes: [a:openbao:openbao]
+  cna: [[openbao, openbao]]
+- key: kiali
+  cpes: [a:kiali:kiali]
+  cna: [[kiali, kiali]]
+- key: silverstripe  # not a:silverstripe:framework: the framework has patch numbers of its own
+  cpes: [a:silverstripe:silverstripe]
+- key: mautic
+  cpes: [a:acquia:mautic, a:mautic:mautic]
+  cna: [[Mautic, Mautic], [mautic, mautic/core]]
+- key: meilisearch
+  cna: [[meilisearch, meilisearch]]
+- key: dapr
+  cpes: [a:linuxfoundation:dapr]
+  cna: [[dapr, dapr]]
+- key: cachet
+  cpes: [a:chachethq:cachet]
+  cna: [[cachethq, cachet]]
+- key: keda
+  cna: [[kedacore, keda]]
+- key: kuma
+  cna: [[kumahq, kuma]]
+- key: ceph
+  cpes: [a:redhat:ceph, a:linuxfoundation:ceph, a:ceph:ceph]
+  cna: [[ceph, ceph]]
+- key: bitcoin-core
+  cpes: [a:bitcoin:bitcoin_core]
+  cna: [[bitcoin, bitcoin core]]

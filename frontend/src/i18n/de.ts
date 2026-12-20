@@ -9,6 +9,10 @@ import newsRangeDe from "./news-range.de"
 import docsDe from "./docs.de"
 import healthDe from "./health.de"
 import vendorDe from "./vendor.de"
+import threemaDe from "./threema.de"
+import shellDe from "./shell.de"
+import adminDe from "./admin.de"
+import profileDe from "./profile.de"
 // Flat key → text map (i18next with keySeparator disabled) – the keys of the news page and settings.
 const de: Record<string, string> = {
   "account.currentPassword": "Aktuelles Passwort",
@@ -81,6 +85,10 @@ const de: Record<string, string> = {
   "channels.chatId": "Chat-ID",
   "channels.chatIdFormat": "z. B. -1001234567890 oder @soc_alerts",
   "channels.chatIdHint": "Die Nummer des Chats, in den der Bot schreibt: Gruppen beginnen mit -, Kanäle mit -100; öffentliche Kanäle auch als @name.",
+  "channels.partly": "Einzelne Nachrichten kamen nicht an, der Kanal läuft weiter: {{error}}",
+  "channels.refused": "Vom Mailserver nicht angenommen: {{names}}",
+  "channels.temporary": "vorübergehend",
+  "channels.testPartial": "Testnachricht verschickt, aber nicht an alle. Vom Mailserver nicht angenommen: {{names}}",
   "channels.check.headerValueMissing": "Der Wert des Headers fehlt.",
   "channels.check.hmacMissing": "Geheimnis eingeben oder erzeugen.",
   "channels.check.name": "Mindestens 2 Zeichen.",
@@ -297,6 +305,7 @@ const de: Record<string, string> = {
   "errors.forbidden": "Dafür fehlt dir die Berechtigung.",
   "errors.generic": "Das hat nicht geklappt. Bitte versuche es erneut.",
   "errors.generic_code": "Fehler: {{code}}",
+  "errors.header_value_invalid": "Der Wert des Headers darf nur Buchstaben ohne Umlaute, Ziffern, Leerzeichen und übliche Sonderzeichen (ASCII) enthalten.",
   "errors.header_name_invalid":
     "Kein gültiger Header-Name: nur Buchstaben, Ziffern und Bindestrich (nicht am Anfang), höchstens 64 Zeichen; Host, Content-Type, Cookie und andere reservierte Header sowie X-Cobe-… sind nicht erlaubt.",
   "errors.header_value_missing": "Zum Header-Namen fehlt der Wert.",
@@ -566,6 +575,9 @@ const de: Record<string, string> = {
   "notify.err.rate_limited": "Vom Dienst gebremst (zu viele Nachrichten) – neuer Versuch später",
   "notify.err.refused": "Verbindung abgelehnt (Port oder Firewall prüfen)",
   "notify.err.rejected": "Vom Empfänger abgelehnt",
+  "notify.err.deferred": "Der Mailserver nimmt die Mail gerade nicht an (vorübergehend)",
+  "notify.err.busy": "Der Kanal sendet gerade – gleich noch einmal versuchen",
+  "notify.err.rules_unreadable": "Die Regeln des Kanals ließen sich nicht auswerten (Datenbank) – neuer Versuch folgt",
   "notify.err.secret_unreadable": "Gespeichertes Geheimnis nicht lesbar (Schlüssel geändert) – neu eingeben",
   "notify.err.timeout": "Keine Antwort (Zeitüberschreitung)",
   "notify.err.tls": "TLS-Fehler (Zertifikat oder Verschlüsselung prüfen)",
@@ -578,6 +590,12 @@ const de: Record<string, string> = {
   "notify.newRule": "Neue Regel",
   "notify.nextTry": "nächster Versuch",
   "notify.noChannel": "Kein Kanal – verschickt nichts",
+  "notify.olderExploited": "Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden",
+  "notify.olderExploitedHint":
+    "Nimmt CISA oder ENISA eine Schwachstelle neu als ausgenutzt auf, kommt auch die ältere Meldung dazu – höchstens einmal pro Kanal. Die Filter der Regel gelten weiter.",
+  "notify.olderExploitedOff": "ältere Meldungen nie",
+  "notify.onlyNewExploited":
+    "Eine Regel gilt nur für Meldungen, die eintreffen, nachdem sie gespeichert bzw. eingeschaltet wurde. Ältere Meldungen kommen nur, wenn sie ab dann neu als aktiv ausgenutzt gelten.",
   "notify.onlyNew": "Eine Regel gilt nur für Meldungen, die eintreffen, nachdem sie gespeichert bzw. eingeschaltet wurde – ältere Meldungen werden nicht nachgeschickt.",
   "notify.recipients": "Empfänger",
   "notify.recipientsHint": "Eine Adresse pro Zeile (höchstens 20).",
@@ -671,6 +689,11 @@ const de: Record<string, string> = {
   "settings.news.err.empty": "Feed ohne verwertbare Einträge",
   "settings.news.err.format": "Kein lesbarer Feed (RSS, Atom oder JSON-Katalog)",
   "settings.news.err.http": "Die Seite antwortet mit einem Fehler",
+  "settings.news.err.http_4xx": "Die Seite antwortet mit einem Fehler (HTTP {{status}})",
+  "settings.news.err.http_5xx": "Serverfehler bei der Quelle (HTTP {{status}}) – meist vorübergehend",
+  "settings.news.err.other": "Abruf fehlgeschlagen",
+  "settings.news.err.server": "Serverfehler bei der Quelle – meist vorübergehend",
+  "settings.news.err.tls": "Zertifikat oder TLS-Verbindung der Quelle nicht in Ordnung",
   "settings.news.err.rate_limited": "Die Seite bittet um Pause (zu viele Anfragen)",
   "settings.news.err.timeout": "Keine Antwort in 30 Sekunden",
   "settings.news.err.too_large": "Feed zu groß (mehr als 5 MB)",
@@ -1377,14 +1400,17 @@ const de: Record<string, string> = {
   "forward.commentPlaceholder": "Warum ist das wichtig für euch?",
   "forward.send": "Weiterleiten",
   "forward.sent": "An „{{team}}“ weitergeleitet.",
+  "forward.sentWithout": "An „{{team}}“ weitergeleitet – nicht an: {{names}}. Den Grund sieht ein Admin am Kanal.",
   "forward.noChannel": "Für deine Teams ist noch kein Weiterleitungs-Kanal festgelegt. Ein Admin legt ihn unter Einstellungen › Teams im Team fest.",
   "forward.err.timeout": "der Kanal hat nicht rechtzeitig geantwortet",
   "forward.err.rejected": "der Kanal hat die Nachricht abgelehnt",
+  "forward.err.deferred": "der Mailserver nimmt gerade nicht an – in ein paar Minuten noch einmal versuchen",
   "forward.err.auth": "der Kanal hat die Anmeldung abgelehnt",
   "forward.err.http": "der Kanal hat die Nachricht abgelehnt",
   "forward.err.rate_limited": "der Kanal bremst gerade – später noch einmal versuchen",
   "forward.err.not_configured": "der Kanal ist nicht vollständig eingerichtet",
   "forward.err.connection": "keine Verbindung zum Kanal",
+  "forward.err.proxy": "der Proxy des Servers lässt die Verbindung nicht zu",
   "forward.err.dns": "keine Verbindung zum Kanal",
   "forward.err.refused": "keine Verbindung zum Kanal",
   "forward.err.tls": "keine sichere Verbindung zum Kanal",
@@ -1393,7 +1419,10 @@ const de: Record<string, string> = {
   "forward.err.invalid_url": "das Ziel des Kanals ist nicht gültig",
   "forward.err.secret_unreadable": "der Kanal muss neu eingerichtet werden",
   "errors.forward_failed": "Das Weiterleiten hat nicht geklappt. Ein Admin sollte den Kanal des Teams prüfen.",
+  "errors.forward_busy": "Der Kanal des Teams sendet gerade. Bitte gleich noch einmal versuchen.",
   "errors.forward_failed_reason": "Das Weiterleiten hat nicht geklappt: {{reason}}. Ein Admin sollte den Kanal des Teams prüfen.",
+  "errors.forward_partial":
+    "Nur ein Teil hat es bekommen: {{reached}}. Nicht angekommen bei {{missing}}: {{reason}}. Noch einmal „Weiterleiten“ schickt es nur an die, denen es fehlt.",
   "errors.forward_no_channel": "Für dieses Team ist kein Weiterleitungs-Kanal festgelegt.",
   "errors.forward_duplicate": "Das wurde gerade schon an dieses Team weitergeleitet. In {{minutes}} Min. wieder möglich.",
   "errors.forward_rate_limited": "Du hast in der letzten Stunde schon oft weitergeleitet. In {{minutes}} Min. wieder möglich.",
@@ -1421,7 +1450,7 @@ const de: Record<string, string> = {
   "teams.personal.noSmtp": "Es ist noch kein E-Mail-Server eingerichtet (Kanäle & Regeln → E-Mail-Server). Bis dahin geht keine E-Mail raus.",
   "teams.personal.news": "Security-Meldungen nach eigener Auswahl",
   "teams.personal.newsHint":
-    "Jede Person kann sich Security-Meldungen nach eigener Auswahl (Schwere, Quellen, Themen, Systeme, Schlagwörter) per E-Mail oder an ihren Teams-Webhook schicken lassen – über die Wege oben. Höchstens eine Nachricht alle 15 Minuten, viele Meldungen als eine Sammelnachricht.",
+    "Jede Person kann sich Security-Meldungen nach eigener Auswahl (Schwere, Quellen, Themen, Systeme, Schlagwörter) per E-Mail, an ihren Teams-Webhook oder per Threema schicken lassen – über die Wege oben. Höchstens eine Nachricht alle 15 Minuten, viele Meldungen als eine Sammelnachricht.",
   "teams.personal.newsNoWay": "Dafür braucht es E-Mail oder Microsoft Teams oben.",
   "teams.routing.title": "Wer bekommt was?",
   "teams.routing.explain": "Pro Produkt: alle im Team oder nur ausgewählte Mitglieder. Davon hängen „Mein Team“ in Vendor News und die persönlichen Benachrichtigungen ab.",
@@ -1466,7 +1495,7 @@ const de: Record<string, string> = {
   "personal.teams.testFailed": "Test nicht angekommen",
   "personal.teams.saveFirst": "Erst speichern",
   "personal.teams.remove": "URL entfernen",
-  "personal.teams.removeShared": "Entfernt die Adresse auch für Security-Meldungen per E-Mail oder Teams – Teams ist dann für beide aus.",
+  "personal.teams.removeShared": "Entfernt die Adresse auch für deine Security-Meldungen – Teams ist dann für beide aus.",
   "personal.what": "Was kommt?",
   "personal.kind.vendor_vuln": "Schwachstellen",
   "personal.kind.vendor_version": "Versionen & EOL",
@@ -1476,8 +1505,9 @@ const de: Record<string, string> = {
   "personalNews.adminOff": "Vom Admin ausgeschaltet – es kommt nichts. Deine Wege kannst du ausschalten, die Auswahl ändern.",
   "personalNews.urlShared": "Dieselbe Adresse gilt für Hersteller-News meiner Produkte: Entfernen schaltet Teams für beide aus.",
   "personalNews.tab": "Security-Meldungen",
-  "personalNews.title": "Security-Meldungen per E-Mail oder Teams",
-  "personalNews.desc": "Security-Meldungen nach deiner eigenen Auswahl – an deine E-Mail-Adresse oder deinen eigenen Teams-Webhook. Wie eine Regel, nur für dich.",
+  "personalNews.title": "Security-Meldungen nur für dich",
+  "personalNews.desc":
+    "Security-Meldungen nach deiner eigenen Auswahl – per E-Mail, an deinen eigenen Teams-Webhook oder per Threema, soweit ein Admin den Weg freigibt. Wie eine Regel, nur für dich.",
   "personalNews.teamsHint": "An deinen eigenen Workflows-Webhook in Teams – dieselbe Adresse wie bei Hersteller-News meiner Produkte.",
   "personalNews.urlHint": "Nur Adressen von Microsoft (Workflows / Power Automate). Wird verschlüsselt gespeichert und nie wieder angezeigt.",
   "personalNews.topicsExplain":
@@ -1486,7 +1516,7 @@ const de: Record<string, string> = {
     "Wie bei den Regeln: aus dem ganzen Katalog. Eine Meldung passt, wenn Titel oder Teaser das Produkt oder den Hersteller nennen oder ihre Details aus der Quelle es betreffen. Kommen die Details erst später, kommt sie dann – einmal.",
   "personalNews.excludeHint": "Steht eines dieser Wörter in Titel oder Teaser, kommt die Meldung nicht.",
   "personalNews.about":
-    "Nur Neues: was nach dem Einschalten eintrifft – oder später erst passt (höher eingestuft, Details, neues Thema), jede Meldung höchstens einmal pro Weg. Erweiterst du die Auswahl, kommt Älteres nur durch eine eigene Änderung danach. Höchstens eine Nachricht alle 15 Minuten – bis zu drei Meldungen einzeln, mehr als eine Sammelnachricht (die dringendsten zuerst). Ruhezeiten und Sammelzeiten aus Hersteller-News meiner Produkte gelten auch hier; während einer Abwesenheit kommt nichts.",
+    "Nur Neues: was nach dem Einschalten eintrifft – oder später erst passt (höher eingestuft, Details, neues Thema), jede Meldung höchstens einmal pro Weg. Erweiterst du die Auswahl, kommt weiter, was schon vorher passte und noch wartet – anderes Ältere nur durch eine eigene Änderung danach. Höchstens eine Nachricht alle 15 Minuten – bis zu drei Meldungen einzeln, mehr als eine Sammelnachricht (die dringendsten zuerst). Ruhezeiten und Sammelzeiten aus Hersteller-News meiner Produkte gelten auch hier; während einer Abwesenheit kommt nichts.",
   "personal.systems": "Nur diese Systeme",
   "personal.systemsHint": "Leer = alle meine Produkte. Ein Hersteller umfasst alle seine Produkte, auch später zugeordnete.",
   "personal.systemsExplain": "Aus deinen Produkten: nur die Hersteller-News dieser Hersteller oder Produkte – wie die Systeme einer Regel. Beobachtete CVEs kommen immer.",
@@ -1567,7 +1597,7 @@ const de: Record<string, string> = {
   "watch.watch": "{{cve}} beobachten",
   "watch.unwatch": "{{cve}} nicht mehr beobachten",
   "watch.hint.teams_off":
-    "Meldungen zu beobachteten CVEs kommen über deine persönlichen Wege (E-Mail, Desktop, Teams). Die gibt ein Admin unter Einstellungen → Teams frei – bis dahin ist die Liste eine Merkliste.",
+    "Meldungen zu beobachteten CVEs kommen über deine persönlichen Wege (E-Mail, Desktop, Teams, Threema). Die gibt ein Admin unter Einstellungen → Teams frei – bis dahin ist die Liste eine Merkliste.",
   "watch.hint.no_way_allowed": "Ein Admin hat noch keinen persönlichen Weg freigegeben (Einstellungen → Teams). Bis dahin ist die Liste eine Merkliste.",
   "watch.hint.no_way_on": "Du hast noch keinen persönlichen Weg eingeschaltet – bis dahin ist die Liste eine Merkliste.",
   "watch.hint.toWays": "Wege einschalten",
@@ -2072,5 +2102,9 @@ Object.assign(de, deliveryOpsDe)
 Object.assign(de, careDe)
 Object.assign(de, readerDe)
 Object.assign(de, newsRangeDe)
+Object.assign(de, threemaDe)
+Object.assign(de, shellDe)
+Object.assign(de, adminDe)
+Object.assign(de, profileDe)
 
 export default de

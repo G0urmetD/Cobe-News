@@ -65,9 +65,9 @@ async function uiSignIn(page, t, user = USER, password = PASSWORD, code = false)
   await until(() => inApp(page), 15000)
 }
 
-async function uiSignOut(page, t, narrow) {
-  if (narrow) await page.locator('[data-sidebar="trigger"]').first().click()
-  await page.locator('[data-sidebar="footer"] button').first().click()
+// the account menu sits in the header (every width) – it holds "Abmelden"
+async function uiSignOut(page, t) {
+  await page.locator("[data-slot=account-menu]").first().click()
   await page.getByRole("menuitem", { name: t("shell.logout") }).click()
 }
 
@@ -105,13 +105,12 @@ async function admin(browser) {
 
 async function signOutRound(browser, combo, t, story) {
   const tag = `${combo.lang} ${combo.width}px ${combo.theme}`
-  const narrow = combo.width < 768
   const { ctx, A, B, errors } = await twoTabs(browser, combo)
   await uiSignIn(A, t)
   await B.goto(`${BASE}/?story=${story}`)
   await settle(B)
   const drawer = (await B.locator("[data-slot=sheet-content]").count()) === 1 && (await B.locator("main article").count()) > 0
-  await uiSignOut(A, t, narrow)
+  await uiSignOut(A, t)
   const out = await until(() => onSignIn(B), 6000, 100)
   const msg = await until(async () => (await toastText(B)).includes(t("auth.signedOutElsewhere")), 4000)
   const left = { articles: await B.locator("main article").count(), sheet: await B.locator("[data-slot=sheet-content]").count(), story: new URL(B.url()).searchParams.has("story") }
@@ -152,7 +151,7 @@ async function questionRounds(browser, combo, t) {
         .filter({ hasText: t("reader.views.deleteTitle") })
         .count()) === 1,
   )
-  await uiSignOut(A, t, false)
+  await uiSignOut(A, t)
   const out = await until(() => onSignIn(B), 6000, 100)
   const gone = (await B.getByRole("dialog").count()) === 0 && (await B.locator("[data-slot=popover-content]").count()) === 0
   check(`${tag}: an open "really?" question in B goes with the sign-out in A`, asked && out && gone, { asked, out, gone })
@@ -175,7 +174,7 @@ async function reauthRound(browser, combo, t) {
   await card.getByRole("switch").first().click()
   await card.getByRole("button", { name: t("common.save"), exact: true }).click()
   const asked = await until(async () => (await B.locator("#reauth-pw").count()) === 1)
-  await uiSignOut(A, t, false)
+  await uiSignOut(A, t)
   const out = await until(() => onSignIn(B), 6000, 100)
   const gone = (await B.locator("#reauth-pw").count()) === 0 && (await B.getByRole("dialog").count()) === 0
   check(`${tag}: an open re-confirmation in B goes with the sign-out in A`, asked && out && gone, { asked, out, gone })

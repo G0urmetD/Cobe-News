@@ -1,0 +1,798 @@
+# Reference set (tests/test_reference.py explains the format): virtualisation, Microsoft, management and collaboration software.
+
+- cve: CVE-2025-22224
+  products: [esxi]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/25390
+  basis: vendor
+  why: the bounds are build names ("ESXi80U3d-24585383"), the installed version an update ("8.0 U3d")
+  versions:
+    8.0 U3c: affected
+    8.0 U3d: not affected
+    8.0 U3e: not affected
+    8.0 U2d: not affected
+    7.0 U3r: affected
+    7.0 U3s: not affected
+    9.0.0.0100: not affected
+
+- cve: CVE-2025-41241
+  products: [vcenter]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/35964
+  basis: vendor
+  why: Broadcom names the product "vCenter"
+  versions:
+    8.0 U3f: {is: affected, fix: 8.0 U3g}
+    8.0 U3g: not affected
+    7.0 U3u: {is: affected, fix: 7.0 U3v}
+    7.0 U3v: not affected
+
+- cve: CVE-2024-38812
+  products: [vcenter]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/24968
+  basis: vendor
+  why: the first fix did not hold (8.0 U3b) – the table names 8.0 U3d, 8.0 U2e and 7.0 U3t
+  versions:
+    8.0 U3a: {is: affected, fix: 8.0 U3d}
+    8.0 U3b: {is: affected, fix: 8.0 U3d}
+    8.0 U3c: {is: affected, fix: 8.0 U3d}
+    8.0 U3d: not affected
+    8.0 U2d: {is: affected, fix: 8.0 U2e}
+    8.0 U2e: not affected
+    7.0 U3r: affected
+    7.0 U3s: {is: affected, fix: 7.0 U3t}
+    7.0 U3t: not affected
+
+- cve: CVE-2025-53786
+  products: [msexchange]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-53786
+  basis: record  # the page needs a browser; Microsoft is the CNA
+  why: builds of cumulative and hotfix updates
+  versions:
+    15.2.1748.10: affected
+    15.2.1748.24: not affected
+    15.1.2507.44: affected
+    15.1.2507.55: not affected
+
+- cve: CVE-2025-53770
+  products: [sharepoint]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-53770
+  basis: record
+  why: Subscription Edition, 2019 and 2016 under one product
+  versions:
+    16.0.18526.20424: affected
+    16.0.18526.20508: not affected
+    16.0.10417.20027: affected
+    16.0.10417.20037: not affected
+
+- cve: CVE-2023-7028
+  products: [gitlab]
+  source: https://about.gitlab.com/releases/2024/01/11/critical-security-release-gitlab-16-7-2-released/
+  basis: vendor
+  why: seven lines with their own fixes
+  versions:
+    16.7.1: {is: affected, fix: 16.7.2}
+    16.7.2: not affected
+    16.5.5: {is: affected, fix: 16.5.6}
+    16.5.6: not affected
+    16.1.5: {is: affected, fix: 16.1.6}
+    16.0.8: not affected
+
+- cve: CVE-2023-22515
+  products: [confluence]
+  source: https://confluence.atlassian.com/security/cve-2023-22515-broken-access-control-vulnerability-in-confluence-data-center-and-server-1295682276.html
+  basis: vendor
+  why: Atlassian lists each affected release; versions before 8.0.0 are not affected
+  versions:
+    7.19.16: not affected
+    8.0.0: affected
+    8.3.2: {is: affected, fix: 8.3.3}
+    8.3.3: not affected
+    8.5.1: {is: affected, fix: 8.5.2}
+    8.5.2: not affected
+    8.6.0: not affected
+
+- cve: CVE-2025-47937
+  products: [typo3]
+  source: https://typo3.org/security/advisory/typo3-core-sa-2025-011
+  basis: vendor
+  why: five lines, three of them ELTS
+  versions:
+    13.4.11: {is: affected, fix: 13.4.12}
+    13.4.12: not affected
+    12.4.30: {is: affected, fix: 12.4.31}
+    12.4.31: not affected
+    11.5.43: {is: affected, fix: 11.5.44}
+    11.5.44: not affected
+    9.5.50: affected
+
+- cve: CVE-2025-24016
+  products: [wazuh]
+  source: https://github.com/wazuh/wazuh/security/advisories/GHSA-hcrc-79hj-m3qh
+  basis: vendor
+  why: a start and an end
+  versions:
+    4.3.11: {is: not affected, shown: possibly, why: older than the range of the record}
+    4.9.0: {is: affected, fix: 4.9.1}
+    4.9.1: not affected
+
+- cve: CVE-2024-10441
+  products: [synology-dsm]
+  source: https://www.synology.com/en-global/security/advisory/Synology_SA_24_20
+  basis: vendor
+  why: builds and updates of four lines ("7.2.1-69057-6")
+  versions:
+    7.2.2-72806: affected
+    7.2.2-72806-1: not affected
+    7.2.1-69057-5: affected
+    7.2.1-69057-6: not affected
+
+- cve: CVE-2024-40711
+  products: [veeam-backup-and-replication]
+  source: https://www.veeam.com/kb4649
+  basis: vendor
+  why: builds with four parts
+  versions:
+    12.1.2.172: affected
+    12.2.0.334: not affected
+
+- cve: CVE-2024-27198
+  products: [teamcity]
+  source: https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/
+  basis: vendor
+  why: versions named by year
+  versions:
+    2023.11.3: {is: affected, fix: 2023.11.4}
+    2023.11.4: not affected
+    2023.05.4: affected
+
+- cve: CVE-2025-34028
+  products: [commvault]
+  source: https://documentation.commvault.com/securityadvisories/CV_2025_04_1.html
+  basis: vendor
+  why: only one release line is affected
+  versions:
+    11.38.19: affected
+    11.38.25: {is: not affected, shown: affected, why: 'the vendor''s own record says "up to and including 11.38.25"'}
+    11.36.50: not affected
+
+- cve: CVE-2024-1709
+  products: [connectwise-screenconnect]
+  source: https://www.connectwise.com/company/trust/security-bulletins/connectwise-screenconnect-23.9.8
+  basis: vendor
+  why: one fix for everything before
+  versions:
+    23.9.7: {is: affected, fix: 23.9.8}
+    23.9.8: not affected
+    22.4.0: affected
+
+- cve: CVE-2025-49113
+  products: [roundcube]
+  source: https://roundcube.net/news/2025/06/01/security-updates-1.6.11-and-1.5.10
+  basis: vendor
+  why: two lines
+  versions:
+    1.6.10: {is: affected, fix: 1.6.11}
+    1.6.11: not affected
+    1.5.9: {is: affected, fix: 1.5.10}
+    1.5.10: not affected
+
+- cve: CVE-2025-4123
+  products: [grafana]
+  source: https://grafana.com/security/security-advisories/cve-2025-4123/
+  basis: vendor
+  why: the fixes are "security" builds of the affected release (12.0.0+security-01)
+  versions:
+    12.0.0+security-01: {is: not affected, early: 'the record writes the fixed build as the start of the affected range'}
+    11.6.1+security-01: {is: not affected, early: 'the record writes the fixed build as the start of the affected range'}
+    11.6.0: affected
+
+- cve: CVE-2024-9680
+  products: [firefox]
+  source: https://www.mozilla.org/en-US/security/advisories/mfsa2024-51/
+  basis: vendor
+  why: Firefox next to two ESR lines in one record
+  versions:
+    131.0.1: {is: affected, fix: 131.0.2}
+    131.0.2: not affected
+
+- cve: CVE-2024-9680
+  products: [firefox-esr]
+  source: https://www.mozilla.org/en-US/security/advisories/mfsa2024-51/
+  basis: vendor
+  why: two ESR lines next to Firefox in one record
+  versions:
+    128.3.0: {is: affected, fix: 128.3.1}
+    128.3.1: not affected
+    115.16.0: {is: affected, fix: 115.16.1}
+    115.16.1: not affected
+
+- cve: CVE-2024-42327
+  products: [zabbix]
+  source: https://support.zabbix.com/browse/ZBX-25623
+  basis: vendor
+  why: fixes given as release candidates (6.0.32rc1)
+  versions:
+    6.0.31: affected
+    6.0.32: not affected
+    6.4.16: affected
+    6.4.17: not affected
+    7.0.0: affected
+    7.0.1: {is: not affected, shown: affected, why: 'the vendor''s own record says "up to and including 7.0.1", its ticket 7.0.1rc1'}
+
+- cve: CVE-2024-5321
+  products: [kubernetes]
+  source: https://github.com/kubernetes/kubernetes/issues/126161
+  basis: vendor
+  why: four lines
+  versions:
+    1.29.6: affected
+    1.29.7: not affected
+    1.28.11: affected
+    1.28.12: not affected
+
+- cve: CVE-2025-30232
+  products: [exim]
+  source: https://www.exim.org/static/doc/security/CVE-2025-30232.txt
+  basis: vendor
+  why: a list of four releases
+  versions:
+    "4.95": not affected
+    "4.98": {is: affected, shown: possibly, why: a two-part version may stand for any 4.98.x}
+    4.98.1: affected
+    4.98.2: not affected
+
+- cve: CVE-2025-4427
+  products: [ivanti-epmm]
+  source: https://forums.ivanti.com/s/article/Security-Advisory-Ivanti-Endpoint-Manager-Mobile-EPMM
+  basis: record  # the page needs a browser
+  why: four fixed releases as exceptions of the default "affected"
+  versions:
+    12.5.0.0: affected
+    12.5.0.1: not affected
+    12.5.0.2: not affected
+
+- cve: CVE-2026-18851
+  products: [ivanti-epmm]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2026-18851
+  basis: record
+  why: the default "affected" against the NVD's analysed range
+  versions:
+    12.8.0.5: not affected
+    12.9.0.3: not affected
+
+- cve: CVE-2026-136858
+  products: [teamcity]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2026-136858
+  basis: record
+  why: three fixed releases of three lines in one bound ("2026.3, 2026.2.3, 2026.1.7")
+  versions:
+    2026.2.2: {is: affected, fix: 2026.2.3}
+    2026.2.3: not affected
+    2026.1.6: {is: affected, fix: 2026.1.7}
+    2026.1.7: not affected
+    "2026.3": not affected
+
+- cve: CVE-2025-12765
+  products: [pgadmin]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2025-12765
+  basis: record
+  why: 'the default "affected" next to one range over everything ("0 < 9.10")'
+  versions:
+    "9.9": affected
+    "9.10": {is: not affected, early: 'the record calls every version it does not name affected'}
+
+- cve: CVE-2025-23120
+  products: [veeam-backup-and-replication]
+  source: https://www.veeam.com/kb4724
+  basis: record
+  why: '"12.3 up to and including 12.3" without the build that fixed it'
+  versions:
+    12.3.0.310: affected
+    12.3.1.1139: {is: not affected, early: 'the record names no build'}
+
+- cve: CVE-2025-55070
+  products: [mattermost]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2025-55070
+  basis: record
+  why: the range is written with its operators ("<11")
+  versions:
+    10.12.0: affected
+    11.0.0: not affected
+
+- cve: CVE-2026-97013
+  products: [windows]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-97013
+  basis: vendor
+  why: two fixes a month – the cumulative update (26200.9974) and the hotpatch (26200.9911); Microsoft's record names the first, the NVD the second
+  versions:
+    10.0.26200.9910: {is: affected, fix: 10.0.26200.9974}
+    10.0.26200.9911: {is: not affected, shown: possibly, early: the record names the cumulative update only, why: 'a hotpatched machine – from the two ends alone nobody can tell'}
+    10.0.26200.9974: not affected
+    10.0.22631.7710: affected
+    10.0.22631.7711: not affected
+
+- cve: CVE-2023-21570
+  products: [dynamics-365]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-21570
+  basis: vendor
+  why: Microsoft's row for 9.1 begins at 9.0
+  versions:
+    9.0.45.10: {is: affected, fix: 9.0.45.11}
+    9.0.45.11: not affected
+    9.1.16.19: {is: affected, fix: 9.1.16.20}
+    9.1.16.20: not affected
+
+- cve: CVE-2026-59309
+  products: [vcenter]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/38017
+  basis: vendor
+  why: the release line is written "9.0.x.x"
+  versions:
+    8.0 U3j: {is: affected, fix: 8.0 U3k}
+    8.0 U3k: not affected
+    8.0 U2f: {is: not affected, shown: affected, why: 'the fix of the older update stands only on the page, the record says "8.0 < 8.0 U3k"'}
+    9.0.2.0: affected
+    9.0.2.0100: not affected
+
+- cve: CVE-2026-41709
+  products: [esxi]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/38017
+  basis: vendor
+  why: Broadcom names the product "VMware ESX" and the fix by its build
+  versions:
+    8.0 U3i: affected
+    8.0 U3j: not affected
+
+- cve: CVE-2026-85102
+  products: [checkpoint-gaia]
+  source: https://support.checkpoint.com/results/sk/sk1000117
+  basis: vendor
+  why: the record is prose ("R81.20 with Jumbo Hotfix Take 165 or below") – until the NVD's analysis nothing is claimed
+  versions:
+    R81.20 Take 165: {is: affected, early: the record is prose}
+    R81.20 Take 166: {is: not affected, early: the record is prose}
+
+- cve: CVE-2025-1992
+  products: [ibm-db2]
+  source: https://www.ibm.com/support/pages/node/7232515
+  basis: vendor
+  why: both lines are affected up to their latest release, the fix is a special build
+  versions:
+    11.5.9: affected
+    12.1.1: affected
+    12.1.2: not affected
+
+- cve: CVE-2025-22157
+  products: [jira-software]
+  source: https://jira.atlassian.com/browse/JRASERVER-78766
+  basis: vendor
+  why: the ranges stand in the version field ("10.4.0 to 10.4.1"), the fixes as rows of their own
+  versions:
+    10.3.4: {is: affected, fix: 10.3.5}
+    10.3.5: not affected
+    10.4.0: affected
+    10.4.1: affected
+    10.5.1: not affected
+    9.12.20: not affected
+
+- cve: CVE-2025-14321
+  products: [firefox]
+  source: https://www.mozilla.org/en-US/security/advisories/mfsa2025-92/
+  basis: vendor
+  why: Mozilla's records name only what is "unaffected" – everything below the fix is affected
+  versions:
+    "145.0": {is: affected, fix: "146.0"}
+    "146.0": not affected
+    "147.0": not affected
+
+- cve: CVE-2025-14321
+  products: [firefox-esr, thunderbird]
+  source: https://www.mozilla.org/en-US/security/advisories/mfsa2025-92/
+  basis: vendor
+  why: the fix of the ESR line next to the one of the release channel
+  versions:
+    140.5.0: {is: affected, fix: 140.6.0}
+    140.6.0: not affected
+
+- cve: CVE-2025-2857
+  products: [firefox]
+  source: https://www.mozilla.org/en-US/security/advisories/mfsa2025-19/
+  basis: vendor
+  why: exploited – the record names only the fixed releases
+  versions:
+    136.0.3: affected
+    136.0.4: not affected
+
+- cve: CVE-2025-2857
+  products: [firefox-esr]
+  source: https://www.mozilla.org/en-US/security/advisories/mfsa2025-19/
+  basis: vendor
+  why: two ESR lines, each with its fix
+  versions:
+    115.21.0: affected
+    115.21.1: not affected
+    128.8.0: affected
+    128.8.1: not affected
+
+- cve: CVE-2025-40551
+  products: [solarwinds-whd]
+  source: https://www.solarwinds.com/trust-center/security-advisories/cve-2025-40551
+  basis: vendor
+  why: the end stands in words ("12.8.8 HF1 and below"), every other version is "affected" by default
+  versions:
+    12.8.7: {is: affected, fix: "2026.1"}
+    12.8.8: {is: affected, fix: "2026.1"}
+    "2026.1": not affected
+
+- cve: CVE-2025-61808
+  products: [coldfusion]
+  source: https://helpx.adobe.com/security/products/coldfusion/apsb25-105.html
+  basis: record  # the page refuses automated requests
+  why: Adobe's record knows one line only (2021) and calls the rest affected; the NVD lists the updates of all three
+  versions:
+    2021 Update 22: affected
+    2021 Update 23: {is: not affected, early: true}
+    2023 Update 16: affected
+    2023 Update 17: {is: not affected, early: true}
+    2025 Update 4: affected
+    2025 Update 5: {is: not affected, early: true}
+
+- cve: CVE-2025-4428
+  products: [ivanti-epmm]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2025-4428
+  basis: record
+  why: Ivanti's record names the newest fix only (12.5.0.1) and calls the rest affected; the NVD knows the fix of each line
+  versions:
+    11.12.0.4: {is: affected, fix: 11.12.0.5}
+    11.12.0.5: {is: not affected, early: true}
+    12.3.0.1: {is: affected, fix: 12.3.0.2}
+    12.3.0.2: {is: not affected, early: true}
+    12.4.0.1: {is: affected, fix: 12.4.0.2}
+    12.4.0.2: {is: not affected, early: true}
+    12.5.0.1: not affected
+
+# ---------------------------------------------------------------- exploited CVEs (KEV) that reached no product once
+
+- cve: CVE-2025-31324
+  products: [sap-netweaver-java]
+  source: https://me.sap.com/notes/3594142
+  basis: record  # SAP's notes need a login; SAP is the CNA
+  why: the CPE is a:sap:netweaver and the name "SAP NetWeaver (Visual Composer development server)" – neither was in the catalogue
+  versions:
+    "7.50": affected
+
+- cve: CVE-2025-42999
+  products: [sap-netweaver-java]
+  source: https://me.sap.com/notes/3604119
+  basis: record
+  why: as CVE-2025-31324, the second part of the same attack
+  versions:
+    "7.50": affected
+
+- cve: CVE-2026-120017
+  products: [sap-netweaver-abap]
+  source: https://support.sap.com/en/my-support/knowledge-base/security-notes-news.html
+  basis: record
+  why: the name has the component behind it, "SAP NetWeaver AS ABAP and ABAP Platform (SAML2 Service Provider)"
+  versions:
+    "7.50": affected
+    "7.58": affected
+    SAP_BASIS 816: affected
+
+- cve: CVE-2025-61882
+  products: [oracle-ebs]
+  source: https://www.oracle.com/security-alerts/alert-cve-2025-61882.html
+  basis: vendor
+  why: Oracle names the module (Oracle Concurrent Processing) as the product, the suite only in the description
+  versions:
+    12.2.3: affected
+    12.2.14: affected
+    12.2.15: not affected
+
+- cve: CVE-2025-61884
+  products: [oracle-ebs]
+  source: https://www.oracle.com/security-alerts/alert-cve-2025-61884.html
+  basis: vendor
+  why: as CVE-2025-61882, the module is Oracle Configurator
+  versions:
+    12.2.9: affected
+    12.2.14: affected
+
+- cve: CVE-2026-71362
+  products: [magento]
+  source: https://helpx.adobe.com/security/products/magento.html
+  basis: record  # Adobe's page refuses automated reading; Adobe is the CNA
+  why: the name Adobe Commerce and the CPE a:adobe:commerce were missing; patches are named by their month, one field lists the last one of every release
+  versions:
+    2.4.7-p6: affected
+    2.4.8-2026-jul: affected
+    2.4.7-2026-aug: {is: not affected, shown: possibly, why: "Adobe's row calls the same patch the last affected and the first fixed one"}
+    2.4.9-2026-jul: affected
+    2.4.9-2026-aug: not affected
+
+- cve: CVE-2026-45498
+  products: [defender-platform]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-45498
+  basis: record  # the page needs a browser; Microsoft is the CNA
+  why: the antimalware platform (4.18.x) has versions of its own next to the engine's (1.1.x)
+  versions:
+    4.18.26030.3011: {is: affected, fix: 4.18.26040.7}
+    4.18.26040.7: not affected
+
+- cve: CVE-2026-33825
+  products: [defender-platform]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-33825
+  basis: record
+  why: as CVE-2026-45498
+  versions:
+    4.18.26020.6: {is: affected, fix: 4.18.26030.3011}
+    4.18.26030.3011: not affected
+
+- cve: CVE-2025-0065
+  products: [teamviewer]
+  source: https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2025-1001/
+  basis: vendor
+  why: the products are called "Remote Full Client" and "Remote Host"
+  versions:
+    "15.61": {is: affected, fix: "15.62"}
+    "15.62": not affected
+
+- cve: CVE-2025-3928
+  products: [commvault]
+  source: https://documentation.commvault.com/securityadvisories/CV_2025_03_1.html
+  basis: vendor
+  why: the product of the record is "Web Server"
+  versions:
+    11.36.45: {is: affected, fix: 11.36.46}
+    11.36.46: not affected
+    11.32.88: {is: affected, fix: 11.32.89}
+    11.28.141: not affected
+
+- cve: CVE-2023-38408
+  products: [openssh]
+  source: https://www.openssh.com/txt/release-9.3p2
+  basis: vendor
+  why: OpenSSH glues its patch level to the version – read apart, 9.3p1 was newer than 9.3 and its fix
+  versions:
+    9.3p1: affected
+    9.3 p1: affected
+    9.2p1: affected
+    9.3p2: not affected
+  not_linked:
+    cvelist alone: the record of the CNA (MITRE) names no product – until the NVD has analysed it, nobody can tell
+    nvd before its analysis: as above
+
+- cve: CVE-2024-9264
+  products: [grafana]
+  source: https://grafana.com/security/security-advisories/cve-2024-9264/
+  basis: vendor
+  why: the fixed builds stand in the record as "+security-01" without the version in front
+  versions:
+    11.0.0: affected
+    11.0.4: affected
+    11.0.5: {is: affected, fix: 11.0.5+security-01}
+    11.0.5+security-01: not affected
+    11.0.6: {is: affected, fix: 11.0.6+security-01}
+    11.0.6+security-01: not affected
+    11.1.5: affected
+    11.1.7: {is: affected, fix: 11.1.7+security-01}
+    11.2.1+security-01: not affected
+    11.2.2: {is: affected, fix: 11.2.2+security-01}
+
+- cve: CVE-2023-6337
+  products: [hashicorp-vault]
+  source: https://discuss.hashicorp.com/t/hcsec-2023-34-vault-vulnerable-to-denial-of-service-through-memory-exhaustion-when-handling-large-http-requests/60741
+  basis: vendor
+  why: one range to 1.15.4 with the fixes of the older lines inside it
+  versions:
+    1.15.3: {is: affected, fix: 1.15.4}
+    1.15.4: not affected
+    1.14.7: {is: affected, fix: 1.14.8}
+    1.14.8: not affected
+    1.13.12: not affected
+
+- cve: CVE-2023-27350
+  products: [papercut]
+  source: https://www.papercut.com/kb/Main/PO-1216-and-PO-1219
+  basis: vendor
+  why: exploited; the one affected release the record names has its build in brackets
+  versions:
+    22.0.5: affected
+    22.0.5 (Build 63914): affected
+    22.0.9: not affected
+    21.2.10: affected
+
+- cve: CVE-2021-25122
+  products: [tomcat]
+  source: https://tomcat.apache.org/security-10.html
+  basis: vendor
+  why: the ranges begin with the product's name ("Apache Tomcat 10", before 10.0.2)
+  versions:
+    10.0.0: affected
+    10.0.2: not affected
+    9.0.41: affected
+    9.0.43: not affected
+
+- cve: CVE-2021-3042
+  products: [cortex-xdr]
+  source: https://security.paloaltonetworks.com/CVE-2021-3042
+  basis: vendor
+  why: affected without content update 181 – the version alone does not decide it, and the NVD's list does not clear it
+  versions:
+    6.1.1: {is: affected, shown: possibly, why: "which content update is installed, the version does not say"}
+    7.3.1: {is: affected, shown: possibly, why: "which content update is installed, the version does not say"}
+
+- cve: CVE-2025-41242
+  products: [spring-framework]
+  source: https://spring.io/security/cve-2025-41242
+  basis: vendor
+  why: the vendor added lines out of support a year later, on its page only
+  versions:
+    6.0.23: {is: affected, fix: 6.0.30}
+    6.0.30: not affected
+    5.2.25: {is: affected, fix: 5.2.26}
+    6.2.9: {is: affected, fix: 6.2.10}
+    6.2.10: not affected
+
+- cve: CVE-2025-41249
+  products: [spring-framework]
+  source: https://spring.io/security/cve-2025-41249
+  basis: vendor
+  why: the vendor added lines out of support a year later, on its page only
+  versions:
+    6.0.29: {is: affected, fix: 6.0.30}
+    5.2.25: {is: affected, fix: 5.2.26}
+    6.1.22: {is: affected, fix: 6.1.23}
+    6.1.23: not affected
+
+- cve: CVE-2024-38808
+  products: [spring-framework]
+  source: https://spring.io/security/cve-2024-38808
+  basis: vendor
+  why: 'the end is written "5.3.39, 6.0+", every other version "affected" – 6.0 and later never were'
+  versions:
+    5.3.38: {is: affected, fix: 5.3.39}
+    5.3.39: not affected
+    5.2.25: affected
+    6.0.23: not affected
+    6.2.19: not affected
+    7.0.1: not affected
+
+- cve: CVE-2025-43725
+  products: [dell-powerprotect-dm]
+  source: https://www.dell.com/support/kbdoc/en-us/000367456/dsa-2025-326-security-update-for-dell-powerprotect-data-manager-multiple-security-vulnerabilities
+  basis: record
+  why: fixed in "19.21 build 11" – which build of 19.21 is installed, the version typed does not say
+  versions:
+    "19.20": affected
+    "19.21": {is: affected, shown: possibly, why: the build decides}
+    "19.22": not affected
+
+- cve: CVE-2026-22266
+  products: [dell-powerprotect-dm]
+  source: https://www.dell.com/support/kbdoc/en-us/000429778/dsa-2026-046-security-update-for-dell-powerprotect-data-manager-multiple-vulnerabilities
+  basis: record
+  why: fixed in 19.22.0-24 – as above
+  versions:
+    "19.21": affected
+    "19.22": {is: affected, shown: possibly, why: the build decides}
+    19.22.0-24: not affected
+
+- cve: CVE-2026-28374
+  products: [grafana]
+  source: https://grafana.com/security/security-advisories/cve-2026-28374/
+  basis: vendor
+  why: 'the fixed build has a row of its own ("12.4.3 < 12.4.3+security-02") next to the one up to 12.4.3'
+  versions:
+    11.6.14: affected
+    11.6.14+security-04: not affected
+    12.2.8+security-04: not affected
+    12.3.6+security-04: not affected
+    12.4.3: affected
+    12.4.3+security-01: affected
+    12.4.3+security-02: not affected
+    13.0.1+security-01: not affected
+
+- cve: CVE-2025-13827
+  products: [mautic]
+  source: https://github.com/mautic/mautic/security/advisories/GHSA-5xw2-57jx-pgjp
+  basis: vendor
+  why: 'one end for each release line in one field: "<4.4.18, <5.2.9, <6.0.7"'
+  versions:
+    4.4.17: {is: affected, fix: 4.4.18}
+    4.4.18: not affected
+    5.2.8: {is: affected, fix: 5.2.9}
+    5.2.9: not affected
+    5.2.10: not affected
+    6.0.6: {is: affected, fix: 6.0.7}
+    6.0.7: not affected
+
+- cve: CVE-2018-3761
+  products: [nextcloud]
+  source: https://hackerone.com/reports/343111
+  basis: record
+  why: one end for each release line in one field, as above
+  versions:
+    12.0.7: affected
+    12.0.8: not affected
+    13.0.2: affected
+    13.0.3: not affected
+
+- cve: CVE-2024-22371
+  products: [apache-camel]
+  source: https://camel.apache.org/security/CVE-2024-22371.html
+  basis: vendor
+  why: '"4.0.x ≤ 4.0.3" next to "4.x ≤ 4.3.0" – the row of the own line decides'
+  versions:
+    4.0.3: {is: affected, fix: 4.0.4}
+    4.0.4: not affected
+    4.0.5: not affected
+    4.2.0: affected
+    4.4.0: not affected
+
+- cve: CVE-2025-7259
+  products: [mongodb]
+  source: https://jira.mongodb.org/browse/SERVER-102693
+  basis: vendor
+  why: '"8.1 ≤ 8.1.0", no other line – 7.0 is not "possibly" one of them'
+  versions:
+    7.0.20: not affected
+    8.1.0: affected
+    8.1.1: not affected
+
+- cve: CVE-2025-67779
+  products: [react]
+  source: https://www.facebook.com/security/advisories/cve-2025-67779
+  basis: vendor
+  why: 'the last affected release of each line as beginning and end ("19.0.2 ≤ 19.0.2") – 19.0.3 is not "possibly" one of them'
+  versions:
+    19.0.2: affected
+    19.0.3: not affected
+    19.1.3: affected
+    19.1.4: not affected
+
+- cve: CVE-2026-47997
+  products: [magento]
+  source: https://helpx.adobe.com/security/products/magento.html
+  basis: record
+  why: 'the fix of 2.4.9 is a patch with a date ("2.4.9-2026-jul"), next to a row up to 2.4.9'
+  versions:
+    2.4.9: affected
+    2.4.8-p5: affected
+    2.4.9-2026-jul: not affected
+    2.4.8-2026-jul: not affected
+
+- cve: CVE-2026-42946
+  products: [nginx-plus]
+  source: https://my.f5.com/manage/s/article/K000161027
+  basis: record
+  why: the NVD's "up to r36" takes in R36 P4, the fix F5 names
+  versions:
+    R36: affected
+    R36 P3: affected
+    R36 P4: not affected
+
+- cve: CVE-2024-4609
+  products: [rockwell-factorytalk]
+  source: https://www.rockwellautomation.com/en-us/support/advisory.SD1670.html
+  basis: record  # the page refuses automated requests; Rockwell is the CNA
+  why: Rockwell's row "FactoryTalk View SE", before 14 – the NVD's range ends at 11.0
+  versions:
+    "13.0": {is: affected, fix: "14"}
+    "14.0": not affected
+
+- cve: CVE-2024-22059
+  products: [ivanti-neurons-itsm]
+  source: https://forums.ivanti.com/s/article/Security-Advisory-May-2024
+  basis: record  # the page needs a browser
+  why: Ivanti's product is called "ITSM" in the record; the NVD's range ends before 2023.3
+  versions:
+    "2023.3": affected
+    "2023.4": not affected
+
+- cve: CVE-2024-4454
+  products: [withsecure-elements]
+  source: https://support.withsecure.com/en/security-advisories/cve-2024-4454/
+  basis: vendor
+  why: the record names "Elements" 23.9, the NVD the products' main versions; the fix came by the update channel
+  versions:
+    "23.9": affected

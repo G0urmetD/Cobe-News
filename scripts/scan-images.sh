@@ -34,6 +34,17 @@ TRIVY_IMAGE="aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39
 REGISTRY="ghcr.io/g0urmetd"
 NOCONFIG=(--config "" --ignorefile "")
 
+# Exceptions to the gate – each for one finding in one image, with an end date (inclusive, UTC) and its reason
+# (docs/SICHERHEIT-SCANS.md: Befristete Ausnahmen). After the end date the finding fails the gate again; an excepted
+# finding stays in the reports and is listed in summary.md. Format: image name (the repository's last part, e.g.
+# cobe-news-proxy)|ID|YYYY-MM-DD|reason
+EXCEPTIONS=(
+  "cobe-news-proxy|CVE-2026-38754|2027-01-31|busybox shell DoS; the shell only runs nginx's entrypoint scripts at start with values from .env; fixed in 1.37.0-r33, for arm64 not yet published in Alpine 3.24"
+  "cobe-news-proxy|CVE-2026-124747|2027-01-31|busybox wget, resuming an FTP download; nothing in the image calls wget; fixed in 1.37.0-r35, for arm64 not yet published in Alpine 3.24"
+  "cobe-news-db|CVE-2026-124747|2027-01-31|busybox wget, resuming an FTP download; nothing in the image calls wget; fixed in 1.38.0-r12, for arm64 not yet published in Alpine 3.25"
+)
+TODAY="$(date -u +%Y-%m-%d)"
+
 usage() {
   sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
@@ -96,6 +107,7 @@ FINDINGS='{{- range $r := . }}{{- range .Vulnerabilities }}{{ .Severity }}{{ "\t
 status=0
 rows=""
 blocked=""
+excepted=""
 used=" "
 failed() { # label, reason: a step other than the gate failed – exit 2, the summary's row says why
   echo "$2: $1" >&2
@@ -149,7 +161,30 @@ for ref in "${refs[@]}"; do
       continue
     fi
     count() { printf '%s\n' "$findings" | awk -F'\t' -v s="$1" -v f="${2:-}" '$1 == s && (f == "" || $2 == f) { n++ } END { print n + 0 }'; }
-    fixable="$(printf '%s\n' "$findings" | awk -F'\t' '($1 == "HIGH" || $1 == "CRITICAL") && $2 == "fixed"')"
+    all_fixable="$(printf '%s\n' "$findings" | awk -F'\t' '($1 == "HIGH" || $1 == "CRITICAL") && $2 == "fixed"')"
+    # the image's name: the repository's last part, without tag or digest
+    image="${ref%%@*}"
+    image="${image##*/}"
+    image="${image%%:*}"
+    fixable=""
+    waived=""
+    while IFS=$'\t' read -r sev _ pkg inst fix id; do
+      [ -n "$id" ] || continue
+      line="$sev"$'\t'fixed$'\t'"$pkg"$'\t'"$inst"$'\t'"$fix"$'\t'"$id"
+      hit=""
+      for e in ${EXCEPTIONS[@]+"${EXCEPTIONS[@]}"}; do
+        IFS='|' read -r e_image e_id e_until e_reason <<<"$e"
+        if [ "$e_image" = "$image" ] && [ "$e_id" = "$id" ] && [[ ! "$TODAY" > "$e_until" ]]; then
+          hit="$e_until"$'\t'"$e_reason"
+          break
+        fi
+      done
+      if [ -n "$hit" ]; then
+        waived="$waived$line"$'\t'"$hit"$'\n'
+      else
+        fixable="$fixable$line"$'\n'
+      fi
+    done <<<"$all_fixable"
     cells=""
     for s in CRITICAL HIGH MEDIUM LOW UNKNOWN; do
       cells="$cells $(count "$s") ($(count "$s" fixed)) |"
@@ -158,7 +193,7 @@ for ref in "${refs[@]}"; do
     # answer must agree with the full report
     gate="passed"
     if out="$(trivy_run image --quiet "${NOCONFIG[@]}" --skip-db-update --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --format table ${src[@]+"${src[@]}"} ${plat[@]+"${plat[@]}"} "$ref")"; then
-      if [ -n "$fixable" ]; then
+      if [ -n "$all_fixable" ]; then
         failed "$label" "gate passed, but the full report has fixable high or critical findings"
         continue
       fi
@@ -168,9 +203,17 @@ for ref in "${refs[@]}"; do
       printf '%s\n' "$out"
       blocked="$blocked"$'\n'"### \`$label\`"$'\n\n'"| Severity | Package | Installed | Fixed in | ID |"$'\n'"|---|---|---|---|---|"$'\n'
       blocked="$blocked$(printf '%s\n' "$fixable" | awk -F'\t' '{ printf "| %s | %s | %s | %s | %s |\n", $1, $3, $4, $5, $6 }' | sort -u)"$'\n'
+    elif [ -n "$waived" ]; then
+      gate="passed (with a time-limited exception)"
     else
       failed "$label" "gate scan failed"
       continue
+    fi
+    if [ -n "$waived" ]; then
+      echo "   excepted until its end date (docs/SICHERHEIT-SCANS.md):"
+      printf '%s' "$waived" | awk -F'\t' '{ printf "     %s %s %s (fixed in %s) – until %s: %s\n", $1, $6, $3, $5, $7, $8 }' | sort -u
+      excepted="$excepted"$'\n'"### \`$label\`"$'\n\n'"| Severity | Package | Installed | Fixed in | ID | Until | Reason |"$'\n'"|---|---|---|---|---|---|---|"$'\n'
+      excepted="$excepted$(printf '%s' "$waived" | awk -F'\t' '{ printf "| %s | %s | %s | %s | %s | %s | %s |\n", $1, $3, $4, $5, $6, $7, $8 }' | sort -u)"$'\n'
     fi
     echo "   critical/high/medium/low/unknown (with a fix):$cells gate: $gate"
     rows="$rows| \`$label\` |$cells $gate |"$'\n'
@@ -193,6 +236,11 @@ version="$(trivy_run version 2>/dev/null | awk '/^Version:/ { v = $2 } /UpdatedA
     echo
     echo "## Fixable high and critical findings"
     printf '%s' "$blocked"
+  fi
+  if [ -n "$excepted" ]; then
+    echo
+    echo "## Fixable high and critical findings under a time-limited exception"
+    printf '%s' "$excepted"
   fi
 } >"$OUT/summary.md"
 echo

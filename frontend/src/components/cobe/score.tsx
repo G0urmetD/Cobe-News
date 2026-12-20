@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next"
-import { Gauge } from "lucide-react"
+import { Gauge16Regular } from "@fluentui/react-icons/headless/svg/gauge"
 import { Pill } from "@/components/cobe/badges"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { SCORE_TONE, type Score, type ScoreBrief, scorePartText } from "@/lib/vendor-api"
@@ -21,10 +21,10 @@ export function ScorePill({ score, className, compact = false }: { score: Score 
           tabIndex={0}
           data-score={score.value}
           aria-label={t("vendor.score.aria", { value: score.value, level: label })}
-          className={cn("relative z-10 inline-flex cursor-help rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50", className)}
+          className={cn("relative z-10 inline-flex cursor-help rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring", className)}
         >
           <Pill color={tone}>
-            <Gauge /> <span className="font-mono tabular-nums">{score.value}</span>
+            <Gauge16Regular /> <span className="font-mono tabular-nums">{score.value}</span>
             {!compact && <span>· {label}</span>}
           </Pill>
         </span>

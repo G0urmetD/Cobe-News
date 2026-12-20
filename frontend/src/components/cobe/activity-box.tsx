@@ -1,58 +1,51 @@
 import { useState } from "react"
 import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
-import {
-  ArchiveRestore,
-  Bell,
-  BellDot,
-  ChevronRight,
-  Hourglass,
-  LogIn,
-  PackageCheck,
-  PackagePlus,
-  ScrollText,
-  ShieldUser,
-  UserRoundCheck,
-  UserRoundMinus,
-  UserRoundPlus,
-  UserRoundX,
-  type LucideIcon,
-} from "lucide-react"
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar"
+import type { FluentIcon } from "@fluentui/react-icons/headless"
+import { Alert20Regular } from "@fluentui/react-icons/headless/svg/alert"
+import { AlertBadge20Regular } from "@fluentui/react-icons/headless/svg/alert-badge"
+import { ArchiveArrowBack20Regular } from "@fluentui/react-icons/headless/svg/archive-arrow-back"
+import { ArrowEnter20Regular } from "@fluentui/react-icons/headless/svg/arrow-enter"
+import { BoxCheckmark20Regular } from "@fluentui/react-icons/headless/svg/box-checkmark"
+import { BoxMultipleArrowLeft20Regular } from "@fluentui/react-icons/headless/svg/box-multiple-arrow-left"
+import { ChevronRight16Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
+import { DocumentBulletList20Regular } from "@fluentui/react-icons/headless/svg/document-bullet-list"
+import { Hourglass20Regular } from "@fluentui/react-icons/headless/svg/hourglass"
+import { PersonAdd20Regular } from "@fluentui/react-icons/headless/svg/person-add"
+import { PersonAvailable20Regular } from "@fluentui/react-icons/headless/svg/person-available"
+import { PersonDelete20Regular } from "@fluentui/react-icons/headless/svg/person-delete"
+import { PersonSubtract20Regular } from "@fluentui/react-icons/headless/svg/person-subtract"
+import { ShieldPerson20Regular } from "@fluentui/react-icons/headless/svg/shield-person"
+import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Ts } from "@/components/cobe/time"
 import { useAuth } from "@/lib/auth"
 import { activityView, anyWaiting, useActivity, type ActivityIcon, type ActivityItem } from "@/lib/activity"
 import { cn } from "@/lib/utils"
 
-const ICONS: Record<ActivityIcon, LucideIcon> = {
-  signin: LogIn,
-  pending: Hourglass,
-  approved: UserRoundCheck,
-  declined: UserRoundX,
-  role: ShieldUser,
-  created: UserRoundPlus,
-  deactivated: UserRoundMinus,
-  followed: PackageCheck,
-  product: PackagePlus,
-  restored: ArchiveRestore,
-  other: ScrollText,
+const ICONS: Record<ActivityIcon, FluentIcon> = {
+  signin: ArrowEnter20Regular,
+  pending: Hourglass20Regular,
+  approved: PersonAvailable20Regular,
+  declined: PersonDelete20Regular,
+  role: ShieldPerson20Regular,
+  created: PersonAdd20Regular,
+  deactivated: PersonSubtract20Regular,
+  followed: BoxCheckmark20Regular,
+  product: BoxMultipleArrowLeft20Regular,
+  restored: ArchiveArrowBack20Regular,
+  other: DocumentBulletList20Regular,
 }
 
-/** The lines and the way to the whole Protokoll – in the sidebar's box and in the collapsed sidebar's popover. */
+/** The lines and the way to the whole Protokoll – in the header bell's flyout. */
 function ActivityList({ items, onPick }: { items: ActivityItem[]; onPick?: () => void }) {
   const { t } = useTranslation()
-  const { setOpenMobile } = useSidebar()
-  const pick = () => {
-    setOpenMobile(false) // a phone: the page shown already does not close the menu by navigating
-    onPick?.()
-  }
   return (
     <>
       {items.length === 0 ? (
-        <p className="px-1.5 py-1 text-muted-foreground">{t("activity.empty")}</p>
+        <p className="px-2 py-1.5 text-[13px] text-muted-foreground">{t("activity.empty")}</p>
       ) : (
-        <ul role="list" className="flex flex-col gap-0.5">
+        <ul role="list" className="flex flex-col">
           {items.map((item) => {
             const v = activityView(t, item)
             const Icon = ICONS[v.icon]
@@ -60,20 +53,22 @@ function ActivityList({ items, onPick }: { items: ActivityItem[]; onPick?: () =>
               <li key={item.id}>
                 <Link
                   to={v.to}
-                  onClick={pick}
+                  onClick={onPick}
                   title={v.title ? `${v.text}: ${v.title}` : v.text}
-                  className={cn(
-                    "flex min-w-0 items-start gap-2 rounded-md px-1.5 py-1 text-sidebar-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2",
-                    v.urgent && "bg-warning/12 ring-1 ring-warning/35 hover:bg-warning/20",
-                  )}
+                  className="flex min-w-0 items-start gap-2.5 rounded-md px-2 py-2 text-[13px] text-foreground outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
-                  <Icon className={cn("mt-px size-3.5 shrink-0", v.urgent ? "text-warning" : "text-muted-foreground")} aria-hidden />
+                  <Icon className={cn("mt-px size-4 shrink-0", v.urgent ? "text-warning" : "text-muted-foreground")} aria-hidden />
                   <span className="grid min-w-0 flex-1 gap-0.5">
-                    <span className="line-clamp-2 leading-snug break-words">
+                    <span className={cn("line-clamp-2 leading-snug break-words", v.urgent && "font-semibold")}>
                       {v.text}
                       {v.urgent && <span className="sr-only"> – {t("activity.pending")}</span>}
                     </span>
-                    <Ts at={item.at} rel className="text-[11px] leading-none text-muted-foreground" />
+                    {v.urgent && (
+                      <span aria-hidden className="text-xs text-warning">
+                        {t("activity.pending")}
+                      </span>
+                    )}
+                    <Ts at={item.at} rel className="text-xs leading-none text-muted-foreground" />
                   </span>
                 </Link>
               </li>
@@ -81,65 +76,45 @@ function ActivityList({ items, onPick }: { items: ActivityItem[]; onPick?: () =>
           })}
         </ul>
       )}
-      <Link
-        to="/settings/audit"
-        onClick={pick}
-        className="mt-1 inline-flex items-center gap-0.5 self-start rounded-sm px-1.5 py-0.5 text-[11px] text-muted-foreground ring-sidebar-ring outline-hidden hover:text-sidebar-foreground focus-visible:ring-2"
-      >
-        {t("activity.all")} <ChevronRight className="size-3" aria-hidden />
-      </Link>
+      <div className="mt-1 border-t px-2 pt-2">
+        <Link to="/settings/audit" onClick={onPick} className="inline-flex items-center gap-0.5 text-[13px] text-primary hover:underline">
+          {t("activity.all")} <ChevronRight16Regular className="size-3.5" aria-hidden />
+        </Link>
+      </div>
     </>
   )
 }
 
 /**
  * Admins only: the newest three things that happened in the app (not news) – who signed in, who follows a product now,
- * who waits for approval … (backend app/activity_api.py), above "Einstellungen". Collapsed to the icon rail: a bell (with
- * a dot while an approval waits) that opens the same list. A phone shows the sidebar as a sheet: the box as it is.
+ * who waits for approval … (backend app/activity_api.py). A bell in the header – with a badge while an approval waits –
+ * that opens the list.
  */
-export function ActivityBox() {
+export function ActivityBell() {
   const { t } = useTranslation()
   const { isAdmin } = useAuth()
-  const { state, isMobile } = useSidebar()
   const q = useActivity(isAdmin)
   const [open, setOpen] = useState(false)
   const items = q.data?.items
-  if (!isAdmin || !q.data || !items) return null // loading or failed: nothing rather than a box that jumps
-  // the bell's dot: something waits now – also when its line is no longer among the newest three
+  if (!isAdmin || !q.data || !items) return null // loading or failed: nothing rather than a bell that jumps in
+  // the badge: something waits now – also when its line is no longer among the newest three
   const urgent = anyWaiting(q.data)
-
-  if (state === "collapsed" && !isMobile) {
-    const label = urgent ? t("activity.openPending") : t("activity.open")
-    return (
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-              <SidebarMenuButton tooltip={t("activity.title")} aria-label={label}>
-                {urgent ? <BellDot className="text-warning" /> : <Bell />}
-                <span>{t("activity.title")}</span>
-              </SidebarMenuButton>
-            </PopoverTrigger>
-            <PopoverContent side="right" align="end" className="w-64 gap-1 p-2 text-xs">
-              <section aria-labelledby="activity-title-popover" className="flex flex-col">
-                <h2 id="activity-title-popover" className="px-1.5 pb-1 text-[11px] font-medium text-muted-foreground">
-                  {t("activity.title")}
-                </h2>
-                <ActivityList items={items} onPick={() => setOpen(false)} />
-              </section>
-            </PopoverContent>
-          </Popover>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    )
-  }
-
+  const label = urgent ? t("activity.openPending") : t("activity.open")
   return (
-    <section aria-labelledby="activity-title" className="mx-0.5 mb-1 flex flex-col rounded-lg border border-sidebar-border bg-sidebar-accent/30 p-1 text-xs">
-      <h2 id="activity-title" className="flex items-center gap-1.5 px-1.5 pt-0.5 pb-1 text-[11px] font-medium text-sidebar-foreground/70">
-        <Bell className="size-3" aria-hidden /> {t("activity.title")}
-      </h2>
-      <ActivityList items={items} />
-    </section>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={label} title={label} className="data-[state=open]:bg-pressed">
+          {urgent ? <AlertBadge20Regular className="text-warning" /> : <Alert20Regular />}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 max-w-[calc(100vw-1rem)] gap-0 p-1.5">
+        <section aria-labelledby="activity-title" className="flex flex-col">
+          <h2 id="activity-title" className="px-2 pt-1 pb-1.5 text-sm font-semibold">
+            {t("activity.title")}
+          </h2>
+          <ActivityList items={items} onPick={() => setOpen(false)} />
+        </section>
+      </PopoverContent>
+    </Popover>
   )
 }
