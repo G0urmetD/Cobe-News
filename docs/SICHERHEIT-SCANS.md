@@ -86,11 +86,8 @@ Skript (keine `.trivyignore`). Bis zum Enddatum (einschließlich, UTC) blockiert
 Berichten und steht in `summary.md` in einem eigenen Abschnitt. Nach dem Enddatum blockiert er wieder. Sobald die
 Korrektur ausgeliefert wird, nimmt der nächste Build sie mit (`apk upgrade`), und die Ausnahme wird entfernt.
 
-| Image | Befund | Bis | Begründung |
-|---|---|---|---|
-| `cobe-news-proxy` | [CVE-2026-38754](https://avd.aquasec.com/nvd/cve-2026-38754) (busybox, busybox-binsh, ssl_client 1.37.0-r32) | 31.01.2027 | Absturz (DoS) in der Shell von busybox. Im Proxy läuft die Shell nur beim Start für die Startskripte von nginx, mit Werten aus der `.env` – nicht mit Eingaben von außen. Korrigiert in 1.37.0-r33, für arm64 in Alpine 3.24 noch nicht veröffentlicht (Stand 19. Dezember 2026); die amd64-Images bekommen die Korrektur beim Build. |
-| `cobe-news-proxy` | [CVE-2026-124747](https://avd.aquasec.com/nvd/cve-2026-124747) (busybox, busybox-binsh, ssl_client 1.37.0-r32) | 31.01.2027 | Speicherfehler in `wget` von busybox, wenn ein FTP-Download von einem manipulierten Server fortgesetzt wird. Kein Skript im Image ruft `wget` auf. Korrigiert in 1.37.0-r35, für arm64 in Alpine 3.24 noch nicht veröffentlicht (Stand 19. Dezember 2026); die amd64-Images bekommen die Korrektur beim Build. |
-| `cobe-news-db` | [CVE-2026-124747](https://avd.aquasec.com/nvd/cve-2026-124747) (busybox, busybox-binsh, ssl_client 1.38.0-r9) | 31.01.2027 | Speicherfehler in `wget` von busybox, wenn ein FTP-Download von einem manipulierten Server fortgesetzt wird. Kein Skript im Image ruft `wget` auf. Korrigiert in 1.38.0-r12, für arm64 in Alpine 3.25 noch nicht veröffentlicht (Stand 19. Dezember 2026); die amd64-Images bekommen die Korrektur beim Build. |
+Zurzeit gibt es keine. Die drei Ausnahmen der Vorabversionen von 0.1.62 (busybox: CVE-2026-38754, CVE-2026-124747) sind
+entfernt, seit Alpine die Korrekturen auch für arm64 ausliefert.
 
 ## Selbst scannen
 
