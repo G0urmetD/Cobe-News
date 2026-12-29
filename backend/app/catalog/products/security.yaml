@@ -7,10 +7,13 @@
 - key: prisma-access-agent
   label: Prisma Access Agent
   vendor: Palo Alto Networks
-  cpes: []
   adv: paloalto
   names: [Prisma Access Agent]
   kw: [Prisma Access Agent]
+  cpes: [a:paloaltonetworks:prisma_access_agent]
+  cna: [[Palo Alto Networks, Prisma Access Agent]]
+  # Release notes index, the product is now called Prisma Agent; not in the end-of-life summary.
+  releases: {page: 'https://docs.paloaltonetworks.com/prisma-agent/release-notes', pattern: 'Prisma Agent (?P<version>\d+\.\d+(?:\.\d+)?)(?![\d.])'}
 - key: cortex-xdr
   label: Cortex XDR Agent
   vendor: Palo Alto Networks
@@ -25,13 +28,25 @@
 - key: forticlientems
   label: FortiClient EMS
   vendor: Fortinet
-  cpes: [a:fortinet:forticlient_enterprise_management_server]
+  cpes: [a:fortinet:forticlient_enterprise_management_server, a:fortinet:forticlientems, a:fortinet:forticlient_endpoint_management_server]
   scheme: fortios
   adv: fortinet
   names: [FortiClientEMS, FortiClient EMS]
   cna: [[Fortinet, FortiClientEMS]]
   kw: [FortiClient EMS, FortiClientEMS]
   example: 7.4.1
+  # EMS notes on the FortiClient page. The documentation page opens the newest line with its newest release; older lines
+  # read from their own pages; Fortinet's support dates are only behind login.
+  releases: {page: 'https://docs.fortinet.com/product/forticlient', pattern: 'EMS Release Notes\s+(?P<version>\d+\.\d+\.\d+)(?![\d.])'}
+  lines:
+    source: https://docs.fortinet.com/product/forticlient
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.4", latest: "6.4.9"}
+      - {name: "7.0", latest: "7.0.13"}
+      - {name: "7.2", latest: "7.2.15"}
+      - {name: "7.4", latest: "7.4.9"}
+      - {name: "8.0", latest: "8.0.1"}
 - key: forticlient
   label: FortiClient
   vendor: Fortinet
@@ -39,9 +54,21 @@
   scheme: fortios
   adv: fortinet
   names: [FortiClientWindows, FortiClientMac, FortiClientLinux, FortiClient]
-  cna: [[Fortinet, FortiClient]]
+  cna: [[Fortinet, FortiClient], [Fortinet, FortiClientWindows], [Fortinet, FortiClientMac], [Fortinet, FortiClientLinux]]
   kw: [FortiClient]
   example: 7.4.2
+  # The documentation page opens the newest line with its newest release; older lines read from their own pages;
+  # Fortinet's support dates are only behind login.
+  releases: {page: 'https://docs.fortinet.com/product/forticlient', pattern: 'FortiClient Release Notes\s+(?P<version>\d+\.\d+\.\d+)(?![\d.])'}
+  lines:
+    source: https://docs.fortinet.com/product/forticlient
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.4", latest: "6.4.10"}
+      - {name: "7.0", latest: "7.0.14"}
+      - {name: "7.2", latest: "7.2.15"}
+      - {name: "7.4", latest: "7.4.9"}
+      - {name: "8.0", latest: "8.0.1"}
 - key: fortisandbox
   label: FortiSandbox
   vendor: Fortinet
@@ -52,6 +79,18 @@
   cna: [[Fortinet, FortiSandbox]]
   kw: [FortiSandbox]
   example: 4.4.6
+  # The documentation page opens the newest line with its newest release; older lines read from their own pages;
+  # Fortinet's support dates are only behind login.
+  releases: {page: 'https://docs.fortinet.com/product/fortisandbox', pattern: '(?<!Agent )Release Notes\s+(?P<version>\d+\.\d+\.\d+)(?![\d.])'}
+  lines:
+    source: https://docs.fortinet.com/product/fortisandbox
+    checked: "2026-12-19"
+    rows:
+      - {name: "4.0", latest: "4.0.6"}
+      - {name: "4.2", latest: "4.2.8"}
+      - {name: "4.4", latest: "4.4.11"}
+      - {name: "5.0", latest: "5.0.8"}
+      - {name: "5.2", latest: "5.2.3"}
 - key: fortinac
   label: FortiNAC
   vendor: Fortinet
@@ -62,17 +101,40 @@
   cna: [[Fortinet, FortiNAC]]
   kw: [FortiNAC]
   example: 9.4.6
+  # FortiNAC ended with 9.4, its successor FortiNAC-F counts 7.2, 7.4, 7.6 – the newest line has the lower number, so
+  # static and in order of age; no public support dates.
+  lines:
+    source: https://docs.fortinet.com/product/fortinac-f
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.2", latest: "9.2.8"}
+      - {name: "9.4", latest: "9.4.8"}
+      - {name: "7.2", latest: "7.2.9"}
+      - {name: "7.4", latest: "7.4.4"}
+      - {name: "7.6", latest: "7.6.8"}
 
 # ---------------------------------------------------------------- Cisco
 - key: cisco-ise
   label: Cisco Identity Services Engine (ISE)
   vendor: Cisco
-  cpes: [a:cisco:identity_services_engine]
+  cpes: [a:cisco:identity_services_engine, a:cisco:identity_services_engine_software]
   scheme: generic
   cna: [[Cisco, Cisco Identity Services Engine Software]]
   kw: [Identity Services Engine, Cisco ISE]
   example: 3.3 Patch 4
   normalize: [ise_patch]
+  # Support dates from the product page, newest patches from the release notes of each release; patches are no digits-
+  # and-dots versions, hence static.
+  lines:
+    source: https://www.cisco.com/c/en/us/support/security/identity-services-engine/series.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "3.0", eol: "2025-07-13"}
+      - {name: "3.1", latest: "3.1 Patch 12", eol: "2027-11-30"}
+      - {name: "3.2", latest: "3.2 Patch 11", eol: "2027-11-30"}
+      - {name: "3.3", latest: "3.3 Patch 12", released: "2023-07-10"}
+      - {name: "3.4", latest: "3.4 Patch 7", released: "2024-07-31"}
+      - {name: "3.5", latest: "3.5 Patch 4", released: "2025-09-22"}
 - key: cisco-secure-client
   label: Cisco Secure Client (AnyConnect)
   vendor: Cisco
@@ -81,6 +143,13 @@
   kw: [AnyConnect, Secure Client]
   aliases: [AnyConnect]
   example: 5.1.4.74
+  # The release notes of 5.1 list every build; the support date is the one of AnyConnect 4.x.
+  releases: {page: 'https://www.cisco.com/c/en/us/td/docs/security/vpn_client/anyconnect/Cisco-Secure-Client-5/release/notes/release-notes-cisco-secure-client-5-1.html', pattern: 'Cisco Secure Client (?P<version>\d+\.\d+\.\d+\.\d+) New Features'}
+  lines:
+    source: https://www.cisco.com/c/en/us/support/security/anyconnect-secure-mobility-client/series.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "4.10", eol: "2027-03-31"}
 
 # ---------------------------------------------------------------- other firewalls / VPN
 - key: ivanti-policy-secure
@@ -88,25 +157,48 @@
   vendor: Ivanti
   cpes: [a:ivanti:policy_secure]
   scheme: ivanti
-  cna: [[Ivanti, Policy Secure]]
+  cna: [[Ivanti, Policy Secure], [Ivanti, IPS]]
   kw: [Ivanti Policy Secure]
   example: 22.7R1.2
+  # Cumulative release notes of 25.x (automatic) and 22.x (R versions, static); no public support dates found.
+  releases: {page: 'https://help.ivanti.com/ps/help/en_US/IPS/25.x/rn/whatsnew.htm', pattern: 'Version (?P<version>\d+\.\d+\.\d+\.\d+)(?![\d.])'}
+  lines:
+    source: https://help.ivanti.com/ps/help/en_US/IPS/22.x/rn/whatsnew.htm
+    checked: "2026-12-19"
+    rows:
+      - {name: "22.4", latest: "22.4R1"}
+      - {name: "22.5", latest: "22.5R1"}
+      - {name: "22.6", latest: "22.6R1"}
+      - {name: "22.7", latest: "22.7R1.15"}
+      - {name: "25.1", latest: "25.1.2.4"}
 - key: ivanti-epmm
   label: Ivanti Endpoint Manager Mobile (EPMM)
   vendor: Ivanti
   cpes: [a:ivanti:endpoint_manager_mobile]
-  cna: [[Ivanti, Endpoint Manager Mobile]]
+  cna: [[Ivanti, Endpoint Manager Mobile], [Ivanti, EPMM]]
   kw: [Endpoint Manager Mobile, EPMM, MobileIron]
   example: 12.5.0.0
+  # Cumulative release notes list every 12.x release; the few 11.x mentions there are incomplete and left out; support
+  # dates only behind login.
+  releases: {page: 'https://docs.ivanti.com/epmm/release-upgrade-guide/', pattern: 'Ivanti EPMM (?P<version>(?:1[2-9]|[2-9]\d)\.\d+\.\d+\.\d+)'}
 
 # ---------------------------------------------------------------- switches, routers, WLAN
 - key: aruba-clearpass
   label: HPE Aruba ClearPass Policy Manager
   vendor: HPE Aruba Networking
-  cpes: [a:arubanetworks:clearpass_policy_manager]
-  cna: [[Hewlett Packard Enterprise (HPE), ClearPass Policy Manager]]
+  cpes: [a:arubanetworks:clearpass_policy_manager, a:arubanetworks:clearpass]
+  cna: [[Hewlett Packard Enterprise (HPE), ClearPass Policy Manager], [Hewlett Packard Enterprise (HPE), HPE Aruba Networking ClearPass Policy Manager]]
   kw: [ClearPass]
   example: 6.12.2
+  # One release notes page per version, no public list in plain HTML; the HPE end-of-life page needs JavaScript, so no
+  # dates.
+  lines:
+    source: https://arubanetworking.hpe.com/techdocs/ClearPass/CP_ReleaseNotes_6.x.x/Content/ReleaseNotes/NewFeatures/NewFeatures-6.14.1.htm
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.11", latest: "6.11.16"}
+      - {name: "6.12", latest: "6.12.8"}
+      - {name: "6.14", latest: "6.14.1"}
 
 # ---------------------------------------------------------------- security, endpoint
 - key: trendmicro-apex-one
@@ -114,62 +206,118 @@
   vendor: Trend Micro
   cpes: [a:trendmicro:apex_one]
   cpe_editions: [[a:trendmicro:apex_one, "-"], [a:trendmicro:apex_one, "*"]]  # on-prem 14.0.0.N; "saas" counts 14.0.N
-  cna: [["Trend Micro, Inc.", Trend Micro Apex One]]
+  cna: [["Trend Micro, Inc.", Trend Micro Apex One], ["Trend Micro, Inc.", TrendAI Apex One]]
   kw: [Apex One]
   aliases: [OfficeScan, Trend Micro OfficeScan]
   example: 14.0.0.13030
+  # Apex One on-premises has one line of builds; the newest is Critical Patch build 20113 (2026-11-12) in Trend Micro's
+  # support table, which ends support per build, 18 months after its release (this one 2028-05-31), so no date for the
+  # line.
+  lines:
+    source: https://success.trendmicro.com/ja-JP/solution/KA-0009810
+    checked: "2026-12-19"
+    rows:
+      - {name: "14.0", latest: "14.0.0.20113"}
 - key: trendmicro-vision-one
   label: Trend Micro Vision One Endpoint Security Agent
   vendor: Trend Micro
   cpes: [a:trendmicro:vision_one_endpoint_security_agent]
   kw: [Vision One]
   example: 14.0.14492
+  # Standard Endpoint Protection agent, updated monthly from the cloud; build 21145 is the December 2026 one (article
+  # writes 14.0.0.21145); the Server & Workload Protection agent counts as Deep Security Agent 20.0.
+  lines:
+    source: https://success.trendmicro.com/en-US/solution/KA-0025525
+    checked: "2026-12-19"
+    rows:
+      - {name: "14.0", latest: "14.0.21145"}
 - key: trendmicro-deep-security
   label: Trend Micro Deep Security Agent
   vendor: Trend Micro
-  cpes: [a:trendmicro:deep_security_agent]
+  cpes: [a:trendmicro:deep_security_agent, a:trendmicro:deep_security]
+  cna: [["Trend Micro, Inc.", Trend Micro Deep Security], [trendmicro, deep security agent]]
   kw: [Deep Security]
   aliases: [Server & Workload Protection, Deep Security Agent, Cloud One Workload Security]
   example: 20.0.1-21510
+  # Deep Security Agent 20 LTS, one line per year (20.0.3 = 2026); the build after the hyphen (newest 20.0.3-38110 of
+  # 2026-12-08) cannot be read automatically; support ends per build (standard 3, extended 4 years after release), so no
+  # dates.
+  releases: {page: 'https://help.deepsecurity.trendmicro.com/20_0/on-premise/release-notes-dsa.html', pattern: 'Deep Security Agent - (?P<version>\d+\.\d+\.\d+)[-.]\d+ \(\d+ LTS Update (?P<date>\d{4}-\d{2}-\d{2})\)', lines: 3}
 - key: defender
   label: Microsoft Defender (Antimalware)
   vendor: Microsoft
-  cpes: [a:microsoft:malware_protection_engine, a:microsoft:defender]
+  cpes: [a:microsoft:malware_protection_engine, a:microsoft:windows_defender_engine]
+  cna: [[microsoft, malware protection engine], [Microsoft, Windows Defender]]
   kw: [Microsoft Defender]
   aliases: [Windows Defender, Defender Antivirus, Malware Protection Engine]
   example: 1.1.24090.11
+  # Microsoft's update page names the current engine; only the newest engine gets security updates, so 1.1 is one line.
+  releases: {page: 'https://www.microsoft.com/en-us/wdsi/defenderupdates', pattern: 'Engine Version:\s*(?P<version>\d+\.\d+\.\d+\.\d+)'}
+# the platform has versions of its own (4.18.x) next to the engine's (1.1.x)
+- key: defender-platform
+  label: Microsoft Defender Antimalware Platform
+  vendor: Microsoft
+  cpes: [a:microsoft:defender_antimalware_platform, a:microsoft:windows_defender_platform]
+  cna: [[Microsoft, Microsoft Defender Antimalware Platform], [Microsoft, Windows Defender Antimalware Platform], [Microsoft, Microsoft Malware Protection Platform]]
+  kw: [Defender Antimalware Platform]
+  aliases: [Windows Defender Platform, MsMpEng]
+  example: 4.18.26040.7
+  # Microsoft's update page names the current platform; only the newest gets security updates, so 4.18 is one line.
+  releases: {page: 'https://www.microsoft.com/en-us/wdsi/defenderupdates', pattern: 'Platform Version:\s*(?P<version>\d+\.\d+\.\d+\.\d+)'}
 - key: defender-endpoint
   label: Microsoft Defender for Endpoint
   vendor: Microsoft
   cpes: [a:microsoft:defender_for_endpoint]
+  cna: [[Microsoft, Microsoft Defender for Endpoint], [Microsoft, Microsoft Defender for Endpoint EDR sensor]]
   kw: [Defender for Endpoint]
   aliases: [MDE, MDATP, Defender ATP]
   example: "10.8760"
+  # KB5005292 always names the newest EDR sensor (MsSense.exe); one line 10.
+  releases: {page: 'https://support.microsoft.com/en-us/topic/microsoft-defender-for-endpoint-update-for-edr-sensor-f8f69773-f17f-420f-91f4-a8e5167284ac', pattern: 'EDR sensor to version (?P<version>\d+\.\d{4,5})(?![\d.])', lines: 1}
 - key: crowdstrike-falcon
   label: CrowdStrike Falcon Sensor
   vendor: CrowdStrike
   cpes: [a:crowdstrike:falcon]
+  cna: [[crowdstrike, falcon], [CrowdStrike, Falcon sensor]]
   kw: [CrowdStrike, Falcon]
   example: 7.20.18908
+  # The sensor updates itself by cloud policy; release notes and support dates are only behind the Falcon login.
+  no_lines: rolling
 - key: sophos-endpoint
   label: Sophos Intercept X / Endpoint
   vendor: Sophos
-  cpes: [a:sophos:intercept_x_for_endpoint, a:sophos:endpoint_protection]
+  cpes: [a:sophos:endpoint_protection]
   kw: [Intercept X, Sophos Endpoint]
   example: 2024.3.1
+  # Table of the Sophos Core Agent for Windows (the version shown as product version), months only, so no dates.
+  releases: {page: 'https://docs.sophos.com/releasenotes/output/en-us/esg/sesc_core_rn.html', pattern: '(?P<version>20\d\d\.\d+\.\d+\.\d+)\s*(?=(?:January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d)'}
 - key: eset-endpoint
   label: ESET Endpoint Security / Antivirus
   vendor: ESET
   cpes: [a:eset:endpoint_security, a:eset:endpoint_antivirus]
   kw: [ESET]
   example: 11.1.2039.2
+  # ESET's page of current versions; the rule reads the Endpoint Security table for Windows (same numbers as Endpoint
+  # Antivirus) directly before the macOS table.
+  releases: {page: 'https://help.eset.com/latestVersions/', pattern: '(?P<version>\d+\.\d+\.\d+\.\d+)\s+(?P<date>[A-Z][a-z]+ \d{1,2}, \d{4})(?=(?:(?!ESET )[\s\S]){0,1500}ESET Endpoint (?:Antivirus|Security) for macOS)'}
 - key: symantec-endpoint
   label: Symantec Endpoint Protection
   vendor: Broadcom (Symantec)
-  cpes: [a:broadcom:symantec_endpoint_protection, a:symantec:endpoint_protection]
+  cpes: [a:broadcom:symantec_endpoint_protection, a:symantec:endpoint_protection, a:symantec:endpoint_protection_manager]
+  cna: [[broadcom, symantec endpoint protection], [symantec, endpoint protection], [symantec, endpoint protection manager], [Broadcom, Symantec Endpoint Protection Windows Client]]
   kw: [Symantec Endpoint]
   aliases: [SEP, Symantec Endpoint Security]
   example: 14.3 RU9
+  # Release notes index; 14.3 counts release updates (RU), which the automatic reading cannot hold, so it is left to the
+  # static row; Broadcom's support dates need JavaScript.
+  releases: {page: 'https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-protection/all/release-notes.html', pattern: 'What.s [Nn]ew (?:in|for) Symantec Endpoint Protection (?P<version>(?!14\.3)\d+\.\d+)(?=[\s?])'}
+  lines:
+    source: https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-protection/all/release-notes.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "14.3", latest: "14.3 RU10"}
+      - {name: "14.4"}
+      - {name: "14.5"}
 - key: kaspersky-endpoint
   label: Kaspersky Endpoint Security
   vendor: Kaspersky
@@ -177,26 +325,83 @@
   kw: [Kaspersky Endpoint]
   aliases: [KES, Kaspersky Endpoint Security for Windows]
   example: "12.7"
+  # Kaspersky's lifecycle page, the Windows product; end of full support is eoas, end of limited support is eol; Linux
+  # and Mac count on their own.
+  releases: {page: 'https://support.kaspersky.com/corporate/lifecycle', pattern: 'Kaspersky Endpoint Security for Windows\s+(?:Today\s+)?Version\s+(?P<version>\d+\.\d+\.\d+\.\d+)[^\n]{0,30}\s+Current support status\s+Release\s+(?P<date>[A-Z][a-z]+ \d{1,2}, \d{4})'}
+  lines:
+    source: https://support.kaspersky.com/corporate/lifecycle
+    checked: "2026-12-19"
+    rows:
+      - {name: "11.9", latest: "11.9.0.351", released: "2022-04-25", eoas: "2024-04-30", eol: "2025-04-30"}
+      - {name: "11.10", latest: "11.10.0.399", released: "2022-08-01", eoas: "2024-07-31", eol: "2025-07-31"}
+      - {name: "11.11", latest: "11.11.0.452", released: "2022-10-21", eoas: "2024-10-31", eol: "2025-10-31"}
+      - {name: "12.0", latest: "12.0.0.465", released: "2023-01-30", eoas: "2025-01-18", eol: "2026-01-18"}
+      - {name: "12.1", latest: "12.1.0.506", released: "2023-04-24", eoas: "2025-04-18", eol: "2026-04-18"}
+      - {name: "12.2", latest: "12.2.0.462", released: "2023-07-25", eoas: "2025-07-18", eol: "2026-07-18"}
+      - {name: "12.3", latest: "12.3.0.493", released: "2023-10-23", eoas: "2025-10-18", eol: "2026-10-18"}
+      - {name: "12.4", latest: "12.4.0.467", released: "2024-01-24", eoas: "2026-01-18", eol: "2027-01-18"}
+      - {name: "12.5", latest: "12.5.0.539", released: "2024-04-24", eoas: "2026-04-19", eol: "2027-04-19"}
+      - {name: "12.6", latest: "12.6.0.438", released: "2024-07-24", eoas: "2026-07-19", eol: "2027-07-19"}
+      - {name: "12.7", latest: "12.7.0.533", released: "2024-10-23", eoas: "2026-10-18", eol: "2027-10-18"}
+      - {name: "12.8", latest: "12.8.0.505", released: "2025-01-23", eoas: "2027-01-21", eol: "2028-01-21"}
+      - {name: "12.9", latest: "12.9.0.384", released: "2025-04-23", eoas: "2027-04-17", eol: "2028-04-17"}
+      - {name: "12.10", latest: "12.10.0.466", released: "2025-07-23", eoas: "2027-07-18", eol: "2028-07-18"}
+      - {name: "12.11", latest: "12.11.0.637", released: "2025-10-22", eoas: "2027-10-17", eol: "2028-10-17"}
+      - {name: "12.12", latest: "12.12.0.522", released: "2026-01-27", eoas: "2028-01-21", eol: "2029-01-21"}
+      - {name: "14.0", latest: "14.0.0.504", released: "2026-04-21", eoas: "2028-04-16", eol: "2029-04-16"}
+      - {name: "14.1", latest: "14.1.0.423", released: "2026-07-20", eoas: "2028-07-13", eol: "2029-07-13"}
+      - {name: "14.2", latest: "14.2.0.536", released: "2026-10-07", eoas: "2028-10-02", eol: "2029-10-02"}
 - key: bitdefender-gravityzone
   label: Bitdefender GravityZone
   vendor: Bitdefender
   cpes: [a:bitdefender:gravityzone]
   kw: [GravityZone]
   example: "6.38"
+  # Release notes of the GravityZone Control Center (the version admins see); the endpoint agents count on their own and
+  # update themselves.
+  releases: {page: 'https://www.bitdefender.com/business/support/en/77212-78207-gravityzone-control-center.html', pattern: 'Version (?P<version>\d+\.\d+\.\d+)-\d+'}
 - key: sentinelone-agent
   label: SentinelOne Agent
   vendor: SentinelOne
   cpes: [a:sentinelone:singularity_agent]
   kw: [SentinelOne]
   example: 24.1.2
+  # Agents are updated by console policy; release notes and lifecycle are only behind the customer login, no public list
+  # of agent versions found.
+  no_lines: unsourced
 
 # ---------------------------------------------------------------- security, endpoint (more)
 - key: checkpoint-harmony-endpoint
   label: Check Point Harmony Endpoint
   vendor: Check Point
-  cpes: [a:checkpoint:endpoint_security, a:checkpoint:harmony_endpoint]
+  cpes: [a:checkpoint:endpoint_security, a:checkpoint:harmony_endpoint, a:checkpoint:endpoint_security_clients]
   kw: [Harmony Endpoint]
   example: E88.70
+  # Check Point supports every E version on its own for 18 months; Windows dates (macOS can differ), months only.
+  lines:
+    source: https://www.checkpoint.com/support-services/support-life-cycle-policy/
+    checked: "2026-12-19"
+    rows:
+      - {name: "E88.30", latest: "E88.30", eol: "2025-11-30"}
+      - {name: "E88.31", latest: "E88.31", eol: "2025-12-31"}
+      - {name: "E88.32", latest: "E88.32", eol: "2027-01-31"}
+      - {name: "E88.40", latest: "E88.40", eol: "2026-12-31"}
+      - {name: "E88.41", latest: "E88.41", eol: "2025-12-31"}
+      - {name: "E88.50", latest: "E88.50", eol: "2026-02-28"}
+      - {name: "E88.60", latest: "E88.60", eol: "2026-03-31"}
+      - {name: "E88.61", latest: "E88.61", eol: "2026-06-30"}
+      - {name: "E88.62", latest: "E88.62", eol: "2026-08-31"}
+      - {name: "E88.70", latest: "E88.70", eol: "2026-09-30"}
+      - {name: "E88.72", latest: "E88.72", eol: "2026-11-30"}
+      - {name: "E89.00", latest: "E89.00", eol: "2026-12-31"}
+      - {name: "E89.05", latest: "E89.05", eol: "2027-02-28"}
+      - {name: "E89.10", latest: "E89.10", eol: "2027-06-30"}
+      - {name: "E89.20", latest: "E89.20", eol: "2027-11-30"}
+      - {name: "E89.21", latest: "E89.21", eol: "2027-12-31"}
+      - {name: "E89.25", latest: "E89.25", eol: "2028-01-31"}
+      - {name: "E89.26", latest: "E89.26", eol: "2028-03-31"}
+      - {name: "E89.30", latest: "E89.30", eol: "2028-04-30"}
+      - {name: "E89.31", latest: "E89.31", eol: "2028-05-31"}
 - key: fortiedr
   label: FortiEDR
   vendor: Fortinet
@@ -207,6 +412,17 @@
   cna: [[Fortinet, FortiEDR]]
   kw: [FortiEDR]
   example: 7.0.2
+  # The documentation page opens the newest line with its newest release; older lines read from their own pages;
+  # Fortinet's support dates are only behind login.
+  releases: {page: 'https://docs.fortinet.com/product/fortiedr', pattern: 'FortiEDR(?:/XDR)? Release Notes\s+(?P<version>\d+\.\d+\.\d+)(?![\d.])'}
+  lines:
+    source: https://docs.fortinet.com/product/fortiedr
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.0", latest: "6.0.0"}
+      - {name: "6.2", latest: "6.2.0"}
+      - {name: "7.0", latest: "7.0.0"}
+      - {name: "7.2", latest: "7.2.5"}
 
 # ---------------------------------------------------------------- endoflife.date products moved here (0.1.45)
 - key: clamav
@@ -221,22 +437,50 @@
   aliases: [ePO, McAfee ePO, McAfee ePolicy Orchestrator]
   example: "5.10.0 Update 16"
   where: web_about
+  # One release notes page per update, so static; end dates from https://www.trellix.com/en/data/eol-software-table.csv,
+  # which also ends 5.10.0 without Service Pack 1 (up to Update 15) on 2025-04-07.
+  lines:
+    source: https://docs.trellix.com/docs/epo-on-prem-5-10-0-service-pack-1-update-7-release-notes
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.9", eol: "2021-08-31"}
+      - {name: "5.10", latest: "5.10.0 SP1 Update 7"}
 - key: trellix-ens
   label: "Trellix Endpoint Security (ENS)"
   vendor: Trellix
-  cpes: [a:mcafee:endpoint_security, a:trellix:endpoint_security]
+  cpes: [a:mcafee:endpoint_security, a:trellix:endpoint_security, a:trellix:endpoint_security_agent]
   kw: [Trellix Endpoint Security, McAfee Endpoint Security]
   aliases: [ENS, McAfee ENS, McAfee Endpoint Security]
   example: "10.7.0"
   where: client_about
+  # ENS for Windows; end dates from Trellix's end-of-life table (10.7 and newer have none yet), 10.7.20 from the 10.7.x
+  # release notes for Windows; Linux and macOS have other patch numbers.
+  releases: {page: 'https://docs.trellix.com/docs/ens-26-x-release-notes', pattern: 'Endpoint Security \(ENS\) (?P<version>\d{2}\.\d+)(?![\d.x])'}
+  lines:
+    source: https://www.trellix.com/en/data/eol-software-table.csv
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.5", eol: "2020-11-11"}
+      - {name: "10.6", eol: "2023-12-01"}
+      - {name: "10.7", latest: "10.7.20"}
+      - {name: "26.8"}
+      - {name: "26.11"}
 - key: withsecure-elements
   label: "WithSecure Elements / Policy Manager (F-Secure)"
   vendor: WithSecure
   cpes: [a:withsecure:elements_endpoint_protection, a:withsecure:f-secure_policy_manager, a:withsecure:client_security, a:withsecure:server_security, a:withsecure:policy_manager_proxy]
+  cna: [[WithSecure, Elements], [withsecure, elements endpoint protection], [withsecure, f-secure policy manager], [withsecure, client security], [withsecure, server security], [withsecure, policy manager proxy]]
   kw: [WithSecure, F-Secure]
   aliases: [F-Secure, F-Secure Policy Manager, WithSecure Client Security]
   example: "16.0"
   where: client_about
+  # Business Suite 16 (Client and Server Security 16.01, Policy Manager 16.10); 15.x and older are no longer listed; the
+  # Elements agents update themselves and have no lines.
+  lines:
+    source: https://support.withsecure.com/en/supported-product-versions/
+    checked: "2026-12-19"
+    rows:
+      - {name: "16", latest: "16.10", released: "2023-09-29", eol: "2028-09-30"}
 - key: gdata-business  # no CPE in NVD (checked 2026-11-02): news and vendor data only
   label: G DATA Business / Endpoint Protection
   vendor: G DATA
@@ -246,14 +490,37 @@
   example: "15.0"
   hint: nocpe
   where: client_about
+  # Changelog index lists 15.3 to 15.9; no support dates per version.
+  releases: {page: 'https://www.gdata.de/help-en/business/InstallationUpdateUninstallation/Changelog/Changelog_index/', pattern: 'Changelog (?P<version>\d+\.\d+)(?![\d.])'}
 - key: kaspersky-security-center
   label: Kaspersky Security Center
   vendor: Kaspersky
   cpes: [a:kaspersky:security_center, a:kaspersky:security_center_web_console]
+  cna: [[Kaspersky, Administration Server]]
   kw: [Kaspersky Security Center]
   aliases: [KSC, Kaspersky Administration Server]
   example: "14.2"
   where: web_about
+  # Kaspersky's lifecycle page; Windows ends at 15.1 (Update 3, the dates given for 13.2 to 14.2 and 15.1), 15.0 and
+  # 15.2 to 17.0 are the Linux server.
+  releases: {page: 'https://support.kaspersky.com/corporate/lifecycle', pattern: 'Kaspersky Security Center (?:Windows|Linux)\s+(?:Today\s+)?Version\s+(?P<version>\d+\.\d+\.\d+\.\d+)[^\n]{0,30}\s+Current support status\s+Release\s+(?P<date>[A-Z][a-z]+ \d{1,2}, \d{4})'}
+  lines:
+    source: https://support.kaspersky.com/corporate/lifecycle
+    checked: "2026-12-19"
+    rows:
+      - {name: "13.2", latest: "13.2.0.1511", released: "2021-10-01", eoas: "2023-03-31", eol: "2024-03-31"}
+      - {name: "14.0", latest: "14.0.0.10902", released: "2022-08-04", eoas: "2025-02-01", eol: "2025-08-01"}
+      - {name: "14.2", latest: "14.2.0.26967", released: "2023-03-03", eoas: "2025-06-15", eol: "2026-06-15"}
+      - {name: "15.0", latest: "15.0.0.12912", released: "2023-09-26", eoas: "2025-09-22", eol: "2026-09-22"}
+      - {name: "15.1", latest: "15.1.0.28509", released: "2024-06-28", eoas: "2028-10-07", eol: "2029-10-07"}
+      - {name: "15.2", latest: "15.2.0.442", released: "2024-12-19", eoas: "2026-12-06", eol: "2027-12-06"}
+      - {name: "15.3", latest: "15.3.0.392", released: "2025-04-15", eoas: "2027-04-03", eol: "2028-04-03"}
+      - {name: "15.4", latest: "15.4.0.8873", released: "2025-07-08", eoas: "2027-03-28", eol: "2028-03-28"}
+      - {name: "16.0", latest: "16.0.0.254", released: "2025-10-14", eoas: "2027-06-30", eol: "2028-06-30"}
+      - {name: "16.1", latest: "16.1.0.6517", released: "2026-01-19", eoas: "2027-12-19", eol: "2028-12-19"}
+      - {name: "16.2", latest: "16.2.0.1023", released: "2026-04-14", eoas: "2028-04-09", eol: "2029-04-09"}
+      - {name: "16.3", latest: "16.3.0.1207", released: "2026-07-14", eoas: "2028-06-30", eol: "2029-06-30"}
+      - {name: "17.0", latest: "17.0.0.3992", released: "2026-10-29", eoas: "2028-10-07", eol: "2029-10-07"}
 - key: ivanti-sentry
   label: "Ivanti Sentry (MobileIron Sentry)"
   vendor: Ivanti
@@ -263,7 +530,9 @@
   aliases: [MobileIron Sentry, Standalone Sentry]
   example: "9.18.0"
   where: web_about
-- key: eset-protect  # no CPE in NVD (checked 2026-11-02)
+  # Cumulative release notes list every release from 9.14; no support dates there.
+  releases: {page: 'https://help.ivanti.com/mi/help/en_US/SNTRY/9.x/rn/RelnotesStandaloneSentry/Support_and_compatibilit.htm', pattern: 'Ivanti Standalone Sentry (?P<version>\d+\.\d+\.\d+)(?! -)'}
+- key: eset-protect  # no CPE in NVD (checked 2026-12-18)
   label: "ESET PROTECT (On-Prem)"
   vendor: ESET
   cpes: []
@@ -272,6 +541,10 @@
   example: "11.1"
   hint: nocpe
   where: web_about
+  cna: [[ESET, ESET PROTECT On-Prem], [ESET, "ESET Protect (on-prem)"]]
+  # ESET's page of current versions; the rule reads the ESET PROTECT On-Prem table directly before the Virtual Appliance
+  # table.
+  releases: {page: 'https://help.eset.com/latestVersions/', pattern: '(?P<version>\d+\.\d+\.\d+\.\d+)\s+(?P<date>[A-Z][a-z]+ \d{1,2}, \d{4})(?=(?:(?!ESET )[\s\S]){0,1500}ESET PROTECT Virtual Appliance)'}
 # ---------------------------------------------------------------- added 0.1.47
 - key: bloodhound
   label: BloodHound (Community Edition)

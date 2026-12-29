@@ -110,8 +110,8 @@ describe("no raw HTML", () => {
     ].join("\n")
     const html = render(md)
     for (const tag of ["<script", "<b>", "<img", "<iframe", "<style", "<em>"]) expect(html, tag).not.toContain(tag)
-    // the only <svg> elements are the page's own icons (lucide), never one from the text
-    expect(html.match(/<svg(?![^>]*class="lucide)/g)).toBeNull()
+    // the only <svg> elements are the page's own icons (Fluent), never one from the text
+    expect(html.match(/<svg(?![^>]*class="fui-Icon)/g)).toBeNull()
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;")
     expect(html).toContain("&lt;script&gt;alert(2)&lt;/script&gt;")
     expect(html).toContain("&lt;svg onload=alert(1)&gt;")

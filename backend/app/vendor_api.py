@@ -12,13 +12,13 @@ from pydantic import ConfigDict, Field, field_validator
 from sqlalchemy import and_, select, update
 
 from app import advisory_changes as changes_svc
-from app import advisory_cleanup, audit, catalog_check, exploits, finding_confirm, plaintext, reader, teams
+from app import advisory_cleanup, audit, catalog_check, exploits, finding_confirm, personal, plaintext, reader, teams
 from app import catalog_care as care
 from app import vendor as svc
 from app import vendor_catalog as catalog
 from app import vendor_score as score_svc
 from app import vendor_sources as src
-from app import version_input, vmware_builds
+from app import known_versions, version_input, vmware_builds
 from app import settings as settings_store
 from app import systems
 from app.crypto import encrypt_str
@@ -123,7 +123,7 @@ def _check_extra(product: dict, c: version_input.Checked) -> dict:
     return out
 
 
-def _version_out(v: VendorVersion, product: dict, rv: care.Review | None = None) -> dict:
+def _version_out(v: VendorVersion, product: dict, rv: care.Review | None = None, known: known_versions.Known | None = None) -> dict:
     c = version_input.check(product, v.version)
     ok, reason = c.ok, c.reason
     short = ok and svc.short_version(product, v.version)
@@ -134,7 +134,7 @@ def _version_out(v: VendorVersion, product: dict, rv: care.Review | None = None)
     if not ok:
         out |= {f"invalid_{k}": x for k, x in _check_extra(product, c).items()}
     if rv is not None:
-        out["review"] = rv.of(v, product)  # "Versionen prüfen": when last confirmed, by whom, due (app/catalog_care.py)
+        out["review"] = rv.of(v, product, known)  # "Versionen prüfen": when last confirmed, by whom, due (app/catalog_care.py)
     return out
 
 
@@ -170,7 +170,8 @@ async def _overview_row(
     # confirmed findings (app/finding_confirm.py) are handled: not in the card's numbers, its state, its worst lines
     skip = rd.confirms.skip(f.product, fs) if rd is not None and rd.confirms else frozenset()
     summ = svc.summary(view, vs, skip)
-    rel = [{"version_id": str(v.id), **(svc.release_info(p, v.version) or {})} for v in vs]
+    known = view.get("known")
+    rel = [{"version_id": str(v.id), **(svc.release_info(p, v.version, known=known) or {})} for v in vs]
     for r in rel:
         r.pop("lines", None)
     top, counts = _open_counts(view, skip)
@@ -181,8 +182,8 @@ async def _overview_row(
 
     return {
         "product": _product_out(p),
-        "follow": {"enabled": f.enabled, "note": f.note, "tags": f.tags or [], "created_at": _iso(f.created_at)},
-        "versions": [_version_out(v, p, rv) for v in vs],
+        "follow": {"enabled": f.enabled, "note": f.note, "tags": f.tags or [], "created_at": _iso(f.created_at), "enabled_at": _iso(f.enabled_at or f.created_at)},
+        "versions": [_version_out(v, p, rv, known) for v in vs],
         "can_confirm": may is None or f.product in may,
         "summary": summ,
         "releases": rel,
@@ -283,6 +284,9 @@ async def overview(user: Reader, db: Db, scope: Literal["all", "team"] = "all") 
         # after a change for all (KEV, EPSS, catalogue, settings): the previous views until the new ones are ready
         dl = svc.stale_deadline(svc.STALE_WAIT)
         rows = [await _overview_row(db, f, vers.get(f.id, []), kev, euvd, rv, may, rd, dl) for f in fs]
+        waiting = await svc.loading(db, fs)
+        for r in rows:
+            r["loading"] = r["product"]["key"] in waiting  # just followed: the first fetch has not answered yet
         _same_data(rows)
         changed = await changes_svc.recent_by_product(db, [f.product for f in fs])
         for r in rows:
@@ -292,14 +296,19 @@ async def overview(user: Reader, db: Db, scope: Literal["all", "team"] = "all") 
 
 
 @router.get("/vendor/badge")
-async def badge(user: Reader, db: Db) -> dict:
+async def badge(user: Reader, db: Db, scope: Literal["all", "team"] = "all") -> dict:
     """The number on "Vendor News" in the sidebar (polled on every page): how many followed products a vulnerability
     affects, and whether an exploited one does (red) – from the same cached views as the overview, without its payload.
     Vendor News switched off: nothing (no red dot for a switched-off page). After a change for all the previous views
-    count until the new ones are ready (product_view: polled on every page, it never waits seconds for them)."""
+    count until the new ones are ready (product_view: polled on every page, it never waits seconds for them).
+    `scope=team`: the products of the person's teams only – as the unread number beside it (reader/counts), so the
+    number never names products the page in "Mein Team" does not show."""
     if not (await svc.config(db)).get("enabled", True):
         return {"affected": 0, "exploited": False, "enabled": False}
     fs = await svc.follows(db)
+    mine = await teams.my_products(db, user.id) if scope == "team" and await personal.in_team(db, user.id) else None
+    if mine is not None:
+        fs = [f for f in fs if f.product in mine]
     vers = await svc.versions_of(db, [f.id for f in fs])
     kev, euvd = await svc.kev_index(db), await svc.euvd_cves(db)
     affected = 0
@@ -386,11 +395,11 @@ async def product_detail(
     until = rd.mutes.products.get(key)
     return {
         "product": _product_out(p),
-        "follow": {"enabled": f.enabled, "note": f.note, "tags": f.tags or [], "created_at": _iso(f.created_at)},
-        "versions": [_version_out(v, p, rv) | {"release": svc.release_info(p, v.version)} for v in vs],
+        "follow": {"enabled": f.enabled, "note": f.note, "tags": f.tags or [], "created_at": _iso(f.created_at), "enabled_at": _iso(f.enabled_at or f.created_at)},
+        "versions": [_version_out(v, p, rv, view.get("known")) | {"release": svc.release_info(p, v.version, known=view.get("known"))} for v in vs],
         "review_days": rv.days,
         "can_confirm": may is None or f.product in may,
-        "releases": svc.release_info(p, None),
+        "releases": svc.release_info(p, None, known=view.get("known")),
         "summary": svc.summary(view, vs, skip),
         "findings": page,
         "confirmed": sum(1 for x in fs if x["id"] in skip and x["status"] in reader.RELEVANT),
@@ -553,6 +562,8 @@ async def put_follow(key: str, body: FollowIn, request: Request, admin: Admin, d
 @router.delete("/vendor/follows/{key}")
 async def delete_follow(key: str, admin: Admin, db: Db) -> dict:
     f = await _follow(db, key)
+    # its versions first, as everything that writes both (update_version, the evaluation) – no deadlock with them
+    await db.execute(select(VendorVersion.id).where(VendorVersion.follow_id == f.id).order_by(VendorVersion.id).with_for_update())
     audit.record(db, admin, "catalog.unfollowed", _follow_target(f))
     await db.delete(f)  # its versions go with it
     await db.commit()
@@ -596,6 +607,7 @@ class VersionIn(_M):
     version: str = Field(min_length=1, max_length=200)  # a pasted line (SELECT @@VERSION); what is stored is at most 64
     label: str = Field(default="", max_length=100)
     count: int | None = Field(default=None, ge=1, le=100000)
+    unlisted_ok: bool = False  # "trotzdem eintragen": no source names this version, the admin says it exists
 
     @field_validator("label")
     @classmethod
@@ -603,11 +615,12 @@ class VersionIn(_M):
         return plaintext.label(v)  # no direction or invisible characters (0.1.51)
 
 
-def _no_twin(have: list[VendorVersion], norm: str, label: str, own: uuid.UUID | None = None) -> None:
+def _no_twin(product: dict, have: list[VendorVersion], norm: str, label: str, own: uuid.UUID | None = None) -> None:
     """The same version with the same label once per product (0.1.51 – before, a second "3.9.0" without a label was
     taken silently and showed as a twin). The same version with another label (a second site) stays fine."""
     key = label.casefold()
-    if any(x.id != own and x.version == norm and (x.label or "").casefold() == key for x in have):
+    # compared as they count: a "v3.9.0" stored before 0.1.62 is the 3.9.0 entered now
+    if any(x.id != own and norm in (x.version, version_input.effective(product, x.version)) and (x.label or "").casefold() == key for x in have):
         raise api_error(409, "version_exists", version=norm, label=label)
 
 
@@ -616,6 +629,34 @@ def _checked(product: dict, text: str) -> str:
     if not c.ok:
         raise api_error(422, "version_invalid", reason=c.reason, example=version_input.example_for(product), **_check_extra(product, c))
     return c.value
+
+
+async def _known(db, f: VendorFollow | None) -> known_versions.Known | None:
+    """The versions the records of a followed product name."""
+    return await svc.known_versions_of(f) if f is not None else None
+
+
+async def _locked(db, fid: uuid.UUID) -> VendorFollow:
+    """The follow, locked until the commit: two entries of the same version at once are one after the other – the second
+    sees the first (_no_twin, MAX_VERSIONS)."""
+    f = await db.scalar(select(VendorFollow).where(VendorFollow.id == fid).with_for_update(key_share=True).execution_options(populate_existing=True))
+    if f is None:
+        raise api_error(404, "not_found")
+    return f
+
+
+def _unlisted(product: dict, norm: str, known: known_versions.Known | None) -> dict | None:
+    """What contradicts an accepted version (app/known_versions.py): {line, near, newest} – None: it fits."""
+    j = known_versions.judge(product, svc.stored_v(product, norm), known)
+    return {"line": j.line, "near": list(j.near), "newest": j.newest} if j.unknown else None
+
+
+def _said(product: dict, norm: str, known: known_versions.Known | None, ok: bool) -> bool:
+    """Whether the version goes against the sources and the admin says it exists – asked first (409), never refused."""
+    odd = _unlisted(product, norm, known)
+    if odd is not None and not ok:
+        raise api_error(409, "version_unlisted", version=norm, **odd)
+    return odd is not None
 
 
 def _entered(product: dict, text: str) -> dict:
@@ -628,19 +669,22 @@ async def add_version(key: str, body: VersionIn, request: Request, admin: Admin,
     f = await _follow(db, key)
     p = svc.product_of(f) or {}
     norm = _checked(p, body.version)
+    known = await _known(db, f)  # may take a moment: before the lock
+    f = await _locked(db, f.id)
     have = (await svc.versions_of(db, [f.id])).get(f.id, [])
     if len(have) >= MAX_VERSIONS:
         raise api_error(422, "too_many_versions")
-    _no_twin(have, norm, body.label)
+    _no_twin(p, have, norm, body.label)
+    said = _said(p, norm, known, body.unlisted_ok)
     now = datetime.now(UTC)
     # entered: confirmed by the one who entered it (Versionen prüfen, app/catalog_care.py)
-    v = VendorVersion(id=uuid.uuid4(), follow_id=f.id, version=norm, label=body.label, count=body.count, created_at=now, updated_at=now, confirmed_at=now, confirmed_by=admin.id)
+    v = VendorVersion(id=uuid.uuid4(), follow_id=f.id, version=norm, label=body.label, count=body.count, created_at=now, updated_at=now, confirmed_at=now, confirmed_by=admin.id, unlisted_ok=said)
     db.add(v)
-    audit.record(db, admin, "catalog.version_added", _follow_target(f), {"version": norm, "label": body.label, "count": body.count} | _entered(p, body.version))
+    audit.record(db, admin, "catalog.version_added", _follow_target(f), {"version": norm, "label": body.label, "count": body.count} | _entered(p, body.version) | ({"unlisted": True} if said else {}))
     await db.commit()
-    svc.bump([key])
+    svc.bump([key], records=False)
     _wake(request)  # evaluated right away (silently – the page shows it)
-    return _version_out(v, p, await care.review_ctx(db, [v]))
+    return _version_out(v, p, await care.review_ctx(db, [v]), known)
 
 
 async def _version(db, vid: uuid.UUID) -> tuple[VendorVersion, VendorFollow]:
@@ -655,19 +699,31 @@ async def update_version(vid: uuid.UUID, body: VersionIn, request: Request, admi
     v, f = await _version(db, vid)
     p = svc.product_of(f) or {}
     norm = _checked(p, body.version)
+    known = await _known(db, f)  # may take a moment: before the version is read again
+    # as it is now (the version first, then its follow – the order in which the evaluation writes them): the evaluation
+    # may have made it a baseline meanwhile – one read before would stay "never evaluated" in the session, and setting it
+    # back would change nothing (the new version's findings would be sent)
+    v = await db.scalar(select(VendorVersion).where(VendorVersion.id == vid).with_for_update().execution_options(populate_existing=True))
+    if v is None:
+        raise api_error(404, "not_found")
     if f is not None:
-        _no_twin((await svc.versions_of(db, [f.id])).get(f.id, []), norm, body.label, own=v.id)
+        f = await _locked(db, f.id)
+        _no_twin(p, (await svc.versions_of(db, [f.id])).get(f.id, []), norm, body.label, own=v.id)
+    # the same version with another label: what was said of it stays; saved as it is, it need not be asked again
+    said = _said(p, norm, known, body.unlisted_ok) if norm != v.version else v.unlisted_ok or body.unlisted_ok
+    news = said and (norm != v.version or not v.unlisted_ok)  # said just now that it exists: that belongs into the log
     if norm != v.version:
         v.baseline_at = None  # another version: evaluated anew; what it finds then is the baseline
-    if f is not None and (changes := audit.diff({"version": v.version, "label": v.label, "count": v.count}, {"version": norm, "label": body.label, "count": body.count}, ("version", "label", "count"))):
-        audit.record(db, admin, "catalog.version_changed", _follow_target(f), {"changes": changes} | _entered(p, body.version))
+    if f is not None and ((changes := audit.diff({"version": v.version, "label": v.label, "count": v.count}, {"version": norm, "label": body.label, "count": body.count}, ("version", "label", "count"))) or news):
+        audit.record(db, admin, "catalog.version_changed", _follow_target(f), {"changes": changes} | _entered(p, body.version) | ({"version": norm, "unlisted": True} if news else {}))
     now = datetime.now(UTC)
     v.version, v.label, v.count, v.updated_at = norm, body.label, body.count, now
+    v.unlisted_ok = said
     v.confirmed_at, v.confirmed_by = now, admin.id  # changed (or saved as it is): confirmed
     await db.commit()
-    svc.bump([f.product] if f else None)
+    svc.bump([f.product] if f else None, records=False)
     _wake(request)
-    return _version_out(v, p, await care.review_ctx(db, [v]))
+    return _version_out(v, p, await care.review_ctx(db, [v]), known)
 
 
 @router.delete("/vendor/versions/{vid}")
@@ -677,14 +733,17 @@ async def delete_version(vid: uuid.UUID, admin: Admin, db: Db) -> dict:
         audit.record(db, admin, "catalog.version_deleted", _follow_target(f), {"version": v.version, "label": v.label})
     await db.delete(v)
     await db.commit()
-    svc.bump([f.product] if f else None)
+    svc.bump([f.product] if f else None, records=False)
     return {"ok": True}
 
 
 @router.get("/vendor/validate")
-async def validate_version(user: Reader, product: Annotated[str, Query(max_length=80)], version: Annotated[str, Query(max_length=200)]) -> dict:
-    p = catalog.product(product) or {"scheme": "generic"}
+async def validate_version(user: Reader, db: Db, product: Annotated[str, Query(max_length=80)], version: Annotated[str, Query(max_length=200)]) -> dict:
+    f = await db.scalar(select(VendorFollow).where(VendorFollow.product == product))
+    p = catalog.product(product) or (svc.product_of(f) if f is not None else None) or {"scheme": "generic"}
     c = version_input.check(p, version)
+    # unlisted: accepted, but no source names it and what they name speaks against it – the form asks before it saves
+    odd = _unlisted(p, c.value, await _known(db, f)) if c.ok else None
     # short: accepted, but less precise than the product's releases – the form asks for the whole version;
     # mapped: looked up or normalised (vCenter's 8.0.3.00400 → 8.0 U3d, "2019 CU15 Apr25HU" → 15.2.1748.24) – the form
     # shows "→ …" before it is saved; refused: the reason, the catalogue's hint, the product it belongs to, known lines
@@ -695,6 +754,7 @@ async def validate_version(user: Reader, product: Annotated[str, Query(max_lengt
         "short": c.ok and svc.short_version(p, c.value),
         "mapped": c.ok and c.mapped,
         "example": version_input.example_for(p),
+        "unlisted": odd,
     } | _check_extra(p, c)
 
 

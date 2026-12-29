@@ -179,3 +179,96 @@ async def test_removed_version_takes_its_warnings_along(eol):
         fs = await vendor.follows(s)
         await vendor.prune_events(s, fs, await vendor.versions_of(s, [f.id for f in fs]))
     assert {e.scope for e in await _eol_events() if e.scope} == {"eol:panos:11.1.2"}
+
+
+# ---------------------------------------------------------------- an update that knows the lines for the first time
+
+
+async def _first(**kw) -> int:  # noqa: ANN003
+    async with db.session() as s:
+        f = await s.scalar(select(VendorFollow).where(VendorFollow.product == "panos"))
+        vs = list(await s.scalars(select(VendorVersion).where(VendorVersion.follow_id == f.id).order_by(VendorVersion.version)))
+        return await vendor._evaluate_product(s, f, catalog.product("panos"), vs, {"findings": []}, datetime.now(UTC), **kw)
+
+
+@pytest.mark.parametrize("days", [80, 20, -20, 120])
+async def test_support_ends_an_update_brings_are_shown_not_sent(eol, days):
+    """The catalogue knows a product's support dates since this update: what was true for weeks is no news."""
+    await _setup("11.1.2")
+    eol(days)
+    await _first(new_lines=True)
+    assert _sent(await _eol_events()) == []
+    await _run()  # nor in the next round
+    assert _sent(await _eol_events()) == []
+
+
+async def test_a_stage_reached_these_days_is_sent_all_the_same(eol):
+    await _setup("11.1.2")
+    eol(29)  # the 30 days before the end began yesterday
+    await _first(new_lines=True)
+    assert _sent(await _eol_events()) == [("11.1.2", "30")]
+
+
+async def test_the_source_of_the_lines_is_remembered(eol, monkeypatch):
+    from app import settings as settings_store
+
+    seen = []
+    real = vendor._evaluate_product
+
+    async def spy(*a, new_lines=False, **kw):  # noqa: ANN002, ANN003
+        seen.append(new_lines)
+        return await real(*a, new_lines=new_lines, **kw)
+
+    monkeypatch.setattr(vendor, "_evaluate_product", spy)
+    monkeypatch.setattr(vendor, "_ready", lambda *_a: True)  # no source is asked in this test
+    await _setup("11.1.2")
+    eol(80)
+    async with db.session() as s:
+        await vendor.evaluate_events(s)
+        assert (await settings_store.get(s, vendor.LINES_SEEN))["panos"] == catalog.lines_sig(catalog.product("panos"))
+        await vendor.evaluate_events(s, full=True)
+    assert seen == [True, False] and _sent(await _eol_events()) == []
+
+
+async def test_each_edition_of_one_build_gets_its_warnings(eol, monkeypatch):
+    """Windows Home/Pro, Enterprise and LTSC share a build: the version cannot say which one runs, so the end of each is
+    said – also the last day of the first one, when the card already counts to the next."""
+
+    def two(first: int, second: int) -> None:
+        rows = [(r := _rel(d)[0]) | {"name": f"11.1-{n}", "label": f"11.1 ({n})", "latest": "11.1.4", "eolFrom": r["eolFrom"]} for n, d in (("w", first), ("e", second))]
+        monkeypatch.setattr(catalog, "releases", lambda key: rows)
+
+    async def new() -> list[tuple]:
+        before = len(_sent(await _eol_events()))
+        await _run()
+        return [(e.data["line"], e.data.get("stage")) for e in [e for e in await _eol_events() if not e.baseline][before:]]
+
+    await _setup("11.1.4")
+    two(85, 400)
+    assert await new() == [("11.1 (w)", "90")]
+    two(25, 340)
+    assert await new() == [("11.1 (w)", "30")]
+    two(0, 315)
+    assert await new() == [("11.1 (w)", "past")]
+    assert await _run() == 0
+
+
+async def test_the_next_editions_end_is_a_date_of_its_own_not_a_moved_one(eol, monkeypatch):
+    def two(second: int) -> None:
+        rows = [_rel(d)[0] | {"name": f"11.1-{n}", "label": f"11.1 ({n})"} for n, d in (("w", 0), ("e", second))]
+        monkeypatch.setattr(catalog, "releases", lambda key: rows)
+
+    await _setup("11.1.4")
+    two(400)
+    await _run()
+    two(85)
+    await _run()
+    assert [(e.data["line"], e.data["stage"]) for e in await _eol_events() if not e.baseline] == [("11.1 (w)", "past"), ("11.1 (e)", "90")]
+
+
+async def test_an_edition_that_ended_long_ago_is_no_news(eol, monkeypatch):
+    rows = [_rel(d)[0] | {"name": f"11.1-{n}", "label": f"11.1 ({n})"} for n, d in (("w", -60), ("e", 300))]
+    monkeypatch.setattr(catalog, "releases", lambda key: rows)
+    await _setup("11.1.4")
+    await _run()
+    assert _sent(await _eol_events()) == []

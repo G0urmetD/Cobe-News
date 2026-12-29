@@ -26,7 +26,7 @@ import struct
 import zipfile
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import func, select, text
+from sqlalchemy import Text, func, literal, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -60,7 +60,6 @@ ENTRY_LIMIT = 2 * 1024 * 1024  # one record unzipped (the biggest real ones – 
 UNZIPPED_LIMIT = 256 * 1024 * 1024  # the whole zip unzipped as declared (no zip bomb; read one entry at a time)
 MAX_ENTRIES = 100_000  # checked in the end-of-central-directory record before the zip is opened
 CD_LIMIT = 16 * 1024 * 1024  # the central directory (~100 bytes an entry)
-MAX_VERSION_ROWS = 2000  # rows of one record kept (versions of all affected entries; changes count too)
 RECORD_LIMIT = 8 * 1024 * 1024
 SINGLE_EVERY = timedelta(days=7)
 SINGLE_PER_ROUND = 20
@@ -119,29 +118,10 @@ def _metric(metrics) -> tuple[float | None, str, str]:  # noqa: ANN001
 
 
 def _rows(affected, *, cpes: bool) -> list[dict]:  # noqa: ANN001
-    """CVE 5 affected rows as Vendor News keeps them (as the NVD's copy, vendor_sources._trim_cna); ADP rows with
+    """CVE 5 affected rows as Vendor News keeps them (as the NVD's copy: vendor_sources.affected_rows); ADP rows with
     their CPEs (the product as CPE names it)."""
-    out = []
-    budget = MAX_VERSION_ROWS  # a bloated record (60 x 200 versions x 60 changes) keeps no more than this
-    for a in src._l(affected)[:60]:
-        if not isinstance(a, dict):
-            continue
-        versions = []
-        for x in src._l(a.get("versions"))[:200]:
-            if budget <= 0:
-                break
-            if isinstance(x, dict):
-                row = {k: src._s(x[k], 64) for k in ("version", "lessThan", "lessThanOrEqual", "status", "versionType") if isinstance(x.get(k), str)}
-                ch = [{"at": src._s(c.get("at"), 64), "status": src._s(c.get("status"), 20)} for c in src._l(x.get("changes"))[:60] if isinstance(c, dict)][: max(0, min(60, budget - 1))]
-                if ch:
-                    row["changes"] = ch
-                versions.append(row)
-                budget -= 1 + len(ch)
-        row = {"vendor": src._s(a.get("vendor"), 120), "product": src._s(a.get("product"), 200), "defaultStatus": src._s(a.get("defaultStatus"), 20), "versions": versions}
-        if cpes:
-            row["cpes"] = [c for c in (src._s(x, 300) for x in src._l(a.get("cpes"))) if c.startswith("cpe:2.3:")][:20]
-        out.append(row)
-    return [{"affectedData": out}] if out else []
+    out, _left, cut = src.affected_rows(affected, src.MAX_VERSION_ROWS, cpes=cpes)
+    return [{"affectedData": out, **({"cut": True} if cut else {})}] if out else []
 
 
 def _ssvc_kev(adp: list) -> tuple[dict | None, dict | None, tuple[float | None, str, str]]:
@@ -502,7 +482,7 @@ async def single(db: AsyncSession, cve: str, budget: list[int], ix=None) -> Vend
     now = datetime.now(UTC)
     if row is not None and row.last_fetch_at and now - row.last_fetch_at < SINGLE_EVERY:
         return have
-    if have is not None and have.fetched_at and now - have.fetched_at < SINGLE_EVERY:
+    if have is not None and have.fetched_at and now - have.fetched_at < SINGLE_EVERY and not (have.data or {}).get("old_limit"):
         return have  # the delta keeps it current
     if budget[0] <= 0:
         return have
@@ -587,8 +567,17 @@ async def backfill(db: AsyncSession, products: list[dict], ix, force: bool) -> i
         .limit(SINGLE_PER_ROUND * 4)
     )
     cves = list(dict.fromkeys(await db.scalars(stmt)))
+    # records stored cut at the limits before 0.1.62 (migration 0054) whose products are followed: read again whole
+    cut = (
+        select(VendorAdvisory.ident)
+        .join(VendorAdvisoryProduct, VendorAdvisoryProduct.advisory_id == VendorAdvisory.id)
+        .where(VendorAdvisoryProduct.product.in_(keys), VendorAdvisory.source == "cvelist", VendorAdvisory.data.op("?")(literal("old_limit", Text)), ~asked.exists())
+        .order_by(VendorAdvisory.published_at.desc().nulls_last())
+        .limit(SINGLE_PER_ROUND * 4)
+    )
+    again = list(dict.fromkeys(await db.scalars(cut)))[:SINGLE_PER_ROUND]
     known = set(await db.scalars(select(VendorAdvisory.ident).where(VendorAdvisory.id.in_([f"cvelist:{c}" for c in cves]))))
-    cves = [c for c in cves if c not in known]
+    cves = [*again, *(c for c in cves if c not in known)]
     # the CVEs a coordinator's document names (the BSI's WID) that no record knows: their CNA's rating counts for the
     # finding (vendor.cve_ratings), not the document's one word – at least COORDINATOR_MIN of the round's lookups
     coord = await coordinator_cves(db, keys, now, SINGLE_PER_ROUND)

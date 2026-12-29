@@ -79,31 +79,27 @@ describe("catalogue search", () => {
 })
 
 describe("version hints while typing", () => {
-  it("knows the PAN-OS hotfix format", () => {
-    expect(versionProblem("panos", "11.2.4-h23")).toBeNull()
-    expect(versionProblem("panos", "11.2")).toBe("format")
-  })
   it("refuses KB numbers for Windows and versions for cloud services", () => {
     expect(versionProblem("windows", "KB5044281")).toBe("kb")
     expect(versionProblem("windows", "10.0.20348.2762")).toBeNull()
     expect(versionProblem("cloud", "1.0")).toBe("cloud")
   })
-  it("takes other schemes", () => {
-    expect(versionProblem("vmware", "8.0 U3c")).toBeNull()
-    expect(versionProblem("ivanti", "22.7R2.3")).toBeNull()
-    expect(versionProblem("generic", "9.8p1")).toBeNull()
-    // Veeam: the build (or a short version), never a patch number – the same as the server's scheme
-    expect(versionProblem("veeam", "12.3.2.4934")).toBeNull()
-    expect(versionProblem("veeam", "12.3.1")).toBeNull()
-    expect(versionProblem("veeam", "13.1.2 (build 13.1.2.57)")).toBeNull()
-    expect(versionProblem("veeam", "11.0.1.1261 P20240304")).toBeNull()
-    expect(versionProblem("veeam", "12.3.2 P4")).toBe("format")
-    expect(versionProblem("veeam", "13")).toBe("format")
+  it("leaves every other form to the server: the product's name, builds and display forms are its to read", () => {
+    for (const [scheme, text] of [
+      ["fortios", "FortiOS 7.4.8"],
+      ["fortios", "v7.4.8 build2795 (GA.F)"],
+      ["fortios", "5.2.0.4549"],
+      ["panos", "PAN-OS 12.2.4-h1"],
+      ["veeam", "Veeam ONE 13.1.0.7940"],
+      ["ivanti", "25.1.4.1"],
+      ["windows", "6.3.9600.23181"],
+      ["windows", "Version 24H2 (OS Build 26100.2605)"],
+      ["vmware", "VMware ESXi 8.0 U3e"],
+      ["generic", "9.8p1"],
+    ] as const)
+      expect(versionProblem(scheme, text), text).toBeNull()
     expect(versionProblem("generic", "")).toBe("empty")
-  })
-  it("takes the GA line's patches and vSphere 9 like the server, not vCenter's four-part version", () => {
-    for (const ok of ["8.0c", "7.0.0d", "7.0b", "8.0 U3d", "8.0 Update 3d", "9.0.2.0100", "9.1.1.0"]) expect(versionProblem("vmware", ok)).toBeNull()
-    for (const bad of ["8.0a U1", "8.0.3a", "8.0.3.00400", "24322831"]) expect(versionProblem("vmware", bad)).toBe("format")
+    expect(versionProblem("generic", "abc")).toBe("format")
   })
   it("knows what the server looks up for vCenter and ESXi", () => {
     for (const b of [

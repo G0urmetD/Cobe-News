@@ -74,8 +74,8 @@ def test_lines_only_all_and_without_release_data(monkeypatch):
 
 def test_lines_only_is_checked_in_the_catalogue():
     assert catalog.product("firefox-esr")["lines_only"] == "lts" and catalog.product("jenkins")["lines_only"] == "lts"
-    assert not catalog.product("firefox").get("lines_only") and not catalog.product("jenkins-weekly").get("lines_only")
-    with pytest.raises(Exception):  # noqa: B017, PT011 - pydantic's ValidationError: only lts / all
+    assert not catalog.product("firefox").get("lines_only") and catalog.product("jenkins-weekly")["lines_only"] == "regular"
+    with pytest.raises(Exception):  # noqa: B017, PT011 - pydantic's ValidationError: only lts, all, regular
         catalog_data.Product.model_validate({"key": "x-y", "label": "X", "vendor": "Y", "lines_only": "yes"})
 
 

@@ -1,6 +1,12 @@
 import { Component, type ErrorInfo, type ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { AlertTriangle, ChevronDown, ChevronRight, Home, Loader2, RotateCw, WifiOff } from "lucide-react"
+import { ArrowClockwise16Regular } from "@fluentui/react-icons/headless/svg/arrow-clockwise"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
+import { ChevronRight16Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
+import { Home16Regular } from "@fluentui/react-icons/headless/svg/home"
+import { SpinnerIos16Regular, SpinnerIos20Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning20Regular } from "@fluentui/react-icons/headless/svg/warning"
+import { WifiOff20Regular } from "@fluentui/react-icons/headless/svg/wifi-off"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError } from "@/lib/api"
@@ -20,7 +26,7 @@ export function QueryError({ error, onRetry, compact = false, className }: { err
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const offline = error instanceof TypeError
-  const Icon = offline ? WifiOff : AlertTriangle
+  const Icon = offline ? WifiOff20Regular : Warning20Regular
   const retry = onRetry
     ? async () => {
         setBusy(true)
@@ -32,24 +38,15 @@ export function QueryError({ error, onRetry, compact = false, className }: { err
       }
     : undefined
   return (
-    <div
-      role="alert"
-      className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-sev-critical/40 bg-sev-critical/5 text-center",
-        compact ? "px-4 py-6" : "px-6 py-14",
-        className,
-      )}
-    >
-      <div className="flex size-10 items-center justify-center rounded-full bg-sev-critical/10 text-sev-critical">
-        <Icon className="size-5" />
-      </div>
+    <div role="alert" className={cn("flex flex-col items-center justify-center gap-2 rounded-xl border bg-card text-center", compact ? "px-4 py-4" : "px-6 py-8", className)}>
+      <Icon aria-hidden className="size-5 text-sev-critical" />
       <div className="space-y-1">
         <p className="font-medium">{offline ? t("errors.loadOffline") : t("errors.loadFailed")}</p>
         <p className="max-w-md text-sm text-muted-foreground">{offline ? t("errors.loadOfflineText") : errorText(t, error)}</p>
       </div>
       {retry && (
         <Button variant="outline" size="sm" onClick={() => void retry()} disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" /> : <RotateCw />} {t("errors.retry")}
+          {busy ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowClockwise16Regular />} {t("errors.retry")}
         </Button>
       )}
     </div>
@@ -61,7 +58,7 @@ export function Pending({ error, onRetry, className }: { error?: unknown; onRetr
   if (error) return <QueryError error={error} onRetry={onRetry} className={className} />
   return (
     <div className={cn("flex justify-center py-16", className)}>
-      <Loader2 className="size-5 animate-spin text-muted-foreground" aria-label="…" />
+      <SpinnerIos20Regular className="size-5 animate-spin text-muted-foreground" aria-label="…" />
     </div>
   )
 }
@@ -71,11 +68,11 @@ export function DrawerSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-live="polite" className="space-y-3">
       <span className="sr-only">{label}</span>
-      <Skeleton className="h-16 w-full rounded-lg" />
+      <Skeleton className="h-16 w-full rounded-md" />
       <Skeleton className="h-4 w-2/3" />
       <Skeleton className="h-4 w-1/2" />
-      <Skeleton className="h-24 w-full rounded-lg" />
-      <Skeleton className="h-24 w-full rounded-lg" />
+      <Skeleton className="h-24 w-full rounded-md" />
+      <Skeleton className="h-24 w-full rounded-md" />
     </div>
   )
 }
@@ -107,9 +104,9 @@ function CrashNotice({ error, full, onRetry }: { error: Error; full?: boolean; o
   const [details, setDetails] = useState(false)
   return (
     <div className={cn("flex justify-center", full ? "min-h-svh items-center p-6" : "py-16")}>
-      <div role="alert" className="w-full max-w-lg space-y-4 rounded-xl border bg-card p-6 text-center shadow-sm">
-        <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-sev-critical/10 text-sev-critical">
-          <AlertTriangle className="size-5" />
+      <div role="alert" className="w-full max-w-lg space-y-4 rounded-xl border bg-card p-6 text-center">
+        <div className="mx-auto flex items-center justify-center text-sev-critical">
+          <Warning20Regular className="size-5" />
         </div>
         <div className="space-y-1">
           <p className="text-lg font-semibold">{t("errors.crashTitle")}</p>
@@ -117,18 +114,18 @@ function CrashNotice({ error, full, onRetry }: { error: Error; full?: boolean; o
         </div>
         <div className="flex flex-wrap justify-center gap-2">
           <Button onClick={full ? () => window.location.reload() : onRetry}>
-            <RotateCw /> {full ? t("errors.reload") : t("errors.retry")}
+            <ArrowClockwise16Regular /> {full ? t("errors.reload") : t("errors.retry")}
           </Button>
           {!full && (
             <Button variant="outline" onClick={() => (window.location.href = "/")}>
-              <Home /> {t("errors.toStart")}
+              <Home16Regular /> {t("errors.toStart")}
             </Button>
           )}
         </div>
         <button type="button" onClick={() => setDetails(!details)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-          {details ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />} {t("errors.crashDetails")}
+          {details ? <ChevronDown16Regular className="size-3.5" /> : <ChevronRight16Regular className="size-3.5" />} {t("errors.crashDetails")}
         </button>
-        {details && <pre className="max-h-40 overflow-auto rounded-lg bg-muted p-2 text-left text-xs whitespace-pre-wrap">{String(error.message || error)}</pre>}
+        {details && <pre className="max-h-40 overflow-auto rounded-md border bg-surface-2 p-2 text-left text-xs whitespace-pre-wrap">{String(error.message || error)}</pre>}
       </div>
     </div>
   )

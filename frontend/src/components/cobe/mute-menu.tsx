@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
-import { BellOff, BellRing } from "lucide-react"
+import { AlertOff16Regular } from "@fluentui/react-icons/headless/svg/alert-off"
+import { AlertOn16Regular } from "@fluentui/react-icons/headless/svg/alert-on"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -67,7 +68,7 @@ export function MuteItems({ targets, onUntil }: { targets: MuteTarget[]; onUntil
     const running = of(x.kind, x.key)
     return running ? (
       <DropdownMenuItem onSelect={() => unmute(running)}>
-        <BellRing /> {t("reader.mute.lift", { date: fmtDate(running.until) })}
+        <AlertOn16Regular /> {t("reader.mute.lift", { date: fmtDate(running.until) })}
       </DropdownMenuItem>
     ) : (
       <>
@@ -89,7 +90,7 @@ export function MuteItems({ targets, onUntil }: { targets: MuteTarget[]; onUntil
         targets.map((x) => (
           <DropdownMenuSub key={`${x.kind}:${x.key}`}>
             <DropdownMenuSubTrigger>
-              <BellOff /> <span className="truncate">{x.label}</span>
+              <AlertOff16Regular /> <span className="truncate">{x.label}</span>
               {of(x.kind, x.key) && <span className="ml-auto pl-2 text-[11px] text-muted-foreground">{t("reader.mute.badge")}</span>}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>{entries(x)}</DropdownMenuSubContent>
@@ -135,7 +136,7 @@ export function MuteUntilDialog({ target, onClose }: { target: MuteTarget | null
               onClose()
             }}
           >
-            <BellOff /> {t("reader.mute.action")}
+            <AlertOff16Regular /> {t("reader.mute.action")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -166,7 +167,7 @@ export function MuteButton({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant={variant} size={iconOnly ? "icon-sm" : size} aria-label={label} title={t("reader.mute.onlyYou")}>
-            <BellOff className={muted ? "text-warning" : undefined} />
+            <AlertOff16Regular className={muted ? "text-warning" : undefined} />
             {!iconOnly && label}
           </Button>
         </DropdownMenuTrigger>

@@ -27,10 +27,11 @@ Was Cobe News für dich tut:
 - **Schwere einschätzen** – jede Meldung bekommt eine Stufe von *Info* bis *Kritisch*, mit Begründung
   ([wie bewertet wird](/docs/news-quellen#schwere)).
 - **Doppelte zusammenfassen** – dieselbe Meldung aus mehreren Quellen erscheint einmal, mit „auch bei …“.
-- **Merken, was du gelesen hast** – pro Person, siehe [Neu und Gelesen](#gelesen).
+- **Merken, was du gelesen hast** – pro Person, siehe [Gelesen und ungelesen](#gelesen).
 - **Benachrichtigen** – als Desktop-Benachrichtigung im Browser oder (von Admins eingerichtet) per E-Mail, Teams,
-  Slack, Discord, Telegram oder Webhook, siehe [Benachrichtigungen](/docs/benachrichtigungen#ueberblick). Bist du in
-  einem Team, auch persönlich mit den Hersteller-News deiner Produkte.
+  Slack, Discord, Mattermost, Telegram, Threema, ntfy, Gotify oder Webhook, siehe
+  [Benachrichtigungen](/docs/benachrichtigungen#ueberblick). Bist du in einem Team, auch persönlich mit den
+  Hersteller-News deiner Produkte.
 - **Eure Systeme prüfen** – in [Vendor News](/docs/vendor-news#ueberblick) die Schwachstellen, die genau eure
   eingesetzten Produkte und Versionen betreffen.
 
@@ -40,15 +41,15 @@ Was Cobe News für dich tut:
 
 ## News und Vendor News {#news-und-vendor-news}
 
-In der Seitenleiste stehen unter *Analyse & Wissen* die beiden Hauptseiten:
+In der Navigation links stehen unter *Analyse & Wissen* die beiden Hauptseiten:
 
 | | News | Vendor News |
 |---|---|---|
 | Frage | Was passiert gerade in der Security-Welt? | Betrifft eine Schwachstelle unsere Systeme? |
 | Inhalt | Meldungen aller eingeschalteten Quellen | Schwachstellen, neue Versionen und Support-Ende zu den Produkten, denen ihr folgt |
 | Grundlage | Feeds und Kataloge | Hersteller-Hinweise, [NVD](term:nvd), CISA KEV, endoflife.date |
-| Zahl in der Seitenleiste | ungelesene Meldungen (deine eigenen) | Produkte, die eine Schwachstelle betrifft (rot: eine davon wird aktiv ausgenutzt) |
-| Gelesen-Status | pro Person | – |
+| Zahl in der Navigation | deine ungelesenen Meldungen | deine ungelesenen Befunde; ist nichts ungelesen, die Zahl der betroffenen Produkte (orange: betroffen, rot: aktiv ausgenutzt) |
+| Gelesen-Status | pro Person | pro Person |
 
 **News** ist der breite Überblick: alles, was die Quellen veröffentlichen. **Vendor News** ist die gezielte Sicht auf
 eure eigene Umgebung: Ein Admin wählt im Katalog die eingesetzten Produkte und trägt die Versionen ein, Cobe News
@@ -62,7 +63,7 @@ auch ohne Team und ohne gefolgtes Produkt ([CVEs beobachten](/docs/benachrichtig
 
 ## Rollen {#rollen}
 
-Es gibt zwei Rollen. Welche du hast, steht unten in der Seitenleiste unter deinem Namen.
+Es gibt zwei Rollen. Welche du hast, steht im Kontomenü oben rechts unter deinem Namen.
 
 | Rolle | darf |
 |---|---|
@@ -70,9 +71,8 @@ Es gibt zwei Rollen. Welche du hast, steht unten in der Seitenleiste unter deine
 | **Admin** | zusätzlich alles in den *Einstellungen*: Quellen und Integrationen, Produkte in Vendor News folgen und Versionen eintragen, Benachrichtigungskanäle und -regeln, Benutzer und Rollen, Teams, Anmeldung (AD, Entra ID), HTTPS, Sicherung, API-Tokens und Metriken |
 
 - Für Admins ist ein zweiter Faktor ([TOTP](term:totp)) Pflicht, für Leser freiwillig, aber empfohlen.
-- Leser sehen in der Seitenleiste keinen Punkt *Einstellungen*. Ihre persönlichen Seiten erreichen sie über das
-  Benutzermenü: *Profil & Sicherheit* öffnet die Einstellungen, links unter *Persönlich* steht daneben
-  *Benachrichtigungen*.
+- Leser sehen kein Zahnrad für die *Einstellungen*. Ihre persönlichen Seiten erreichen sie über das Kontomenü oben
+  rechts: *Profil & Sicherheit* öffnet die Einstellungen, unter *Persönlich* steht daneben *Benachrichtigungen*.
 - Was du über ein Team bekommst, gibt es nur, wenn ein Admin *Teams* eingeschaltet und dich einem Team zugeordnet hat
   (meist über eine Gruppe im Verzeichnis).
 - Meldet ihr euch mit Active Directory oder Entra ID an, entscheidet die Gruppe im Verzeichnis über die Rolle
@@ -84,8 +84,8 @@ Ob du eine Meldung gelesen hast, gilt **pro Person** – was du liest, bleibt f�
 ungelesen. Das gilt für die Meldungen unter *News* und für die Befunde unter *Vendor News*
 ([Vendor News: gelesen, stumm, Ansichten](/docs/vendor-news#vendor-lesen)).
 
-- **Ungelesen** erkennst du an einem Punkt vor dem Titel und an der fetten Schrift.
-- **Öffnen markiert als gelesen.** Die Meldung bleibt dabei in der Liste stehen, nur der Punkt verschwindet.
+- **Ungelesen** erkennst du am blauen Balken am linken Rand und am fetten Titel.
+- **Öffnen markiert als gelesen.** Die Meldung bleibt dabei in der Liste stehen, nur der Balken verschwindet.
 - Der Haken oben rechts auf der Kachel (oder „Als gelesen markieren“ in der Meldung) markiert, ohne zu öffnen. Ist sie
   schon gelesen, setzt derselbe Knopf (der Pfeil) sie mit **„Als ungelesen markieren“** zurück. Ein Hinweis unten bietet
   „Rückgängig“ an.
@@ -102,44 +102,53 @@ gewählt hast, bleibt ungelesen, auch wenn es älter ist.
 > Erst nach Schwere filtern (z. B. *Info* und *Niedrig*), dann „Alle als gelesen“ – so räumst du Unwichtiges weg und
 > die wichtigen Meldungen bleiben stehen.
 
-Die Zahlen neben *News* und *Vendor News* in der Seitenleiste zeigen deine ungelesenen Meldungen und Befunde (ab 100 als
-„99+“). Was du [stummgeschaltet](/docs/benachrichtigungen#stummschalten) hast, zählt dort nicht mit.
+Die Zahlen neben *News* und *Vendor News* in der Navigation zeigen deine ungelesenen Meldungen und Befunde (ab 100 als
+„99+“). Was du [stummgeschaltet](/docs/benachrichtigungen#stummschalten) hast, zählt dort nicht mit. Ist in Vendor News
+nichts ungelesen, steht dort die Zahl der betroffenen Produkte.
 
 ## Oberfläche {#oberflaeche}
 
-### Seitenleiste {#seitenleiste}
+### Kopfzeile und Navigation {#seitenleiste}
 
-- **News**, **Vendor News** und **Beobachtete CVEs** oben, **Einstellungen** unten (nur Admins), ganz unten dein
-  **Benutzermenü**.
-- Der Knopf links oben in der Kopfzeile klappt die Seitenleiste ein und aus (Tastatur: Strg+B bzw. ⌘+B). Eingeklappt
-  bleiben nur die Symbole.
+- Oben in der **Kopfzeile**: links das Logo (führt zu den News), rechts dein **Kontomenü**. Admins sehen daneben die
+  Glocke mit den *Meldungen*, das Zahnrad für die *Einstellungen* und einen Hinweis, wenn eine neue Version erschienen
+  ist.
+- Links in der **Navigation**: **News**, **Vendor News** und **Beobachtete CVEs**. Der Knopf ganz oben klappt sie ein
+  und aus (Tastatur: Strg+B bzw. ⌘+B). Eingeklappt bleiben nur die Symbole.
+- Auf dem Telefon öffnet der Knopf links in der Kopfzeile die Navigation; die *Einstellungen* stehen dort im Kontomenü.
 
 ### Meldungen {#meldungen .admin}
 
-Über *Einstellungen* zeigt ein Kasten **Meldungen** die drei neuesten Ereignisse der App selbst (keine News): wer sich
-angemeldet hat, wer einem Produkt folgt oder eins zu Vendor News hinzugefügt hat, wer auf Freigabe wartet, wer ein Konto
+Die **Glocke** rechts in der Kopfzeile öffnet die **Meldungen**: die drei neuesten Ereignisse der App selbst (keine News)
+– wer sich angemeldet hat, wer einem Produkt folgt oder eins zu Vendor News hinzugefügt hat, wer auf Freigabe wartet, wer ein Konto
 angelegt, freigegeben, abgelehnt, deaktiviert oder zum Admin gemacht hat, eine zurückgespielte Sicherung. Deine eigenen
 Aktionen stehen nicht darin; Anmeldungen kurz hintereinander werden zu einer Zeile („Anna und 2 weitere haben sich
 angemeldet“). Wer auf Freigabe wartet, ist farbig hervorgehoben. Ein Klick führt an die passende Stelle – zum Produkt,
 zu *Benutzer & Rollen* oder ins [Protokoll](/docs/betrieb#protokoll), gefiltert auf den Eintrag; **Alle im Protokoll**
-öffnet das ganze. Der Kasten fragt jede Minute nach, solange der Tab sichtbar ist. Eingeklappt bleibt eine Glocke (mit
-Punkt, solange jemand auf Freigabe wartet), die die Liste öffnet. Nur Admins sehen ihn.
+öffnet das ganze. Die Glocke fragt jede Minute nach, solange der Tab sichtbar ist, und trägt eine Marke, solange jemand
+auf Freigabe wartet. Nur Admins sehen sie.
 
-### Benutzermenü {#benutzermenue}
+### Kontomenü {#benutzermenue}
 
-Ein Klick auf deinen Namen unten in der Seitenleiste öffnet:
+Ein Klick auf dein Bild (oder deine Initialen) ganz rechts oben in der Kopfzeile öffnet das Kontomenü. Oben stehen dein
+Name, deine E-Mail-Adresse und deine Rolle, darunter:
 
 | Eintrag | Wozu |
 |---|---|
 | *Profil & Sicherheit* | Name, Passwort, zweiter Faktor – siehe [Eigenes Konto](#eigenes-konto) |
+| *Einstellungen* | nur auf dem Telefon und nur für Admins – sonst das Zahnrad in der Kopfzeile |
 | *Sprache* | Deutsch oder English |
 | *Darstellung* | Hell, Dunkel oder System (folgt der Einstellung des Betriebssystems) |
 | *Dokumentation* | dieses Handbuch – Kapitel und Abschnitte für Admins sehen nur Admins |
-| *Version & Changelog* | welche Version läuft und was sich geändert hat |
+| *Version & Changelog* | welche Version läuft (die Nummer steht daneben) und was sich geändert hat |
 | *Abmelden* | beendet die Sitzung in diesem Browser |
 
 Sprache und Darstellung merkt sich der **Browser**, nicht dein Konto. Auf einem anderen Rechner wählst du sie neu.
 Die Texte der Meldungen selbst übersetzt Cobe News nicht – sie erscheinen in der Sprache der Quelle.
+
+Beides kannst du auch unter *Profil & Sicherheit* ändern. Die Anmeldeseite hat keine Schalter dafür: Hast du in diesem
+Browser noch nichts gewählt, gilt dort die Sprache des Browsers (Englisch für englische Browser, sonst Deutsch) und die
+Darstellung des Systems.
 
 > [!TIP]
 > Nenne die Nummer aus *Version & Changelog*, wenn sich nach einem Update etwas anders verhält. Diese Installation
@@ -151,8 +160,12 @@ Die Texte der Meldungen selbst übersetzt Cobe News nicht – sie erscheinen in 
 
 - **Suchfeld** („Titel, Text, CVE …“) – sucht in Titel, Zusammenfassung und CVE-Nummern; Groß-/Kleinschreibung und
   Akzente spielen keine Rolle.
-- **Quelle** und **Schwere** – Mehrfachauswahl, z. B. nur *Kritisch* und *Hoch* aus zwei bestimmten Quellen.
-  „Filter zurücksetzen“ hebt beides auf.
+- **Quelle**, **Schwere** und **Thema** – Mehrfachauswahl, z. B. nur *Kritisch* und *Hoch* aus zwei bestimmten Quellen.
+- **Systeme** – nur Meldungen zu bestimmten Herstellern oder Produkten; **Ohne** – Meldungen mit bestimmten Wörtern
+  ausblenden; dazu der **Zeitraum**.
+- **Schnellfilter** darunter: „Aktiv ausgenutzt“, „Zero-Day“, „Ohne Patch“ und, wenn ihr Produkten folgt, „Betrifft
+  unsere Produkte“.
+- „Filter zurücksetzen“ hebt alle diese Filter auf, die Suche bleibt.
 - **Nur ungelesene** und **Stummgeschaltete zeigen** – zwei Schalter darunter.
 - Die Filter stehen in der Adresse der Seite: ein Lesezeichen oder ein geteilter Link öffnet genau diese Auswahl.
 
@@ -167,7 +180,7 @@ Eine Filterwahl, die du oft brauchst, speicherst du als **Ansicht** – auf *New
 |---|---|
 | Name eingeben, *Speichern* | die aktuellen Filter unter diesem Namen |
 | Klick auf den Namen | die Filter der Ansicht anwenden |
-| Stern | **Standard** dieser Seite: öffnet sich, wenn du die Seite ohne Filter aufrufst (z. B. über die Seitenleiste) |
+| Stern | **Standard** dieser Seite: öffnet sich, wenn du die Seite ohne Filter aufrufst (z. B. über die Navigation) |
 | Stift, Papierkorb | umbenennen, löschen |
 | *Link kopieren* | die Adresse mit den Filtern – wer sie öffnet, sieht dieselben Filter |
 
@@ -187,7 +200,7 @@ Meldung genauso.
 
 ## Eigenes Konto {#eigenes-konto}
 
-Unter *Profil & Sicherheit* (Benutzermenü oder [direkt](/settings/profile)) verwaltest du dein Konto.
+Unter *Profil & Sicherheit* (Kontomenü oben rechts oder [direkt](/settings/profile)) verwaltest du dein Konto.
 
 ### Passwort ändern {#passwort}
 
@@ -245,7 +258,7 @@ dort löschst.
 
 ### Abmelden und Sitzungen {#abmelden}
 
-- *Abmelden* im Benutzermenü beendet die Sitzung in diesem Browser. Hast du dort „Push bei geschlossenem Tab“
+- *Abmelden* im Kontomenü beendet die Sitzung in diesem Browser. Hast du dort „Push bei geschlossenem Tab“
   eingeschaltet, endet auch das für diesen Browser.
 - Eine Sitzung läuft ab, wenn du eine Weile nichts tust (ab Werk nach 60 Minuten), und spätestens nach einer festen
   Zeit (ab Werk 12 Stunden). Danach meldest du dich neu an. Die Zeiten legt ein Admin fest
@@ -257,40 +270,54 @@ dort löschst.
 - Nach mehreren falschen Passwörtern wird das Konto für einige Minuten gesperrt. Die Meldung beim Anmelden sagt, wie
   viele Versuche bleiben.
 - **Meine Sitzungen** (*Profil & Sicherheit*, Reiter *Meine Sitzungen*) zeigt, wo dein Konto gerade angemeldet ist:
-  Browser und System (grob aus dem Browser gelesen, sonst *Unbekanntes Gerät*), die Anmeldeart (Passwort, Passwort +
-  TOTP, Passkey, Active Directory, Microsoft), seit wann, zuletzt aktiv (nur alle paar Minuten aktualisiert) und die
-  volle IP-Adresse. *Diese Sitzung* ist die, in der du gerade bist. „Abmelden“ beendet eine andere Sitzung sofort,
+  Browser und System (grob aus dem Browser gelesen, sonst *Unbekanntes Gerät*), die Anmeldeart (Passwort, Passkey,
+  Active Directory oder Microsoft – mit „+ TOTP“, wenn ein Code dazukam, oder „(gemerktes Gerät)“, wenn er dort
+  entfiel), seit wann, zuletzt aktiv (nur alle paar Minuten aktualisiert) und die volle IP-Adresse. *Diese Sitzung* ist die, in der du gerade bist. „Abmelden“ beendet eine andere Sitzung sofort,
   „Alle anderen abmelden“ alle außer dieser. *Anmeldung nicht abgeschlossen* heißt: Dort wurde dein Passwort eingegeben,
   der Code fehlt noch – warst du das nicht, ändere dein Passwort.
+- Darunter stehen, falls vorhanden, deine **gemerkten Geräte**, auf denen der Code entfällt
+  ([mehr](/docs/anmeldung#geraet-merken)). „Vergessen“ beendet das. „Alle anderen abmelden“ gilt auch für sie: Sie
+  fragen wieder nach dem Code.
 
 ### Desktop-Benachrichtigungen {#desktop-kurz}
 
 Unter [*Einstellungen → Benachrichtigungen*](/settings/notifications) stellst du ein, was dich erreicht – das gilt nur
-für dich. Die Seite hat bis zu drei Reiter:
+für dich. Die Seite hat bis zu fünf Reiter:
 
 | Reiter | Wozu |
 |---|---|
 | *Neue Meldungen* | ob und für welche Meldungen dein Browser dich benachrichtigt – [Desktop-Benachrichtigungen](/docs/benachrichtigungen#desktop) |
-| *Hersteller-News meiner Produkte* | nur in einem Team (oder mit einer beobachteten CVE): Vendor News deiner Produkte per E-Mail, Desktop-Push oder Microsoft Teams, mit Ruhezeiten, Abwesenheit und Wochenrückblick – [mehr](/docs/benachrichtigungen#meine-produkte) |
+| *Security-Meldungen* | nur wenn ein Admin es freigegeben hat: News-Meldungen nach deinem eigenen Filter über deine persönlichen Wege – [mehr](/docs/benachrichtigungen#security-meldungen) |
+| *Hersteller-News meiner Produkte* | nur in einem Team (oder mit einer beobachteten CVE): Vendor News deiner Produkte per E-Mail, Desktop-Push, Microsoft Teams oder Threema, mit Ruhezeiten, Abwesenheit und Wochenrückblick – [mehr](/docs/benachrichtigungen#meine-produkte) |
 | *Kalender* | das Support-Ende eurer Versionen als Kalender-Abo – [Kalender (iCal)](/docs/benachrichtigungen#kalender-ical) |
+| *Stummschaltungen* | was du stummgeschaltet hast und wie lange noch – [Stummschalten](/docs/benachrichtigungen#stummschalten) |
 
 ## Was ist neu {#was-ist-neu}
 
 Die wichtigsten Funktionen der letzten Versionen auf einen Blick, jeweils mit dem Abschnitt, der sie erklärt. Alle
-Einzelheiten zu jeder Version stehen im Benutzermenü unter *Version & Changelog*.
+Einzelheiten zu jeder Version stehen im Kontomenü unter *Version & Changelog*.
 
 | Seit | Funktion | Wo | Mehr |
 |---|---|---|---|
 | 0.1.26 | **EPSS und SSVC** – wie wahrscheinlich eine Lücke ausgenutzt wird, Einstufung der CISA | Befunde in Vendor News, Details einer Meldung | [EPSS und SSVC](/docs/vendor-news#epss-ssvc) |
-| 0.1.28 | **Mein Team / Alle** – nur die Produkte, die du über dein Team bekommst | Vendor News, über der Übersicht | [Mein Team](/docs/vendor-news#mein-team) |
+| 0.1.28 | **Mein Team / Alle** – nur die Produkte, die du über dein Team bekommst | Vendor News, unter *Filter* | [Mein Team](/docs/vendor-news#mein-team) |
 | 0.1.30 | **Hersteller-News meiner Produkte** – per E-Mail, Desktop-Push oder eigenem Teams-Webhook | *Einstellungen → Benachrichtigungen* | [Hersteller-News meiner Produkte](/docs/benachrichtigungen#meine-produkte) |
 | 0.1.33 | **Advisory-Änderungen** – was ein Hersteller nachträglich geändert hat, mit Wirkung auf eure Versionen | Vendor News, Reiter *Änderungen* im Produkt | [Änderungen an Advisories](/docs/vendor-news#aenderungen) |
-| 0.1.34 | **CVEs beobachten** – einzelnen CVEs folgen, auch ohne Team | Stern an der CVE, Seitenleiste *Beobachtete CVEs* | [CVEs beobachten](/docs/benachrichtigungen#cves-beobachten) |
+| 0.1.34 | **CVEs beobachten** – einzelnen CVEs folgen, auch ohne Team | Stern an der CVE, Navigation *Beobachtete CVEs* | [CVEs beobachten](/docs/benachrichtigungen#cves-beobachten) |
 | 0.1.34 | **Vorwarnung vor dem Support-Ende** – 90 und 30 Tage vorher | Regeln und persönliche Wege mit *Versionen & EOL* | [Vorwarnung](/docs/vendor-news#eol-vorwarnung) |
 | 0.1.34 | **Kalender (iCal)** – Support-Ende in Outlook & Co. abonnieren | *Einstellungen → Benachrichtigungen → Kalender* | [Kalender (iCal)](/docs/benachrichtigungen#kalender-ical) |
 | 0.1.36 | **Dringlichkeit** – eine Zahl von 0 bis 100 mit Stufe *Sofort*, *Bald*, *Beobachten* | Karten, Liste und Schublade in Vendor News | [Dringlichkeit](/docs/vendor-news#dringlichkeit) |
 | 0.1.36 | **An mein Team weiterleiten** – eine Meldung oder einen Befund mit Kommentar | „Ans Team weiterleiten“ in Meldung und Befund | [Weiterleiten](/docs/benachrichtigungen#weiterleiten) |
 | 0.1.36 | **Ruhezeiten**, **Abwesenheit mit Vertretung**, **Wochenrückblick** | *Hersteller-News meiner Produkte*, eigene Reiter | [Ruhezeiten](/docs/benachrichtigungen#ruhezeiten), [Abwesenheit](/docs/benachrichtigungen#abwesenheit), [Wochenrückblick](/docs/benachrichtigungen#wochenrueckblick) |
+| 0.1.40 | **Passkeys** – anmelden ohne Passwort | *Profil & Sicherheit*, Reiter *Anmeldung & Sicherheit* | [Passkeys](#passkeys) |
+| 0.1.41 | **Gelesen, Stummschalten, Ansichten** – auch in Vendor News | Menüs der Meldungen und Befunde, *Ansichten* bei den Filtern | [Gelesen und ungelesen](#gelesen), [Stummschalten](/docs/benachrichtigungen#stummschalten), [Ansichten](#ansichten) |
+| 0.1.46 | **Themen** – ausgenutzt, Zero-Day, ohne Patch … | News, Filter *Thema* | [Themen](/docs/news-quellen#themen) |
+| 0.1.54 | **Security-Meldungen nur für dich** – nach deinem eigenen Filter | *Einstellungen → Benachrichtigungen*, Reiter *Security-Meldungen* | [Security-Meldungen](/docs/benachrichtigungen#security-meldungen) |
+| 0.1.56 | **Treffer bestätigen** – „Nicht betroffen“, „Maßnahme umgesetzt“ oder „Risiko akzeptiert“ | Befunde in Vendor News | [Treffer bestätigen](/docs/vendor-news#treffer-bestaetigen) |
+| 0.1.61 | **Threema** als persönlicher Weg | *Einstellungen → Benachrichtigungen* | [Threema-ID verknüpfen](/docs/benachrichtigungen#meine-produkte-threema) |
+| 0.1.62 | **Neues Aussehen** – Kopfzeile mit Kontomenü, Navigation links | überall | [Oberfläche](#oberflaeche) |
+| 0.1.62 | **Versions-Linien für alle Produkte** | Vendor News, Reiter *Versionen* im Produkt | [Release-Daten](/docs/vendor-news#release-daten) |
+| 0.1.62 | **Abwesenheit: wessen Filter zählt** | *Hersteller-News meiner Produkte*, Reiter *Abwesenheit* | [Abwesenheit](/docs/benachrichtigungen#abwesenheit) |
 
 ### Neu für Admins {#was-ist-neu-admin .admin}
 
@@ -305,3 +332,12 @@ Einzelheiten zu jeder Version stehen im Benutzermenü unter *Version & Changelog
 | 0.1.36 | **Weiterleitungs-Kanal** und **Wochenrückblick** je Team, Abwesenheiten der Mitglieder | Team → *Allgemein*, *Wochenrückblick*, *Mitglieder* | [Weiterleitungs-Kanal](/docs/anmeldung#teams-weiterleiten), [Wochenrückblick](/docs/anmeldung#teams-wochenrueckblick) |
 | 0.1.37 | **API-Tokens**, **API-Referenz** und **Metriken für Prometheus** | *Einstellungen → API & Metriken* | [API & Metriken](/docs/api#ueberblick) |
 | 0.1.37 | **Rücksicherungs-Test** – die neueste Sicherung wöchentlich zur Probe zurückspielen | *Sicherung & Export → Rücksicherungs-Test* | [Rücksicherungs-Test](/docs/sicherung#ruecksicherungs-test) |
+| 0.1.40 | **Versionen prüfen** und **Zustellprotokoll** | Vendor News, unter *Filter*; *Kanäle & Regeln → Zustellprotokoll* | [Versionen prüfen](/docs/vendor-news#versionen-pruefen), [Zustellprotokoll](/docs/benachrichtigungen#zustellprotokoll) |
+| 0.1.52 | **Freigabe für AD-/Entra-Konten** | *Einstellungen → Anmeldung* (Schalter), *Benutzer & Rollen* (freigeben) | [Freigabe](/docs/anmeldung#freigabe) |
+| 0.1.53 | **Regeln nach Systemen und Schlagwörtern** | *Kanäle & Regeln → Regeln* | [Systeme und Schlagwörter](/docs/benachrichtigungen#regel-systeme) |
+| 0.1.56 | **Zweiten Faktor auf dem Gerät merken** | *Einstellungen → Anmeldung*, Karte *Zweiter Faktor* | [Gerät merken](/docs/anmeldung#geraet-merken) |
+| 0.1.60 | **Version eintragen** direkt nach dem Folgen | Katalog und Übersicht in Vendor News | [Produkten folgen](/docs/vendor-news#produkten-folgen) |
+| 0.1.61 | **Threema Gateway**, Kanäle **Threema** und **Threema Broadcast** | *Kanäle & Regeln → Kanäle* | [Threema Gateway](/docs/benachrichtigungen#threema-gateway), [Threema](/docs/benachrichtigungen#threema), [Threema Broadcast](/docs/benachrichtigungen#threema-broadcast) |
+| 0.1.62 | **Threema im Basis-Modus**, mehrere Empfänger auf einmal | *Kanäle & Regeln → Kanäle* | [Threema Gateway](/docs/benachrichtigungen#threema-gateway), [Mehrere einfügen](/docs/benachrichtigungen#threema-liste) |
+| 0.1.62 | **Ältere Meldungen melden, sobald sie aktiv ausgenutzt werden** | Schalter in der Regel | [Nur Neues](/docs/benachrichtigungen#nur-neues) |
+| 0.1.62 | **Unbekannte Versionen** fallen auf | Versionsformular in Vendor News | [Unbekannte Versionen](/docs/vendor-news#unbekannte-versionen) |

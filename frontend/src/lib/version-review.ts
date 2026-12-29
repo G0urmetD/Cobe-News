@@ -1,6 +1,6 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query"
 import { api } from "@/lib/api"
-import type { FollowedVersion } from "@/lib/vendor-api"
+import type { FollowedVersion, Unlisted } from "@/lib/vendor-api"
 
 /*
  * "Versionen prüfen" (backend app/catalog_care.py): an entered version not confirmed for longer than the interval is
@@ -18,6 +18,8 @@ export interface ReviewVersion {
   confirmed_by: string | null
   age_days: number
   due: boolean
+  invalid?: boolean
+  unlisted?: Unlisted
 }
 
 export interface ReviewItem {
@@ -54,6 +56,9 @@ export const confirmAll = (target: { product: string } | { team_id: string }, du
 export function dueVersions(versions: Pick<FollowedVersion, "review">[]): number {
   return versions.filter((v) => v.review?.due).length
 }
+
+/** Those "Alle bestätigen" takes: not one the rules refuse (it needs correcting), not one no source names (asked one by one). */
+export const byAll = (r: { due: boolean; invalid?: boolean; unlisted?: Unlisted } | null | undefined): boolean => !!r?.due && !r.invalid && !(r.unlisted && !r.unlisted.confirmed)
 
 /** Per team (and "no team") the products to review – the order of the list: teams by name, "no team" last. */
 export function groupByTeam(items: ReviewItem[]): { team: { id: string; name: string } | null; items: ReviewItem[]; versions: number }[] {

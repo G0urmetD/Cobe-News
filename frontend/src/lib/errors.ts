@@ -1,6 +1,9 @@
 import type { TFunction } from "i18next"
 import { ApiError } from "@/lib/api"
 
+/** Names for a short message: "Anna, Bert" – of many the first five and how many more ("… +3"). */
+export const listOf = (names: string[]): string => (names.length > 6 ? `${names.slice(0, 5).join(", ")} … +${names.length - 5}` : names.join(", "))
+
 /** Maps backend error codes to user-facing text. Unknown codes fall back to a generic message. */
 export function errorText(t: TFunction, err: unknown): string {
   // no answer at all (fetch failed): offline, or the server not reachable (0.1.51 – before: "Das hat nicht geklappt")
@@ -24,6 +27,13 @@ export function errorText(t: TFunction, err: unknown): string {
       // the team's channel did not take it: the category as for the channels ("timeout", "rejected" …)
       const r = d.detail ? String(d.detail) : ""
       return r ? t("errors.forward_failed_reason", { reason: t(`forward.err.${r}`, { defaultValue: t(`notify.err.${r}`, { defaultValue: r }) }) }) : t("errors.forward_failed")
+    }
+    case "forward_partial": {
+      // a Threema channel reached only some: who has it, who does not – the next try goes only to those
+      const names = (k: string) => listOf((d[k] as string[]) ?? [])
+      const r = String(d.detail ?? "")
+      const reason = t(`forward.err.${r}`, { defaultValue: t(`notify.err.${r}`, { defaultValue: r }) })
+      return t("errors.forward_partial", { reached: names("reached"), missing: names("missing"), reason })
     }
     case "forward_rate_limited":
     case "forward_duplicate":

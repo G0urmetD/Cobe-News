@@ -34,9 +34,13 @@ export interface AbsenceView {
   ends_at: string
   running: boolean
   also_me: boolean
+  /** the absent person's filter decides what the deputy gets, not the deputy's */
+  ignore_deputy_filter: boolean
   deputy: PersonRefLite & { active: boolean }
   /** the deputy is away then too – nothing is passed on, the person gets it */
   deputy_absent: boolean
+  /** no way a message can take to the deputy now – then too the person gets it */
+  deputy_no_way: boolean
 }
 
 export interface Covering {
@@ -44,7 +48,14 @@ export interface Covering {
   start: string
   end: string
   running: boolean
+  ignore_deputy_filter: boolean
 }
+
+/** Nothing is passed on to this deputy – the person gets it (the hint under an absence). */
+export const deputyOut = (a: AbsenceView): boolean => a.deputy_absent || a.deputy_no_way || !a.deputy.active
+
+/** What the absence form edits: only a change of it makes the form anew (not that the deputy has no way now). */
+export const absenceKey = (a: AbsenceView | null): string => JSON.stringify(a && [a.starts_at, a.ends_at, a.deputy.id, a.also_me, a.ignore_deputy_filter])
 
 export interface WeeklyMine {
   on: boolean

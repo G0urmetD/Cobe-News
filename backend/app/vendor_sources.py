@@ -553,20 +553,76 @@ def _nvd_metrics(m: dict, cna: str = "") -> dict:
     return out
 
 
+# What a CVE record may keep: every real one fits (Cisco lists each affected release – CVE-2024-20481 has 8 200 of them,
+# CVE-2025-20169 3 400 CPEs), a bloated one is cut. A cut list says so ("cut"): what it does not name may have been in
+# the rest, so no "newer than every version listed" follows from it (vendor_match).
+MAX_VERSION_TEXT = 1_000  # characters of a version field: some CNAs write a whole list into one (PAN-OS names six hotfixes as an end)
+MAX_VERSION_ROWS = 10_000  # versions of all affected entries of one record (changes count too)
+MAX_AFFECTED = 3_000  # affected entries (product names) of one record
+MAX_CPE_MATCHES = 10_000  # CPE matches of all configurations of one record
+MAX_CONFIGS = 1_000
+
+
 def _trim_configs(configs) -> list:
     out = []
+    budget = MAX_CPE_MATCHES
+    cut = False
     for cfg in configs if isinstance(configs, list) else []:
         nodes = []
         for node in _l(cfg.get("nodes")) if isinstance(cfg, dict) else []:
             ms = []
             for m in _l(node.get("cpeMatch")) if isinstance(node, dict) else []:
                 if isinstance(m, dict) and m.get("vulnerable") and isinstance(m.get("criteria"), str):
+                    if budget <= 0 or len(out) >= MAX_CONFIGS:
+                        cut = True
+                        break
+                    budget -= 1
                     ms.append({"vulnerable": True, "criteria": m["criteria"][:300], **{k: _s(m[k], 64) for k in ("versionStartIncluding", "versionStartExcluding", "versionEndIncluding", "versionEndExcluding") if m.get(k)}})
             if ms:
-                nodes.append({"cpeMatch": ms[:400]})
+                nodes.append({"cpeMatch": ms})
         if nodes:
             out.append({"nodes": nodes})
-    return out[:50]
+    if cut and out:
+        out[-1]["cut"] = True
+    return out
+
+
+def _package(a: dict) -> str:
+    """The name of an entry that names a package instead of vendor and product (Red Hat's CNA for upstream projects:
+    "packageName: keycloak") – without it the CVE reached no product until NVD had analysed it."""
+    return _s(a.get("packageName"), 200)
+
+
+def affected_rows(affected, budget: int, *, cpes: bool) -> tuple[list[dict], int, bool]:  # noqa: ANN001
+    """CVE 5 affected entries as Vendor News keeps them – the NVD's copy and cvelistV5 alike: (entries, what is left of
+    the budget, whether entries were left out). `cpes`: with their CPEs (CISA's rows name the product only so)."""
+    out: list[dict] = []
+    entries = [a for a in _l(affected) if isinstance(a, dict)]
+    for a in entries[:MAX_AFFECTED]:
+        versions: list[dict] = []
+        cut = False
+        for x in _l(a.get("versions")):
+            if not isinstance(x, dict):
+                continue
+            if budget <= 0:
+                cut = True
+                break
+            row: dict = {k: _s(x[k], MAX_VERSION_TEXT) for k in ("version", "lessThan", "lessThanOrEqual", "status", "versionType") if isinstance(x.get(k), str)}
+            cut = cut or any(len(x.get(k) or "") > MAX_VERSION_TEXT for k in ("version", "lessThan", "lessThanOrEqual") if k in row)
+            changes = [c for c in _l(x.get("changes")) if isinstance(c, dict)]
+            room = max(0, min(60, budget - 1))
+            if ch := [{"at": _s(c.get("at"), MAX_VERSION_TEXT), "status": _s(c.get("status"), 20)} for c in changes[:room]]:
+                row["changes"] = ch
+            cut = cut or len(changes) > room
+            versions.append(row)
+            budget -= 1 + len(ch)
+        row = {"vendor": _s(a.get("vendor"), 120), "product": _s(a.get("product"), 200) or _package(a), "defaultStatus": _s(a.get("defaultStatus"), 20), "versions": versions}
+        if cut:
+            row["cut"] = True
+        if cpes:
+            row["cpes"] = [c for c in (_s(x, 300) for x in _l(a.get("cpes"))) if c.startswith("cpe:2.3:")][:20]
+        out.append(row)
+    return out, budget, len(entries) > MAX_AFFECTED
 
 
 def _split_affected(affected, cna_source) -> tuple[list, list]:  # noqa: ANN001
@@ -583,27 +639,13 @@ def _split_affected(affected, cna_source) -> tuple[list, list]:  # noqa: ANN001
 
 
 def _trim_cna(affected, *, cpes: bool = False) -> list:  # noqa: ANN001
-    """The affected rows as Vendor News keeps them; `cpes`: with their CPEs (the ADP's rows name the product only so)."""
-    out = []
+    """The affected rows of an NVD record, per source (affected_rows)."""
+    out: list[dict] = []
+    budget = MAX_VERSION_ROWS
     for src in affected if isinstance(affected, list) else []:
-        rows = []
-        for a in _l(src.get("affectedData")) if isinstance(src, dict) else []:
-            if not isinstance(a, dict):
-                continue
-            versions = []
-            for x in _l(a.get("versions")):
-                if isinstance(x, dict):
-                    row = {k: _s(x[k], 64) for k in ("version", "lessThan", "lessThanOrEqual", "status", "versionType") if isinstance(x.get(k), str)}
-                    ch = [{"at": _s(c.get("at"), 64), "status": _s(c.get("status"), 20)} for c in _l(x.get("changes")) if isinstance(c, dict)][:60]
-                    if ch:
-                        row["changes"] = ch
-                    versions.append(row)
-            row = {"vendor": _s(a.get("vendor"), 120), "product": _s(a.get("product"), 200), "defaultStatus": _s(a.get("defaultStatus"), 20), "versions": versions[:200]}
-            if cpes:
-                row["cpes"] = [c for c in (_s(x, 300) for x in _l(a.get("cpes"))) if c.startswith("cpe:2.3:")][:20]
-            rows.append(row)
+        rows, budget, cut = affected_rows(src.get("affectedData") if isinstance(src, dict) else None, budget, cpes=cpes)
         if rows:
-            out.append({"affectedData": rows[:60]})
+            out.append({"affectedData": rows, **({"cut": True} if cut else {})})
     return out[:10]
 
 
@@ -621,14 +663,17 @@ def _cwes(weaknesses) -> list[str]:
 
 
 @_shaped
-def parse_nvd(data: bytes, rejected: list[str] | None = None) -> tuple[int, list[dict]]:
+def parse_nvd(data: bytes, rejected: list[str] | None = None, came: list[int] | None = None) -> tuple[int, list[dict]]:
     """A page of NVD CVE records: (totalResults, advisories). `rejected`: the ids of rejected records go there (they
-    are no advisory – a stored copy is removed)."""
+    are no advisory – a stored copy is removed). `came`: the number of records in the answer is added, readable or not
+    (vendor.sync_nvd_cpe: fewer than announced – the answer is incomplete)."""
     doc = _json(data)
     if not isinstance(doc, dict) or not isinstance(doc.get("vulnerabilities"), list):
         raise NewsError("format", "no NVD CVE list")
     out = _each(doc["vulnerabilities"], lambda item: _nvd_one(item, rejected), "nvd")
     total = doc.get("totalResults")
+    if came is not None:
+        came.append(len(doc["vulnerabilities"]))
     return (total if isinstance(total, int) else len(out)), out
 
 

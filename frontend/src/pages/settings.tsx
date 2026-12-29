@@ -1,24 +1,22 @@
 import { useEffect } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router"
-import {
-  Bell,
-  BellOff,
-  BellRing,
-  Blocks,
-  Boxes,
-  CalendarDays,
-  DatabaseBackup,
-  KeyRound,
-  Lock,
-  MonitorSmartphone,
-  Newspaper,
-  Plug,
-  ScrollText,
-  UserRound,
-  Users,
-  UsersRound,
-} from "lucide-react"
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
+import { Alert20Regular } from "@fluentui/react-icons/headless/svg/alert"
+import { AlertOff20Regular } from "@fluentui/react-icons/headless/svg/alert-off"
+import { AlertOn20Regular } from "@fluentui/react-icons/headless/svg/alert-on"
+import { AppsAddIn20Regular } from "@fluentui/react-icons/headless/svg/apps-add-in"
+import { BoxMultiple20Regular } from "@fluentui/react-icons/headless/svg/box-multiple"
+import { CalendarLtr20Regular } from "@fluentui/react-icons/headless/svg/calendar-ltr"
+import { DatabaseArrowDown20Regular } from "@fluentui/react-icons/headless/svg/database-arrow-down"
+import { DocumentBulletList20Regular } from "@fluentui/react-icons/headless/svg/document-bullet-list"
+import { Key20Regular } from "@fluentui/react-icons/headless/svg/key"
+import { LockClosed20Regular } from "@fluentui/react-icons/headless/svg/lock-closed"
+import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { People20Regular } from "@fluentui/react-icons/headless/svg/people"
+import { Person20Regular } from "@fluentui/react-icons/headless/svg/person"
+import { PhoneDesktop20Regular } from "@fluentui/react-icons/headless/svg/phone-desktop"
+import { PlugConnected20Regular } from "@fluentui/react-icons/headless/svg/plug-connected"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Pill } from "@/components/cobe/badges"
 import { PageHeader } from "@/components/cobe/common"
@@ -51,37 +49,37 @@ type NavEntry = { key: string; icon: React.ElementType; admin?: boolean }
 
 // The settings page: personal pages for everybody, the system ones grouped by what an admin is looking for
 const PERSONAL: NavEntry[] = [
-  { key: "profile", icon: UserRound },
-  { key: "notifications", icon: Bell },
+  { key: "profile", icon: Person20Regular },
+  { key: "notifications", icon: Alert20Regular },
 ]
 const GROUPS: { label: string; items: NavEntry[] }[] = [
   {
     label: "settings.group.organisation",
     items: [
-      { key: "users", icon: Users, admin: true },
-      { key: "teams", icon: UsersRound, admin: true },
+      { key: "users", icon: People20Regular, admin: true },
+      { key: "teams", icon: People20Regular, admin: true },
     ],
   },
   {
     label: "settings.group.access",
     items: [
-      { key: "auth", icon: KeyRound, admin: true },
-      { key: "https", icon: Lock, admin: true },
-      { key: "audit", icon: ScrollText, admin: true },
+      { key: "auth", icon: Key20Regular, admin: true },
+      { key: "https", icon: LockClosed20Regular, admin: true },
+      { key: "audit", icon: DocumentBulletList20Regular, admin: true },
     ],
   },
   {
     label: "settings.group.connections",
     items: [
-      { key: "integrations", icon: Blocks, admin: true },
-      { key: "rules", icon: BellRing, admin: true },
+      { key: "integrations", icon: AppsAddIn20Regular, admin: true },
+      { key: "rules", icon: AlertOn20Regular, admin: true },
     ],
   },
   {
     label: "settings.group.operations",
     items: [
-      { key: "backup", icon: DatabaseBackup, admin: true },
-      { key: "api", icon: Plug, admin: true },
+      { key: "backup", icon: DatabaseArrowDown20Regular, admin: true },
+      { key: "api", icon: PlugConnected20Regular, admin: true },
     ],
   },
 ]
@@ -167,33 +165,70 @@ export function SettingsPage() {
     api: <ApiSettings />,
   }
 
+  const groups = [{ label: "settings.personal", items: PERSONAL }, ...GROUPS.map((g) => ({ label: g.label, items: g.items.filter(allowed) })).filter((g) => g.items.length > 0)]
+  const badges = { integrations: dead, users: waiting }
   return (
     <>
-      <PageHeader title={t("nav.settings")} description={t("settings.description")} />
-      <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav className="space-y-6 lg:sticky lg:top-20 lg:self-start" aria-label={t("nav.settings")}>
-          <NavGroup label={t("settings.personal")} items={PERSONAL} active={active} />
-          {GROUPS.map((g) => {
-            const items = g.items.filter(allowed)
-            return (
-              items.length > 0 && (
-                <NavGroup
-                  key={g.label}
-                  label={t(g.label)}
-                  items={items}
-                  active={active}
-                  badges={{ integrations: dead, users: waiting }}
-                  badgeTitles={{ integrations: "health.navBadge", users: "users.pendingBadge" }}
-                />
-              )
-            )
-          })}
+      <PageHeader
+        title={t("nav.settings")}
+        description={t("settings.description")}
+        crumbs={[{ label: "Cobe News", to: "/" }, { label: t("nav.settings"), to: "/settings" }, { label: t(`settings.nav.${active}`) }]}
+      />
+      <div className="grid gap-6 xl:grid-cols-[232px_minmax(0,1fr)]">
+        {/* the sub-navigation: a list with a selection bar beside the pages (xl+: with the app navigation beside it, a
+            narrower screen left the forms too little room), sticky and scrolling on its own when the screen is too short;
+            below xl a dropdown of the sections by group that always shows the current one */}
+        <nav
+          className="max-xl:hidden xl:sticky xl:top-20 xl:-mr-2 xl:max-h-[calc(100svh-6rem)] xl:space-y-4 xl:self-start xl:overflow-y-auto xl:pr-2"
+          aria-label={t("nav.settings")}
+        >
+          {groups.map((g) => (
+            <NavGroup key={g.label} label={t(g.label)} items={g.items} active={active} badges={badges} badgeTitles={BADGE_TITLES} />
+          ))}
         </nav>
+        <SectionPicker groups={groups} active={active} badges={badges} />
         <div key={active} className={cn("min-w-0 animate-in space-y-6 duration-200 fade-in-0", active === "integrations" ? "max-w-[100rem]" : "max-w-5xl")}>
           {content[active]}
         </div>
       </div>
     </>
+  )
+}
+
+/** the i18n key of each section badge's text (with {{count}}) */
+const BADGE_TITLES: Record<string, string> = { integrations: "health.navBadge", users: "users.pendingBadge" }
+
+/** Below xl: the settings sections as a dropdown, grouped like the list – the current one is always in view. */
+function SectionPicker({ groups, active, badges }: { groups: { label: string; items: NavEntry[] }[]; active: string; badges: Record<string, number | null> }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  return (
+    <nav aria-label={t("nav.settings")} className="xl:hidden">
+      <Select value={active} onValueChange={(key) => navigate(`/settings/${key}`)}>
+        <SelectTrigger className="w-full sm:w-80" aria-label={t("settings.section")}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper" className="max-h-[min(70svh,var(--radix-select-content-available-height))]">
+          {groups.map((g, i) => (
+            <SelectGroup key={g.label}>
+              {i > 0 && <SelectSeparator />}
+              <SelectLabel className="font-semibold">{t(g.label)}</SelectLabel>
+              {g.items.map(({ key, icon: Icon }) => (
+                <SelectItem key={key} value={key}>
+                  <Icon className="size-4 text-muted-foreground" />
+                  {t(`settings.nav.${key}`)}
+                  {!!badges[key] && (
+                    <span className={cn("text-xs font-semibold tabular-nums", key === "users" ? "text-warning" : "text-sev-critical")}>
+                      · {t(BADGE_TITLES[key] ?? "health.navBadge", { count: badges[key]! })}
+                    </span>
+                  )}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+        </SelectContent>
+      </Select>
+    </nav>
   )
 }
 
@@ -213,19 +248,22 @@ function NavGroup({
 }) {
   const { t } = useTranslation()
   return (
-    <div className="space-y-1">
-      <p className="px-2 pb-1 text-xs font-medium text-muted-foreground">{label}</p>
+    <div className="space-y-0.5">
+      <p className="flex h-8 items-center px-2 text-xs font-semibold text-muted-foreground">{label}</p>
       {items.map(({ key, icon: Icon }) => (
         <Link
           key={key}
           to={`/settings/${key}`}
           aria-current={active === key ? "page" : undefined}
           className={cn(
-            "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors",
-            active === key ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            "relative flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2 text-sm whitespace-nowrap text-foreground outline-none hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-pressed",
+            "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground",
+            // the selection: a blue bar on the left
+            "before:absolute before:inset-y-[9px] before:left-0 before:w-[3px] before:rounded-full",
+            active === key && "bg-selected font-semibold before:bg-primary [&>svg]:text-foreground",
           )}
         >
-          <Icon className="size-4" />
+          <Icon />
           {t(`settings.nav.${key}`)}
           {!!badges?.[key] && (
             <Pill color={key === "users" ? "--warning" : "--sev-critical"} className="ml-auto px-1.5" title={t(badgeTitles?.[key] ?? "health.navBadge", { count: badges[key]! })}>
@@ -283,15 +321,15 @@ function NotificationsPage() {
   // "Security-Meldungen" by e-mail / Teams: only while an admin allows it (app/personal_news.py)
   const personalNews = usePersonalNews().data
   // also while an admin has it off, as long as a way of the person's is still on – so it can be switched off
-  const newsTab = !!personalNews && (personalNews.available || personalNews.email.on || personalNews.teams.on)
+  const newsTab = !!personalNews && (personalNews.available || personalNews.email.on || personalNews.teams.on || !!personalNews.threema?.on)
   const asked = params.get("tab")
   const tab: NotifyTab = asked === "vendor" && personal?.available ? "vendor" : asked === "news" && newsTab ? "news" : asked === "calendar" || asked === "mutes" ? asked : "desktop"
   const parts = [
-    { key: "desktop" as const, icon: MonitorSmartphone, label: t("personal.tab.desktop") },
-    ...(newsTab ? [{ key: "news" as const, icon: Newspaper, label: t("personalNews.tab") }] : []),
-    ...(personal?.available ? [{ key: "vendor" as const, icon: Boxes, label: t("personal.title") }] : []),
-    { key: "calendar" as const, icon: CalendarDays, label: t("cal.title") },
-    { key: "mutes" as const, icon: BellOff, label: t("reader.mutes.tab") },
+    { key: "desktop" as const, icon: PhoneDesktop20Regular, label: t("personal.tab.desktop") },
+    ...(newsTab ? [{ key: "news" as const, icon: News20Regular, label: t("personalNews.tab") }] : []),
+    ...(personal?.available ? [{ key: "vendor" as const, icon: BoxMultiple20Regular, label: t("personal.title") }] : []),
+    { key: "calendar" as const, icon: CalendarLtr20Regular, label: t("cal.title") },
+    { key: "mutes" as const, icon: AlertOff20Regular, label: t("reader.mutes.tab") },
   ]
   // the watched CVEs have their own page now – an older link (also in sent messages) goes there
   if (asked === "watch") return <Navigate to={`/watch${params.get("cve") ? `?cve=${encodeURIComponent(params.get("cve") ?? "")}` : ""}`} replace />

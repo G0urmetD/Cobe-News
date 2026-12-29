@@ -17,7 +17,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
-from app import absence, audit, notify, personal, quiet, teams, weekly
+from app import absence, audit, notify, personal, quiet, teams, threema, weekly
 from app import settings as settings_store
 from app import vendor as vendor_svc
 from app.auth import entra, ldap_dir
@@ -53,6 +53,9 @@ async def _settings_out(db, cfg: dict) -> dict:
         "personal_email": bool(cfg.get("personal_email")),
         "personal_desktop": bool(cfg.get("personal_desktop")),
         "personal_teams": bool(cfg.get("personal_teams")),
+        # 0.1.61: to the person's own linked Threema ID – usable once the Threema Gateway is set up and on
+        "personal_threema": bool(cfg.get("personal_threema")),
+        "threema_ready": threema.ready(await threema.config(db)),
         # 0.1.54: a person's own security stories by e-mail / their Teams webhook (app/personal_news.py) – off by default
         "personal_news": bool(cfg.get("personal_news")),
         "web_push": get_config().web_push,
@@ -76,6 +79,7 @@ class SettingsIn(_M):
     personal_email: bool | None = None
     personal_desktop: bool | None = None
     personal_teams: bool | None = None
+    personal_threema: bool | None = None
     personal_news: bool | None = None
     rev: int | None = None
 
@@ -575,6 +579,7 @@ class AbsenceIn(_M):
     end: date
     deputy_id: uuid.UUID
     also_me: bool = False
+    ignore_deputy_filter: bool = True
 
 
 async def _member(db, tid: uuid.UUID, uid: uuid.UUID) -> None:
@@ -595,11 +600,12 @@ async def set_member_absence(tid: uuid.UUID, uid: uuid.UUID, body: AbsenceIn, ad
     """A member's absence, set by an admin – the deputy from this team, checked as for the person themselves."""
     await _member(db, tid, uid)
     try:
-        await absence.put(db, uid, body.start, body.end, body.deputy_id, body.also_me, team_id=tid)
+        await absence.put(db, uid, body.start, body.end, body.deputy_id, body.also_me, ignore_deputy_filter=body.ignore_deputy_filter, team_id=tid)
     except absence.AbsenceError as exc:
         raise api_error(exc.status, exc.code) from exc
     u, deputy = await db.get(User, uid), await db.get(User, body.deputy_id)
-    audit.record(db, admin, "team.absence_set", audit.target("user", uid, u.username if u else None), {"team_id": str(tid), "start": body.start, "end": body.end, "deputy": deputy.username if deputy else None})
+    info = {"team_id": str(tid), "start": body.start, "end": body.end, "deputy": deputy.username if deputy else None, "also_me": body.also_me, "ignore_deputy_filter": body.ignore_deputy_filter}
+    audit.record(db, admin, "team.absence_set", audit.target("user", uid, u.username if u else None), info)
     await db.commit()
     return {"absence": (await absence.views(db, [uid])).get(uid)}
 

@@ -42,6 +42,7 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -68,6 +69,7 @@ VERSION = r"^\d{4}\.\d{2}\.\d{2}-\d{1,3}$"
 Text = Annotated[str, StringConstraints(min_length=1, max_length=200, strip_whitespace=False)]
 LongText = Annotated[str, StringConstraints(min_length=1, max_length=2000)]
 Key = Annotated[str, StringConstraints(pattern=KEY)]
+MAX_CPES = 12  # names of one product at NVD (renamed products, one name per release) – each is a query per round
 Cpe = Annotated[str, StringConstraints(pattern=CPE, max_length=200)]
 TextKey = Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,40}$")]
 
@@ -78,7 +80,8 @@ class _Strict(BaseModel):
 
 
 # app/version_input.py: product rules for typed versions (a display form → the form advisories use)
-NORMALIZERS = ("two_digit_year", "netscaler", "ise_patch", "office_build", "nginx_plus", "checkpoint", "horizon_yymm", "leading_zeros", "ipfire_core")
+NO_LINES = ("rolling", "models", "service", "ended", "unsourced")  # why a product has no release lines
+NORMALIZERS = ("two_digit_year", "netscaler", "ise_patch", "office_build", "nginx_plus", "checkpoint", "horizon_yymm", "leading_zeros", "ipfire_core", "dash_beta", "year_update", "build_part")
 Regex = Annotated[str, StringConstraints(min_length=1, max_length=300)]
 
 
@@ -97,6 +100,15 @@ class Edition(_Strict):
     start: Text = Field(alias="from", description="First build of the edition, e.g. 16.0.10000.")
     below: Text | None = Field(None, description="First build after the edition (none: open).")
     cpe: Text | None = Field(None, description="The edition in NVD's CPE (version or sw_edition field), e.g. 2019 or subscription.")
+
+
+class CpeLine(_Strict):
+    """An NVD product name that stands for one release of the product (a:microsoft:sql_server_2019, SharePoint-like): its
+    open-ended ranges ("< 15.0.2220.5") say nothing about the builds of another release."""
+
+    cpe: Cpe = Field(description="One of the product's CPEs.")
+    start: Text = Field(alias="from", description="First version of the release, e.g. 15.0.")
+    below: Text | None = Field(None, description="First version after the release (none: open).")
 
 
 HOST = r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$"
@@ -120,6 +132,30 @@ class ReleaseSource(_Strict):
     lts: Regex | None = Field(None, description="Regular expression on the release title: a match marks its line LTS (Portainer 'Release 2.45.3 LTS').")
 
 
+IsoDay = Annotated[str, StringConstraints(pattern=r"^20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$")]
+
+
+class ReleaseLine(_Strict):
+    """A release line as the vendor's support page lists it."""
+
+    name: Annotated[str, StringConstraints(min_length=1, max_length=40)] = Field(description="The line as versions begin: 15, 7.4, 2022.")
+    latest: Annotated[str, StringConstraints(min_length=1, max_length=64)] | None = Field(None, description="Its newest version on the day it was checked.")
+    released: IsoDay | None = Field(None, description="When the line came out.")
+    eoas: IsoDay | None = Field(None, description="End of active support (only security fixes after it).")
+    eol: IsoDay | None = Field(None, description="End of support.")
+    lts: bool | None = None
+
+
+class CatalogLines(_Strict):
+    """Release lines kept in the catalogue, for a product no machine-readable source names them of – or, beside `releases`,
+    only for the support dates of its lines. Shown with their source and the day they were checked; a newer version in
+    here is never announced (it is as old as the catalogue)."""
+
+    source: HttpsUrl = Field(description="The vendor's page the lines are from.")
+    checked: IsoDay = Field(description="When they were last compared with that page.")
+    rows: list[ReleaseLine] = Field(min_length=1, max_length=40, description="Newest first.")
+
+
 class Product(_Strict):
     """One product of the catalogue (or, without label, a patch of an endoflife.date product)."""
 
@@ -129,7 +165,7 @@ class Product(_Strict):
         None,
         description="Vendor shown with the product (required with a label). Without a label: the vendor of the endoflife.date product, which names none (else the first word of its label or its CPE's vendor: 'Red', 'Djangoproject').",
     )
-    cpes: list[Cpe] = Field([], max_length=8, description="NVD CPE short form part:vendor:product, e.g. o:fortinet:fortios.")
+    cpes: list[Cpe] = Field([], max_length=MAX_CPES, description="NVD CPE short form part:vendor:product, e.g. o:fortinet:fortios.")
     eol: Key | None = Field(None, description="endoflife.date key for release lines and support dates, if it differs from key.")
     scheme: Literal[SCHEMES] | None = Field(None, description="Version scheme (app/vendor_versions.py); default generic.")  # type: ignore[valid-type]
     adv: Literal[ADVISORY_SOURCES] | None = Field(None, description="The vendor's structured advisories.")  # type: ignore[valid-type]
@@ -159,22 +195,48 @@ class Product(_Strict):
     normalize: list[Literal[NORMALIZERS]] | None = Field(None, description="Rules that turn display forms into the compared form (app/version_input.py).")  # type: ignore[valid-type]
     belongs: list[Belongs] | None = Field(None, max_length=4, description="Typed versions of another product's form (split products).")
     editions: list[Edition] | None = Field(None, max_length=12, description="Editions sharing version numbers – a record's row for one edition decides only for its builds.")
-    line_depth: int | None = Field(None, ge=2, le=6, description="Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15).")
+    line_depth: int | None = Field(None, ge=1, le=6, description="Parts that name a line with its own rows in CVE records (Exchange: 15.2.1748 = 2019 CU15; CODESYS: 3 and 4).")
+    older_unsaid: bool | Literal["eol"] = Field(
+        False,
+        description="The vendor's CVE records do not mention end-of-life lines although they are vulnerable: true (Citrix) – versions below every named line stay 'possibly'; eol (Broadcom, Spring) – those of a line out of support when the newest named one came out, or soon after.",
+    )
+    numbers_before: int | None = Field(
+        None, ge=1, le=99, description="The highest major version before the product's numbers made a jump (Nagios XI: 5, then 2024R1; Gitea: 1, then 28) – where no release lines say so. A record with numbers from before it is about older releases, not about another scale."
+    )
+    components: list[Text] | None = Field(
+        None, max_length=6, description="The components whose release the installed version is, where the CVE records name components (SAP: SAP_BASIS 758) – rows about others (KERNEL 7.93) decide nothing: 'possibly'."
+    )
+    suite: Text | None = Field(
+        None,
+        description="A suite whose vendor names the single module as the product of a CVE: the suite's name as the CVE's description writes it after 'product of' (Oracle E-Business Suite). With cna: [[vendor, …]] (whose word it is) and kw (the NVD search that brings them).",
+    )
+    models: bool | None = Field(
+        None,
+        description="One product for many models whose firmware numbers have nothing to do with each other (printers, device servers): the installed version does not say which model it is, so a CVE record's row for one of them is 'possibly', not 'affected'.",
+    )
     excluded_names: list[Text] | None = Field(
         None,
-        max_length=8,
+        max_length=40,
         description="Product names in advisories (CSAF entries, CNA rows) that are another product although CPE or name match – Dovecot: 'OX Dovecot Pro' (Open-Xchange's commercial line, same CPE).",
     )
-    lines_only: Literal["lts", "all"] | None = Field(
+    lines_only: Literal["lts", "all", "regular"] | None = Field(
         None,
         description="Only some release lines are the product's (Firefox ESR, Jenkins LTS: 'lts' – the lines endoflife.date marks LTS; 'all': every listed line): a typed version between them on none of them is refused.",
     )
     cpe_editions: list[Annotated[list[Text], Field(min_length=2, max_length=2)]] | None = Field(
         None, max_length=8, description="[cpe, sw_edition]: only NVD CPE matches of these editions count for that CPE (Firefox '-' vs 'esr', Jenkins 'lts')."
     )
+    cpe_lines: list[CpeLine] | None = Field(
+        None, max_length=MAX_CPES, description="CPEs that stand for one release each: they count only for versions of that release (SQL Server, Configuration Manager)."
+    )
     releases: ReleaseSource | None = Field(
         None,
         description="Release data where endoflife.date has none: GitHub releases or the vendor's release notes page – release lines and the newest version, no support dates (endoflife.date comes first).",
+    )
+    lines: CatalogLines | None = Field(None, description="Release lines from the vendor's support page, where no source above names them; beside `releases`: their support dates.")
+    no_lines: Literal[NO_LINES] | None = Field(  # type: ignore[valid-type]
+        None,
+        description="Why the product has no release lines: rolling (one version at a time), models (one number per model), service (nothing installed), ended (discontinued), unsourced (no page names them that can be read without a login – lines are then made of the vulnerability records). Every product has a source of release lines or this (tests/test_catalog_lines.py).",
     )
 
 
@@ -424,13 +486,18 @@ def load(directory: Path | None = None) -> Catalog:
             _check_rules(p, where, texts)
             if p.releases is not None:
                 _check_releases(p.releases, where)
+            _check_lines(p, where)
             # the shape the code used (P(...) rows): key, label, vendor, category, cpes always; the rest only when set
             row = {"key": p.key, "label": p.label, "vendor": p.vendor, "category": cat, "cpes": list(p.cpes)}
             row |= {k: v for k, v in given.items() if k not in row}
             if p.editions:
                 row["editions"] = [e.model_dump(by_alias=True, exclude_none=True) for e in p.editions]
+            if p.cpe_lines:
+                row["cpe_lines"] = [c.model_dump(by_alias=True, exclude_none=True) for c in p.cpe_lines]
             if p.belongs:
                 row["belongs"] = [b.model_dump() for b in p.belongs]
+            if p.lines:
+                row["lines"] = p.lines.model_dump(exclude_none=True)
             overlay.append(row)
     if "cloud" not in texts.hints:
         raise CatalogError("texts.yaml: the hint 'cloud' (shown with every cloud service) is missing")
@@ -456,7 +523,7 @@ def load(directory: Path | None = None) -> Catalog:
     )
 
 
-LABELLESS = {"key", "vendor", "cpes", "scheme", "hint", "osv", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "aliases", "replaces", "lines_only"}
+LABELLESS = {"key", "vendor", "cpes", "cna", "scheme", "hint", "older_unsaid", "osv", "pattern", "pattern_hint", "normalize", "belongs", "cpe_editions", "cpe_lines", "aliases", "replaces", "lines_only", "excluded_names", "models", "eol", "releases", "lines", "no_lines"}
 
 
 def _check_rules(p: Product, where: str, texts: TextsFile) -> None:
@@ -481,6 +548,12 @@ def _check_rules(p: Product, where: str, texts: TextsFile) -> None:
     for cpe, _ed in p.cpe_editions or []:
         if cpe not in p.cpes:
             raise CatalogError(f"{where}: cpe_editions names {cpe!r}, not one of the product's CPEs")
+    for c in p.cpe_lines or []:
+        if c.cpe not in p.cpes:
+            raise CatalogError(f"{where}: cpe_lines names {c.cpe!r}, not one of the product's CPEs")
+        for b in (c.start, c.below):
+            if b is not None and parse(p.scheme or "generic", b) is None:
+                raise CatalogError(f"{where}: cpe_lines {c.cpe!r}: {b!r} is no version")
 
 
 def _check_releases(r: ReleaseSource, where: str) -> None:
@@ -504,6 +577,21 @@ def _check_releases(r: ReleaseSource, where: str) -> None:
             raise CatalogError(f"{where}: releases.{what} is no regular expression ({e})") from e
         if what != "lts" and "version" not in c.groupindex:
             raise CatalogError(f"{where}: releases.{what} needs a group (?P<version>…)")
+
+
+def _check_lines(p: Product, where: str) -> None:
+    """Release lines in the catalogue: each once, its dates in order – and none where the catalogue says there are none."""
+    if p.no_lines and (p.lines or p.releases or p.eol):
+        raise CatalogError(f"{where}: no_lines beside a source of release lines (eol, releases, lines)")
+    rows = p.lines.rows if p.lines else []
+    if len({r.name for r in rows}) != len(rows):
+        raise CatalogError(f"{where}: lines lists a line twice")
+    for r in rows:
+        days = [d for d in (r.released, r.eoas, r.eol) if d]
+        if days != sorted(days):
+            raise CatalogError(f"{where}: the dates of line {r.name!r} are not in order (released, eoas, eol)")
+        for d in days:
+            date.fromisoformat(d)
 
 
 def _csaf(d: Path, vendors: set[str]) -> list[dict]:

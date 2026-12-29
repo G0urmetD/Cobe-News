@@ -10,6 +10,25 @@
   cpes: [a:primekey:ejbca, a:keyfactor:ejbca]
   kw: [EJBCA]
   example: 9.1.1
+  # Release notes index for the versions, Supported Versions page for the support months (9.6 and newer have none yet).
+  releases: {page: 'https://docs.keyfactor.com/ejbca/latest/ejbca-release-notes', pattern: 'EJBCA (?P<version>\d+\.\d+(?:\.\d+){0,2}) Release Notes'}
+  lines:
+    source: https://docs.keyfactor.com/ejbca/latest/supported-versions
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.10", eol: "2024-02-29"}
+      - {name: "7.11", eol: "2024-07-31"}
+      - {name: "7.12", eol: "2024-07-31"}
+      - {name: "8.0", eol: "2024-12-31"}
+      - {name: "8.1", eol: "2024-12-31"}
+      - {name: "8.2", eol: "2025-06-30"}
+      - {name: "8.3", eol: "2025-11-30"}
+      - {name: "9.0", eol: "2025-11-30"}
+      - {name: "9.1", eol: "2026-06-30"}
+      - {name: "9.2", eol: "2026-06-30"}
+      - {name: "9.3", eol: "2026-12-31"}
+      - {name: "9.4", eol: "2027-05-31"}
+      - {name: "9.5", eol: "2027-05-31"}
 - key: adcs
   label: Active Directory Certificate Services (AD CS)
   vendor: Microsoft

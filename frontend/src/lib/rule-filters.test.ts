@@ -113,6 +113,7 @@ describe("only what applies to the kinds", () => {
     systems: [{ product: "panos" }],
     keywords: ["Bleed"],
     exclude: ["Webinar"],
+    older_exploited: true,
   }
   it("news keeps everything", () => {
     expect(applicable({ ...form, kinds: ["news"] })).toEqual({ ...form, kinds: ["news"] })
@@ -134,6 +135,12 @@ describe("only what applies to the kinds", () => {
       exclude: [],
     })
   })
+  it("older exploited stories: on unless switched off", () => {
+    const { older_exploited: _, ...before } = form
+    expect(applicable({ ...before, kinds: ["news"] }).older_exploited).toBe(true)
+    expect(applicable({ ...form, kinds: ["news"], older_exploited: false }).older_exploited).toBe(false)
+    expect(dryRunBody({ ...form, kinds: ["news"], older_exploited: false }, 7).older_exploited).toBe(false)
+  })
   it("the dry run tries what is saved", () => {
     for (const kinds of [["news"], ["vendor_version"], ["vendor_vuln", "source_health"], ["source_health"]] as const) {
       const { name: _, ...saved } = applicable({ ...form, kinds: [...kinds] })
@@ -143,6 +150,11 @@ describe("only what applies to the kinds", () => {
 })
 
 describe("words as chips", () => {
+  it("typographic signs are the plain ones, as the server takes them", () => {
+    expect(splitWords("PAN\u2011OS, Let\u2019s Encrypt")).toEqual(["PAN-OS", "Let's Encrypt"])
+    expect(wordProblem("PAN\u2013OS", [])).toBeNull()
+    expect(wordProblem("PAN\u2011OS", ["pan-os"])).toBe("notify.wordTwice")
+  })
   it("as the server takes them", () => {
     expect(normalizeWord("  Palo   Alto ")).toBe("Palo Alto")
     expect(splitWords("Citrix Bleed, ransomware,, ")).toEqual(["Citrix Bleed", "ransomware"])
@@ -180,6 +192,11 @@ describe("the rules list's line", () => {
         "Deutsch",
       ].join(" · "),
     )
+  })
+  it("says when older stories never come, also once exploited", () => {
+    expect(ruleSummary(t, { ...rule, older_exploited: false }, ctx)).toContain("notify.olderExploitedOff")
+    expect(ruleSummary(t, { ...rule, older_exploited: true }, ctx)).not.toContain("olderExploited")
+    expect(ruleSummary(t, { ...rule, kinds: ["vendor_vuln"], older_exploited: false }, ctx)).not.toContain("olderExploited")
   })
   it("no sources or words where they do not apply, no severity for versions and source health", () => {
     const line = ruleSummary(t, { ...rule, kinds: ["vendor_version", "source_health"], keywords: ["Bleed"], exclude: ["x"], systems: [{ product: "panos" }] }, ctx)

@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate, useSearchParams } from "react-router"
-import { Bookmark, Check, ChevronDown, Link2, Loader2, Pencil, Plus, Star, Trash2, X } from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { Bookmark16Regular } from "@fluentui/react-icons/headless/svg/bookmark"
+import { Checkmark16Regular } from "@fluentui/react-icons/headless/svg/checkmark"
+import { ChevronDown16Regular } from "@fluentui/react-icons/headless/svg/chevron-down"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
+import { Edit16Regular } from "@fluentui/react-icons/headless/svg/edit"
+import { Link16Regular } from "@fluentui/react-icons/headless/svg/link"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Star16Regular } from "@fluentui/react-icons/headless/svg/star"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -91,14 +100,14 @@ export function ViewsMenu({ page, inline = false }: { page: ViewPage; inline?: b
             title={t("reader.views.title")}
             aria-label={`${t("reader.views.current")} ${shownName} (${t("reader.views.title")})`}
           >
-            <Bookmark className={cn(active && "fill-current text-primary")} />
+            <Bookmark16Regular className={cn(active && "fill-current text-primary")} />
             <span className="text-muted-foreground">{t("reader.views.current")}</span>
             <span className="max-w-32 truncate">{shownName}</span>
-            <ChevronDown className="text-muted-foreground" />
+            <ChevronDown16Regular className="text-muted-foreground" />
           </Button>
         ) : (
           <Button variant="outline" size="sm" className="h-9" aria-label={t("reader.views.title")}>
-            <Bookmark className={cn(active && "fill-current text-primary")} />
+            <Bookmark16Regular className={cn(active && "fill-current text-primary")} />
             <span className="max-w-40 truncate">{active ? active.name : t("reader.views.title")}</span>
           </Button>
         )}
@@ -107,7 +116,7 @@ export function ViewsMenu({ page, inline = false }: { page: ViewPage; inline?: b
         <p className="text-xs font-medium text-muted-foreground">{t("reader.views.mine")}</p>
         {q.isLoading ? (
           <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" /> {t("reader.loading")}
+            <SpinnerIos16Regular className="size-3.5 animate-spin" /> {t("reader.loading")}
           </p>
         ) : items.length === 0 ? (
           <p className="text-xs text-muted-foreground">{t("reader.views.none")}</p>
@@ -132,10 +141,10 @@ export function ViewsMenu({ page, inline = false }: { page: ViewPage; inline?: b
                       aria-label={t("reader.views.name")}
                     />
                     <Button type="submit" variant="ghost" size="icon-xs" aria-label={t("common.save")}>
-                      <Check />
+                      <Checkmark16Regular />
                     </Button>
                     <Button type="button" variant="ghost" size="icon-xs" onClick={() => setEditing(null)} aria-label={t("common.cancel")}>
-                      <X />
+                      <Dismiss16Regular />
                     </Button>
                   </form>
                 ) : (
@@ -155,7 +164,7 @@ export function ViewsMenu({ page, inline = false }: { page: ViewPage; inline?: b
                       aria-label={v.default ? t("reader.views.defaultOn") : t("reader.views.defaultSet")}
                       onClick={() => m.patch.mutate({ id: v.id, default: !v.default }, { onError: fail })}
                     >
-                      <Star className={cn(v.default && "fill-current text-warning")} />
+                      <Star16Regular className={cn(v.default && "fill-current text-warning")} />
                     </Button>
                     <Button
                       variant="ghost"
@@ -164,7 +173,7 @@ export function ViewsMenu({ page, inline = false }: { page: ViewPage; inline?: b
                       title={t("reader.views.copy")}
                       onClick={() => void copyWithToast(viewLink(window.location.origin, page, v.query), t("reader.views.copied"))}
                     >
-                      <Link2 />
+                      <Link16Regular />
                     </Button>
                     <Button
                       variant="ghost"
@@ -176,10 +185,10 @@ export function ViewsMenu({ page, inline = false }: { page: ViewPage; inline?: b
                         setDraft(v.name)
                       }}
                     >
-                      <Pencil />
+                      <Edit16Regular />
                     </Button>
                     <Button variant="ghost" size="icon-xs" aria-label={t("common.remove")} title={t("common.remove")} onClick={() => void remove(v)}>
-                      <Trash2 />
+                      <Delete16Regular />
                     </Button>
                   </>
                 )}
@@ -205,7 +214,7 @@ export function ViewsMenu({ page, inline = false }: { page: ViewPage; inline?: b
               disabled={items.length >= max}
             />
             <Button type="submit" size="sm" disabled={!cleanViewName(name) || m.add.isPending || items.length >= max}>
-              {m.add.isPending ? <Loader2 className="animate-spin" /> : <Plus />} {t("reader.views.save")}
+              {m.add.isPending ? <SpinnerIos16Regular className="animate-spin" /> : <Add16Regular />} {t("reader.views.save")}
             </Button>
           </form>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -216,7 +225,7 @@ export function ViewsMenu({ page, inline = false }: { page: ViewPage; inline?: b
               </Label>
             </div>
             <Button variant="link" size="xs" className="h-auto px-0" onClick={() => void copyWithToast(viewLink(window.location.origin, page, current), t("reader.views.copied"))}>
-              <Link2 /> {t("reader.views.copyCurrent")}
+              <Link16Regular /> {t("reader.views.copyCurrent")}
             </Button>
           </div>
           {items.length >= max && <p className="text-xs text-warning">{t("reader.views.full", { count: max })}</p>}

@@ -195,11 +195,35 @@ export type EolState = "ok" | "soon" | "past" | "unknown"
  * tags were read (every version, dates only for the newest releases), false: only the feed's newest releases are known;
  * a page: null (what the page lists). `known`: how many versions are stored. Both missing before the first fetch.
  */
-export type ReleaseSource = { kind: "eol" } | { kind: "github" | "page"; ref: string; url: string; fetched_at: string | null; complete?: boolean | null; known?: number }
+export type FetchedSource = {
+  kind: "github" | "page"
+  ref: string
+  url: string
+  fetched_at: string | null
+  complete?: boolean | null
+  known?: number
+  /** the vendor's page the support dates beside it are from (kept in the catalogue, checked on that day) */
+  support?: CheckedPage
+}
+type CheckedPage = { ref: string; url: string; checked: string }
+/**
+ * `catalog`: lines kept in the catalogue, from the vendor's support page on the day they were checked. `records`: made of
+ * the versions the product's vulnerability records name – no dates, and their newest version need not be the newest.
+ */
+export type ReleaseSource = { kind: "eol" } | FetchedSource | ({ kind: "catalog" } & CheckedPage) | { kind: "records" }
+
+/** The support dates of the lines are known: endoflife.date, the catalogue's, or beside a release source. */
+export const hasSupport = (s: ReleaseSource | null | undefined): boolean =>
+  !s || s.kind === "eol" || s.kind === "catalog" || ((s.kind === "github" || s.kind === "page") && !!s.support)
+
+/** The lines' newest version is what a source published lately – only then "Aktuell" can be said of a version. */
+export const knowsNewest = (s: ReleaseSource | null | undefined): boolean => !s || (s.kind !== "catalog" && s.kind !== "records")
 
 export interface ReleaseInfo {
   lines?: ReleaseLine[]
   source?: ReleaseSource | null
+  /** why the product has no release lines (the catalogue's `no_lines`) */
+  none?: "rolling" | "models" | "service" | "ended" | "unsourced"
   line?: {
     name: string
     label: string | null
@@ -209,10 +233,16 @@ export interface ReleaseInfo {
     eol_from: string | null
     eoas_from: string | null
     lts: boolean | null
+    /** kept in the catalogue or made of the records: its newest version need not be the newest there is */
+    listed?: boolean
+    /** other lines of the same number that the version does not tell apart (Windows Home/Pro, Enterprise, LTSC) */
+    also?: { name: string; label: string | null; eol_from: string | null }[]
   } | null
   update_available?: boolean
   /** a short version (Veeam "12.3.2" without its build, nginx "1.27"): whether the latest release is installed is not known */
   update_unknown?: boolean
+  /** false: the source does not name the newest build (Windows), or the version stands for several builds */
+  current?: boolean
   eol_state?: EolState
   newer_line?: { name: string; label: string | null; latest: string | null } | null
 }
@@ -241,6 +271,18 @@ export interface FollowedVersion {
   review?: VersionReview
 }
 
+/**
+ * A version no source names and that what they name speaks against (backend app/known_versions.py): `near` – the newest
+ * versions known of its line (none: nothing is known of it), `newest` – the newest at all.
+ */
+export interface Unlisted {
+  line: string
+  near: string[]
+  newest: string
+  /** somebody said that it exists all the same */
+  confirmed?: boolean
+}
+
 export interface VersionReview {
   confirmed_at: string | null
   confirmed_by: string | null
@@ -248,6 +290,17 @@ export interface VersionReview {
   due: boolean
   /** due because the stored text is no valid version of the product any more (a rule came after it was entered) */
   invalid?: boolean
+  /** no source names this version – "bitte prüfen" until somebody confirms that it exists */
+  unlisted?: Unlisted
+}
+
+/** "Version unbekannt": nobody confirmed yet that a version no source names exists. */
+export const isUnlisted = (r: VersionReview | null | undefined): boolean => !!r?.unlisted && !r.unlisted.confirmed
+
+/** "4.35 ist in keiner Quelle bekannt. In Linie 4 bekannt: 4.1.8107. Neueste: 15.85." */
+export function unlistedText(t: (key: string, o?: Record<string, unknown>) => string, version: string, u: Unlisted): string {
+  const near = u.near.length ? t("vendor.unlisted.near", { line: u.line, versions: u.near.join(", ") }) : t("vendor.unlisted.noLine", { line: u.line })
+  return [t("vendor.unlisted.text", { version }), near, u.newest && t("vendor.unlisted.newest", { version: u.newest })].filter(Boolean).join(" ")
 }
 
 /** The version to go to (computed by the server per installed version, app/vendor.py target_versions). */
@@ -286,7 +339,8 @@ export const URGENCY_ORDER: Urgency[] = ["exploited", "critical", "affected", "p
 
 export interface OverviewItem {
   product: VendorProduct
-  follow: { enabled: boolean; note: string; tags: string[]; created_at: string | null }
+  /** enabled_at: when it was followed or last switched on again (0.1.60; older servers: none) */
+  follow: { enabled: boolean; note: string; tags: string[]; created_at: string | null; enabled_at?: string | null }
   versions: FollowedVersion[]
   /** the viewer may confirm its versions (admins; readers of a team the product belongs to) */
   can_confirm?: boolean
@@ -305,6 +359,8 @@ export interface OverviewItem {
     exploited_affected?: number
   }
   urgency?: Urgency
+  /** just followed: its sources have not all answered once yet – nothing found yet means nothing known yet */
+  loading?: boolean
   /** Dringlichkeit: the number of the product's most urgent finding, with its breakdown (null: no finding) */
   score?: Score | null
   /** other followed products the NVD lists under the same CPE – their CVEs appear on both cards */
@@ -551,6 +607,8 @@ export interface VersionCheck {
   to?: string | null
   to_label?: string | null
   lines?: string[]
+  /** accepted, but no source names it: the form asks before it is entered */
+  unlisted?: Unlisted | null
 }
 export const useVersionCheck = (product: string, version: string, enabled: boolean) =>
   useQuery({
@@ -644,18 +702,6 @@ function near(a: string, b: string): boolean {
   return edits + (a.length - i) + (b.length - j) <= 1
 }
 
-/** Version formats per scheme – the same rules as the server (app/vendor_versions.py), for a hint while typing. */
-const FORMATS: Partial<Record<VersionScheme, RegExp>> = {
-  panos: /^\d{1,2}\.\d{1,2}\.\d{1,3}(?:[-.]?h\d{1,3})?$/i,
-  fortios: /^v?\d+\.\d+(?:\.\d+)?(?:[ ,]*build\s*\d+)?$/i,
-  windows: /^(?:10\.0\.)?\d{5}\.\d{1,6}$/,
-  ivanti: /^\d+\.\d+\s*r\d+(?:\.\d+){0,2}(?:\s*(?:build\s*)?\d+)?$/i,
-  // 8.0 U3c, 8.0.3, 8.0 Update 3c, a patch of the GA release 8.0c / 7.0.0d, from 9.0 on the four-part 9.0.2.0100
-  vmware: /^(?:\d+\.\d+(?:\.\d+)?(?:\s*(?:u|update)\s*\d+\s*[a-z]?)?(?:\s*(?:p|patch)\s*\d+)?|\d+\.\d+(?:\.0)?[a-z]|(?:9|[1-9]\d)\.\d{1,2}\.\d{1,2}\.\d{1,5})$/i,
-  // a build 12.3.2.4934 (or a short 12.3.2), 11.0.1.1261 P20240304, "13.1.2 (build 13.1.2.57)" – not "12.3.2 P4"
-  veeam: /^(?:\d{1,3}(?:\.\d{1,6}){1,4}|\d{1,3}(?:\.\d{1,6}){3}\s*(?:p|patch)\s*\d{8}|.*\bbuild\s*\d{1,3}(?:\.\d{1,6}){3,4}\s*\)?)$/i,
-}
-
 export type VersionProblem = "empty" | "too_long" | "kb" | "format" | "cloud" | null
 
 /** The text of a refused version: the reason (with example, product, lines), then the catalogue's hint in the language. */
@@ -685,6 +731,10 @@ export function looksLikeBuild(text: string): boolean {
   return /(?:^|[\s,:(-])(?:build[\s:#-]*)?\d{6,9}\)?$/i.test(t)
 }
 
+/**
+ * What is wrong with a typed version for certain, without asking – everything else the server says (useVersionCheck):
+ * the product's name in front, builds, display forms. Rules of the form's own would refuse what the server takes.
+ */
 export function versionProblem(scheme: VersionScheme, text: string): VersionProblem {
   const t = text.trim().replace(/\s+/g, " ")
   if (!t) return "empty"
@@ -692,8 +742,6 @@ export function versionProblem(scheme: VersionScheme, text: string): VersionProb
   if (t.length > 200) return "too_long"
   if (scheme === "cloud") return "cloud"
   if (scheme === "windows" && /^kb\s?\d{6,8}$/i.test(t)) return "kb"
-  const rx = FORMATS[scheme]
-  if (rx) return rx.test(t) ? null : "format"
   return /\d/.test(t) ? null : "format"
 }
 
@@ -744,8 +792,14 @@ export const SUPPORT_COLOR: Record<Support, string> = { ok: "--success", soon: "
 
 const URGENCY_RANK = Object.fromEntries(URGENCY_ORDER.map((u, i) => [u, i])) as Record<Urgency, number>
 
-/** The urgency of a card – from the server, or (an older server) from its counts. */
+/** The urgency of a card – from the server, or (an older server) from its counts. A product whose data is still
+ * loading is never "Alles aktuell": nothing found yet only means nothing fetched yet. */
 export function urgencyOf(i: OverviewItem): Urgency {
+  const u = countedUrgency(i)
+  return u === "ok" && i.loading ? "info" : u
+}
+
+function countedUrgency(i: OverviewItem): Urgency {
   if (i.urgency) return i.urgency
   const c = i.counts
   if (c.exploited_affected ?? (c.affected ? c.exploited : 0)) return "exploited"
@@ -859,6 +913,22 @@ export function statusCounts(items: OverviewItem[]): Record<StatusFilter, number
   const out: Record<StatusFilter, number> = { action: 0, check: 0, ok: 0, all: items.length }
   for (const i of items) out[statusOf(i)]++
   return out
+}
+
+/** Days a newly followed product without a version is named above the overview ("Neu gefolgt – noch ohne Version"). */
+export const NEW_FOLLOW_DAYS = 14
+
+/**
+ * Newly followed products that still lack a version (not cloud services – they have none): named above the overview
+ * with a direct way to the version form, whatever the filters show – a new product must not get lost in the list.
+ */
+export function newWithoutVersion(items: OverviewItem[], now: Date = new Date()): OverviewItem[] {
+  const since = now.getTime() - NEW_FOLLOW_DAYS * 86_400_000
+  // followed again after a pause counts as new: from when it was switched on
+  const since0 = (i: OverviewItem) => i.follow.enabled_at ?? i.follow.created_at ?? ""
+  return items
+    .filter((i) => !i.product.cloud && i.versions.length === 0 && since0(i) !== "" && new Date(since0(i)).getTime() >= since)
+    .sort((a, b) => since0(b).localeCompare(since0(a)))
 }
 
 export type OverviewFilter = "action" | "exploited" | "support" | "now" | "review"

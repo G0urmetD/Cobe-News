@@ -15,7 +15,7 @@
   scheme: veeam
   adv: veeam
   names: [Veeam Backup & Replication, Veeam Backup Enterprise Manager]
-  cna: [[Veeam, Backup and Replication], [Veeam, Veeam Backup & Replication]]
+  cna: [[Veeam, Backup and Replication], [Veeam, "Veeam Backup & Replication"], [Veeam, Backup and Recovery], [Veeam, Backup Enterprise Manager]]
   kw: [Veeam Backup]
   aliases: [VBR, Veeam B&R]
   example: 12.3.2.4934
@@ -37,17 +37,41 @@
   scheme: veeam
   adv: veeam
   names: [Veeam Backup for Microsoft 365, Veeam Backup for Microsoft Office 365]
+  cna: [[Veeam, Backup for Microsoft 365], [Veeam, Backup for Microsoft Office 365]]
   kw: [Veeam Backup for Microsoft 365]
   aliases: [VB365, Veeam Backup for Office 365]
   example: 8.6.0.5011
   where: veeam_console
 - key: commvault
+  cna: [[Commvault, Commvault Cloud], [Commvault, Command Center], [Commvault, Command Center Innovation Release], [Commvault, CommCell], [Commvault, Commvault], [Commvault, Web Server], [Commvault, WebConsole]]
 - key: veritas-netbackup
   label: Veritas NetBackup
   vendor: Cohesity (Veritas)
   cpes: [a:veritas:netbackup]
+  cna: [[veritas, netbackup], [Cohesity, NetBackup], [Cohesity, NetBackup Administration Console web interface]]
   kw: [NetBackup]
   example: 10.4.0.1
+  # Veritas SORT lifecycle table (NetBackup Enterprise Server): eoas is end of standard support, eol is end of support
+  # life of the last maintenance release; a base release without it ends earlier.
+  lines:
+    source: https://sort.veritas.com/eosl
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.1", latest: "8.1.2.1", released: "2017-09-26", eoas: "2022-06-28", eol: "2025-06-28"}
+      - {name: "8.2", released: "2019-06-28", eoas: "2023-06-28", eol: "2026-06-28"}
+      - {name: "8.3", latest: "8.3.0.2", released: "2020-07-29", eoas: "2024-07-29", eol: "2027-07-29"}
+      - {name: "9.0", latest: "9.0.0.1", released: "2021-01-01", eoas: "2024-01-01", eol: "2027-01-01"}
+      - {name: "9.1", latest: "9.1.0.1", released: "2021-06-07", eoas: "2024-06-07", eol: "2027-06-07"}
+      - {name: "10.0", latest: "10.0.0.1", released: "2022-03-28", eoas: "2025-03-28", eol: "2028-03-28"}
+      - {name: "10.1", latest: "10.1.1", released: "2022-09-08", eoas: "2025-09-08", eol: "2028-09-08"}
+      - {name: "10.2", latest: "10.2.0.1", released: "2023-03-31", eoas: "2026-03-31", eol: "2029-03-31"}
+      - {name: "10.3", latest: "10.3.0.1", released: "2023-10-23", eoas: "2026-10-23", eol: "2029-10-23"}
+      - {name: "10.4", latest: "10.4.0.1", released: "2024-03-27", eoas: "2027-03-27", eol: "2030-03-27"}
+      - {name: "10.5", latest: "10.5.0.1", released: "2024-09-30", eoas: "2027-09-30", eol: "2030-09-30"}
+      - {name: "11.0", latest: "11.0.0.1", released: "2025-03-18", eoas: "2028-03-18", eol: "2031-03-18"}
+      - {name: "11.1", latest: "11.1.0.2", released: "2025-11-24", eoas: "2028-11-24", eol: "2031-11-24"}
+      - {name: "11.2", latest: "11.2.0.1", released: "2026-05-28", eoas: "2029-05-28", eol: "2032-05-28"}
+      - {name: "11.3", released: "2026-12-14", eol: "2029-12-14"}
 - key: netbackup-appliance-os
   vendor: Cohesity (Veritas)
 - key: zerto
@@ -59,6 +83,7 @@
   label: Veeam Agent for Microsoft Windows
   vendor: Veeam
   cpes: [a:veeam:veeam_agent_for_windows]
+  cna: [[Veeam, Agent for Microsoft Windows], [veeam, veeam agent for windows], [Veeam, Agent for Windows], [Veeam, Backup for Microsoft Windows]]  # the last: CVE-2025-24287, KB4743
   scheme: veeam
   adv: veeam
   names: [Veeam Agent for Microsoft Windows, Veeam Agent for Windows]
@@ -66,6 +91,16 @@
   aliases: [Veeam Agent, Veeam Agent for Windows]
   example: 13.1.0.544
   where: veeam_agent_windows
+  # Builds and dates from Veeam KB2683, read and checked by pattern. End dates are month-only on the vendor page and set
+  # to the last day of that month.
+  releases: {page: 'https://www.veeam.com/kb2683', pattern: 'Veeam Agent for Microsoft Windows (?P<a>\d{1,2}\.\d)(?P<b>\.\d)?(?:\.\d{3,4})?\s+included with Veeam Backup & Replication [^\n]{1,40}?(?P<version>(?P=a)(?(b)(?P=b)|\.0)\.\d{2,4})(?P<date>20\d\d-\d\d-\d\d)', lines: 1}
+  lines:
+    source: https://www.veeam.com/product-lifecycle.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "13", eoas: "2028-11-30", eol: "2028-11-30"}
+      - {name: "6", eoas: "2025-09-30", eol: "2027-02-28"}
+      - {name: "5", eoas: "2023-02-28", eol: "2024-02-29"}
 # NVD has no CPE for the Linux agent (verified: no entry in the CPE dictionary): the Veeam KB feed and the names decide
 - key: veeam-agent-linux
   label: Veeam Agent for Linux
@@ -79,16 +114,40 @@
   example: 13.1.2.11
   where: veeam_agent_linux
   hint: nocpe
+  cna: [[Veeam, Agent for Linux]]
+  # Builds and dates from Veeam KB2681, read and checked by pattern. End dates are month-only on the vendor page and set
+  # to the last day of that month.
+  releases: {page: 'https://www.veeam.com/kb2681', pattern: 'Veeam Agent for Linux (?P<a>\d{1,2}\.\d)(?P<b>\.\d)?(?:\.\d{3,4})?(?: P\d)?\s+included with Veeam Backup & Replication [^\n]{1,40}?(?P<version>(?P=a)(?(b)(?P=b)|\.0)\.\d{1,4})(?P<date>20\d\d-\d\d-\d\d)', lines: 1}
+  lines:
+    source: https://www.veeam.com/product-lifecycle.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "13", eoas: "2028-11-30", eol: "2028-11-30"}
+      - {name: "6", eoas: "2025-09-30", eol: "2027-02-28"}
+      - {name: "5", eoas: "2023-02-28", eol: "2024-02-29"}
 - key: veeam-spc
   label: Veeam Service Provider Console
   vendor: Veeam
   cpes: [a:veeam:veeam_service_provider_console]
+  cna: [[Veeam, Service Provider Console], [veeam, veeam service provider console]]
   scheme: veeam
   adv: veeam
   names: [Veeam Service Provider Console, Veeam Availability Console]
   kw: [Service Provider Console]
   example: 9.3.0.35057
   where: veeam_console
+  # Builds and dates from Veeam KB4464. End dates are month-only on the vendor page and set to the last day of that
+  # month.
+  releases: {page: 'https://www.veeam.com/kb4464', pattern: 'Veeam Service Provider Console (?P<a>\d)(?P<b>\.\d)?(?P<c>\.\d)?(?: (?:GA|Patch \d|CP\d|P20\d{6}))?(?P<version>(?P=a)(?(b)(?P=b)|\.0)(?(c)(?P=c)|\.0)\.\d{4,5})(?P<date>20\d\d-\d\d-\d\d)', lines: 1}
+  lines:
+    source: https://www.veeam.com/product-lifecycle.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "9", eoas: "2028-11-30", eol: "2028-11-30"}
+      - {name: "8", eoas: "2025-09-30", eol: "2026-12-31"}
+      - {name: "7", eoas: "2023-12-31", eol: "2026-02-28"}
+      - {name: "6", eoas: "2023-02-28", eol: "2024-09-30"}
+      - {name: "5", eoas: "2021-09-30", eol: "2024-02-29"}
 - key: veeam-vro
   label: Veeam Recovery Orchestrator
   vendor: Veeam
@@ -99,6 +158,16 @@
   kw: [Recovery Orchestrator]
   example: 7.2.0.203
   where: veeam_console
+  # Builds and dates from Veeam KB4358. End dates are month-only on the vendor page and set to the last day of that
+  # month.
+  releases: {page: 'https://www.veeam.com/kb4358', pattern: 'Veeam Recovery Orchestrator \d[^\n]{0,20}\s+\(Veeam Data Platform \d\d(?:\.\d){0,2}(?: P\d)?\)(?P<version>\d{1,2}\.\d\.\d\.\d{2,4})(?P<date>20\d\d-\d\d-\d\d)', lines: 1}
+  lines:
+    source: https://www.veeam.com/product-lifecycle.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "13", eoas: "2028-11-30", eol: "2028-11-30"}
+      - {name: "7", eoas: "2025-11-30", eol: "2027-02-28"}
+      - {name: "6", eoas: "2023-12-31", eol: "2026-02-28"}
 - key: veeam-backup-azure
   label: Veeam Backup for Microsoft Azure
   vendor: Veeam
@@ -106,9 +175,13 @@
   scheme: veeam
   adv: veeam
   names: [Veeam Backup for Microsoft Azure]
+  cna: [[Veeam, Backup for Microsoft Azure]]  # "Backup for Microsoft 365" is another product
   kw: [Veeam Backup for Microsoft Azure]
   example: 9.0.0.444  # appliance build of 9.2 (KB4360: Plug-In 13.9.2.449, Appliance 9.0.0.444)
   where: veeam_appliance
+  # Appliance builds (the version admins see, not the plug-in build) from Veeam KB4360; only builds shipped with Veeam
+  # Backup & Replication are read.
+  releases: {page: 'https://www.veeam.com/kb4360', pattern: 'Veeam Plug-In for Microsoft Azure \d[^\n]{0,24}\s+Included with Veeam Backup & Replication [\d.]+\s+1\d\.(?P<a>\d{1,2})\.\d\.\d{2,4}?(?P<version>(?P=a)\.\d\.\d\.\d{2,3})(?P<date>20\d\d-\d\d-\d\d)', lines: 1}
 - key: veeam-backup-gcp
   label: Veeam Backup for Google Cloud
   vendor: Veeam
@@ -119,6 +192,9 @@
   kw: [Veeam Backup for Google Cloud]
   example: 8.0.1.256  # appliance build of 8.1 (KB4359: Plug-In 13.8.1.186, Appliance 8.0.1.256)
   where: veeam_appliance
+  # Appliance builds (the version admins see, not the plug-in build) from Veeam KB4359; only builds shipped with Veeam
+  # Backup & Replication are read.
+  releases: {page: 'https://www.veeam.com/kb4359', pattern: 'Veeam Plug-In for Google Cloud \d[^\n]{0,24}\s+Included with Veeam Backup & Replication [\d.]+\s+1\d\.(?P<a>\d{1,2})\.\d\.\d{2,5}?(?P<version>(?P=a)\.\d\.\d\.\d{1,4})(?P<date>20\d\d-\d\d-\d\d)', lines: 1}
 - key: veeam-management-pack
   label: Veeam Management Pack for System Center
   vendor: Veeam
@@ -129,6 +205,14 @@
   kw: [Veeam Management Pack]
   example: 9.0.0.2861  # the build of 9 (KB3219)
   where: veeam_console
+  # Versions 13 (November 2026) and 9 from the Veeam product lifecycle, build 9.0.0.2861 from the Veeam download page;
+  # no build found for 13. End dates are month-only on the vendor page and set to the last day of that month.
+  lines:
+    source: https://www.veeam.com/product-lifecycle.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "13", eoas: "2028-11-30", eol: "2028-11-30"}
+      - {name: "9", latest: "9.0.0.2861", eol: "2027-02-28"}
 - key: veeam-kasten
   label: Veeam Kasten (K10)
   vendor: Veeam
@@ -140,6 +224,8 @@
   example: 8.0.4
   where: veeam_kasten
   hint: nocpe
+  # Vendor's release notes.
+  releases: {page: 'https://docs.kasten.io/latest/releasenotes/', pattern: '\b(?P<version>\d+\.\d+\.\d+)[\s\u200b]{1,6}Release Date: (?P<date>\d{4}-\d{2}-\d{2})', lines: 2}
 - key: acronis-cyber-protect
   label: Acronis Cyber Protect (Agent, Management Server)
   vendor: Acronis
@@ -147,6 +233,17 @@
   kw: [Acronis]
   aliases: [Acronis Backup, Acronis Cyber Backup, Acronis Cyber Protect Cloud]
   example: 16 (build 39938)
+  normalize: [build_part]  # → 16.0.39938
+  # Vendor's support lifecycle (mainstream and extended support); the same table is on /en/support/lifecycle/business/.
+  # 12.5 is Acronis Cyber Backup.
+  lines:
+    source: https://www.acronis.com/en/support/lifecycle/business.md
+    checked: "2026-12-19"
+    rows:
+      - {name: "17", latest: "17 (build 43636)", released: "2025-10-28"}
+      - {name: "16", latest: "16 (build 43322)", released: "2024-02-21", eoas: "2026-10-28", eol: "2027-10-28"}
+      - {name: "15", latest: "15 (build 41800)", released: "2020-09-09", eoas: "2025-02-21", eol: "2026-02-21"}
+      - {name: "12.5", latest: "12.5 (build 16545)", released: "2017-05-31", eoas: "2021-09-09", eol: "2022-09-09"}
 - key: rubrik
   label: Rubrik (Security Cloud, CDM)
   vendor: Rubrik
@@ -154,62 +251,167 @@
   kw: [Rubrik]
   aliases: [Rubrik CDM]
   example: 9.2.3
+  # CDM lines named in the official Rubrik developer documentation; it also mentions 9.7.0, whose release could not be
+  # proven. Patch releases and support dates are only behind the login.
+  lines:
+    source: https://github.com/rubrikinc/rubrik-developer-center
+    checked: "2026-12-19"
+    rows:
+      - {name: "9.0"}
+      - {name: "9.1"}
+      - {name: "9.2"}
+      - {name: "9.3"}
+      - {name: "9.4"}
+      - {name: "9.5"}
+      - {name: "9.6", latest: "9.6.2"}
 - key: cohesity-dataprotect
   label: Cohesity DataProtect
   vendor: Cohesity
   cpes: [a:cohesity:dataplatform, a:cohesity:cohesity_dataplatform, a:cohesity:linux_agent]
   kw: [Cohesity]
   example: 7.2.2
+  # Lines for which the Cohesity documentation portal has a book (7.5 is the current one); newest patch release and
+  # support dates are only behind the login.
+  lines:
+    source: https://docs.cohesity.com/docs/dataprotect
+    checked: "2026-12-19"
+    rows:
+      - {name: "6.6"}
+      - {name: "6.8"}
+      - {name: "7.1"}
+      - {name: "7.2"}
+      - {name: "7.3"}
+      - {name: "7.4"}
+      - {name: "7.5"}
 - key: arcserve-udp
   label: Arcserve UDP
   vendor: Arcserve
   cpes: [a:arcserve:udp]
+  cna: [[Arcserve, Unified Data Protection (UDP)], [arcserve, udp], [Arcserve, UDP Console]]
   kw: [Arcserve]
   example: "10.0"
+  # Arcserve version matrix of December 2026 lists 7.0 to 11.x, 10.3 from the Arcserve notice of 2025-12-12; newest 11.x
+  # release and end dates not found on a public page.
+  lines:
+    source: https://www.arcserve.com/hubfs/jp-resources/udp-version-matrix.pdf
+    checked: "2026-12-19"
+    rows:
+      - {name: "7"}
+      - {name: "8"}
+      - {name: "9"}
+      - {name: "10", latest: "10.3"}
+      - {name: "11"}
 - key: nakivo
   label: NAKIVO Backup & Replication
   vendor: NAKIVO
   cpes: [a:nakivo:backup_\&_replication_director, a:nakivo:backup_\&_replication_transporter]
   kw: [NAKIVO]
   example: 11.0.1
+  # Vendor's table of all releases.
+  releases: {page: 'https://helpcenter.nakivo.com/Release-Notes/Content/Release-Notes.htm', pattern: '\bv(?P<version>\d+\.\d+(?:\.\d+)?)\s+(?P<date>\d{1,2} [A-Z][a-z]{2,8} \d{4})', lines: 2}
 - key: dell-powerprotect-dm
   label: Dell PowerProtect Data Manager
   vendor: Dell
   cpes: [a:dell:powerprotect_data_manager]
   kw: [PowerProtect Data Manager]
   example: "19.19"
+  # The Dell developer portal lists every PowerProtect Data Manager version from 19.14 on; patch builds and support
+  # dates are not shown there.
+  releases: {page: 'https://developer.dell.com/apis/4378', pattern: '(?<![\d.])(?P<version>(?:19|[2-9]\d)\.\d{1,2}\.\d{1,2})(?=\s+(?:\d\d\.\d|Download PDF))'}
 - key: dell-data-domain
   label: Dell PowerProtect DD (Data Domain OS)
   vendor: Dell
   cpes: [o:dell:emc_data_domain_os, o:dell:data_domain_operating_system, a:dell:powerprotect_data_domain, o:emc:data_domain]
+  cna: [[Dell, PowerProtect Data Domain], [Dell, "PowerProtect Data Domain with Data Domain Operating System (DD OS)"], [Dell, "PowerProtect Data Domain with Data Domain Operating System (DD OS) of Feature Release"], [Dell, "PowerProtect Data Domain with Data Domain Operating System (DD OS) Feature Release"], [Dell, PowerProtect Data Domain Feature Release], [Dell, PowerProtect Data Domain Management Center], [Dell, PowerProtect Data Domain Virtual Edition], [Dell, PowerProtect DD]]
   kw: [Data Domain, DD OS]
   aliases: [DD OS, DDOS]
   example: 8.3.0.10
+  # Dell blocks automated access to its support pages; its own CVE record of October 2026 names the LTS lines 7.13, 8.3
+  # and 8.6 and the feature releases up to 8.9 with the fixed versions. End dates not found.
+  lines:
+    source: https://nvd.nist.gov/vuln/detail/CVE-2026-92665
+    checked: "2026-12-19"
+    rows:
+      - {name: "7.7"}
+      - {name: "7.10"}
+      - {name: "7.13", latest: "7.13.1.90"}
+      - {name: "8.3", latest: "8.3.1.50"}
+      - {name: "8.4"}
+      - {name: "8.5"}
+      - {name: "8.6", latest: "8.6.1.30"}
+      - {name: "8.7"}
+      - {name: "8.8"}
+      - {name: "8.9", latest: "8.9.0.0"}
 - key: dell-avamar
   label: Dell Avamar
   vendor: Dell
-  cpes: [a:dell:avamar_server, a:dell:emc_avamar]
+  cpes: [a:dell:avamar_server, a:dell:emc_avamar, a:dell:emc_avamar_server, a:dell:avamar]
+  cna: [[dell, avamar server], [dell, avamar], [Dell, Avamar Virtual Edition]]
   kw: [Avamar]
   example: "19.12"
+  # Versions named in Dell CVE records, the newest of February 2026; anything newer could not be checked because Dell
+  # blocks automated access to its support pages.
+  lines:
+    source: https://nvd.nist.gov/vuln/detail/CVE-2025-36597
+    checked: "2026-12-19"
+    rows:
+      - {name: "19.4"}
+      - {name: "19.7"}
+      - {name: "19.8"}
+      - {name: "19.9"}
+      - {name: "19.10", latest: "19.10 SP1"}
+      - {name: "19.12"}
 - key: dell-networker
   label: Dell NetWorker
   vendor: Dell
   cpes: [a:dell:networker, a:dell:emc_networker]
   kw: [NetWorker]
   example: "19.12"
+  # The Dell developer portal names NetWorker 19.4 to 19.11, 19.12 and 19.13 come from Dell CVE records of 2025;
+  # anything newer could not be checked because Dell blocks automated access to its support pages.
+  lines:
+    source: https://developer.dell.com/apis/2378/versions/v3
+    checked: "2026-12-19"
+    rows:
+      - {name: "19.4"}
+      - {name: "19.5"}
+      - {name: "19.6"}
+      - {name: "19.7"}
+      - {name: "19.8"}
+      - {name: "19.9"}
+      - {name: "19.10", latest: "19.10.0.7"}
+      - {name: "19.11", latest: "19.11.0.4"}
+      - {name: "19.12"}
+      - {name: "19.13"}
 - key: ibm-storage-protect
   label: IBM Storage Protect (Spectrum Protect, TSM)
   vendor: IBM
-  cpes: [a:ibm:spectrum_protect, a:ibm:tivoli_storage_manager, a:ibm:spectrum_protect_server]
+  cpes: [a:ibm:spectrum_protect, a:ibm:tivoli_storage_manager, a:ibm:spectrum_protect_server, a:ibm:storage_protect, a:ibm:storage_protect_client]
   kw: [Storage Protect, Spectrum Protect]
   aliases: [TSM, Spectrum Protect]
   example: 8.1.25
+  # IBM currency pages for the Storage Protect server; general availability of 8.2 from IBM node 7252435.
+  releases: {page: 'https://public.dhe.ibm.com/software/products/ISP/currency/protect_server/server.html', pattern: '(?<=\s)(?P<version>8\.\d\.\d{1,2})\.\d{1,3}\s+(?:Windows|Linux|AIX)\b'}
+  lines:
+    source: https://public.dhe.ibm.com/software/products/ISP/currency/protect_server/8.1.x/server_81x.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.1", latest: "8.1.27"}
+      - {name: "8.2", released: "2025-12-05"}
 - key: hycu
   label: HYCU
   vendor: HYCU
   cpes: []
   kw: [HYCU]
   hint: nocpe
+  # All dates from the HYCU end-of-life PDF of 2026-10-15.
+  lines:
+    source: https://hdn.hycu.com/docs/HYCU-EOL-dates.pdf
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.1", released: "2025-01-08", eoas: "2025-12-09", eol: "2026-06-09"}
+      - {name: "5.2", released: "2025-09-09", eoas: "2026-10-15", eol: "2027-04-15"}
+      - {name: "5.3", released: "2026-07-15"}
 - key: bacula
   label: Bacula / Bareos
   vendor: Bacula Systems / Bareos
@@ -217,12 +419,24 @@
   kw: [Bacula, Bareos]
   aliases: [Bareos]
   example: 15.0.3
+  # The entry covers Bareos (releases, read from its documentation) and Bacula Community (lines 13 and 15 from its
+  # official download area).
+  releases: {page: 'https://docs.bareos.org/Appendix/ReleaseNotes.html', pattern: '\b(?P<version>\d{2}\.\d{1,2}\.\d{1,2}) - (?P<date>\d{4}-\d\d-\d\d)', lines: 1}
+  lines:
+    source: https://sourceforge.net/projects/bacula/files/bacula/
+    checked: "2026-12-19"
+    rows:
+      - {name: "13", latest: "13.0.4", released: "2022-07-04"}
+      - {name: "15", latest: "15.0.3"}
 - key: synology-abb
   label: Synology Active Backup for Business
   vendor: Synology
   cpes: [a:synology:active_backup_for_business]
   kw: [Active Backup for Business]
   example: 2.7.1
+  # Data source behind the public release notes page of Synology (the page itself needs JavaScript); the build number
+  # after the hyphen is not read.
+  releases: {page: 'https://www.synology.com/api/releaseNote/findChangeLog?identify=ActiveBackup&lang=en-global', pattern: '"version":"(?P<version>\d+\.\d+\.\d+)-\d+","publish_date":"(?P<date>\d{4}-\d\d-\d\d)"'}
 - key: druva
   label: Druva (inSync, Phoenix)
   vendor: Druva
@@ -237,19 +451,44 @@
   cpes: [a:datto:windows_agent, a:datto:backup_agent]
   kw: [Datto]
   aliases: [Datto SIRIS]
+  # No public release page found for the SIRIS and ALTO appliances or the backup agent; that they are updated without
+  # choosable lines is an assumption, not a vendor statement.
+  no_lines: unsourced
 - key: backup-exec
   label: Veritas Backup Exec
   vendor: Arctera (Veritas)
   cpes: [a:veritas:backup_exec]
   kw: [Backup Exec]
   example: "23.0"
+  # Veritas SORT lifecycle table (Backup Exec server); the newest release there is 25.1 of October 2025.
+  lines:
+    source: https://sort.veritas.com/eosl
+    checked: "2026-12-19"
+    rows:
+      - {name: "20", released: "2017-11-05", eol: "2023-04-06"}
+      - {name: "21", released: "2020-04-06", eol: "2025-06-06"}
+      - {name: "22", released: "2022-06-06", eol: "2026-03-04"}
+      - {name: "23", released: "2024-03-04", eol: "2026-09-02"}
+      - {name: "24", released: "2024-09-02", eol: "2027-02-03"}
+      - {name: "25", latest: "25.1", released: "2025-02-03", eol: "2029-04-30"}
 - key: sep-sesam
   label: SEP sesam
   vendor: SEP
   cpes: []
+  cna: [[SEP, sesam], [SEP, SEP sesam]]
   kw: [SEP sesam]
   example: 5.2.0
   hint: nocpe
+  # Vendor's table of versions; it states the end of support as a month, taken as the last day of that month.
+  releases: {page: 'https://wiki.sep.de/wiki/index.php/SEP_sesam_Release_Versions', pattern: '(?P<version>\d\.\d\.\d\.\d{1,3})\s+(?P<date>[A-Z][a-z]{2,8} \d{1,2}, \d{4})', lines: 3}
+  lines:
+    source: https://wiki.sep.de/wiki/index.php/SEP_sesam_Release_Versions
+    checked: "2026-12-19"
+    rows:
+      - {name: "5.2.0"}
+      - {name: "5.1.0", eol: "2026-09-30"}
+      - {name: "5.0.0", eol: "2025-08-31"}
+      - {name: "4.4.3", eol: "2023-08-31"}
 - key: altaro
   label: Hornetsecurity VM Backup (Altaro)
   vendor: Hornetsecurity (Proofpoint)
@@ -258,12 +497,17 @@
   aliases: [Altaro VM Backup]
   example: "9.1"
   hint: nocpe
+  # Vendor's release notes of VM Backup; one line per major version.
+  releases: {page: 'https://www.hornetsecurity.com/en/blog/release-notes/release-notes-vm-backup-en/', pattern: '(?P<date>\d{2} [A-Z][a-z]{2,8} \d{4})\s+VM Backup Version (?P<version>\d+\.\d+\.\d+\.\d+)', lines: 1}
 - key: barracuda-backup
   label: Barracuda Backup
   vendor: Barracuda
   cpes: []
   kw: [Barracuda Backup]
   hint: nocpe
+  # Vendor's release notes; its firmware policy (page 7111178) names 6.7.00 general and 6.5.04 legacy release, anything
+  # older is not supported.
+  releases: {page: 'https://documentation.campus.barracuda.com/wiki/spaces/BBSv42/pages/7110715', pattern: 'What''s New in Version (?P<version>\d+\.\d+\.\d+)\s+(?:General|Early) Availability Release Date: (?P<date>[A-Z][a-z]{2,8} \d{1,2}, \d{4})', lines: 2}
 - key: redstor
   label: Redstor Backup
   vendor: Redstor

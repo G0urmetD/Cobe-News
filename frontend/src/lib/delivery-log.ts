@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
 import { api } from "@/lib/api"
 import { polledPages } from "@/lib/poll"
-import type { ChannelDelivery, ChannelType, RuleKind } from "@/lib/admin-api"
+import type { ChannelDelivery, ChannelType, RefusedRecipient, RuleKind } from "@/lib/admin-api"
 import type { NewsSeverity, NewsTopic } from "@/lib/news-api"
 import { type RuleSystem, applicable } from "@/lib/rule-filters"
 
@@ -9,10 +9,10 @@ import { type RuleSystem, applicable } from "@/lib/rule-filters"
 // and the pure helpers the pages use (tested in delivery-log.test.ts).
 
 export type DeliveryKind = "rule" | "forward" | "weekly" | "test"
-export type DeliveryOutcome = "ok" | "http" | "timeout" | "blocked" | "smtp" | "error"
+export type DeliveryOutcome = "ok" | "partial" | "http" | "timeout" | "blocked" | "smtp" | "error"
 export const DELIVERY_KINDS: DeliveryKind[] = ["rule", "forward", "weekly", "test"]
 /** The outcome filter: "failed" is every failure, the others one class of it. */
-export const OUTCOME_FILTERS = ["all", "failed", "ok", "http", "timeout", "blocked", "smtp", "error"] as const
+export const OUTCOME_FILTERS = ["all", "failed", "ok", "partial", "http", "timeout", "blocked", "smtp", "error"] as const
 export type OutcomeFilter = (typeof OUTCOME_FILTERS)[number]
 export const WINDOWS = [24, 168, 720] as const
 export type LogWindow = (typeof WINDOWS)[number]
@@ -48,6 +48,12 @@ export interface DeliveryAttempt {
   code: number | null
   detail: string | null
   duration_ms: number | null
+  /** email: the recipients the mail server refused (the others got the message, or nobody did) */
+  refused?: RefusedRecipient[]
+  /** a failure that did not stop the channel: this message alone, perhaps this message alone, or some recipients */
+  scope?: "message" | "maybe" | "recipients" | null
+  /** its last automatic attempt */
+  gave_up?: boolean
 }
 
 /** A delivery: its latest attempt, with all attempts (the channel's automatic retries, a manual resend). */
@@ -121,17 +127,25 @@ type T = (key: string, opts?: Record<string, unknown>) => string
 
 /** "HTTP 503", "SMTP 550", "Zeitüberschreitung", "Vom Egress-Schutz blockiert" … – the outcome in a few words. */
 export function outcomeText(t: T, a: Pick<DeliveryAttempt, "ok" | "outcome" | "code" | "error">): string {
-  if (a.ok) return t("dlog.outcome.ok")
+  if (a.ok) return t(a.outcome === "partial" ? "dlog.outcome.partial" : "dlog.outcome.ok")
   if (a.outcome === "http" && a.code) return `HTTP ${a.code}`
   if (a.outcome === "smtp" && a.code) return `SMTP ${a.code}`
   return t(`dlog.outcome.${a.outcome}`)
 }
 
 /** What was sent: the title of one story, or "<first title> + n weitere". */
-export function itemsText(t: T, a: Pick<DeliveryAttempt, "items" | "total">): string {
+export function itemsText(t: T, a: Pick<DeliveryAttempt, "items" | "total"> & { error?: string | null }): string {
+  if (!a.items.length && a.error === "rules_unreadable") return t("notify.err.rules_unreadable")
   const first = a.items[0]?.title ?? "–"
   const more = Math.max(0, a.total - 1)
   return more ? t("dlog.itemsMore", { title: first, n: more }) : first
+}
+
+/** What became of a failure that did not stop the channel (an i18n key) – null: nothing to add. */
+export function scopeKey(a: Pick<DeliveryAttempt, "ok" | "scope" | "gave_up">): string | null {
+  if (a.ok) return null
+  if (a.gave_up) return "dlog.gaveUp"
+  return a.scope === "message" ? "dlog.scope.message" : a.scope === "recipients" ? "dlog.scope.recipients" : null
 }
 
 /** Which channel – or, for a weekly review (no channel), the way and the team. */
@@ -155,6 +169,7 @@ export interface DryRunIn {
   systems: RuleSystem[]
   keywords: string[]
   exclude: string[]
+  older_exploited: boolean
   days: DryDays
 }
 
@@ -198,6 +213,7 @@ export function dryRunBody(
     systems?: RuleSystem[]
     keywords?: string[]
     exclude?: string[]
+    older_exploited?: boolean
   },
   days: DryDays,
 ): DryRunIn {
@@ -212,6 +228,7 @@ export function dryRunBody(
     systems: x.systems,
     keywords: x.keywords,
     exclude: x.exclude,
+    older_exploited: x.older_exploited,
     days,
   }
 }

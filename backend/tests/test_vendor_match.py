@@ -509,14 +509,19 @@ def test_nvd_adp_only_where_the_cna_does_not_name_the_product(cat):
 
 
 def test_nvd_analysis_decides_where_the_cna_wrote_prose(cat):
-    """BookStack CVE-2022-40690: JPCERT's row says "versions prior to v22.09" (no range anyone can read), NVD's analysis
-    says < 22.09 – a later version is not affected, not "possibly"."""
+    """BookStack CVE-2022-40690: JPCERT's row says "versions prior to v22.09", NVD's analysis says < 22.09 – a later version
+    is not affected, not "possibly". (Since 0.1.62 such words are read as the range they are; prose that cannot be read
+    still leaves it open without the analysis.)"""
     _, advs = src.parse_nvd((FIX / "nvd_bookstack_prose.json").read_bytes())
     data, bs = advs[0]["data"], cat["bookstack"]
     assert evaluate(bs, "nvd", data, "22.08").status == "affected"
     assert evaluate(bs, "nvd", data, "22.09").status == "not_affected"
     assert evaluate(bs, "nvd", data, "26.09.2").status == "not_affected"
-    assert evaluate(bs, "nvd", {**data, "configs": []}, "26.09.2").status == "possible"  # without the analysis: still open
+    alone = {**data, "configs": []}
+    assert [evaluate(bs, "nvd", alone, v).status for v in ("22.08", "22.09", "26.09.2")] == ["affected", "not_affected", "not_affected"]
+    alone["cna"][0]["affectedData"][0]["versions"] = [{"version": "some versions prior to the summer release", "status": "affected"}]
+    assert evaluate(bs, "nvd", {**data}, "26.09.2").status == "not_affected"  # the analysis decides
+    assert evaluate(bs, "nvd", alone, "26.09.2").status == "possible"  # without it: still open
 
 
 def test_ranges_written_into_the_version_field():

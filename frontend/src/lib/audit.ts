@@ -557,7 +557,9 @@ export function detailRows(details: Record<string, unknown> | null | undefined):
     .map(([field, v]): ChangeRow => {
       if (isMark(v)) return { field, from: null, to: null, secret: true, changedOnly: false }
       const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>
-      if (!("from" in o) && !("to" in o)) return { field, from: null, to: null, secret: false, changedOnly: true }
+      // a token-like value: up to 0.1.61 logged as an object in "from" or "to" – only that it changed
+      const hidden = [o.from, o.to].some((x) => !!x && typeof x === "object" && "secret" in x)
+      if (hidden || (!("from" in o) && !("to" in o))) return { field, from: null, to: null, secret: false, changedOnly: true }
       return { field, from: o.from ?? null, to: o.to ?? null, secret: false, changedOnly: false }
     })
     .sort((a, b) => a.field.localeCompare(b.field))

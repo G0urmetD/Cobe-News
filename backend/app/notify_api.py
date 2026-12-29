@@ -1,6 +1,7 @@
 """Admin only: notification channels (where to), rules (what, with their dry run) and the SMTP server. Secrets (webhook
 URLs – also Mattermost's –, the Telegram bot token, ntfy's topic and token, the Gotify token, the HMAC secret and auth
-header value of a generic webhook, the SMTP password) are encrypted at rest and never
+header value of a generic webhook, the Threema Broadcast API key, the SMTP password and the Threema Gateway's secret and
+private key – app/threema_api.py) are encrypted at rest and never
 sent back – the browser sees whether one is set (and a URL's host); an empty field keeps it. A secret bound to a target
 (HMAC secret, auth header value, SMTP password) has to be entered again when the target changes."""
 
@@ -19,7 +20,8 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.exc import StaleDataError
 
-from app import audit, concerns, delivery_log, netaddr, notify
+from app import audit, concerns, delivery_log, netaddr, notify, threema
+from app import threema_broadcast as bc
 from app import news as news_svc
 from app import systems as systems_svc
 from app import settings as settings_store
@@ -30,9 +32,9 @@ from app.models import NotifyChannel, NotifyRule, NotifyRuleChannel, NotifyRuleT
 router = APIRouter(prefix="/api/admin/notify", tags=["notify"])
 Severity = Literal["critical", "high", "medium", "low", "info"]
 Topic = Literal["zeroday", "exploited", "poc", "ransomware", "nopatch", "breach", "supply", "phishing", "ot"]  # news.TOPICS
-ChannelType = Literal["email", "teams", "slack", "discord", "telegram", "webhook", "ntfy", "gotify", "mattermost"]
+ChannelType = Literal["email", "teams", "slack", "discord", "telegram", "webhook", "ntfy", "gotify", "mattermost", "threema", "threema_bc"]
 PUSH_TYPES = ("ntfy", "gotify")  # a server address (no secret) and a token / topic (secrets bound to that server)
-EMAIL = r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$"
+EMAIL = rf"^{notify.MAIL_ADDRESS.pattern}$"  # what can be sent to (notify.mail_ok) – never an address saved here and refused there
 TEST_EVERY = 3.0  # seconds between two tests of the same target
 _last_test: dict[str, float] = {}
 
@@ -42,11 +44,9 @@ class _M(NoNul):
 
 
 def _recipients(v: list[str]) -> list[str]:
-    import re
-
     out = list(dict.fromkeys(x.strip().lower() for x in v if x.strip()))
     for x in out:
-        if not re.match(EMAIL, x) or len(x) > 254:
+        if not notify.mail_ok(x):
             raise ValueError(f"invalid address: {x[:60]}")
     return out
 
@@ -101,11 +101,20 @@ def _host(ch: NotifyChannel) -> str | None:
     return notify.secret_hint((ch.secrets or {}).get("url"))
 
 
-def _channel_out(ch: NotifyChannel, rules: list[NotifyRule], health: dict | None = None) -> dict:
+def _channel_out(ch: NotifyChannel, rules: list[NotifyRule], health: dict | None = None, recipients: dict | None = None) -> dict:
     cfg, sec = ch.config or {}, ch.secrets or {}
     webhook = ch.type == "webhook"
     push = ch.type in PUSH_TYPES
+    broadcast = ch.type == "threema_bc"
     return {
+        # Threema: the recipients of a Gateway channel (counted), a Broadcast channel's list or group (no secret) and
+        # whether its API key is stored
+        "threema": (recipients or {"total": 0, "verified": 0, "paused": 0}) if ch.type == "threema" else None,
+        "bc_identity": str(cfg.get("identity") or "") if broadcast else "",
+        "bc_kind": str(cfg.get("kind") or "") if broadcast else "",
+        "bc_target": str(cfg.get("target") or "") if broadcast else "",
+        "bc_target_name": str(cfg.get("target_name") or "") if broadcast else "",
+        "api_key_set": bool(sec.get("api_key")),
         # ntfy / Gotify: the server's address (no secret); the topic and tokens only whether one is stored
         "server": str(cfg.get("server") or "") if push else "",
         "topic_set": bool(sec.get("topic")),
@@ -122,7 +131,7 @@ def _channel_out(ch: NotifyChannel, rules: list[NotifyRule], health: dict | None
         "host": _host(ch) if sec.get("url") or (push and ch.target) else None,
         "token_set": bool(sec.get("token")),
         "allow_http": bool(cfg.get("allow_http")) if webhook else False,
-        "use_proxy": bool(cfg.get("use_proxy", True)) if webhook else False,
+        "use_proxy": bool(cfg.get("use_proxy", True)) if webhook or broadcast else False,
         "hmac_set": bool(sec.get("hmac")),
         "header_name": str(cfg.get("header_name") or "") if webhook else "",
         "header_set": bool(sec.get("header_value")),
@@ -131,6 +140,10 @@ def _channel_out(ch: NotifyChannel, rules: list[NotifyRule], health: dict | None
         "last_sent_at": _iso(ch.last_sent_at),
         "last_error": ch.last_error,
         "last_error_at": _iso(ch.last_error_at),
+        # e-mail: who the server refused in the last message the others got – [{"address", "code", "answer"}]
+        "refused": list(ch.refused or []),
+        # the error and the next try are those of single messages or recipients – everything else goes out
+        "partly": bool(ch.partly),
         "failures": ch.failures,
         "next_try_at": _iso(ch.next_try_at),
     }
@@ -159,6 +172,11 @@ class ChannelIn(_M):
     token: str = Field(default="", max_length=200)  # ntfy (access token, optional) / gotify (application token) – empty: keep
     clear_token: bool = False  # ntfy: no access token any more (a public topic)
     tags: list[str] = Field(default_factory=list, max_length=notify.NTFY_TAGS_MAX)  # ntfy
+    api_key: str = Field(default="", max_length=256)  # threema_bc – empty on update: keep
+    bc_identity: str = Field(default="", max_length=32)  # threema_bc: the Broadcast ID's uid
+    bc_kind: Literal["", "list", "group"] = ""  # threema_bc
+    bc_target: str = Field(default="", max_length=32)  # threema_bc: the list's or group's uid
+    bc_target_name: str = Field(default="", max_length=120, pattern=r"^[^\x00-\x1f\x7f\u2028\u2029]*$")  # threema_bc: shown only
     version: int | None = None  # update: the state the edit was made on (None: an older client – not checked)
 
     @field_validator("recipients")
@@ -179,6 +197,23 @@ def _apply_channel(ch: NotifyChannel, body: ChannelIn, *, new: bool) -> None:
         cfg, secrets, target = {"recipients": body.recipients}, {}, None
     elif body.type in PUSH_TYPES:
         cfg, secrets, target = _apply_push(ch, body, secrets)
+    elif body.type == "threema":
+        # the recipients are rows of their own (verified one by one); the Gateway is the central setting
+        cfg, secrets, target = {}, {}, netaddr.target_of(threema.API)
+    elif body.type == "threema_bc":
+        if body.api_key:
+            if not bc.key_ok(body.api_key):
+                raise api_error(422, "api_key_invalid")
+            secrets = {"api_key": encrypt_str(body.api_key)}
+        elif not secrets.get("api_key"):
+            raise api_error(422, "api_key_missing")
+        if not bc.uid_ok(body.bc_identity):
+            raise api_error(422, "bc_identity_invalid")
+        if body.bc_kind not in bc.KINDS or not bc.uid_ok(body.bc_target):
+            raise api_error(422, "bc_target_invalid")
+        name = " ".join(body.bc_target_name.split())[:120]
+        cfg = {"identity": body.bc_identity, "kind": body.bc_kind, "target": body.bc_target, "target_name": name, "use_proxy": body.use_proxy}
+        secrets, target = {"api_key": secrets["api_key"]}, netaddr.target_of(bc.BASE)
     elif body.type == "telegram":
         if body.bot_token:
             if not notify.TELEGRAM_TOKEN.match(body.bot_token):
@@ -216,6 +251,8 @@ def _apply_channel(ch: NotifyChannel, body: ChannelIn, *, new: bool) -> None:
                 elif typed:
                     if key == "hmac" and len(typed) < 16:
                         raise api_error(422, "hmac_too_short")
+                    if key == "header_value" and not notify.header_value_ok(typed):
+                        raise api_error(422, "header_value_invalid")
                     secrets[key] = encrypt_str(typed)
                 elif moved and secrets.get(key):
                     raise api_error(422, "secret_required")
@@ -308,10 +345,13 @@ async def _channel(db, cid: uuid.UUID) -> NotifyChannel:
 
 @router.get("/channels")
 async def channels(admin: Admin, db: Db) -> list[dict]:
+    from app import threema_channel
+
     rows = list(await db.scalars(select(NotifyChannel).order_by(NotifyChannel.name, NotifyChannel.id)))
     used = await _rules_of(db)
     health = await delivery_log.health(db)
-    return [_channel_out(c, used.get(c.id, []), health.get(c.id)) for c in rows]
+    counted = await threema_channel.counts(db) if any(c.type == "threema" for c in rows) else {}
+    return [_channel_out(c, used.get(c.id, []), health.get(c.id), counted.get(c.id)) for c in rows]
 
 
 @router.post("/channels")
@@ -336,8 +376,11 @@ async def update_channel(cid: uuid.UUID, body: ChannelIn, admin: Admin, db: Db) 
             audit.record(db, admin, "channel.changed", _channel_target(ch), {"type": ch.type, "changes": changes})
         if (ch.config, ch.secrets, ch.target) != before:
             # set up anew: the next round tries it right away, the old target's error is not shown on it
-            ch.failures, ch.next_try_at, ch.last_error = 0, None, None
-    return _channel_out(ch, (await _rules_of(db, [ch.id])).get(ch.id, []), (await delivery_log.health(db, [ch.id])).get(ch.id))
+            ch.failures, ch.next_try_at, ch.last_error, ch.refused, ch.partly = 0, None, None, [], False
+    from app import threema_channel
+
+    counted = (await threema_channel.counts(db, [ch.id])).get(ch.id) if ch.type == "threema" else None
+    return _channel_out(ch, (await _rules_of(db, [ch.id])).get(ch.id, []), (await delivery_log.health(db, [ch.id])).get(ch.id), counted)
 
 
 @router.delete("/channels/{cid}")
@@ -359,10 +402,9 @@ async def test_channel(cid: uuid.UUID, admin: Admin, db: Db, body: TestIn | None
     ch = await _channel(db, cid)
     _throttle(f"channel:{ch.id}")
     try:
-        await notify.send_test(db, ch, (body or TestIn()).lang)
+        return notify.result_out(None, await notify.send_test(db, ch, (body or TestIn()).lang))
     except notify.NotifyError as exc:
-        return {"ok": False, "error": exc.category, "detail": exc.detail}
-    return {"ok": True}
+        return notify.result_out(exc, exc.refused)
 
 
 # ---------------------------------------------------------------- rules
@@ -390,6 +432,7 @@ def _rule_out(r: NotifyRule, channel_ids: list[uuid.UUID], team_ids: list[uuid.U
         "exclude": notify.rule_exclude(r),
         "lang": r.lang,
         "kinds": notify.rule_kinds(r),
+        "older_exploited": notify.older_exploited(r),
         "created_at": r.created_at.isoformat(),
         "active_since": r.active_since.isoformat(),
     }
@@ -419,6 +462,9 @@ class RuleIn(_Concerns):
     kinds: list[Literal["news", "vendor_vuln", "vendor_version", "vendor_change", "source_health"]] = Field(default_factory=lambda: ["news"], min_length=1, max_length=5)
     # Teams: the Vendor News events of these teams' products only (empty: all products); news and source health stay
     teams: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+    # news only: an older story (backlog, from before the rule) comes once when a catalogue lists it as exploited from now
+    # on (NewsItem.exploited_seq). None (not sent – an older client): an existing rule keeps what it has, a new one does
+    older_exploited: bool | None = None
     version: int | None = None  # update: the state the edit was made on (409 stale otherwise)
 
 
@@ -460,6 +506,8 @@ async def _apply_rule(db, rule: NotifyRule, body: RuleIn, *, new: bool) -> list[
         rule.keywords = list(body.keywords or [])
     if body.exclude is not None or new:
         rule.exclude = list(body.exclude or [])
+    if body.older_exploited is not None or new:
+        rule.older_exploited = body.older_exploited is not False
     rule.enabled = body.enabled
     now = datetime.now(UTC)
     # the arrival number now: "from now on" by arrival – a story of a fetch under way now (its time is earlier, it
@@ -508,6 +556,7 @@ async def _rule_state(db, r: NotifyRule) -> dict:  # noqa: ANN001
         "systems": sorted((systems_svc.label(e) for e in notify.rule_systems(r)), key=str.lower),
         "keywords": notify.rule_keywords(r),
         "exclude": notify.rule_exclude(r),
+        "older_exploited": notify.older_exploited(r),
         "lang": r.lang,
         "channels": sorted(chans.values(), key=str.lower),
         "teams": sorted(teams.values(), key=str.lower),
@@ -524,6 +573,7 @@ class DryRunIn(_Concerns):
     lang: Literal["de", "en"] = "de"
     kinds: list[Literal["news", "vendor_vuln", "vendor_version", "vendor_change", "source_health"]] = Field(min_length=1, max_length=5)
     teams: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+    older_exploited: bool = True
     days: Literal[1, 7, 30] = 7
 
 
@@ -553,6 +603,7 @@ async def dry_run(body: DryRunIn, admin: Admin, db: Db) -> dict:
         systems=body.system_entries() or [],
         keywords=list(body.keywords or []),
         exclude=list(body.exclude or []),
+        older_exploited=body.older_exploited,
     )
     async with _dry_lock:
         try:
@@ -656,10 +707,10 @@ async def put_smtp(body: SmtpIn, admin: Admin, db: Db) -> dict:
     if changes := audit.diff(current, value, value.keys()):
         audit.record(db, admin, "settings.changed", audit.target("settings", "smtp", "smtp"), {"changes": changes})
     out = await settings_store.put_rev(db, "smtp", value, body.rev)
-    # the e-mail channels start afresh with the new server: no pause, no error of the old one – tried in the next round
-    await db.execute(
-        update(NotifyChannel).where(NotifyChannel.type == "email").values(failures=0, next_try_at=None, last_error=None, last_error_at=None).execution_options(synchronize_session=False)
-    )
+    # the e-mail channels start afresh with the new server: no pause, no error of the old one – tried in the next round.
+    # The version too: a round still waiting for the old server must not write its failure over this (notify._messages)
+    fresh = {"failures": 0, "next_try_at": None, "last_error": None, "last_error_at": None, "refused": [], "partly": False, "version": NotifyChannel.version + 1}
+    await db.execute(update(NotifyChannel).where(NotifyChannel.type == "email").values(**fresh).execution_options(synchronize_session=False))
     await db.commit()
     notify.changed()
     return _smtp_out(out)
@@ -677,7 +728,6 @@ async def test_smtp(body: SmtpTestIn, admin: Admin, db: Db) -> dict:
     data = _smtp_value(SmtpIn.model_validate(body.model_dump(exclude={"to", "lang"})), await settings_store.get(db, "smtp"))
     subject, text, html = notify.render_mail("SMTP-Test", [notify.EXAMPLE], 1, body.lang, test=True)
     try:
-        await notify.send_mail(data, [body.to], subject, text, html)
+        return notify.result_out(None, await notify.send_mail(data, [body.to], subject, text, html))
     except notify.NotifyError as exc:
-        return {"ok": False, "error": exc.category, "detail": exc.detail}
-    return {"ok": True}
+        return notify.result_out(exc, exc.refused)

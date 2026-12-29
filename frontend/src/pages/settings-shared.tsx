@@ -1,14 +1,18 @@
 import { createContext, useContext, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Loader2, RefreshCw, Settings2 } from "lucide-react"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { Edit16Regular } from "@fluentui/react-icons/headless/svg/edit"
+import { Options16Regular } from "@fluentui/react-icons/headless/svg/options"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Field } from "@/components/cobe/form"
-import { Section } from "@/components/cobe/common"
+import { CARD, MessageBar, Section } from "@/components/cobe/common"
 import { HelpLink } from "@/components/cobe/doc-markdown"
 import { Pending } from "@/components/cobe/query-state"
 import { useDirty } from "@/lib/unsaved"
+import { cn } from "@/lib/utils"
 
 /**
  * Save button of a settings form. With `dirty`: says "unsaved changes", is only active with changes, and leaving the
@@ -21,11 +25,11 @@ export function SaveBar({ onSave, busy, disabled, dirty }: { onSave: () => void;
     <div className="flex items-center justify-end gap-3">
       {dirty && (
         <span className="inline-flex items-center gap-1.5 text-xs text-warning" role="status">
-          <span className="size-1.5 rounded-full bg-warning" /> {t("unsaved.badge")}
+          <Edit16Regular aria-hidden className="size-4" /> {t("unsaved.badge")}
         </span>
       )}
       <Button onClick={onSave} disabled={busy || disabled || dirty === false}>
-        {busy && <Loader2 className="animate-spin" />} {t("common.save")}
+        {busy && <SpinnerIos16Regular className="animate-spin" />} {t("common.save")}
       </Button>
     </div>
   )
@@ -126,7 +130,7 @@ export function ConfigureLabel() {
   const { t } = useTranslation()
   return (
     <>
-      <Settings2 /> {t("settings.int.configure")}
+      <Options16Regular /> {t("settings.int.configure")}
     </>
   )
 }
@@ -164,18 +168,18 @@ export function PlainCard({ children }: { children: React.ReactNode }) {
 }
 
 export function SheetBody({ children }: { children: React.ReactNode }) {
-  if (useContext(InCard)) return <div className="space-y-4 p-5">{children}</div>
+  if (useContext(InCard)) return <div className="space-y-4 p-4">{children}</div>
   return <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">{children}</div>
 }
 
 export function SheetActions({ children }: { children: React.ReactNode }) {
-  if (useContext(InCard)) return <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">{children}</div>
+  if (useContext(InCard)) return <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">{children}</div>
   return <SheetFooter className="flex-row items-center justify-between border-t bg-popover">{children}</SheetFooter>
 }
 
 export function SheetLoading({ error, onRetry }: { error?: unknown; onRetry?: () => void }) {
   return (
-    <div className={useContext(InCard) ? "p-5" : "flex-1 p-4"}>
+    <div className={useContext(InCard) ? "p-4" : "flex-1 p-4"}>
       <Loading error={error} onRetry={onRetry} />
     </div>
   )
@@ -188,11 +192,32 @@ export function SheetLoading({ error, onRetry }: { error?: unknown; onRetry?: ()
 export function StaleNotice({ onReload }: { onReload: () => void }) {
   const { t } = useTranslation()
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">
-      <span className="min-w-0 flex-1 leading-relaxed">{t("stale.notice")}</span>
-      <Button variant="outline" size="sm" onClick={onReload}>
-        <RefreshCw /> {t("stale.reload")}
-      </Button>
-    </div>
+    <MessageBar
+      role="alert"
+      actions={
+        <Button variant="outline" size="sm" onClick={onReload}>
+          <ArrowSync16Regular /> {t("stale.reload")}
+        </Button>
+      }
+    >
+      {t("stale.notice")}
+    </MessageBar>
+  )
+}
+
+/** An integration tile (news, Vendor News): a neutral card – the icon and the name, the description below, then
+ *  `children` (the state and "Einrichten") at the bottom. */
+export function IntegrationTile({ id, icon: Icon, title, text, children }: { id: string; icon: React.ElementType; title: string; text: string; children: React.ReactNode }) {
+  return (
+    <article id={id} className={cn(CARD, "flex scroll-mt-24 flex-col gap-4 p-4")}>
+      <div className="flex items-start gap-3">
+        <Icon aria-hidden className="mt-px size-5 shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <h2 className="text-sm leading-5 font-semibold">{title}</h2>
+          <p className="text-[13px] text-muted-foreground">{text}</p>
+        </div>
+      </div>
+      {children}
+    </article>
   )
 }

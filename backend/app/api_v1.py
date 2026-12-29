@@ -25,7 +25,7 @@ from app import news as news_svc
 from app import vendor as svc
 from app.api_tokens import ReadToken
 from app.config import get_config
-from app.db import contains, fold
+from app.db import fold, search_like
 from app.deps import Db, api_error
 from app.models import NewsItem, NewsSource
 
@@ -243,7 +243,7 @@ async def list_news(
     if topic:
         where.append(NewsItem.topics.op("?|")(pg_array(sorted(set(topic)))))
     if q.strip():
-        where.append(NewsItem.search.like(contains(q.strip()[:100])))
+        where.append(search_like(NewsItem.search, q.strip()[:100]))
     if since is not None:
         where.append(NewsItem.published_at >= (since if since.tzinfo else since.replace(tzinfo=UTC)))
     if before:
@@ -345,7 +345,7 @@ async def products(token: ReadToken, db: Db) -> dict:
         p = view["product"]
         skip = st.skip(f.product, view["findings"]) if st else frozenset()
         counts = _counts([x for x in view["findings"] if x["id"] not in skip])  # a confirmed finding is handled
-        releases = [svc.release_info(p, v.version) or {} for v in vs]
+        releases = [svc.release_info(p, v.version, known=view.get("known")) or {} for v in vs]
         items.append({**_product(p), "tags": list(f.tags or []), "versions": [_version(v, p) for v in vs], "counts": counts, "urgency": svc.urgency(counts, releases)})
     return {"items": items}
 

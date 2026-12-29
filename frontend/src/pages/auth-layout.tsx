@@ -1,39 +1,21 @@
-import { useTranslation } from "react-i18next"
-import { Languages, Moon, Sun } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { Logo } from "@/components/cobe/common"
-import { useTheme } from "@/lib/theme"
-
-const BRAND = "#4a6fa5"
+import { cn } from "@/lib/utils"
 
 /**
- * Sign-in frame: a plain brand panel with only the mark on the left (wide screens), the form on the right. No claims,
- * no decoration – the page has one job. Buttons and focus rings take the brand colour here.
+ * Sign-in frame in the look of the app: the same 48 px header (the logo) on the neutral page colour, and one panel in
+ * the middle with the form. Buttons keep the app's blue. No language or theme switch here: before signing in a stored
+ * choice of this browser decides, otherwise the browser (its language, the system's light or dark); afterwards the
+ * account menu.
  */
 export function AuthLayout({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
-  const { t, i18n } = useTranslation()
-  const { resolvedTheme, setTheme } = useTheme()
   return (
-    <div className="grid min-h-svh lg:grid-cols-[minmax(320px,38%)_minmax(0,1fr)]">
-      <aside className="hidden items-center justify-center bg-[#dae8fc] lg:flex dark:bg-[#1b2a40]">
-        <img src="/mark-large.svg" alt="Cobe News" className="size-44 select-none" draggable={false} />
-      </aside>
-      <div className="flex flex-col" style={{ "--primary": BRAND, "--primary-foreground": "#fff", "--ring": BRAND } as React.CSSProperties}>
-        <div className="flex items-center justify-between p-4 lg:justify-end">
-          <Logo className="lg:hidden" />
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={() => void i18n.changeLanguage(i18n.language === "de" ? "en" : "de")}>
-              <Languages /> {i18n.language === "de" ? "English" : "Deutsch"}
-            </Button>
-            <Button variant="ghost" size="icon" aria-label={t("shell.theme")} onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
-              {resolvedTheme === "dark" ? <Sun /> : <Moon />}
-            </Button>
-          </div>
-        </div>
-        <div className="flex flex-1 items-center justify-center px-4 pb-16">
-          <div className={wide ? "w-full max-w-2xl" : "w-full max-w-sm"}>{children}</div>
-        </div>
-      </div>
+    <div className="flex min-h-svh flex-col bg-background">
+      <header className="flex h-12 shrink-0 items-center border-b bg-header px-4">
+        <Logo />
+      </header>
+      <main className="flex flex-1 items-start justify-center px-4 py-10 sm:items-center sm:pb-24">
+        <div className={cn("w-full min-w-0 rounded-lg border bg-card p-4 text-card-foreground shadow-card sm:p-10", wide ? "max-w-2xl" : "max-w-[440px]")}>{children}</div>
+      </main>
     </div>
   )
 }

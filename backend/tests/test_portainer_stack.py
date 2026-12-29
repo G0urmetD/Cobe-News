@@ -291,7 +291,8 @@ def test_the_release_builds_signs_and_only_then_tags():
     # every action pinned by its commit, still one tag-triggered pipeline
     uses = re.findall(r"uses: (\S+)", text)
     assert uses and all(re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u) for u in uses), uses
-    assert wf[True] == {"push": {"tags": ["v[0-9]+.[0-9]+.[0-9]+"]}}  # PyYAML reads the key "on" as True
+    # PyYAML reads the key "on" as True; a release and a pre-release (rc) tag, nothing else
+    assert wf[True] == {"push": {"tags": ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"]}}
     assert sorted(p.name for p in RELEASE.parent.iterdir()) == ["release.yml"]
 
 
@@ -326,7 +327,9 @@ def test_the_release_scans_the_pushed_digests_before_signing():
     create = next(s for s in release if s.get("name") == "Create the release")
     assert "trivy" not in notes["run"].lower() and "trivy" not in create["run"].lower()
     assert "Alle drei mit cosign signiert" in notes["run"] and "signed with cosign" not in notes["run"]
-    assert create["run"].endswith("--notes-file notes.md --verify-tag")
+    # no assets: each `gh release create` ends with the notes and the tag check (a pre-release adds only its mark)
+    lines = [ln.strip() for ln in create["run"].splitlines() if "gh release create" in ln]
+    assert len(lines) == 2 and all(re.search(r"--notes-file notes\.md --verify-tag( --prerelease)?$", ln) for ln in lines)
     # the gate of the script: Trivy's own flags, high and critical with a fixed version – and nothing that weakens it:
     # no trivy.yaml / .trivyignore (loading switched off for every Trivy run), no TRIVY_* from outside
     script = (ROOT / "scripts" / "scan-images.sh").read_text(encoding="utf-8")
@@ -400,3 +403,19 @@ def test_no_one_shot_containers_left_in_scripts_and_wrong_gateway_advice_gone():
             if re.search(r"172\.31\.250\.1(?![0-9])", para):
                 assert any(w in para for w in ("entfernen", "remove", "nicht `172.31.250.1`", "not `172.31.250.1`")), (path, para[:300])
         assert "docker compose logs db-init" not in text and "up -d db-init" not in text, path
+
+
+def test_a_pre_release_tag_never_moves_latest_and_is_marked():
+    """`v0.1.62-rc.1`: the version files must say 0.1.62, the images get the full tag 0.1.62-rc.1 (not 0.1.62, not
+    latest), the notes come from the 0.1.62 section and the GitHub release is a pre-release."""
+    wf = yaml.safe_load(RELEASE.read_text())
+    jobs = wf["jobs"]
+    check = next(s for s in jobs["checks"]["steps"] if s.get("name", "").startswith("Version of the tag"))
+    assert 'v="${v%-rc.*}"' in check["run"]
+    latest = next(s for s in jobs["publish"]["steps"] if s.get("id") == "latest")
+    run = latest["run"]
+    assert run.index('*-rc.*') < run.index('elif [ "$TAG" = "$highest" ]') and 'echo "move=false"' in run.split("elif")[0]
+    notes = next(s for s in jobs["release"]["steps"] if s.get("name") == "Release notes from CHANGELOG.md")["run"]
+    assert 'base="${v%-rc.*}"' in notes and 'awk -v v="$base"' in notes and "Vorabversion" in notes
+    create = next(s for s in jobs["release"]["steps"] if s.get("name") == "Create the release")["run"]
+    assert "--prerelease" in create and create.index("--prerelease") < create.index("else")

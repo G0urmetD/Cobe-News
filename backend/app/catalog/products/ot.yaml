@@ -8,18 +8,41 @@
   label: Siemens SIMATIC S7-1500 (CPU-Firmware)
   vendor: Siemens
   cpes: [o:siemens:simatic_s7-1500_cpu_firmware, o:siemens:simatic_s7-1500_cpu_1518-4_pn\/dp_firmware, o:siemens:simatic_s7-1500_software_controller_firmware, o:siemens:simatic_s7-1500_cpu_1511-1_pn_firmware, o:siemens:simatic_s7-1500_cpu_1513-1_pn_firmware, o:siemens:simatic_s7-1500_cpu_1515-2_pn_firmware]
-  cna: [[Siemens, SIMATIC S7-1500 CPU family (incl. related ET200 CPUs and SIPLUS variants)]]
+  cna: [[Siemens, SIMATIC S7-1500 CPU family (incl. related ET200 CPUs and SIPLUS variants)], [Siemens, "SIMATIC S7-1500 CPU*"], [Siemens, "SIMATIC S7-1500 ET 200*"], [Siemens, "SIPLUS S7-1500*"]]
   kw: [S7-1500, SIMATIC S7]
   example: 3.1.5
   hint: ot
+  models: true
+  # Newest fixed versions per line in Siemens' advisories (SSA-339744, 688146, 019113, 711309, 452276); which line fits
+  # depends on the CPU hardware.
+  lines:
+    source: https://cert-portal.siemens.com/productcert/html/ssa-339744.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "4.2", latest: "4.2.0"}
+      - {name: "4.1", latest: "4.1.6"}
+      - {name: "3.1", latest: "3.1.7"}
+      - {name: "3.0", latest: "3.0.3"}
+      - {name: "2.9", latest: "2.9.9"}
 - key: siemens-s7-1200
   label: Siemens SIMATIC S7-1200 (CPU-Firmware)
   vendor: Siemens
-  cpes: [o:siemens:simatic_s7-1200_cpu_firmware]
-  cna: [[Siemens, SIMATIC S7-1200 CPU family (incl. SIPLUS variants)]]
+  cpes: [o:siemens:simatic_s7-1200_cpu_firmware, o:siemens:simatic_s7-1200_cpu_1214c_firmware, o:siemens:simatic_s7-1200_cpu_1214fc_firmware, o:siemens:simatic_s7-1200_firmware]
+  cna: [[Siemens, SIMATIC S7-1200 CPU family (incl. SIPLUS variants)], [Siemens, "SIMATIC S7-1200 CPU*"], [Siemens, "SIMATIC S7-1200 G2*"], [Siemens, "SIPLUS S7-1200*"]]
   kw: [S7-1200]
   example: "4.7"
   hint: ot
+  models: true
+  # Newest fixed versions in Siemens' advisories; 4.2 (SSA-339744) belongs to the S7-1200 G2, 4.7 to the classic CPUs
+  # (older 4.x are below it).
+  lines:
+    source: https://cert-portal.siemens.com/productcert/html/ssa-876787.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "4.7", latest: "4.7.0"}
+      - {name: "4.2", latest: "4.2.0"}
+      - {name: "4"}
+      - {name: "3", latest: "3.0.2"}
 - key: siemens-wincc
   label: Siemens SIMATIC WinCC
   vendor: Siemens
@@ -28,6 +51,18 @@
   kw: [WinCC]
   example: 8.0 Update 5
   hint: ot
+  excluded_names: [SIMATIC WinCC V13, SIMATIC WinCC V14, SIMATIC WinCC V15, SIMATIC WinCC V16, SIMATIC WinCC V17, SIMATIC WinCC V18, SIMATIC WinCC V19, SIMATIC WinCC V20, SIMATIC WinCC V21]  # WinCC of the TIA Portal, with its version numbers
+  # Newest fixed updates of SIMATIC WinCC in Siemens' advisories; 8.2 from its product page, whose updates are not
+  # listed there.
+  lines:
+    source: https://cert-portal.siemens.com/productcert/html/ssa-550198.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "8.2"}
+      - {name: "8.1", latest: "8.1 Update 7"}
+      - {name: "8.0", latest: "8.0 Update 11"}
+      - {name: "7.5", latest: "7.5 SP2 Update 20"}
+      - {name: "7.4", latest: "7.4 SP1 Update 23"}
 - key: siemens-tia-portal
   label: Siemens TIA Portal
   vendor: Siemens
@@ -36,6 +71,18 @@
   kw: [TIA Portal]
   example: V19 Update 3
   hint: ot
+  # Newest fixed updates per version in Siemens' advisories of November 2026; V21.1 was announced for the end of
+  # November 2026, so V21 has no version.
+  lines:
+    source: https://cert-portal.siemens.com/productcert/html/ssa-693808.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "V21"}
+      - {name: "V20", latest: "V20 Update 4"}
+      - {name: "V19", latest: "V19 Update 4"}
+      - {name: "V18", latest: "V18 Update 6"}
+      - {name: "V17", latest: "V17 Update 9"}
+      - {name: "V16", latest: "V16 Update 7"}
 - key: siemens-scalance
   label: Siemens SCALANCE (Switches, Router, WLAN)
   vendor: Siemens
@@ -43,6 +90,10 @@
   kw: [SCALANCE]
   example: "8.2"
   hint: ot
+  cna: [[Siemens, "SCALANCE*"]]
+  models: true
+  # Each family has its own numbers (M-800/SC-600 8.x, W-700 6.x, XCM/XRM 3.x, X-200 5.x), as Siemens' advisories show.
+  no_lines: models
 - key: siemens-sinec-nms
   label: Siemens SINEC NMS
   vendor: Siemens
@@ -51,20 +102,45 @@
   kw: [SINEC NMS]
   example: 4.0 SP1
   hint: ot
+  # Newest fixed versions per line in Siemens' advisories.
+  lines:
+    source: https://cert-portal.siemens.com/productcert/html/ssa-801704.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "4.0", latest: "4.0 SP3"}
+      - {name: "3.0", latest: "3.0 SP1"}
+      - {name: "2.0", latest: "2.0 SP2"}
 - key: rockwell-controllogix
-  label: Rockwell ControlLogix / GuardLogix (Firmware)
+  label: Rockwell ControlLogix / GuardLogix 5580 (Firmware)
   vendor: Rockwell Automation
   cpes: [o:rockwellautomation:controllogix_5580_firmware, o:rockwellautomation:controllogix_5580_process_firmware]
+  cna: [[rockwellautomation, controllogix 5580 firmware], [rockwellautomation, controllogix 5580], [rockwellautomation, controllogix 5580 process firmware], [rockwellautomation, controllogix 5580 process], [Rockwell Automation, "CompactLogix, ControlLogix"], [Rockwell Automation, CompactLogix® 5380 / ControlLogix® 5580], [Rockwell Automation, "ControlLogix® 5580, CompactLogix® 5380, GuardLogix® 5580, Compact GuardLogix® 5380, 1756-EN4TR"], [Rockwell Automation, CompactLogix® 5380 Recovery Image Compact GuardLogix® 5380 Recovery Image CompactLogix® 5480 Recovery Image ControlLogix® 5580 Recovery Image GuardLogix® 5580 Recovery Image]]
   kw: [ControlLogix, GuardLogix]
   example: "35.013"
   hint: ot
+  # The firmware list of a 5580 controller (1756-L81EXT); the major revision is the line.
+  releases: {page: 'https://www.rockwellautomation.com/en-us/products/details.1756-l81ext.html', pattern: '(?m)^\s*(?P<version>\d\d\.\d{3})\s*$', lines: 1}
 - key: rockwell-factorytalk
   label: Rockwell FactoryTalk (View, Linx, AssetCentre)
   vendor: Rockwell Automation
   cpes: [a:rockwellautomation:factorytalk_view, a:rockwellautomation:factorytalk_linx, a:rockwellautomation:factorytalk_assetcentre]
+  cna: [[Rockwell Automation, FactoryTalk View SE], [rockwellautomation, factorytalk view], [rockwellautomation, factorytalk linx], [rockwellautomation, factorytalk assetcentre]]
   kw: [FactoryTalk]
   example: "14.0"
   hint: ot
+  # Rockwell's version history - 16 to 13 are FactoryTalk View and AssetCentre, 6.x is FactoryTalk Linx; patches are
+  # only named after a login.
+  lines:
+    source: https://www.rockwellautomation.com/en-us/products/software/factorytalk/version-history.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "16"}
+      - {name: "15"}
+      - {name: "14"}
+      - {name: "13"}
+      - {name: "6.60"}
+      - {name: "6.50"}
+      - {name: "6.40"}
 - key: schneider-modicon
   label: Schneider Electric Modicon (M340, M580)
   vendor: Schneider Electric
@@ -72,6 +148,15 @@
   kw: [Modicon]
   example: "4.20"
   hint: ot
+  # 4 is the current line of the M580 (SV4.40 in its release notes), 3 that of the M340 and older M580; Schneider's
+  # firmware pages need JavaScript, so the newest versions are left out.
+  lines:
+    source: https://www.se.com/ww/en/work/support/cybersecurity/security-notifications/
+    checked: "2026-12-19"
+    rows:
+      - {name: "4"}
+      - {name: "3"}
+      - {name: "2"}
 - key: schneider-ecostruxure
   label: Schneider Electric EcoStruxure (Control Expert, Machine Expert)
   vendor: Schneider Electric
@@ -80,21 +165,49 @@
   aliases: [Unity Pro]
   example: "16.1"
   hint: ot
+  # Control Expert 16.2 (16, 15 and 14 are its lines) and Machine Expert 2.x from Schneider's security notifications;
+  # hotfix numbers are left out as the download pages need JavaScript.
+  lines:
+    source: https://www.se.com/ww/en/work/support/cybersecurity/security-notifications/
+    checked: "2026-12-19"
+    rows:
+      - {name: "16"}
+      - {name: "15"}
+      - {name: "14"}
+      - {name: "2"}
 - key: phoenix-plcnext
   label: Phoenix Contact PLCnext
   vendor: Phoenix Contact
-  cpes: [o:phoenixcontact:axc_f_2152_firmware, a:phoenixcontact:plcnext_engineer, a:codesys:control_for_plcnext, o:phoenixcontact:plcnext_technology_starterkit_firmware]
+  cpes: [o:phoenixcontact:axc_f_2152_firmware, a:codesys:control_for_plcnext, o:phoenixcontact:plcnext_technology_starterkit_firmware, o:phoenixcontact:plcnext_firmware]
   kw: [PLCnext]
   example: 2025.0.2
   hint: ot
+  # Phoenix Contact's change notes of the AXC F 2152 (January 2026) and its advisories (2026.0.6 fixes VDE-2026-084);
+  # newest 2026.x versions are left out.
+  lines:
+    source: https://www.phoenixcontact.com/de-de/service-und-support/psirt
+    checked: "2026-12-19"
+    rows:
+      - {name: "2026.6"}
+      - {name: "2026.0", lts: true}
+      - {name: "2025.6", latest: "2025.6.0"}
+      - {name: "2025.0", latest: "2025.0.3"}
+      - {name: "2024.6", latest: "2024.6.1"}
+      - {name: "2024.0", latest: "2024.0.16", lts: true}
+      - {name: "2023.0", latest: "2023.0.7", lts: true}
+      - {name: "2022.0", latest: "2022.0.10", lts: true}
 - key: wago-pfc
   label: WAGO PFC100 / PFC200
   vendor: WAGO
   cpes: [o:wago:pfc200_firmware, o:wago:pfc100_firmware, o:wago:750-8212_firmware]
+  cna: [[wago, pfc200 firmware], [wago, pfc200], [wago, pfc100 firmware], [wago, pfc100], [wago, "750-8212"], [WAGO, "PFC100*"], [WAGO, "PFC200*"], [WAGO, "0750-81*"], [WAGO, "0750-82*"], [WAGO, "750-8212 PFC200"]]
   kw: [WAGO, PFC200]
   scheme: fw_index  # the firmware index in brackets (FW28) orders the releases – NVD and WAGO bound by it ("< 22")
   example: 04.06.03(28)
   hint: ot
+  # The index (FW32 = 04.10.06) is the release, read from WAGO's official firmware SDK; the download center needs
+  # JavaScript.
+  releases: {github: 'WAGO/pfc-firmware-sdk-G2', tag: '^FW(?P<version>\d+)(?:\.\d+)?-V?\d\d\.\d\d\.\d\d$', lines: 1}
 - key: beckhoff-twincat
   label: Beckhoff TwinCAT
   vendor: Beckhoff
@@ -102,29 +215,58 @@
   kw: [TwinCAT, Beckhoff]
   example: 3.1.4026.14
   hint: ot
+  # Beckhoff names the builds 4026 (current) and 4024 as release lines; the newest version of a build is only in the
+  # package manager (login), so it is left out.
+  lines:
+    source: https://www.beckhoff.com/en-en/products/automation/twincat/twincat-3-build-4026/
+    checked: "2026-12-19"
+    rows:
+      - {name: "3.1.4026"}
+      - {name: "3.1.4024"}
 - key: moxa
   label: Moxa (NPort, EDS, MXview)
   vendor: Moxa
   cpes: [o:moxa:nport_5150_firmware, o:moxa:eds-g516e_firmware, a:moxa:mxview, o:moxa:nport_5110_firmware, o:moxa:nport_5230_firmware]
+  cna: [[moxa, nport 5150], [moxa, eds-g516e], [moxa, nport 5110], [moxa, nport 5230], [Moxa, "NPort*"]]
+  models: true
   kw: [Moxa]
   hint: ot
+  # Moxa publishes firmware per model series with its own numbers.
+  no_lines: models
 - key: hirschmann
   label: Belden Hirschmann (HiOS, Classic)
   vendor: Belden (Hirschmann)
   cpes: [o:belden:hirschmann_hios]
+  cna: [[belden, hirschmann hios], [Belden, Hirschmann HiOS Switch Platform]]
   kw: [Hirschmann, HiOS]
-  example: 09.4.04
+  example: 10.3.08
   hint: ot
+  # HiOS lines from Belden's advisory PSIRT-6 and the manuals (10.7 is the newest manual); the firmware list needs a
+  # login, so the newest versions are left out.
+  lines:
+    source: https://www.belden.com/security
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.7"}
+      - {name: "10.5"}
+      - {name: "10.3"}
+      - {name: "09.3"}
+      - {name: "09.0"}
+      - {name: "08.7"}
+      - {name: "07.1"}
 - key: codesys
   label: CODESYS Control (Runtime)
   vendor: CODESYS
   cpes: [a:codesys:control_runtime_system_toolkit, a:codesys:runtime_toolkit, a:codesys:control_for_linux_sl, a:codesys:control_win_sl, a:codesys:control_rte_sl, a:codesys:control_for_pfc200_sl]
-  cna: [[CODESYS, CODESYS Control Win (SL)]]
+  cna: [[CODESYS, CODESYS Control Win (SL)], [CODESYS, Control], [CODESYS, Control Win (SL)], [CODESYS, Control RTE (SL)], [CODESYS, Control RTE (for Beckhoff CX) SL], [CODESYS, Runtime Toolkit], [CODESYS, Virtual Control SL]]
   kw: [CODESYS]
   example: 3.5.21.0
   hint: ot
+  # The download list of the CODESYS Development System V3 in the official store; the service pack (3.5.22) is the line.
+  releases: {page: 'https://store.codesys.com/en/codesys.html', pattern: '(?m)^\s*(?P<version>3\.5\.\d+\.\d+)\s*$', lines: 3}
 
 # ---------------------------------------------------------------- added 0.1.45 (Katalog-Erweiterung)
+  line_depth: 1  # two lines of numbers: 3.5 (Win, RTE, Toolkit) and 4 ("Control for … SL") – a row of one says nothing about the other
 - key: phoenix-mguard
   label: "Phoenix Contact mGuard (FL/TC MGUARD)"
   vendor: Phoenix Contact
@@ -134,6 +276,16 @@
   example: "10.5.1"
   hint: per_model
   where: ot_firmware
+  # Lines from Phoenix Contact's mGuard manuals (10.6 is the newest); its firmware pages refuse automated reading, so
+  # the newest versions are left out.
+  lines:
+    source: https://help.mguard.com/pdf/en/mguard10/manual/10.6/110191_en_10.pdf
+    checked: "2026-12-19"
+    rows:
+      - {name: "10.6"}
+      - {name: "10.5"}
+      - {name: "9"}
+      - {name: "8"}
 - key: siemens-sinema-rc
   label: Siemens SINEMA Remote Connect
   vendor: Siemens
@@ -143,6 +295,13 @@
   example: "3.2 SP2"
   hint: ot
   where: ot_firmware
+  # Newest fixed version of the SINEMA Remote Connect Server in Siemens' advisories.
+  lines:
+    source: https://cert-portal.siemens.com/productcert/html/ssa-626856.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "3.2", latest: "3.2 SP4"}
+      - {name: "3.1"}
 - key: siemens-ruggedcom-ros
   label: Siemens RUGGEDCOM ROS
   vendor: Siemens
@@ -152,15 +311,30 @@
   example: "5.9.0"
   hint: per_model
   where: ot_firmware
+  cna: [[Siemens, RUGGEDCOM ROS], [Siemens, "RUGGEDCOM RS*"], [Siemens, "RUGGEDCOM RMC*"], [Siemens, "RUGGEDCOM RP110*"], [Siemens, "RUGGEDCOM M2*"], [Siemens, "RUGGEDCOM M969*"], [Siemens, "RUGGEDCOM i80*"], [siemens, ruggedcom ros rs900], [siemens, ruggedcom ros rs900g], [siemens, ruggedcom ros rsg2100], [siemens, ruggedcom ros rsg2288], [siemens, ruggedcom ros rsg2300], [siemens, ruggedcom ros rsg2488]]
+  excluded_names: [RUGGEDCOM RST2428P]  # SINEC OS; ROX, APE1808, CROSSBOW and RM1224 are not ROS either
+  models: true
+  # Newest fixed versions of ROS in Siemens' advisories (download pages need JavaScript); 4.3 is the line of the older
+  # devices.
+  lines:
+    source: https://cert-portal.siemens.com/productcert/html/ssa-723487.html
+    checked: "2026-12-19"
+    rows:
+      - {name: "5", latest: "5.10.0"}
+      - {name: "4.3", latest: "4.3.11"}
 - key: teltonika-rutos
   label: "Teltonika RutOS (RUT/RUTX)"
   vendor: Teltonika Networks
   cpes: [o:teltonika-networks:rut240_firmware, o:teltonika-networks:rut241_firmware, o:teltonika-networks:rut950_firmware, o:teltonika-networks:rut955_firmware, o:teltonika-networks:rutx11_firmware, o:teltonika-networks:rutx50_firmware, o:teltonika:rut950_firmware, o:teltonika:rut955_firmware]
+  cna: [[teltonika-networks, rut240 firmware], [teltonika-networks, rut240], [teltonika-networks, rut241], [teltonika-networks, rut950], [teltonika-networks, rut955], [teltonika-networks, rutx11], [teltonika-networks, rutx50], [teltonika, rut950], [teltonika, rut955], [Teltonika Networks, RUTOS]]
   kw: [Teltonika, RutOS]
   aliases: [RUT240, RUTX11, RutOS]
   example: "07.06.1"
   hint: per_model
   where: firmware_dashboard
+  # Change log of the RUTX series (RutOS is numbered the same for all current series; RUT2xx/RUT9xx end earlier);
+  # versions without the leading 00 as admins enter them.
+  releases: {page: 'https://wiki.teltonika-networks.com/view/RUTX11_Firmware_Downloads', pattern: 'RUTX_R_00\.(?P<version>\d\d\.\d\d(?:\.\d+)*) \| \d{4}\.\d\d\.\d\d'}
 - key: insys-icom  # no CPE in NVD (checked 2026-11-02)
   label: "INSYS icom OS (Router)"
   vendor: INSYS icom
@@ -169,6 +343,8 @@
   aliases: [icom OS, INSYS]
   hint: nocpe
   where: ot_firmware
+  # The feed of INSYS' icom OS release notes (the page itself needs JavaScript); the major is the line.
+  releases: {page: 'https://icom-os.releasenotes.io/feed', pattern: '(?m)^\s*icom OS (?P<version>\d+\.\d+(?:\.\d+)?)\s*\n\s*https://\S+\s+[A-Z][a-z]{2}, (?P<date>\d{1,2} [A-Z][a-z]{2} \d{4})', lines: 1}
 - key: ewon
   label: "HMS Ewon Flexy / Cosy (Talk2M)"
   vendor: HMS Networks
@@ -178,11 +354,36 @@
   example: "14.9s2"
   hint: per_model
   where: ot_firmware
+  # The newest firmware per device family as HMS lists it (Cosy+ has its own numbers, Flexy and Cosy131 15, Cosy141 and
+  # older 11.3s0).
+  lines:
+    source: https://www.hms-networks.com/support/tech-support/kb-articles/29824150285842-Ewon-Product-List--Firmware-Versions-and-Replacement-Guide
+    checked: "2026-12-19"
+    rows:
+      - {name: "23", latest: "23.1.s3"}
+      - {name: "15", latest: "15.1s0"}
+      - {name: "14"}
+      - {name: "11", latest: "11.3s0"}
 - key: mbconnect24
   label: MB connect line mbCONNECT24
   vendor: MB connect line
   cpes: [a:mbconnectline:mbconnect24]
+  cna: [[MB connect line, mbCONNECT24], [mbconnectline, mbconnect24]]
   kw: [mbCONNECT24, MB connect line]
   aliases: [mbNET, mymbCONNECT24]
   example: "2.16.2"
   where: web_about
+  # The version notices of the mbCONNECT24 / mymbCONNECT24 help desk (2.21.7 of 2026-11-18); the portal moves on
+  # 2026-12-21.
+  lines:
+    source: https://helpdesk.mbconnectline.com/en/527312-240919-New-Firmware-2163
+    checked: "2026-12-19"
+    rows:
+      - {name: "2.21", latest: "2.21.7", released: "2026-07-30"}
+      - {name: "2.20", latest: "2.20.2", released: "2026-03-26"}
+      - {name: "2.19", latest: "2.19.5"}
+      - {name: "2.16", latest: "2.16.3", released: "2024-04-25"}
+      - {name: "2.14", latest: "2.14.2"}
+      - {name: "2.13", latest: "2.13.3"}
+      - {name: "2.12", latest: "2.12.2"}
+      - {name: "2.11", latest: "2.11.2"}

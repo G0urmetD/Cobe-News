@@ -469,6 +469,27 @@ async def test_cap_per_round(mails, monkeypatch):
     assert len(mails.sent) == 2 and "2 neue" in mails.sent[1]["subject"]
 
 
+async def test_a_mail_put_off_by_the_server_is_sent_later(mails, web):
+    """SMTP 4xx (greylisting): nothing was taken – again after the pause; a refusal for good (5xx) is final."""
+    await _switch()
+    a = await _person("anja")
+    await _team([a])
+    await _ways(a, email=True)
+    for error, then in (("deferred", "sent"), ("rejected", "failed")):
+        ev = await _event("panos")
+        mails.fail[:] = [error]
+        await _dispatch()
+        (row,) = await _rows(event_id=ev)
+        assert (row.status, row.error) == ("pending" if then == "sent" else "failed", error)
+        mails.fail.clear()
+        async with db.session() as s:
+            p = await s.get(PersonNotify, a.id)
+            p.state_email = {**p.state_email, "next_try_at": None}
+            await s.commit()
+        await _dispatch()
+        assert (await _rows(event_id=ev))[0].status == then
+
+
 async def test_retry_and_permanent_failure_rules(mails, web):
     await _switch()
     a = await _person("anja")
@@ -590,7 +611,7 @@ async def test_reader_settings_own_only_unavailable_outside_a_team(reader_client
     await _team([reader_client.user, other])
     me = (await reader_client.get("/api/me/vendor-notify")).json()
     assert me["available"] and [p["key"] for p in me["products"]] == ["panos"] and me["products"][0]["teams"] == ["Security"]
-    assert me["allowed"] == {"email": True, "desktop": False, "teams": False}
+    assert me["allowed"] == {"email": True, "desktop": False, "teams": False, "threema": False}
     # no address: e-mail cannot be switched on
     r = await reader_client.put("/api/me/vendor-notify", json={"email_on": True, "kinds": ["vendor_vuln"]})
     assert r.status_code == 409 and r.json()["detail"]["code"] == "no_address"

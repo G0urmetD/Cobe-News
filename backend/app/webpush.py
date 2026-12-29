@@ -41,7 +41,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import db as dbm
-from app import notify
+from app import netaddr, notify
 from app import settings as settings_store
 from app.config import get_config
 from app.crypto import decrypt_str, encrypt_str
@@ -321,8 +321,9 @@ def _urgency(payload: dict) -> str:
     return "high" if SEV_RANK.get(payload.get("severity", ""), 0) >= 3 else "normal"
 
 
-async def send(sub: PushSubscription, payload: dict, key: Vapid) -> None:
-    """One message to one browser; NotifyError from the HTTP layer (rejected = 404/410: the subscription is gone)."""
+async def send(sub: PushSubscription, payload: dict, key: Vapid, wire: netaddr.Wire | None = None) -> None:
+    """One message to one browser; NotifyError from the HTTP layer (rejected = 404/410: the subscription is gone).
+    `wire`: whether it was written, for a caller that cuts it off."""
     check_endpoint(sub.endpoint)  # again: a row from an older version or written by hand
     ua_public, secret = check_keys(sub.p256dh, sub.auth)
     data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
@@ -338,7 +339,7 @@ async def send(sub: PushSubscription, payload: dict, key: Vapid) -> None:
         "Urgency": _urgency(payload),
         "User-Agent": "Cobe-News",
     }
-    await notify.post(sub.endpoint, body, headers, use_proxy=True)
+    await notify.post(sub.endpoint, body, headers, use_proxy=True, wire=wire)
 
 
 def _failed(sub: PushSubscription, exc: notify.NotifyError) -> dict:
@@ -351,17 +352,44 @@ def _failed(sub: PushSubscription, exc: notify.NotifyError) -> dict:
     return {"failures": failures, "last_error": (f"{exc.category}: {exc.detail}" if exc.detail else exc.category)[:200], "last_error_at": now, "next_try_at": now + min(wait, BACKOFF_MAX)}
 
 
-async def send_all(sub: PushSubscription, payloads: list[dict], key: Vapid) -> notify.NotifyError | PushError | None:
+def _unsent(exc: notify.NotifyError) -> notify.NotifyError:
+    """A timeout or a broken connection before the request was written: "refused" (nothing delivered, certainly)."""
+    if exc.maybe is False and exc.category in ("timeout", "connection"):
+        return notify.NotifyError("refused", f"{exc.category} {exc.detail}".strip(), maybe=False)
+    return exc
+
+
+async def send_all(sub: PushSubscription, payloads: list[dict], key: Vapid, done: list[dict] | None = None) -> notify.NotifyError | PushError | None:
     """Sends the messages in order – without touching the database (runs in parallel for many browsers), within
-    SUB_DEADLINE: a slow push service answer holds up this browser, never the others. None: all went out."""
+    SUB_DEADLINE: a slow push service answer holds up this browser, never the others. None: all went out. `done` gets
+    what went out, also when the sending breaks off (cancelled as well): the rest is what this browser still has to get.
+    A message that was written and got no answer may be on its way: it counts as sent – never a second time. One that
+    certainly never reached the push service fails as "refused" (no connection, or a proxy that hangs or hangs up before
+    the request was written) or "proxy" (it said no) – the categories a caller may try again (app/personal.py); "timeout"
+    and "connection" stay for what may have arrived. The given list is left as it is: what went out is in `done`."""
+    done = done if done is not None else []
+    wire = netaddr.Wire()
     try:
         async with asyncio.timeout(SUB_DEADLINE):
-            for p in payloads:
-                await send(sub, p, key)
-    except (notify.NotifyError, PushError) as exc:
+            for payload in payloads:
+                wire.written = False
+                await send(sub, payload, key, wire)
+                wire.written = False
+                done.append(payload)
+    except PushError as exc:
         return exc
+    except notify.NotifyError as exc:
+        if exc.maybe:
+            done.append(payload)
+        return _unsent(exc)
     except TimeoutError:
-        return notify.NotifyError("timeout")
+        if wire.written:
+            done.append(payload)
+        return _unsent(notify.NotifyError("timeout", maybe=wire.written))
+    except asyncio.CancelledError:  # the round's deadline
+        if wire.written:
+            done.append(payload)
+        raise
     return None
 
 
@@ -445,20 +473,22 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
     due = [s for s in subs if s.cursor < top]
     users = {u.id: u for u in await db.scalars(select(User).where(User.id.in_({s.user_id for s in due})))} if due else {}
     sent = failed = 0
-    jobs: list[tuple[PushSubscription, list[dict]]] = []
+    jobs: list[tuple[PushSubscription, list[dict], list[dict]]] = []  # (the browser, what it gets, what went out)
     skip: list[PushSubscription] = []  # nothing to send: their cursor moves on – written after the sending, not before
-    groups: dict[tuple[str, int], list[PushSubscription]] = {}
+    groups: dict[tuple[str, int, tuple[str, ...]], list[PushSubscription]] = {}
     for sub in due:
         user = users.get(sub.user_id)
         if user is None or not user.is_active or not (user.desktop or {}).get("enabled"):
             skip.append(sub)  # switched off (the account or its notifications): nothing piles up for later
             continue
-        groups.setdefault((_choice_key(user.desktop), sub.cursor), []).append(sub)
+        groups.setdefault((_choice_key(user.desktop), sub.cursor, tuple(sub.told or [])), []).append(sub)
     seen: dict = {}
-    for (_choice, cursor), members in groups.items():
+    for (_choice, cursor, told), members in groups.items():
         prefs = users[members[0].user_id].desktop
         await api.load_desktop(db, prefs)
         where = [*api.fresh_filter(), NewsItem.seq > cursor, NewsItem.seq <= top, *api.desktop_filter(prefs)]
+        if told:  # the last round broke off after these: the retry brings the others
+            where.append(NewsItem.id.not_in([uuid.UUID(x) for x in told]))
         rows, total, unlisted_top = await api.arrived(db, where)
         if not rows:
             skip += members
@@ -468,17 +498,17 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
         for sub in members:
             if sub.lang not in by_lang:
                 by_lang[sub.lang] = _round_payloads(rows, total, unlisted_top, hit, sub.lang, seen)
-            jobs.append((sub, by_lang[sub.lang]))
+            jobs.append((sub, by_lang[sub.lang], []))
     gate = asyncio.Semaphore(CONCURRENCY)
 
-    async def one(sub: PushSubscription, payloads: list[dict]) -> notify.NotifyError | PushError | None:
+    async def one(sub: PushSubscription, payloads: list[dict], done: list[dict]) -> notify.NotifyError | PushError | None:
         async with gate:
-            return await send_all(sub, payloads, key)
+            return await send_all(sub, payloads, key, done)
 
     # the HTTP requests in parallel, the database afterwards (one session is never used by two tasks at once) – and
     # nothing pending or open while they run. What is not done by ROUND_DEADLINE is cancelled: a timeout for its browser.
     await dbm.release(db)
-    tasks = [asyncio.create_task(one(s, p)) for s, p in jobs]
+    tasks = [asyncio.create_task(one(*j)) for j in jobs]
     if tasks:
         _done, late = await asyncio.wait(tasks, timeout=ROUND_DEADLINE)
         for t in late:
@@ -489,20 +519,24 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
     # person deleted) while the round was sending is simply no longer there (0 rows) – with the ORM its missing row
     # failed the whole commit and rolled back every other browser's cursor (they got the same pushes again)
     ok_ids, gone_ids, backoff = [], [], []
-    for (sub, _), outcome in zip(jobs, results, strict=True):
+    for (sub, payloads, done), outcome in zip(jobs, results, strict=True):
         ok, values = _after(sub, outcome)
         if ok:
             ok_ids.append(sub.id)
         elif values is None:
             gone_ids.append(sub.id)
         else:
-            backoff.append({"b_id": sub.id, **{f"b_{k}": v for k, v in values.items()}})
+            # the summary comes last: what went out before a failure are stories of their own. Everything went out, the last
+            # one without an answer: the failure is noted, nothing is left for the retry
+            all_out = len(done) == len(payloads)
+            told = [] if all_out else [*(sub.told or []), *sorted(p["id"] for p in done)]
+            backoff.append({"b_id": sub.id, "b_told": told, "b_cursor": top if all_out else sub.cursor, **{f"b_{k}": v for k, v in values.items()}})
         sent, failed = sent + ok, failed + (not ok)
     if skip:
-        await db.execute(update(PushSubscription).where(PushSubscription.id.in_([s.id for s in skip])).values(cursor=top))
+        await db.execute(update(PushSubscription).where(PushSubscription.id.in_([s.id for s in skip])).values(cursor=top, told=[]))
     if ok_ids:
         await db.execute(
-            update(PushSubscription).where(PushSubscription.id.in_(ok_ids)).values(failures=0, last_error=None, next_try_at=None, last_ok_at=datetime.now(UTC), cursor=top)
+            update(PushSubscription).where(PushSubscription.id.in_(ok_ids)).values(failures=0, last_error=None, next_try_at=None, last_ok_at=datetime.now(UTC), cursor=top, told=[])
         )
     if gone_ids:
         await db.execute(delete(PushSubscription).where(PushSubscription.id.in_(gone_ids)))
@@ -511,7 +545,7 @@ async def dispatch(db: AsyncSession) -> dict[str, int]:
         await db.execute(
             update(t)
             .where(t.c.id == bindparam("b_id"))
-            .values(failures=bindparam("b_failures"), last_error=bindparam("b_last_error"), last_error_at=bindparam("b_last_error_at"), next_try_at=bindparam("b_next_try_at")),
+            .values(failures=bindparam("b_failures"), last_error=bindparam("b_last_error"), last_error_at=bindparam("b_last_error_at"), next_try_at=bindparam("b_next_try_at"), told=bindparam("b_told"), cursor=bindparam("b_cursor")),
             backoff,
         )
     await db.commit()

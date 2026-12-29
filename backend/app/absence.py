@@ -5,8 +5,11 @@ _deputy_routes) – the person gets nothing of them unless "also to me". Watched
 - **The deputy** is an active account, not the person, and a member of a team that gives the person at least one product
   (checked when set, and per event: a product of a team the deputy is not in stays with the person).
 - **No chains**: a deputy away themselves passes nothing on – the person gets it (and sees a hint).
-- **Time that has passed is never changed**: a running absence is ended now or split (another deputy, "also to me"
-  changed: the old part ends now, the new one starts now) – who got an event stays who gets it, nobody gets the
+- **Whose filter decides** (`ignore_deputy_filter`, chosen with the absence, on by default): on – the absent person's
+  filter (systems, severity, kinds) for what the deputy gets for them, the deputy's is not applied; off – the deputy's,
+  and what it refuses stays with the person. The deputy's mutes always count: their decision, nobody else is told.
+- **Time that has passed is never changed**: a running absence is ended now or split (another deputy, "also to me" or
+  the filter choice changed: the old part ends now, the new one starts now; a later start is refused – end it first) – who got an event stays who gets it, nobody gets the
   absence's events again afterwards. A planned one is changed or deleted freely. The end comes by itself.
 - Dates are whole days in the person's time zone (their quiet hours' zone, else Europe/Berlin): from 00:00 of the first
   to 24:00 of the last day; a start in the past is now (nothing old goes to the deputy).
@@ -88,7 +91,7 @@ async def deputies(db: AsyncSession, user_id: uuid.UUID, q: str = "", team_id: u
     return [{"id": str(uid), "username": un, "display_name": dn or un, "teams": sorted(ts or [], key=str.lower)} for uid, un, dn, ts in rows]
 
 
-async def put(db: AsyncSession, user_id: uuid.UUID, start: date, end: date, deputy_id: uuid.UUID, also_me: bool, *, team_id: uuid.UUID | None = None) -> PersonAbsence:
+async def put(db: AsyncSession, user_id: uuid.UUID, start: date, end: date, deputy_id: uuid.UUID, also_me: bool, *, ignore_deputy_filter: bool = True, team_id: uuid.UUID | None = None) -> PersonAbsence:
     """Set the person's absence (checked; not committed)."""
     now = datetime.now(UTC)
     if end < start or (end - start).days >= MAX_DAYS:
@@ -98,18 +101,23 @@ async def put(db: AsyncSession, user_id: uuid.UUID, start: date, end: date, depu
         raise AbsenceError("absence_past")
     if not await deputy_ok(db, user_id, deputy_id, team_id):
         raise AbsenceError("deputy_not_in_team")
-    starts = max(starts, now)
+    later, starts = starts > now, max(starts, now)
+    chosen = {"deputy_id": deputy_id, "also_me": also_me, "ignore_deputy_filter": ignore_deputy_filter}
     cur = await current(db, user_id, now)
     if cur is None:
-        cur = PersonAbsence(user_id=user_id, deputy_id=deputy_id, starts_at=starts, ends_at=ends, also_me=also_me, created_at=now)
+        cur = PersonAbsence(user_id=user_id, starts_at=starts, ends_at=ends, created_at=now, **chosen)
         db.add(cur)
     elif cur.starts_at > now:  # planned: changed freely
-        cur.starts_at, cur.ends_at, cur.deputy_id, cur.also_me = starts, ends, deputy_id, also_me
-    elif cur.deputy_id == deputy_id and cur.also_me == also_me:
+        cur.starts_at, cur.ends_at = starts, ends
+        for k, v in chosen.items():
+            setattr(cur, k, v)
+    elif later:  # away now – a later absence cannot replace the rest of this one unnoticed
+        raise AbsenceError("absence_running", 409)
+    elif all(getattr(cur, k) == v for k, v in chosen.items()):
         cur.ends_at = ends  # running: only the end moves (the start stays – that time has passed)
-    else:  # running with another deputy or "also to me": the old part ends now, the new one starts now
+    else:  # running with another deputy, "also to me" or filter choice: the old part ends now, the new one starts now
         cur.ends_at = now
-        cur = PersonAbsence(user_id=user_id, deputy_id=deputy_id, starts_at=now, ends_at=ends, also_me=also_me, created_at=now)
+        cur = PersonAbsence(user_id=user_id, starts_at=now, ends_at=ends, created_at=now, **chosen)
         db.add(cur)
     await db.flush()
     return cur
@@ -136,7 +144,9 @@ def _days(a: PersonAbsence, tz: str) -> tuple[str, str]:
 
 async def views(db: AsyncSession, user_ids: list[uuid.UUID], now: datetime | None = None) -> dict[uuid.UUID, dict]:
     """Per person their running or planned absence for the UI: dates (own zone), the deputy, whether the deputy is away
-    then too (nothing is passed on – the person gets it)."""
+    then too or has no way a message can take now (`deputy_no_way`) – then nothing is passed on, the person gets it."""
+    from app import personal  # personal → quiet, teams …: imported when used
+
     now = now or datetime.now(UTC)
     if not user_ids:
         return {}
@@ -150,6 +160,7 @@ async def views(db: AsyncSession, user_ids: list[uuid.UUID], now: datetime | Non
         )
     )
     deps = sorted({a.deputy_id for a, *_ in rows})
+    reach = await personal.reachable(db, deps)
     theirs: dict[uuid.UUID, list[PersonAbsence]] = {}
     if deps:
         for d in await db.scalars(select(PersonAbsence).where(PersonAbsence.user_id.in_(deps), PersonAbsence.ends_at > now)):
@@ -168,14 +179,16 @@ async def views(db: AsyncSession, user_ids: list[uuid.UUID], now: datetime | Non
             "ends_at": a.ends_at.isoformat(),
             "running": a.starts_at <= now,
             "also_me": a.also_me,
+            "ignore_deputy_filter": a.ignore_deputy_filter,
             "deputy": {"id": str(a.deputy_id), "username": username, "display_name": display or username, "active": bool(active)},
             "deputy_absent": bool(overlap),
+            "deputy_no_way": a.deputy_id not in reach,
         }
     return out
 
 
 async def covering(db: AsyncSession, deputy_id: uuid.UUID) -> list[dict]:
-    """For whom this person stands in now or later (their names and dates) – the deputy's own view."""
+    """For whom this person stands in now or later (their names and dates, whose filter decides) – the deputy's own view."""
     now = datetime.now(UTC)
     rows = await db.execute(
         select(PersonAbsence, User.username, User.display_name)
@@ -187,6 +200,6 @@ async def covering(db: AsyncSession, deputy_id: uuid.UUID) -> list[dict]:
     out = []
     for a, username, display in rows:
         first, last = _days(a, tz)
-        out.append({"name": display or username, "start": first, "end": last, "running": a.starts_at <= now})
+        out.append({"name": display or username, "start": first, "end": last, "running": a.starts_at <= now, "ignore_deputy_filter": a.ignore_deputy_filter})
     return out
 

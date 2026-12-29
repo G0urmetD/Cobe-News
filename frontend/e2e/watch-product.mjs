@@ -176,15 +176,13 @@ async function pages(browser, combo) {
   await r.page.goto(`${BASE}/watch`)
   await settle(r.page)
   await scrollCheck(r.page, tag, "by product", SHOTS && `${lang}-${width}-${theme}-watch_by_product`)
-  const titles = await r.page
-    .locator("section[id^=watch-group-] h3")
-    .evaluateAll((els) =>
-      els.map((e) => ({
-        w: Math.round(e.getBoundingClientRect().width),
-        row: Math.round(e.parentElement.getBoundingClientRect().width),
-        lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)),
-      })),
-    )
+  const titles = await r.page.locator("section[id^=watch-group-] h3").evaluateAll((els) =>
+    els.map((e) => ({
+      w: Math.round(e.getBoundingClientRect().width),
+      row: Math.round(e.parentElement.getBoundingClientRect().width),
+      lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)),
+    })),
+  )
   check(`${tag}: no group title squeezed (half its header wide, or at most two lines)`, titles.length === 4 && titles.every((x) => x.w >= x.row / 2 || x.lines <= 2), { titles })
   check(`${tag} pages: no page or console errors`, r.errors.length === 0, r.errors.slice(0, 3))
   await r.ctx.close()

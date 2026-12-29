@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { AlertTriangle, CalendarClock, Loader2, Search, UserRound, X } from "lucide-react"
+import { CalendarClock16Regular } from "@fluentui/react-icons/headless/svg/calendar-clock"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
+import { Person16Regular } from "@fluentui/react-icons/headless/svg/person"
+import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
+import { Warning16Regular } from "@fluentui/react-icons/headless/svg/warning"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Explained } from "@/components/cobe/explained"
 import { Field, ToggleRow } from "@/components/cobe/form"
 import { Term } from "@/components/cobe/glossary"
+import { MessageBar, Note } from "@/components/cobe/common"
 import { api } from "@/lib/api"
 import {
   type AbsenceView,
@@ -19,7 +25,9 @@ import {
   URGENT_KINDS,
   type UrgentKind,
   WEEKDAYS,
+  absenceKey,
   absenceValid,
+  deputyOut,
   scheduleValid,
   showDate,
   today,
@@ -90,7 +98,7 @@ export function QuietPart({ initial }: { initial: PersonalNotify }) {
   return (
     <>
       <SheetBody>
-        <section className="rounded-lg border px-3" aria-label={t("delivery.quiet.title")}>
+        <section className="border-y" aria-label={t("delivery.quiet.title")}>
           <ToggleRow label={t("delivery.quiet.title")} description={t("delivery.quiet.hint")} checked={v.quiet} onCheckedChange={(x) => setV({ ...v, quiet: x })}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t("delivery.quiet.from")}>
@@ -116,8 +124,8 @@ export function QuietPart({ initial }: { initial: PersonalNotify }) {
           </div>
         </section>
 
-        <section className="rounded-lg border px-3" aria-labelledby="delivery-urgent">
-          <p id="delivery-urgent" className="pt-3 text-sm font-medium">
+        <section className="border-y" aria-labelledby="delivery-urgent">
+          <p id="delivery-urgent" className="pt-3 text-sm font-semibold">
             <Explained label={t("delivery.urgent.title")} text={t("delivery.urgent.explain")} />
           </p>
           <div className="divide-y">
@@ -127,12 +135,13 @@ export function QuietPart({ initial }: { initial: PersonalNotify }) {
           </div>
         </section>
 
-        <section className="rounded-lg border px-3" aria-labelledby="delivery-ways">
-          <p id="delivery-ways" className="pt-3 text-sm font-medium">
+        <section className="border-y" aria-labelledby="delivery-ways">
+          <p id="delivery-ways" className="pt-3 text-sm font-semibold">
             <Explained label={t("delivery.mode.title")} text={t("delivery.mode.explain")} />
           </p>
           <div className="divide-y">
-            {PERSONAL_WAYS.map((w) => (
+            {/* Threema only where it can be used (an admin allows it and the Gateway is set up) – or still collected */}
+            {PERSONAL_WAYS.filter((w) => w !== "threema" || initial.allowed.threema || !!v.daily.threema).map((w) => (
               <div key={w} className="flex flex-wrap items-end justify-between gap-3 py-3">
                 <span className="text-sm">{t(`personal.${w}.title`)}</span>
                 <span className="flex flex-wrap items-center gap-2">
@@ -152,7 +161,9 @@ export function QuietPart({ initial }: { initial: PersonalNotify }) {
               </div>
             ))}
           </div>
-          {!initial.allowed.desktop && !initial.allowed.email && !initial.allowed.teams && <p className="pb-3 text-xs text-muted-foreground">{t("delivery.mode.noWay")}</p>}
+          {!initial.allowed.desktop && !initial.allowed.email && !initial.allowed.teams && !initial.allowed.threema && (
+            <p className="pb-3 text-xs text-muted-foreground">{t("delivery.mode.noWay")}</p>
+          )}
         </section>
       </SheetBody>
       <SheetActions>
@@ -180,13 +191,13 @@ export function DeputyPicker({ url, value, onChange }: { url: string; value: Per
   return (
     <div className="flex flex-wrap items-center gap-2">
       {value ? (
-        <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-secondary py-0.5 pr-0.5 pl-2 text-sm font-medium">
-          <UserRound className="size-3.5 text-muted-foreground" />
+        <span className="inline-flex max-w-full items-center gap-1 rounded-sm border bg-surface-2 py-0.5 pr-0.5 pl-2 text-sm">
+          <Person16Regular className="size-3.5 text-muted-foreground" />
           <span className="min-w-0 truncate" title={value.username}>
             {value.display_name}
           </span>
           <Button variant="ghost" size="icon-xs" aria-label={t("delivery.absence.clearDeputy")} onClick={() => onChange(null)}>
-            <X />
+            <Dismiss16Regular />
           </Button>
         </span>
       ) : (
@@ -195,16 +206,16 @@ export function DeputyPicker({ url, value, onChange }: { url: string; value: Per
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button variant="outline" size="sm">
-            <Search /> {value ? t("delivery.absence.otherDeputy") : t("delivery.absence.pickDeputy")}
+            <Search16Regular /> {value ? t("delivery.absence.otherDeputy") : t("delivery.absence.pickDeputy")}
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" collisionPadding={12} className="w-[min(22rem,calc(100vw-2rem))] p-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("teams.members.search")} aria-label={t("teams.members.search")} className="pl-8" autoFocus />
           </div>
           {!found.data ? (
-            <Loader2 className="mx-auto my-2 size-4 animate-spin text-muted-foreground" />
+            <SpinnerIos16Regular className="mx-auto my-2 size-4 animate-spin text-muted-foreground" />
           ) : options.length === 0 ? (
             <p className="px-1 py-2 text-xs text-muted-foreground">{t("delivery.absence.noCandidates")}</p>
           ) : (
@@ -219,7 +230,7 @@ export function DeputyPicker({ url, value, onChange }: { url: string; value: Per
                       onChange({ id: d.id, username: d.username, display_name: d.display_name })
                       setOpen(false)
                     }}
-                    className="w-full px-2.5 py-1.5 text-left hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
+                    className="w-full px-2.5 py-1.5 text-left outline-none hover:bg-hover focus-visible:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   >
                     <span className="block truncate text-sm">{d.display_name}</span>
                     <span className="block truncate text-[11px] text-muted-foreground">
@@ -247,19 +258,22 @@ export function AbsenceLine({ a, name }: { a: AbsenceView; name?: string }) {
   return (
     <span className="block">
       <span className="inline-flex items-center gap-1">
-        <CalendarClock className="size-3.5 shrink-0" /> {text}
+        <CalendarClock16Regular className="size-3.5 shrink-0" /> {text}
         {a.also_me && ` · ${t("delivery.absence.alsoMeShort")}`}
       </span>
-      {(a.deputy_absent || !a.deputy.active) && (
+      <span className="block" data-absence-filter>
+        {t(a.ignore_deputy_filter ? "delivery.absence.ignoreFilterOn" : "delivery.absence.ignoreFilterOff")}
+      </span>
+      {deputyOut(a) && (
         <span className="mt-0.5 flex items-center gap-1 text-warning" role="status">
-          <AlertTriangle className="size-3.5 shrink-0" /> {t("delivery.absence.deputyAway", { name: name ?? t("delivery.absence.you") })}
+          <Warning16Regular className="size-3.5 shrink-0" /> {t("delivery.absence.deputyAway", { name: name ?? t("delivery.absence.you") })}
         </span>
       )}
     </span>
   )
 }
 
-type AbsenceForm = { start: string; end: string; deputy: PersonRefLite | null; also_me: boolean }
+type AbsenceForm = { start: string; end: string; deputy: PersonRefLite | null; also_me: boolean; ignore_deputy_filter: boolean }
 
 /** The form of an absence – the person's own or a member's (an admin in the team drawer): its save and end URLs. */
 export function AbsenceEditor({
@@ -282,8 +296,8 @@ export function AbsenceEditor({
 }) {
   const { t } = useTranslation()
   const first: AbsenceForm = current
-    ? { start: current.start, end: current.end, deputy: current.deputy, also_me: current.also_me }
-    : { start: today(), end: today(), deputy: null, also_me: false }
+    ? { start: current.start, end: current.end, deputy: current.deputy, also_me: current.also_me, ignore_deputy_filter: current.ignore_deputy_filter }
+    : { start: today(), end: today(), deputy: null, also_me: false, ignore_deputy_filter: true }
   const [v, setV] = useState<AbsenceForm>(first)
   const [busy, setBusy] = useState(false)
   const dirty = JSON.stringify(v) !== JSON.stringify(first)
@@ -292,7 +306,7 @@ export function AbsenceEditor({
     if (!v.deputy) return
     setBusy(true)
     try {
-      await api.put(absenceUrl, { start: v.start, end: v.end, deputy_id: v.deputy.id, also_me: v.also_me })
+      await api.put(absenceUrl, { start: v.start, end: v.end, deputy_id: v.deputy.id, also_me: v.also_me, ignore_deputy_filter: v.ignore_deputy_filter })
       toast.success(t("common.saved"))
       onSaved()
     } catch (e) {
@@ -318,7 +332,7 @@ export function AbsenceEditor({
       <SheetBody>
         {intro}
         {current && (
-          <div className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+          <div className="text-xs text-muted-foreground">
             <AbsenceLine a={current} />
           </div>
         )}
@@ -334,7 +348,13 @@ export function AbsenceEditor({
         <Field label={<Explained label={t("delivery.absence.deputy")} text={t("delivery.absence.deputyExplain")} />}>
           <DeputyPicker url={deputiesUrl} value={v.deputy} onChange={(d) => setV({ ...v, deputy: d })} />
         </Field>
-        <div className="rounded-lg border px-3">
+        <div className="divide-y border-y">
+          <ToggleRow
+            label={t("delivery.absence.ignoreFilter")}
+            description={t("delivery.absence.ignoreFilterHint")}
+            checked={v.ignore_deputy_filter}
+            onCheckedChange={(x) => setV({ ...v, ignore_deputy_filter: x })}
+          />
           <ToggleRow
             label={alsoMeLabel ?? t("delivery.absence.alsoMe")}
             description={t("delivery.absence.alsoMeHint")}
@@ -342,7 +362,7 @@ export function AbsenceEditor({
             onCheckedChange={(x) => setV({ ...v, also_me: x })}
           />
         </div>
-        <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">{t("delivery.absence.rules")}</p>
+        <Note>{t("delivery.absence.rules")}</Note>
       </SheetBody>
       <SheetActions>
         <span className="flex flex-wrap gap-2">
@@ -371,24 +391,24 @@ export function AbsencePart({ initial }: { initial: PersonalNotify }) {
     <>
       <p className="text-xs leading-relaxed text-muted-foreground">{t("delivery.absence.hint")}</p>
       {initial.covering.length > 0 && (
-        <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs" role="status">
-          <p className="font-medium">{t("delivery.absence.coveringTitle")}</p>
-          <ul className="mt-1 space-y-0.5">
+        <MessageBar kind="info" role="status" title={t("delivery.absence.coveringTitle")}>
+          <ul className="space-y-0.5">
             {initial.covering.map((c) => (
               <li key={`${c.name}-${c.start}`}>
                 {c.running
                   ? t("delivery.absence.coveringNow", { name: c.name, end: showDate(c.end, i18n.language) })
                   : t("delivery.absence.coveringLater", { name: c.name, start: showDate(c.start, i18n.language), end: showDate(c.end, i18n.language) })}
+                {` · ${t(c.ignore_deputy_filter ? "delivery.absence.coveringFilterOn" : "delivery.absence.coveringFilterOff")}`}
               </li>
             ))}
           </ul>
-        </div>
+        </MessageBar>
       )}
     </>
   )
   return (
     <AbsenceEditor
-      key={JSON.stringify(initial.absence)}
+      key={absenceKey(initial.absence)}
       current={initial.absence}
       deputiesUrl="/api/me/vendor-notify/deputies"
       absenceUrl="/api/me/vendor-notify/absence"
@@ -424,12 +444,12 @@ export function WeeklyPart({ initial }: { initial: PersonalNotify }) {
       <SheetBody>
         <p className="text-xs leading-relaxed text-muted-foreground">{t("delivery.weekly.hint")}</p>
         {w.teams.length === 0 ? (
-          <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("delivery.weekly.noTeam")}</p>
+          <Note>{t("delivery.weekly.noTeam")}</Note>
         ) : (
-          <ul className="space-y-1 rounded-lg border p-3 text-sm">
+          <ul className="divide-y border-y text-sm">
             {w.teams.map((x) => (
-              <li key={x.team}>
-                <span className="font-medium">{x.team}</span>{" "}
+              <li key={x.team} className="py-2">
+                <span className="font-semibold">{x.team}</span>{" "}
                 <span className="text-muted-foreground">
                   {t("delivery.weekly.when", { day: t(`delivery.day.${WEEKDAYS[x.weekday] ?? "monday"}`), at: x.at, tz: x.tz.replace(/_/g, " ") })}
                 </span>
@@ -437,8 +457,8 @@ export function WeeklyPart({ initial }: { initial: PersonalNotify }) {
             ))}
           </ul>
         )}
-        {!w.smtp_ready && <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">{t("delivery.weekly.noSmtp")}</p>}
-        <div className="rounded-lg border px-3">
+        {!w.smtp_ready && <MessageBar>{t("delivery.weekly.noSmtp")}</MessageBar>}
+        <div className="border-y">
           <ToggleRow
             label={t("delivery.weekly.toggle")}
             description={w.address_ok ? t("delivery.weekly.toggleHint") : t("personal.email.noAddress")}
@@ -483,8 +503,8 @@ export function TeamWeeklyPart({ team, settings }: { team: Team; settings: Teams
     <>
       <SheetBody>
         <p className="text-xs leading-relaxed text-muted-foreground">{t("delivery.teamWeekly.hint")}</p>
-        {!settings.smtp_ready && <p className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs">{t("delivery.weekly.noSmtp")}</p>}
-        <div className="rounded-lg border px-3">
+        {!settings.smtp_ready && <MessageBar>{t("delivery.weekly.noSmtp")}</MessageBar>}
+        <div className="border-y">
           <ToggleRow
             label={t("delivery.teamWeekly.toggle")}
             description={t("delivery.teamWeekly.toggleHint")}
@@ -514,10 +534,10 @@ export function TeamWeeklyPart({ team, settings }: { team: Team; settings: Teams
         <Field label={t("delivery.tz")}>
           <ZoneSelect value={v.tz} onChange={(x) => setV({ ...v, tz: x })} />
         </Field>
-        <p className="rounded-lg bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
+        <Note>
           {t("delivery.teamWeekly.recipients", { count: w.recipients })}
           {w.last_week && ` ${t("delivery.teamWeekly.last", { week: w.last_week })}`}
-        </p>
+        </Note>
         <p className="text-xs leading-relaxed text-muted-foreground">{t("delivery.teamWeekly.content")}</p>
       </SheetBody>
       <SheetActions>

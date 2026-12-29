@@ -40,7 +40,7 @@ def test_bundled_catalogue_loads():
     # an entry without label only patches an endoflife.date product
     assert by["rhel"] == {"key": "rhel", "label": None, "vendor": "Red Hat", "category": "os", "cpes": [], "scheme": "distro", "hint": "distro"}
     # … and may name its vendor (endoflife.date names none: the catalogue would take the label's first word or the CPE's)
-    assert by["redhat-satellite"] == {"key": "redhat-satellite", "label": None, "vendor": "Red Hat", "category": by["redhat-satellite"]["category"], "cpes": []}
+    assert by["redhat-satellite"] == {"key": "redhat-satellite", "label": None, "vendor": "Red Hat", "category": by["redhat-satellite"]["category"], "cpes": ["a:redhat:satellite"]}
     # NVD's escaped characters survive YAML
     assert "a:veeam:veeam_backup_\\&_replication" in by["veeam-backup-and-replication"]["cpes"]
     for c in cat.categories:
@@ -66,7 +66,7 @@ def test_check_command(capsys):
         ("products/backup.yaml", "where: veeam_br", "where: nowhere", "where 'nowhere' has no text"),
         ("products/firewall.yaml", "- key: panorama", "- key: panos", "product 'panos' (entry 2): key already used in products/firewall.yaml"),
         ("products/firewall.yaml", "- key: panorama\n  label: Panorama\n  vendor: Palo Alto Networks", "- key: panorama\n  label: Panorama", "vendor is missing"),
-        ("products/os.yaml", "- key: rhel\n  vendor: Red Hat\n  scheme: distro", "- key: rhel\n  kw: [RHEL]\n  scheme: distro", "without a label only aliases, belongs, cpe_editions, cpes, hint"),
+        ("products/os.yaml", "- key: rhel\n  vendor: Red Hat\n  scheme: distro", "- key: rhel\n  kw: [RHEL]\n  scheme: distro", "without a label only aliases, belongs, cna, cpe_editions, cpe_lines, cpes, eol, excluded_names, hint"),
         ("products/cloud.yaml", "cloud: true", 'cloud: "true"', "cloud: Input should be a valid boolean"),
         ("categories.yaml", "    en: Firewalls & VPN\n", "", "categories.yaml: categories.0.en: Field required"),
         ("categories.yaml", "icon: brick-wall", "icon: no-such-icon", "categories.yaml"),
@@ -114,6 +114,8 @@ def test_schema_files_are_current():
 
 def test_every_file_points_to_its_schema():
     for f in [*catalog_data.DIR.glob("*.yaml"), *catalog_data.DIR.glob("products/*.yaml")]:
+        if f.name in ("nvd_reviewed.yaml", "corrections.yaml"):
+            continue  # read by the check only (app/catalog_nvd.py) / checked by tests/test_catalog_corrections.py
         first = f.read_text().splitlines()[0]
         m = re.fullmatch(r"# yaml-language-server: \$schema=(\S+)", first)
         assert m and (f.parent / m.group(1)).resolve().is_file(), f

@@ -49,6 +49,7 @@ def computed(monkeypatch):
 async def test_after_a_change_for_all_the_previous_views_are_shown_until_the_new_ones_are_ready(admin_client, computed, monkeypatch):
     seen, slow = computed
     await _setup(admin_client)
+    seen.clear()  # entering a version reads the view (the versions the records name)
     first = (await admin_client.get("/api/vendor/badge")).json()
     assert first["affected"] == 2 and sorted(seen) == ["gitlab", "panos"]
     seen.clear()

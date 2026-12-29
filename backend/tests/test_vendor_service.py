@@ -535,3 +535,24 @@ async def test_related_news_cache_drops_the_least_recently_used():
     keys = [k[0] for k in vendor._related]
     assert len(keys) == vendor.RELATED_CACHE and keys[-1] == products[0]["key"] and products[1]["key"] not in keys and products[-1]["key"] in keys
     assert vendor._pg_word("C++") == r"(^|[^[:alnum:]_-])(C\+\+)($|[^[:alnum:]_-])"
+
+
+async def test_an_advisory_of_a_known_and_a_new_cve_is_told(admin_client, sites):
+    """One CVE told last week, an advisory of it and a second one today: news because of the second. The second's own
+    record after that: said already."""
+    await _follow(admin_client, "panos", "11.2.4-h23")
+    await _round()
+
+    async def store(*records) -> int:  # noqa: ANN002
+        async with db.session() as s:
+            await vendor.store(s, list(records), vendor.build_index())
+            return await vendor.evaluate_events(s)
+
+    assert await store(_fresh_pan("CVE-2026-9911", "< 11.2.4-h30", ">= 11.2.4-h30")) == 1
+    two = _fresh_pan("PAN-SA-2026-0042", "< 11.2.4-h40", ">= 11.2.4-h40") | {"cves": ["CVE-2026-9911", "CVE-2026-9922"], "title": "PAN-OS: a second hole"}
+    assert await store(two) == 1
+    assert await store(_fresh_pan("CVE-2026-9922", "< 11.2.4-h40", ">= 11.2.4-h40")) == 0
+    assert await store() == 0
+    async with db.session() as s:
+        evs = list(await s.scalars(select(VendorEvent).where(VendorEvent.product == "panos", VendorEvent.baseline.is_(False)).order_by(VendorEvent.n)))
+    assert [e.data["ident"] for e in evs] == ["CVE-2026-9911", "PAN-SA-2026-0042"]

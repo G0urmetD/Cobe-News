@@ -24,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
-from app import __version__, activity_api, api_tokens, api_v1, audit, audit_api, bodylimit, calendar_feed, catalog_check, crypto, cve_watch, db, delivery_log, metrics, notify, passkeys_api, personal, preload, reader, restore_test, sessions_api, source_health, sqlite_import, suspicious, teams, tls, update_check, vendor, webpush
+from app import __version__, activity_api, api_tokens, api_v1, audit, audit_api, bodylimit, calendar_feed, catalog_check, crypto, cve_watch, db, delivery_log, metrics, notify, passkeys_api, personal, preload, reader, restore_test, sessions_api, source_health, sqlite_import, suspicious, teams, threema, threema_api, tls, update_check, vendor, webpush
 from app import news as news_svc
 from app.admin_api import router as admin_router
 from app.api import router
@@ -177,6 +177,7 @@ class FetchLoop:
                 await _step("prune", self._prune)
                 await _step("sessions", self._sessions)
                 await _step("directory sync", self._directory)
+            await _step("threema credits", self._threema_credits)  # it knows itself when they are due (check_credits)
 
     @staticmethod
     async def _audit_seal() -> None:
@@ -294,6 +295,12 @@ class FetchLoop:
         if out.get("audit"):
             log.info("audit: %s entries past the retention removed", out["audit"])
         return out
+
+    @staticmethod
+    async def _threema_credits() -> None:
+        """The Threema Gateway's credits asked every few hours while it is on – a warning below the threshold."""
+        async with db.session() as s:
+            await threema.check_credits(s)
 
     async def _sessions(self) -> None:
         async with db.session() as s:
@@ -466,6 +473,8 @@ def create_app() -> FastAPI:
     app.include_router(sessions_api.router)
     app.include_router(sessions_api.admin_router)
     app.include_router(admin_router)
+    app.include_router(threema_api.router)  # the Threema Gateway and a channel's recipients (0.1.61)
+    app.include_router(threema_api.me)
     app.include_router(notify_router)
     app.include_router(delivery_log_router)
     app.include_router(push_router)

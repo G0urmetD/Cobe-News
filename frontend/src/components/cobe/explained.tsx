@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "react"
-import { Info } from "lucide-react"
+import { Info16Regular } from "@fluentui/react-icons/headless/svg/info"
 import { useFieldLabelText } from "@/components/ui/field-context"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
@@ -17,7 +17,7 @@ export function Explained({ label, text }: { label: React.ReactNode; text: strin
       <span id={field?.id}>{label}</span>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Info className="size-3.5 cursor-help text-muted-foreground" tabIndex={0} aria-label={text} />
+          <Info16Regular className="size-3.5 cursor-help text-muted-foreground" tabIndex={0} aria-label={text} />
         </TooltipTrigger>
         <TooltipContent className="max-w-xs leading-relaxed">{text}</TooltipContent>
       </Tooltip>

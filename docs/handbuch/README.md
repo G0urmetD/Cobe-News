@@ -1,6 +1,6 @@
 # Handbuch – Format der Kapitel
 
-Die Seite **Dokumentation** in der App (Benutzermenü → *Dokumentation*, Adresse `/docs/<kapitel>#<abschnitt>`) zeigt
+Die Seite **Dokumentation** in der App (Kontomenü oben rechts → *Dokumentation*, Adresse `/docs/<kapitel>#<abschnitt>`) zeigt
 die Markdown-Dateien in diesem Ordner. Sie kommen mit dem Image (`Dockerfile`: `/srv/handbuch`), der Server liefert sie
 über `GET /api/docs` aus (`backend/app/docs.py`) und filtert dabei, was nur Admins sehen dürfen. Gerendert wird mit
 einem kleinen eigenen Renderer (`frontend/src/lib/docs-markdown.ts`) – kein HTML aus den Dateien, keine fremde Bibliothek.
@@ -60,7 +60,7 @@ Nicht erlaubt: HTML (`<b>`, `<br>` …), spitze Klammern außerhalb von `code`, 
 Geheimnisse.
 
 **Fachbegriffe** (`term:…`): `kev euvd psirt cpe cvss eol hotfix lts epss ssvc tlp osv csaf revision ical bearer scope
-openapi prometheus webhook` (Glossar der App, `glossary.*`) und
+openapi prometheus webhook passkey webauthn cna` (Glossar der App, `glossary.*`) und
 `totp ldaps starttls basedn binddn oidc tenant clientid clientsecret redirecturi adminconsent groupclaim hmac webhook rss
 smtp cron fqdn hsts reverseproxy cidr csaf nvd envfile vapid pkce upn conditionalaccess groupsoverage releaseline
 masterkey ssrf san pfx cvelist` (Texte in `frontend/src/i18n/docs.de.ts`/`docs.en.ts`, `docs.term.*`).

@@ -1,4 +1,5 @@
 import { createElement } from "react"
+import { MemoryRouter } from "react-router"
 import { renderToStaticMarkup } from "react-dom/server"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import i18n from "i18next"
@@ -24,7 +25,12 @@ function render(data: Changelog, update?: UpdateStatus): string {
   qc.setQueryData(["changelog"], data)
   if (update) qc.setQueryData(UPDATE_KEY, update)
   return renderToStaticMarkup(
-    createElement(I18nextProvider, { i18n: t }, createElement(QueryClientProvider, { client: qc }, createElement(TooltipProvider, null, createElement(AboutPage)))),
+    // the page header links its breadcrumb – a router around it
+    createElement(
+      I18nextProvider,
+      { i18n: t },
+      createElement(QueryClientProvider, { client: qc }, createElement(TooltipProvider, null, createElement(MemoryRouter, null, createElement(AboutPage)))),
+    ),
   )
 }
 
@@ -65,8 +71,9 @@ describe("AboutPage", () => {
     const fixes = html.indexOf(">Fixes</span>")
     expect(neu).toBeGreaterThan(-1)
     expect(fixes).toBeGreaterThan(neu)
-    expect(html).toContain("var(--primary)") // the badge colour, a token
-    expect(html).toContain("var(--warning)")
+    // a badge per kind: "Neu" a neutral tag, the fixes as a status in the warning colour (no tinted pills)
+    expect(html).toContain("rounded-sm border")
+    expect(html).toContain("text-warning")
     expect(html.indexOf("PAN-OS: zweite CVE")).toBeGreaterThan(fixes)
     expect(html).toContain(">Hinweis</h3>") // a heading the changelog does not define keeps its text
     expect(html).toContain('<strong class="font-semibold">Versionen</strong>')

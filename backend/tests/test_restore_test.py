@@ -32,7 +32,7 @@ RPASS = "restore-test-only-password-0123456789"  # test fixture only
 def _psql_env(password: str) -> dict:
     u = DATABASE_URL
     env = {k: v for k, v in os.environ.items() if not k.startswith("PG")}
-    return {**env, "PGHOST": u.host, "PGPORT": str(u.port), "PGUSER": "postgres", "PGPASSWORD": make_url(_admin_dsn()).password or "", "PGDATABASE": TEST_DB, "POSTGRES_RESTORE_PASSWORD": password}
+    return {**env, "PGHOST": u.host, "PGPORT": str(u.port), "PGUSER": make_url(_admin_dsn()).username or "postgres", "PGPASSWORD": make_url(_admin_dsn()).password or "", "PGDATABASE": TEST_DB, "POSTGRES_RESTORE_PASSWORD": password}
 
 
 def _db_init() -> subprocess.CompletedProcess:
@@ -224,7 +224,7 @@ async def test_a_superuser_target_is_refused(monkeypatch):
     other = f"{TEST_DB}_other"
     await _admin(f"CREATE DATABASE {other}")
     try:
-        monkeypatch.setattr(restore_test, "target", lambda: DATABASE_URL.set(database=other, username="postgres"))
+        monkeypatch.setattr(restore_test, "target", lambda: DATABASE_URL.set(database=other, username=make_url(_admin_dsn()).username))
         cfg = get_config()
         old = cfg.db_url
         # the app's role must differ from the target's (same role: refused by name) – pretend the app has its own

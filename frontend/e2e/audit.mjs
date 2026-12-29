@@ -119,7 +119,7 @@ async function run(browser, combo, state) {
   check(`${tag} "${t("audit.filter.reset")}": the search empty again`, (await search.inputValue()) === "" && (await rows.count()) > 2)
 
   // area: API tokens only
-  await main.getByRole("combobox", { name: t("audit.filter.group") }).click()
+  await main.getByRole("combobox", { name: t("audit.filter.group"), exact: true }).click()
   await page.getByRole("option", { name: t("audit.group.tokens"), exact: true }).click()
   await settle(page)
   // each row's first labelled icon is its area (a notable entry carries a second one: "Auffällig")
@@ -156,7 +156,7 @@ async function run(browser, combo, state) {
   check(`${tag} "${t("audit.more")}": more entries`, (await rows.count()) > n0, { before: n0, after: await rows.count() })
 
   // before → after: the retention's change
-  await main.getByRole("combobox", { name: t("audit.filter.group") }).click()
+  await main.getByRole("combobox", { name: t("audit.filter.group"), exact: true }).click()
   await page.getByRole("option", { name: t("audit.group.settings"), exact: true }).click()
   await settle(page)
   await rows.first().click()

@@ -46,8 +46,8 @@ eingerichtet sind. Details: [Notfall-Admin](#notfall-admin).
 ## Lokale Benutzer {#lokale-benutzer}
 
 Lokale Konten verwaltest du unter [Einstellungen → Benutzer & Rollen](/settings/users), Reiter *Benutzer*. AD- und
-Entra-Benutzer erscheinen in derselben Liste, sobald sie sich einmal angemeldet haben (Spalte mit der Herkunft *Lokal*,
-*Active Directory* oder *Entra ID*).
+Entra-Benutzer erscheinen in derselben Liste, sobald sie in einer zugeordneten Gruppe sind – auch vor der ersten
+Anmeldung ([vorab geladen](#vorab-laden); Spalte mit der Herkunft *Lokal*, *Active Directory* oder *Entra ID*).
 
 ### Anlegen {#benutzer-anlegen}
 
@@ -77,7 +77,7 @@ Konten; AD- und Entra-Passwörter verwaltet das Verzeichnis.
 
 - **Admins** (lokal und AD) müssen bei der ersten Anmeldung eine Authenticator-App einrichten („Zweiten Faktor
   einrichten“: QR-Code scannen, 6-stelligen Code eingeben). Ohne das kommen sie nicht weiter.
-- **Leser** können TOTP freiwillig einrichten – im Benutzermenü unten links unter *Profil & Sicherheit*. Ist
+- **Leser** können TOTP freiwillig einrichten – im Kontomenü oben rechts unter *Profil & Sicherheit*. Ist
   [Zweiter Faktor für alle](#zweiter-faktor-alle) an, ist er auch für sie Pflicht.
 - **Entra-Konten** bekommen TOTP in Cobe News nur, wo ein zweiter Faktor Pflicht ist und das Token von Microsoft ihn
   nicht nachweist – eingerichtet bei der Anmeldung ([MFA-Nachweis](#entra-mfa-nachweis)). Sonst verlangt Microsoft den
@@ -898,9 +898,11 @@ Benachrichtigungen**. Jeder Weg ist **standardmäßig aus**:
 | E-Mail | eine Mail an die Adresse aus dem Konto | ein eingerichteter [E-Mail-Server](/docs/benachrichtigungen#e-mail) |
 | Desktop | ein Push an die Browser der Person, auch bei geschlossenem Tab | Web Push auf dem Server (`WEB_PUSH`) |
 | Microsoft Teams | eine Karte an den eigenen Workflows-Webhook der Person | ausgehend https zu Microsoft |
+| Threema | eine Nachricht an die eigene, mit einem Code verknüpfte Threema-ID der Person (im End-to-End-Modus des Gateways Ende-zu-Ende verschlüsselt) | ein eingerichtetes und eingeschaltetes [Threema Gateway](/docs/benachrichtigungen#threema-gateway) |
 
 - Solange ein Weg aus ist, bekommt niemand etwas darüber; die Person sieht „Vom Admin ausgeschaltet“. Was in dieser Zeit
-  dazukam, wird beim Einschalten nicht nachgeschickt.
+  dazukam, wird beim Einschalten nicht nachgeschickt. Dasselbe gilt für ein ausgeschaltetes Konto: Wieder aktiv,
+  bekommt es nur, was ab dann kommt.
 - Ist Teams ausgeschaltet, gibt es keine persönlichen Benachrichtigungen.
 - Für den Teams-Webhook einer Person gelten nur Adressen von Microsoft (`*.logic.azure.com`, `*.powerplatform.com`,
   `*.webhook.office.com`, https, Port 443) und nur öffentliche Ziele. `WEBHOOK_HOSTS` und `WEBHOOK_PRIVATE_NETS` gelten
@@ -908,18 +910,19 @@ Benachrichtigungen**. Jeder Weg ist **standardmäßig aus**:
   Namen auflösen kann – eine private Adresse (etwa Logic Apps über Private Link) ist „Ziel nicht erlaubt“.
 - Die Schalter brauchen keine erneute Bestätigung – sie ändern nicht, wer lesen darf.
 - **Security-Meldungen nach eigener Auswahl** (ab Werk aus): Ist der Schalter an, kann sich **jede Person** – auch ohne
-  Team – Security-Meldungen nach eigener Auswahl per E-Mail oder an ihren Teams-Webhook schicken lassen
-  ([Security-Meldungen per E-Mail oder Teams](/docs/benachrichtigungen#security-meldungen)), auf den Wegen *E-Mail*
-  und *Microsoft Teams* oben. Desktop hat dafür die eigenen [Desktop-Benachrichtigungen](/docs/benachrichtigungen#desktop).
+  Team – Security-Meldungen nach eigener Auswahl per E-Mail, an ihren Teams-Webhook oder per Threema schicken lassen
+  ([Security-Meldungen nur für dich](/docs/benachrichtigungen#security-meldungen)), auf den Wegen *E-Mail*,
+  *Microsoft Teams* und *Threema* oben. Desktop hat dafür die eigenen [Desktop-Benachrichtigungen](/docs/benachrichtigungen#desktop).
   Solange der Schalter aus ist, kommt nichts, und beim Einschalten kommt nichts Älteres nach. Die Änderung steht im
   Protokoll („Einstellungen geändert“).
 
 ### Abwesenheit eintragen {#teams-abwesenheit}
 
 Im Team, Reiter **Mitglieder**, trägt das Kalender-Symbol einer Person deren
-[Abwesenheit](/docs/benachrichtigungen#abwesenheit) ein: von–bis, eine **Vertretung aus diesem Team** und optional
-„Trotzdem auch an mich“. Es gelten dieselben Regeln wie bei der Person selbst. Die Liste zeigt „Abwesend bis … –
-vertreten durch …“ und einen Hinweis, wenn die Vertretung dann selbst abwesend ist.
+[Abwesenheit](/docs/benachrichtigungen#abwesenheit) ein: von–bis, eine **Vertretung aus diesem Team**, ob der **Filter
+der Vertretung** gilt (ab Werk nicht) und optional „Trotzdem auch an …“. Es gelten dieselben Regeln wie bei der Person
+selbst. Die Liste zeigt „Abwesend bis … – vertreten durch …“, wessen Filter gilt und einen Hinweis, wenn die Vertretung
+dann selbst abwesend ist oder keinen Weg hat, der sie erreicht.
 
 ### Wochenrückblick {#teams-wochenrueckblick}
 
@@ -930,6 +933,8 @@ Im Team, Reiter **Wochenrückblick**, schaltest du eine kurze E-Mail pro Woche z
   [Hersteller-News meiner Produkte](/docs/benachrichtigungen#wochenrueckblick) selbst einschalten, deren Konto aktiv
   ist und die eine E-Mail-Adresse haben. Der Reiter zeigt, wie viele das sind.
 - Eingeschaltet oder verschoben gilt ab dem nächsten Termin – die laufende Woche wird nicht nachgeschickt.
+- Inhalt: alles seit dem vorigen Rückblick des Teams, höchstens 14 Tage (beim ersten 7) – auch nach einem Wechsel des
+  Wochentags fehlt kein Tag. Die Mail nennt den Zeitraum.
 - Pro Team, Person und Woche genau einmal, auch nach einem Neustart. Nach einem Ausfall höchstens die letzte verpasste
   Woche.
 - Ohne eingerichteten [E-Mail-Server](/docs/benachrichtigungen#e-mail) zeigt der Reiter einen Hinweis, und es wird
@@ -1018,15 +1023,16 @@ eins, „Alle Geräte vergessen“ für alle. „Alle anderen abmelden“ vergis
 Heikle Änderungen verlangen, dass du dich in den letzten **10 Minuten** ausgewiesen hast – die Anmeldung selbst zählt
 dazu (nicht die über ein [gemerktes Gerät](#geraet-merken) ohne Code). Betroffen sind:
 
-- **Anmeldung und Konten:** Anmelde-Einstellungen (AD, Entra, Sitzungen), Rollen-Zuordnungen, einen Admin anlegen, eine
-  Rolle ändern, ein Admin-Konto aktivieren oder deaktivieren oder seine E-Mail-Adresse ändern, Passwort oder TOTP eines
+- **Anmeldung und Konten:** Anmelde-Einstellungen (AD, Entra, Sitzungen, zweiter Faktor für alle, automatische Anmeldung,
+  Passkeys ein/aus), Rollen-Zuordnungen, einen Admin anlegen, eine Rolle ändern, ein Konto freigeben oder wieder
+  einschalten, ein Admin-Konto deaktivieren oder seine E-Mail-Adresse ändern, Passwort oder TOTP eines
   anderen zurücksetzen, ein Konto [dauerhaft sperren](#benutzer-verwalten) oder die Sperre aufheben, ein Konto löschen,
-  einen Passkey hinzufügen oder entfernen, die Sitzungen eines anderen beenden.
+  einen Passkey hinzufügen oder entfernen, die Sitzungen oder gemerkten Geräte eines anderen beenden.
 - **[Teams](#teams):** Teams ein- oder ausschalten, eine Gruppe an ein Team binden oder lösen, ein Team mit gebundenen
   Gruppen löschen.
 - **Betrieb:** [API-Tokens](/docs/api#token-anlegen) anlegen oder widerrufen, den [Export](/docs/sicherung#export)
   herunterladen, bei der [Aufbewahrung](/docs/sicherung#aufbewahrung) weniger Sicherungen behalten (ältere werden sofort
-  gelöscht).
+  gelöscht), eine verschlüsselte Sicherung herunterladen, die Aufbewahrung des Protokolls verkürzen.
 
 - **Lokale und AD-Konten**: Ein Dialog „Bestätigen, dass du es bist“ fragt nach dem Passwort und – falls eingerichtet –
   dem aktuellen Code aus der App. Danach wird die Änderung ausgeführt.

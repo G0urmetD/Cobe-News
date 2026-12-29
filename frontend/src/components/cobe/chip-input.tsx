@@ -1,6 +1,6 @@
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { X } from "lucide-react"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
 import { useFieldId } from "@/components/ui/field-context"
 import { normalizeWord, splitWords, wordProblem } from "@/lib/rule-filters"
 import { cn } from "@/lib/utils"
@@ -42,21 +42,22 @@ export function ChipInput({ value, onChange, placeholder, className }: { value: 
     <div className="space-y-1">
       <div
         className={cn(
-          "flex min-h-9 w-full flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent px-2 py-1 text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30",
-          problem && "border-destructive",
+          // the Fluent field of components/ui/input.tsx: a neutral stroke with a darker bottom edge, the brand-blue bottom line on focus
+          "flex min-h-8 w-full flex-wrap items-center gap-1 rounded-md border border-input border-b-stroke-acc bg-card px-2 py-1 text-sm transition-colors hover:border-stroke-acc focus-within:border-b-primary focus-within:shadow-[inset_0_-1px_0_0_var(--primary)]",
+          problem && "border-destructive border-b-destructive focus-within:border-b-destructive focus-within:shadow-[inset_0_-1px_0_0_var(--destructive)]",
           className,
         )}
       >
         {value.map((w) => (
-          <span key={w} className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium">
+          <span key={w} className="inline-flex items-center gap-1 rounded-sm border bg-surface-2 px-1.5 py-0.5 text-xs">
             <bdi>{w}</bdi>
             <button
               type="button"
               aria-label={t("notify.wordRemove", { word: w })}
               onClick={() => onChange(value.filter((x) => x !== w))}
-              className="text-muted-foreground hover:text-foreground"
+              className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
             >
-              <X className="size-3" />
+              <Dismiss16Regular className="size-3" />
             </button>
           </span>
         ))}

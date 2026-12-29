@@ -467,7 +467,7 @@ async def test_nul_in_an_nvd_record_is_stripped_and_the_batch_stored():
     body = json.dumps({"totalResults": 2, "vulnerabilities": [_nvd_rec("CVE-2026-1000", "fine"), _nvd_rec("CVE-2026-1001", "bad\u0000de\u0007sc\tok\nyes")]}).encode()
     _, advs = src.parse_nvd(body)
     async with db.session() as s:
-        assert await vendor.store(s, advs, vendor.Index([], {}, {"paloalto": {}, "fortinet": {}}, [])) == 2
+        assert await vendor.store(s, advs, vendor.index_of([])) == 2
         a = await s.get(VendorAdvisory, "nvd:CVE-2026-1001")
     assert "\x00" not in a.summary and "\x07" not in a.summary and "desc\tok\nyes" in a.summary
 
@@ -497,8 +497,8 @@ async def test_nvd_fetch_with_a_refused_record_moves_the_cursor_and_shows_the_er
     monkeypatch.setattr(vendor, "transport", httpx.MockTransport(handler))
     real = vendor.src.parse_nvd
 
-    def parse(body, rejected=None):  # noqa: ANN001
-        total, advs = real(body, rejected)
+    def parse(body, rejected=None, came=None):  # noqa: ANN001
+        total, advs = real(body, rejected, came)
         advs[1]["cvss"] = "refused"
         return total, advs
 
@@ -525,10 +525,11 @@ async def test_version_corrected_during_the_evaluation_stays_a_baseline(admin_cl
     assert (await admin_client.post("/api/vendor/follows/panos/versions", json={"version": "11.2.4-h23"})).status_code == 200
     vid = (await admin_client.get("/api/vendor/products/panos")).json()["versions"][0]["id"]
     vendor.bump(["panos"])
-    real, done = vendor.product_view, []
+    real, done, edited = vendor.product_view, [], []
 
     async def view_and_edit(*a, **kw):  # noqa: ANN002, ANN003
-        if not done:
+        if not edited:
+            edited.append(vid)  # first: the edit reads the view itself (the versions the records name)
             done.append((await admin_client.put(f"/api/vendor/versions/{vid}", json={"version": "11.2.4-h5"})).status_code)
         return await real(*a, **kw)
 
@@ -788,7 +789,7 @@ async def test_relink_preselects_by_cpe_and_cna_and_still_finds_everything():
         _nvd("CVE-2026-9005", crit="cpe:2.3:a:other:thing:*:*:*:*:*:*:*:*"),
     ]
     async with db.session() as s:
-        await vendor.store(s, advs, vendor.Index([], {}, {"paloalto": {}, "fortinet": {}}, []))  # linked to nothing yet
+        await vendor.store(s, advs, vendor.index_of([]))  # linked to nothing yet
         for key in ("notepad-plus-plus", "enpass"):
             await vendor.relink(s, catalog.product(key))
         links = {(x.product, x.advisory_id) for x in await s.scalars(select(VendorAdvisoryProduct))}

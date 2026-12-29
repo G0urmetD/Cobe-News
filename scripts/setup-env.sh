@@ -40,10 +40,20 @@ if [ "$(uname -s)" = Linux ] && [ "$(stat -c %u data)" != 10001 ]; then
   if [ "$(id -u)" = 0 ]; then
     chown -R 10001:10001 data
     echo "data/ now belongs to UID 10001 (the app's user)"
-  elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
-    sudo chown -R 10001:10001 data
-    echo "data/ now belongs to UID 10001 (the app's user)"
+  elif command -v sudo >/dev/null 2>&1 && { sudo -n true 2>/dev/null || [ -t 0 ]; }; then
+    # sudo without a password, or with one typed here (a terminal): the one command, nothing else as root
+    echo "data/ must belong to UID 10001 (the app's user) – sudo chown -R 10001:10001 data"
+    if sudo chown -R 10001:10001 data; then
+      echo "data/ now belongs to UID 10001 (the app's user)"
+    else
+      echo "ERROR: data/ still does not belong to UID 10001 – the app cannot start until someone with root rights runs:" >&2
+      echo "  sudo chown -R 10001:10001 $(pwd)/data" >&2
+      exit 1
+    fi
   else
-    echo "data/ must belong to UID 10001 (the app's user) – run: sudo chown -R 10001:10001 data" >&2
+    # without root rights the app cannot start: stop here instead of letting `docker compose up` fail later
+    echo "ERROR: data/ must belong to UID 10001 (the app's user) – the app cannot start until someone with root rights runs:" >&2
+    echo "  sudo chown -R 10001:10001 $(pwd)/data" >&2
+    exit 1
   fi
 fi

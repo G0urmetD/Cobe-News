@@ -416,7 +416,12 @@ class _PinnedBackend(httpcore.AsyncNetworkBackend):
             addrs = [ipaddress.ip_address(host.strip("[]").split("%")[0])]
         except ValueError:
             try:
-                infos = await asyncio.to_thread(socket.getaddrinfo, host, port, type=socket.SOCK_STREAM)
+                # the lookup belongs to the connect phase: the resolver's own limit (several tries per name server) can be
+                # longer than the whole request may take – its time limit is the connection's (httpx.ConnectTimeout)
+                async with asyncio.timeout(timeout):
+                    infos = await asyncio.to_thread(socket.getaddrinfo, host, port, type=socket.SOCK_STREAM)
+            except TimeoutError as exc:  # before OSError: a TimeoutError is one
+                raise httpcore.ConnectTimeout(f"no answer from the name server for {host}") from exc
             except (OSError, UnicodeError) as exc:
                 raise httpcore.ConnectError(f"cannot resolve {host}") from exc
             addrs = list(dict.fromkeys(ipaddress.ip_address(str(i[4][0]).split("%")[0]) for i in infos))
@@ -445,6 +450,26 @@ def pinned_transport(verify: ssl.SSLContext | bool = True, *, private_ok: bool |
     t = httpx.AsyncHTTPTransport(verify=verify, trust_env=False)
     t._pool._network_backend = _PinnedBackend(t._pool._network_backend, private_ok, allow)  # noqa: SLF001 - httpx has no public hook for this
     return t
+
+
+class Wire:
+    """Whether a request was (partly) written to its target – for senders that must not send twice: a failure before that
+    certainly delivered nothing, one after it may have. Passed to httpx as `extensions={"trace": wire.trace}`. A proxy's
+    CONNECT and the TLS handshake are not the request: a proxy that refuses, hangs or closes delivered nothing.
+    `assume`: the transport reports nothing (a test's MockTransport) – every failure counts as after the request."""
+
+    def __init__(self, *, assume: bool = False) -> None:
+        self.written = assume
+
+    async def trace(self, event: str, info: dict) -> None:
+        if event.endswith("send_request_headers.started") and getattr(info.get("request"), "method", b"") != b"CONNECT":
+            self.written = True
+
+
+def proxy_status(exc: Exception) -> str:
+    """A proxy's refusal (httpx.ProxyError) as a short word without its text: "HTTP 403", or "" when it gave no status."""
+    code = str(exc)[:3]
+    return f"HTTP {code}" if code.isascii() and code.isdigit() else ""
 
 
 class ForbiddenTarget(OSError):

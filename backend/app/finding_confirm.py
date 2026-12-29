@@ -131,16 +131,17 @@ def lapse_reason(old: dict, f: dict, *, rerate: bool = False) -> str | None:
     what was assessed.
 
     `rerate`: the product's ratings are taken anew (vendor.unprime – a parser fix rated its records by another rule,
-    "Hersteller zählt"): a higher rating is no reason then – the vendor said nothing new (check takes it as it is)."""
+    "Hersteller zählt"; 0.1.62 reads the records better): a higher rating or a more certain verdict is no reason then –
+    the vendor said nothing new (check takes it as it is); actively exploited and a new CVE always are."""
     if bool(f.get("exploited")) and not old.get("exploited"):
         return "exploited"
     if not rerate and SEV_RANK.get(str(f.get("severity") or "info"), 0) > SEV_RANK.get(str(old.get("severity") or "info"), 0):
         return "severity"
     if {str(c).upper() for c in f.get("cves") or []} - {str(c).upper() for c in old.get("cves") or []}:
         return "cves"
-    now = _concerned(str(r.get("status")) for r in f.get("versions") or [])
+    now = _concerned(facts_of(f)["versions"].values())  # as when it was confirmed: a version at two sites counts once
     was = _concerned((old.get("versions") or {}).values())
-    if any(n > w for n, w in zip(now, was, strict=True)):
+    if not rerate and any(n > w for n, w in zip(now, was, strict=True)):
         return "verdict"
     return None
 
@@ -329,6 +330,12 @@ def _end(c: VendorConfirm, reason: str, now: datetime) -> None:
     c.ended_at, c.held_until, c.ended_reason, c.ended_by = now, max(c.held_from, now - LAPSE_GRACE), reason, None
 
 
+def _same_cve(c: VendorConfirm, f: dict) -> bool:
+    """Both findings are the CVE records of one CVE (cvelist:CVE-X, now nvd:CVE-X) – no vendor's advisory among them."""
+    (a, _, x), (b, _, y) = c.finding.partition(":"), str(f["id"]).partition(":")
+    return a in CVE_RECORDS and b in CVE_RECORDS and x == y
+
+
 async def check(db: AsyncSession, product: dict, findings: list[dict], now: datetime | None = None, *, rerate: bool = False) -> dict[str, str]:
     """The confirmations of this product that no longer fit its findings end now (with an audit entry each). Returns
     finding id → why, for the events made in the same evaluation. Not committed (the evaluation's transaction – changed()
@@ -358,10 +365,16 @@ async def check(db: AsyncSession, product: dict, findings: list[dict], now: date
             if f is None:
                 continue
             why = "regrouped"
+            if rerate and _same_cve(c, f) and f["id"] not in {x.finding for x in rows} and lapse_reason(c.facts or {}, f, rerate=True) is None:
+                # the same CVE, led by the NVD's record since the catalogue named its CPE: the confirmation moves along
+                c.finding, c.facts, why = f["id"], facts_of(f), None
+                await db.flush()
+                await _records(db, c.id, key, f)
         else:
             why = lapse_reason(c.facts or {}, f, rerate=rerate)
-            if why is None and rerate and SEV_RANK.get(str(f.get("severity") or "info"), 0) > SEV_RANK.get(str((c.facts or {}).get("severity") or "info"), 0):
-                c.facts = {**(c.facts or {}), "severity": str(f.get("severity") or "info")}  # quietly: no audit, no event
+            if why is None and rerate and lapse_reason(c.facts or {}, f) is not None:
+                # quietly: no audit, no event
+                c.facts = {**(c.facts or {}), "severity": max(str((c.facts or {}).get("severity") or "info"), str(f.get("severity") or "info"), key=lambda s: SEV_RANK.get(s, 0)), "versions": facts_of(f)["versions"]}
         if why is None:
             continue
         _end(c, why, now)

@@ -24,7 +24,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, and_, delete, exists, false, func, or_, select, update
+from sqlalchemy import Boolean, and_, delete, exists, false, func, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import array as pg_array
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,9 +43,13 @@ BATCH = 500  # accounts / memberships per transaction
 WELCOME_PER_ROUND = 50  # mails per background round (one a few hundred ms – a big team takes a few rounds)
 WELCOME_ROUND_S = 20.0
 WELCOME_TRIES = 5
-# failures where the message certainly never reached the server: tried again in a later round. Anything else (a
-# timeout, a broken connection, a refused recipient) may have delivered it – never sent twice, so marked failed
-WELCOME_RETRY = frozenset({"dns", "refused", "tls", "auth", "not_configured", "forbidden_target", "secret_unreadable"})
+# failures where the message certainly never reached the server, or the server said "not now" ("deferred": SMTP 4xx –
+# greylisting, a full queue; nothing was taken): tried again in a later round. Anything else (a timeout, a broken
+# connection) may have delivered it, or is final (a refused recipient) – never sent twice, so marked failed
+WELCOME_RETRY = frozenset({"dns", "refused", "tls", "auth", "not_configured", "forbidden_target", "secret_unreadable", "deferred"})
+# a welcome mail the server put off for this recipient: not before then (2, 4, 8 … min) – a round a minute would use up
+# its tries before a greylisting is over. In this process only: after a restart it is tried at once
+_later: dict[tuple[str, str], float] = {}
 
 MAIL = re.compile(r"[^@\s,;<>\"()\[\]]{1,64}@[^@\s,;<>\"()\[\]]{1,253}\.[A-Za-z]{2,63}")
 _lock = asyncio.Lock()  # one load at a time (bound group, settings switch, the hourly sync)
@@ -431,7 +435,10 @@ async def send_welcome(db: AsyncSession) -> int:
     while sent < WELCOME_PER_ROUND and time.monotonic() < deadline:
         # an account waiting for an admin's approval gets its mail once approved (not before: it could not sign in)
         waiting = exists().where(User.auth_source == TeamWelcome.source, User.external_id == TeamWelcome.external_id, User.deactivated_reason == "pending")
-        row = (await db.execute(select(TeamWelcome.source, TeamWelcome.external_id).where(TeamWelcome.status == "pending", ~waiting).order_by(TeamWelcome.created_at).limit(1))).first()
+        for k in [k for k, at in _later.items() if at <= time.monotonic()]:
+            _later.pop(k, None)
+        put_off = [tuple_(TeamWelcome.source, TeamWelcome.external_id).not_in(list(_later))] if _later else []
+        row = (await db.execute(select(TeamWelcome.source, TeamWelcome.external_id).where(TeamWelcome.status == "pending", ~waiting, *put_off).order_by(TeamWelcome.created_at).limit(1))).first()
         if row is None:
             break
         source, ext = row
@@ -469,9 +476,11 @@ async def send_welcome(db: AsyncSession) -> int:
                 again = exc.category in WELCOME_RETRY and tries < WELCOME_TRIES
                 done = {"status": "pending" if again else "failed", "error": exc.category}
                 log.info("teams: welcome e-mail not sent (%s)", exc.category)
+                if again and exc.category == "deferred" and exc.refused:
+                    _later[(source, ext)] = time.monotonic() + notify._pause(tries).total_seconds()
         await db.execute(update(TeamWelcome).where(TeamWelcome.source == source, TeamWelcome.external_id == ext).values(**done))
         await db.commit()
-        if done.get("error") and done["error"] not in ("rejected", "gone", "blocked", "inactive") and done["status"] != "no_address":
+        if done.get("error") and done["error"] not in ("rejected", "gone", "blocked", "inactive") and done["status"] != "no_address" and (source, ext) not in _later:
             break  # the mail server is the problem (not this one recipient) – the next round goes on
     await dbm.release(db)
     return sent

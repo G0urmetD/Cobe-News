@@ -1,7 +1,14 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { CheckCircle2, ChevronRight, Loader2, Newspaper, Plus, RefreshCw, Trash2, XCircle } from "lucide-react"
+import { Add16Regular } from "@fluentui/react-icons/headless/svg/add"
+import { ArrowSync16Regular } from "@fluentui/react-icons/headless/svg/arrow-sync"
+import { CheckmarkCircle16Regular } from "@fluentui/react-icons/headless/svg/checkmark-circle"
+import { ChevronRight16Regular } from "@fluentui/react-icons/headless/svg/chevron-right"
+import { Delete16Regular } from "@fluentui/react-icons/headless/svg/delete"
+import { DismissCircle16Regular } from "@fluentui/react-icons/headless/svg/dismiss-circle"
+import { News20Regular } from "@fluentui/react-icons/headless/svg/news"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -19,10 +26,11 @@ import { confirmDiscard } from "@/lib/unsaved"
 import { type AdminNewsSource, NEWS_CATEGORIES, type NewsCategory, type NewsSettings, useAdminNews } from "@/lib/news-api"
 import { cn } from "@/lib/utils"
 import { useSection } from "@/lib/settings-api"
-import { refreshHealth } from "@/lib/source-health"
-import { Pill } from "@/components/cobe/badges"
+import { refreshHealth, sourceErrorText } from "@/lib/source-health"
+import { StatusText, Tag } from "@/components/cobe/badges"
+import { Note } from "@/components/cobe/common"
 import { SourceLogo } from "@/pages/news"
-import { ConfigureLabel, IntegrationSheetContent, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
+import { ConfigureLabel, IntegrationSheetContent, IntegrationTile, NumberField, SaveBar, SheetActions, SheetBody, SheetLoading } from "@/pages/settings-shared"
 
 /** The tile under Settings → Integrations: news on or off, how many sources, and the sheet to set them up. */
 export function NewsCard() {
@@ -34,29 +42,18 @@ export function NewsCard() {
   const broken = on.filter((s) => s.error).length
   return (
     <>
-      <article id="news" className="flex scroll-mt-24 flex-col gap-4 rounded-xl border bg-card p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
-            <Newspaper className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">{t("nav.news")}</p>
-            <p className="text-xs text-muted-foreground">{t("settings.news.desc")}</p>
-          </div>
-        </div>
+      <IntegrationTile id="news" icon={News20Regular} title={t("nav.news")} text={t("settings.news.desc")}>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
-            <Pill color={data?.settings.enabled ? "--success" : "--muted-foreground"} dot>
-              {data?.settings.enabled ? t("settings.news.on") : t("settings.news.off")}
-            </Pill>
-            {data?.settings.enabled && <Pill color="--muted-foreground">{t("settings.news.sourcesOn", { count: on.length })}</Pill>}
-            {data?.settings.enabled && broken > 0 && <Pill color="--warning">{t("settings.news.broken", { count: broken })}</Pill>}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusText state={data?.settings.enabled ? "ok" : "off"}>{data?.settings.enabled ? t("settings.news.on") : t("settings.news.off")}</StatusText>
+            {data?.settings.enabled && <span className="text-[13px] text-muted-foreground">{t("settings.news.sourcesOn", { count: on.length })}</span>}
+            {data?.settings.enabled && broken > 0 && <StatusText state="warn">{t("settings.news.broken", { count: broken })}</StatusText>}
           </div>
-          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          <Button variant="outline" size="sm" className="ml-auto" onClick={() => setOpen(true)}>
             <ConfigureLabel />
           </Button>
         </div>
-      </article>
+      </IntegrationTile>
       {/* mounted while it slides out; focus goes back to "Einrichten" (Radix: the element focused before) */}
       <NewsSheet open={open} onClose={() => setOpen(false)} />
     </>
@@ -70,7 +67,7 @@ function NewsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     // closing with changes not saved asks first (the form would be gone)
     <Sheet open={open} onOpenChange={(o) => !o && void confirmDiscard().then((ok) => ok && onClose())}>
-      <IntegrationSheetContent icon={Newspaper} title={t("nav.news")} description={t("settings.news.desc")} help={{ chapter: "integrationen", section: "news" }}>
+      <IntegrationSheetContent icon={News20Regular} title={t("nav.news")} description={t("settings.news.desc")} help={{ chapter: "integrationen", section: "news" }}>
         {!data ? (
           <SheetLoading error={error} onRetry={refetch} />
         ) : (
@@ -129,7 +126,7 @@ function NewsForm({ initial, busy, onSave }: { initial: NewsSettings; busy: bool
     <>
       <SheetBody>
         <EnableCard label={t("settings.news.enabled")} description={t("settings.news.enabledHint")} checked={v.enabled} onCheckedChange={(x) => setV({ ...v, enabled: x })} />
-        <LockedFields locked={!v.enabled}>
+        <LockedFields locked={!v.enabled} className="space-y-4">
           <NumberField
             label={t("settings.news.every")}
             hint={t("settings.news.everyHint")}
@@ -156,7 +153,7 @@ function NewsForm({ initial, busy, onSave }: { initial: NewsSettings; busy: bool
           />
         </LockedFields>
         <Sources enabled={initial.enabled} />
-        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">{t("settings.news.about")}</p>
+        <Note>{t("settings.news.about")}</Note>
       </SheetBody>
       <SheetActions>
         <FetchNow enabled={initial.enabled} />
@@ -191,7 +188,7 @@ function FetchNow({ enabled }: { enabled: boolean }) {
         }
       }}
     >
-      {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("settings.news.fetchNow")}
+      {busy ? <SpinnerIos16Regular className="animate-spin" /> : <ArrowSync16Regular />} {t("settings.news.fetchNow")}
     </Button>
   )
 }
@@ -237,14 +234,10 @@ function Sources({ enabled }: { enabled: boolean }) {
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                   <SourceName s={s} />
-                  {s.lang && (
-                    <Pill color="--muted-foreground" title={t(`settings.news.lang.${s.lang}`)}>
-                      {s.lang.toUpperCase()}
-                    </Pill>
-                  )}
-                  {!s.builtin && <Pill color="--muted-foreground">{t("settings.news.own")}</Pill>}
+                  {s.lang && <Tag title={t(`settings.news.lang.${s.lang}`)}>{s.lang.toUpperCase()}</Tag>}
+                  {!s.builtin && <Tag>{t("settings.news.own")}</Tag>}
                 </p>
-                <p className="truncate font-mono text-[11px] text-muted-foreground" title={s.url}>
+                <p className="truncate font-mono text-xs text-muted-foreground" title={s.url}>
                   {s.url}
                 </p>
                 {enabled && s.enabled && <SourceState s={s} />}
@@ -252,7 +245,7 @@ function Sources({ enabled }: { enabled: boolean }) {
               <Switch checked={s.enabled} onCheckedChange={(x) => void patch(s, x)} aria-label={t("settings.news.toggle", { name: s.name })} />
               {!s.builtin && (
                 <Button variant="ghost" size="icon-sm" onClick={() => void remove(s)} aria-label={t("common.remove")}>
-                  <Trash2 />
+                  <Delete16Regular />
                 </Button>
               )}
             </li>
@@ -291,13 +284,13 @@ function SourceGroup({ category, sources, children }: { category: NewsCategory; 
   const [open, setOpen] = useState(on > 0 || category === "custom")
   const hint = category === "catalog" || category === "vendor" ? t(`settings.news.catHint.${category}`) : null
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="rounded-lg border">
+    <Collapsible open={open} onOpenChange={setOpen} className="rounded-md border">
       <CollapsibleTrigger asChild>
         <button
           type="button"
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex min-h-10 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-semibold outline-none hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring"
         >
-          <ChevronRight className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
+          <ChevronRight16Regular className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
           <span className="flex-1">{t(`settings.news.cat.${category}`)}</span>
           <span className="text-xs font-normal text-muted-foreground">{t("settings.news.groupOn", { on, total: sources.length })}</span>
         </button>
@@ -326,9 +319,9 @@ function SourceState({ s }: { s: AdminNewsSource }) {
     return (
       // one flowing text: a long reason (403) wraps under itself, the next try follows it instead of a squeezed column
       <p className="mt-0.5 flex items-start gap-1 text-xs text-warning">
-        <XCircle className="mt-px size-3.5 shrink-0" />
+        <DismissCircle16Regular className="mt-px size-3.5 shrink-0" />
         <span>
-          {t(`settings.news.err.${s.error.split(":")[0]}`, { defaultValue: s.error })}
+          {sourceErrorText(t, s.error)}
           {/* a retry time already past (the round has not come yet) is no information – only one still ahead is shown */}
           {s.next_fetch_at && new Date(s.next_fetch_at).getTime() > minute * 60_000 && (
             <span className="text-muted-foreground">
@@ -342,7 +335,7 @@ function SourceState({ s }: { s: AdminNewsSource }) {
   if (!s.last_ok_at) return <p className="mt-0.5 text-xs text-muted-foreground">{t("settings.news.never")}</p>
   return (
     <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-      <CheckCircle2 className="size-3.5 text-success" /> {t("settings.news.ok", { count: s.items })} · <Ts at={s.last_ok_at} rel />
+      <CheckmarkCircle16Regular className="size-3.5 text-success" /> {t("settings.news.ok", { count: s.items })} · <Ts at={s.last_ok_at} rel />
     </p>
   )
 }
@@ -380,8 +373,8 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
     }
   }
   return (
-    <div className="space-y-3 rounded-lg border border-dashed p-3">
-      <p className="text-sm font-medium">{t("settings.news.addTitle")}</p>
+    <div className="space-y-3 border-t pt-4">
+      <h3 className="text-sm font-semibold">{t("settings.news.addTitle")}</h3>
       <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
         <Field label={t("settings.news.name")}>
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="CERT Blog" maxLength={100} />
@@ -399,18 +392,23 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
         </Field>
       </div>
       {result && (
-        <p className={result.ok ? "text-xs text-success" : "text-xs text-destructive"}>
-          {result.ok
-            ? t("settings.news.testOk", { count: result.entries, newest: result.newest })
-            : t(`settings.news.err.${result.error}`, { defaultValue: `${result.error}${result.detail ? `: ${result.detail}` : ""}` })}
+        <p role="status" className="flex items-start gap-1.5 text-xs">
+          {result.ok ? (
+            <CheckmarkCircle16Regular aria-hidden className="mt-px size-4 shrink-0 text-success" />
+          ) : (
+            <DismissCircle16Regular aria-hidden className="mt-px size-4 shrink-0 text-destructive" />
+          )}
+          <span className="min-w-0 break-words">
+            {result.ok ? t("settings.news.testOk", { count: result.entries, newest: result.newest }) : sourceErrorText(t, `${result.error}: ${result.detail ?? ""}`)}
+          </span>
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" size="sm" disabled={!urlOk || busy !== null} onClick={() => void test()}>
-          {busy === "test" && <Loader2 className="animate-spin" />} {t("settings.news.test")}
+          {busy === "test" && <SpinnerIos16Regular className="animate-spin" />} {t("settings.news.test")}
         </Button>
         <Button size="sm" disabled={!urlOk || name.trim().length < 2 || busy !== null} onClick={() => void add()}>
-          {busy === "add" ? <Loader2 className="animate-spin" /> : <Plus />} {t("settings.news.add")}
+          {busy === "add" ? <SpinnerIos16Regular className="animate-spin" /> : <Add16Regular />} {t("settings.news.add")}
         </Button>
       </div>
     </div>

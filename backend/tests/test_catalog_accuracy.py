@@ -341,7 +341,7 @@ def test_product_rules_are_checked_at_load(tmp_path):
 
 def test_split_products(cat):
     """pfSense CE / Plus, Firefox / Firefox ESR, Jenkins LTS / weekly, NGINX open source / Plus: one product per axis."""
-    assert cat["pfsense"]["cpes"] == ["a:pfsense:pfsense"] and cat["pfsense-plus"]["cpes"] == ["a:netgate:pfsense_plus"]
+    assert set(cat["pfsense"]["cpes"]) == {"a:pfsense:pfsense", "a:netgate:pfsense"} and cat["pfsense-plus"]["cpes"] == ["a:netgate:pfsense_plus"]
     assert "a:f5:nginx_plus" not in cat["nginx"]["cpes"] and cat["nginx-plus"]["cpes"] == ["a:f5:nginx_plus"]
     assert cat["firefox-esr"]["eol"] == "firefox" and cat["jenkins-weekly"]["eol"] == "jenkins"
     assert cat["jenkins"]["label"] == "Jenkins LTS" and cat["jenkins"]["osv"]
@@ -351,7 +351,7 @@ def test_microsoft_roles_keep_their_own_cpes(cat):
     from app.vendor_match import product_cpes
 
     v = parse("windows", "10.0.25398.1611")
-    assert product_cpes(cat["azure-local"], v) == {"o:microsoft:windows_server_2022_23h2", "a:microsoft:azure_stack_hci"}
+    assert product_cpes(cat["azure-local"], v) == {"o:microsoft:windows_server_2022_23h2", "a:microsoft:azure_stack_hci", "a:microsoft:azure_local"}
     assert product_cpes(cat["windows-server"], parse("windows", "10.0.20348.2762")) == {"o:microsoft:windows_server_2022"}
 
 

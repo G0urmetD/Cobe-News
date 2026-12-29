@@ -726,6 +726,7 @@ async def test_a_line_break_never_breaks_the_mails(admin_client, monkeypatch):
 
     async def fake_send(msg, **kw):  # noqa: ANN001, ANN003
         sent.append(msg["Subject"])
+        return {}, "OK"
 
     async def fake_socket(*_a):  # noqa: ANN002
         return None

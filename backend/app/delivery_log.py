@@ -13,6 +13,11 @@
   team and the story / finding only. **Weekly reviews**: the team and the recipient (a person – only admins see the
   log, and only the way and the person, never the mail). **Personal deliveries** (app/personal.py) are not in the log:
   they are a person's own, with their own state per way (person_deliveries) – only counted (counters(), /metrics).
+- **Sent, but not to everyone** ("partial"): the mail server took the message for some recipients and refused others. It
+  counts as sent (the others have it, a second attempt would send it to them again); `refused` names who did not get it,
+  with the server's reply code and answer (cleaned) – the one place an address is kept: the channel's own recipients.
+- **A failure that did not stop the channel** has a `scope` – "message" (the service refused this very message), "maybe"
+  (it may be that) or "recipients" (some of a Threema channel's) –, and `gave_up` on its last automatic attempt (notify._planned).
 - **Attempts of one delivery** share `ref` (a hash of what the message carries – the same message sent again by the
   channel's backoff has the same ref, and the same webhook delivery id). A message planned anew (more stories arrived
   meanwhile) is a new delivery.
@@ -44,7 +49,7 @@ REFS_MAX = 1000  # what a resend can send again (a rule's round brings at most n
 TITLE_MAX = 200
 DETAIL_MAX = 200
 KINDS = ("rule", "forward", "weekly", "test")
-OUTCOMES = ("ok", "http", "timeout", "blocked", "smtp", "error")
+OUTCOMES = ("ok", "partial", "http", "timeout", "blocked", "smtp", "error")
 BLOCKED = ("forbidden_target", "host_not_allowed", "invalid_url")  # the egress guard / the URL checks said no
 HTTP = ("http", "auth", "rejected", "rate_limited")
 
@@ -79,10 +84,10 @@ def title(text: str | None) -> str:
     return " ".join(_CONTROL.sub(" ", str(text or "")).split())[:TITLE_MAX]
 
 
-def outcome(channel_type: str, exc: Exception | None) -> tuple[bool, str, str | None, int | None]:
-    """(ok, outcome, error category, code) of an attempt."""
+def outcome(channel_type: str, exc: Exception | None, refused: list[dict] | None = None) -> tuple[bool, str, str | None, int | None]:
+    """(ok, outcome, error category, code) of an attempt. `refused`: recipients refused while the others got it."""
     if exc is None:
-        return True, "ok", None, None
+        return True, "partial" if refused else "ok", None, None
     category = str(getattr(exc, "category", None) or "connection")
     code = getattr(exc, "code", None)
     code = int(code) if isinstance(code, int) else None
@@ -146,12 +151,15 @@ def entry(
     started: float | None = None,
     manual: bool = False,
     at: datetime | None = None,
+    refused: list[dict] | None = None,
+    scope: str | None = None,
+    gave_up: bool = False,
 ):  # noqa: ANN201 - an INSERT statement
     """The INSERT of one attempt – its number one more than the delivery's attempts before (INSERT … SELECT: no read
     first). Counted for /metrics as well. A channel deleted meanwhile: the entry without it (it would fail its key)."""
     if channel is not None:
         channel_id, channel_name, channel_type = channel.id, channel.name, channel.type
-    ok, result, category, code = outcome(channel_type, error)
+    ok, result, category, code = outcome(channel_type, error, refused)
     count(kind, channel_type or "email", result)
     detail = None
     if error is not None:
@@ -195,6 +203,9 @@ def entry(
         "code": code,
         "detail": detail,
         "duration_ms": int((time.monotonic() - started) * 1000) if started is not None else None,
+        "refused": list(refused or []),
+        "scope": scope,
+        "gave_up": gave_up,
     }
     return insert(DeliveryLog).values(**values)
 
@@ -238,6 +249,9 @@ def row_out(r: DeliveryLog, *, people: dict[uuid.UUID, str] | None = None) -> di
         "code": r.code,
         "detail": r.detail,
         "duration_ms": r.duration_ms,
+        "refused": list(r.refused or []),
+        "scope": r.scope,
+        "gave_up": bool(r.gave_up),
     }
 
 

@@ -17,7 +17,8 @@ The page shows the followed products and how they stand. From top to bottom:
   an admin, the **Suggestions** button with their number stands next to it.
 - **Status row** with four fields and their numbers: **Action needed** (with "· 2 Now" inside, see
   [Urgency](#dringlichkeit)), **Possibly**, **Up to date** and **All**. A click shows only these products; the chosen
-  field is highlighted. With the keyboard: Tab reaches the chosen field, the arrow keys move.
+  field is highlighted. With the keyboard: Tab reaches the chosen field, the arrow keys move. A product followed just now
+  shows "Loading data" and counts under **Possibly** until its sources have answered once.
 - **Tool row:** the search, **Filters** (with the number switched on), **View** (your [saved views](#vendor-lesen),
   "Default" without one) and a button that switches between cards and **list** (columns product, versions, target
   version, affected, critical, exploited, support until, urgency – every column sortable).
@@ -34,17 +35,22 @@ top; the overview's search and filters stay as they were.
 
 Each **card** shows for one product:
 
-- how many vulnerabilities affect your versions ("3 affect you"), how many possibly do ("2 possibly"), and of those
-  how many are critical and actively exploited,
-- the target version (see [Target version](#zielversion)), "Update available", "Support ends soon" or
-  "Support ended",
-- the most important vulnerabilities – a click opens the drawer right at that entry.
+- what to do: the [target version](#zielversion) ("Updating to … fixes all 3 vulnerabilities"), "Newer line needed: …",
+  "Add a version for an exact check" or a hint on the end of support – below it how many vulnerabilities are actively
+  exploited and how many are critical,
+- the entered versions with their state (orange: affected, grey: possibly, green: not affected), and "Support ends soon"
+  or "No support any more",
+- the most important vulnerabilities – a click opens the drawer right at that entry –, below them how many more there
+  are ("+ 4 more · 2 possibly").
 
-A click on the card opens the product's **drawer** with the tabs "Vulnerabilities", "Versions" and "News", plus the
-release lines, notes and tags.
+Products with nothing to do are small cards under "All up to date".
 
-**The number on the menu item** "Vendor News" counts the products where at least one vulnerability **affects** an
-entered version (not "possibly"). It is orange, and red as soon as one of them is actively exploited.
+A click on the card opens the product's **drawer** with the tabs "Vulnerabilities", "Versions" (with the release lines,
+notes and tags), "News" and "Changes".
+
+**The number on the menu item** "Vendor News" shows your unread findings. When nothing is unread, it shows the number of
+products with a vulnerability that **affects** an entered version (not "possibly"). Orange means a product is affected,
+red that one of the vulnerabilities is actively exploited.
 
 > [!NOTE]
 > If the page says "Vendor News is switched off", an admin has turned the feature off under *Settings →
@@ -65,7 +71,12 @@ backup, databases …). On the left are the categories with "followed / total" c
 
 1. Open the catalogue with **⋯ → Add product** and search the product.
 2. Switch on **"Follow"** on the right of the row.
-3. In the drawer, under "Versions", enter the versions you run (see [Versions](#versionen)).
+3. In the message that appears, choose "Add version" – the product opens right at the tab "Versions". Enter the versions
+   you run there (see [Versions](#versionen)). Cloud services have no version.
+
+**Newly followed – no version yet:** above the overview, admins see the products followed in the last 14 days that have
+no version yet – whatever the filters and the status row show. A click opens the version form; with the first version
+the product disappears there.
 
 Readers see the same list but cannot use the switch ("Only admins decide which products are followed.").
 
@@ -183,6 +194,10 @@ Refused on purpose, with a hint in the form:
 - **GlobalProtect:** a build the release notes map to no hotfix (e.g. `6.3.3-c1199`) – then enter the hotfix
   (`6.3.3-hN`).
 
+A name in front does no harm: `Splunk Enterprise 10.4.0`, `FortiOS 7.4.8`, `v15.85.3` and `Version: 15.85.3` are stored
+without it. A range, a list or a date (`<1.2`, `1.0 - 2.0`, `12/2024`) is no version and is refused – add one entry per
+version instead.
+
 ### Plausibility check {#plausibilitaet}
 
 A version must fit the product's release lines (endoflife.date, shipped with the catalogue and refreshed daily). If its
@@ -196,6 +211,18 @@ Some products have only part of the lines: **Mozilla Firefox ESR** only the ESR 
 **Jenkins LTS** only the LTS lines (2.555, 2.568 …). A version in between that is on none of them – `134.0` for
 Firefox ESR, `2.500.1` for Jenkins LTS – is refused by the form, which names the lines; mostly it is the other product
 (Mozilla Firefox, Jenkins weekly). A line newer than all known ones is fine here too.
+
+### Unknown versions {#unbekannte-versionen}
+
+Some versions have the right form but do not exist: `4.35` for TeamViewer, whose line 4 ended with 4.1. So the form
+compares a version with all those that occur in the product's vulnerability and release data. If they contradict it, it
+asks – with what is known ("No source knows 4.35. Known in line 4: 4.1.8107. Newest known version: 15.85.4"). Then correct
+the typo or choose **“Enter anyway”**: the sources are not always complete, nothing is blocked.
+
+- Versions **newer** than everything known are taken without a question – unless the number is unrealistically high.
+- Where too few versions of a product are known, or every model has numbers of its own, the form does not ask.
+- An unknown version nobody confirmed is marked **“Version unknown – please check”**. Its vulnerabilities stay visible, but
+  instead of “Affected” they say that the version is to be checked first. Numbers, urgency and notifications do not change.
 
 ### Split products {#getrennte-produkte}
 
@@ -300,7 +327,8 @@ and who:
 - **“Confirm”** (“still running like this”) confirms it without changing anything. Nothing is evaluated anew, the
   [urgency](#dringlichkeit) stays as it is.
 - **“Confirm all”** confirms all due versions of a product or a team at once – after a question. Really check first:
-  a wrong version makes the verdict unreliable.
+  a wrong version makes the verdict unreliable. Unknown versions and ones that no longer fit stay: they need a look of
+  their own.
 
 If a version was not confirmed for longer than the set period (90 days by default), it shows **“Please review”** – on
 the card, in the list, on the drawer's “Versions” tab (“not confirmed for 120 days”) and on the vulnerabilities whose
@@ -313,6 +341,9 @@ to a [split product](#getrennte-produkte), a table does not know it, it is [impl
 correct it”). It is still checked, but only as “possibly affected”; “Confirm” does not change that, only correcting it.
 An entry from before a table that the table can translate (`2019 CU15` for Exchange) is compared correctly right away –
 the card shows “compared as 15.2.1748”.
+
+**Unknown versions:** a version [no source knows](#unbekannte-versionen) is listed here as well until somebody corrects it
+or confirms with **“Version is right”** that it exists – entries from before this check included.
 
 **Who is responsible:** with *Teams* switched on, a product's teams see and confirm its versions. All other products –
 and all of them while Teams is off – are the admins' job. Admins can confirm any version; readers without a team see
@@ -333,7 +364,8 @@ For each entered version Vendor News works out what to do:
 - **Target version** – the smallest version of **your** release line that fixes the most of the vulnerabilities
   affecting this version. Each candidate is checked with the same data as your version (hotfix levels, builds). The
   card then says "Updating to … fixes all 3 vulnerabilities" or "Updating to … fixes 2 of 3".
-- If your line has no fix, it says "Newer line needed: …". If there is no fix at all yet, it says "No fix yet for …".
+- If your line has no fix, it says "Newer line needed: …". If the sources name no fix at all yet, it
+  says "No fix named yet for …".
 - If the record names only a **pre-release** as the fix (e.g. 5.0.0-beta3), it is never the target version: it says
   "Fixed only in 5.0.0-beta3 (pre-release) – no stable version yet", and the vulnerability's fix carries the mark
   "pre-release".
@@ -345,6 +377,10 @@ For each entered version Vendor News works out what to do:
 **Update available** means: your release line has a newer patch (according to endoflife.date or the product's
 [release source](#release-daten)) – an update within the line, not a line change. "Current" means: you run the newest
 patch of the line.
+
+Some versions do not say which **edition** runs: Windows 11 24H2 has the same build as Home/Pro, Enterprise and LTSC, but
+each has an end of support of its own. The card then shows the next one still to come and lists every edition with its date
+below.
 
 ### Where the release data come from {#release-daten}
 
@@ -363,11 +399,20 @@ BloodHound CE, LibreNMS, Wazuh, ServiceDesk Plus …). For them the catalogue na
   (14600 → line 14, 6529 → line 6); "Released" is shown there only when the page names the major's first build (16000,
   7000).
 
-From these come the lines (usually the first two parts: 7.6, 7.7; for Portainer with the LTS mark), the newest version
+- Where no page names the versions in a way Cobe News can read, the lines are **in the catalogue itself**: taken from the
+  vendor's support page, with a link and the date of the check. They never report a new version, as they are as old as
+  the catalogue. Where that page names ends of support, they are shown beside a release source as well ("Support data
+  from …").
+- Where there is not even that, Cobe News shows the lines that occur in the product's **vulnerability data** – not
+  necessarily all of them, and without support data.
+- A product without lines says **why**: the vendor maintains only the newest version, every model has numbers of its own,
+  it is a service, or the product was discontinued.
+
+From GitHub and the release notes come the lines (usually the first two parts: 7.6, 7.7; for Portainer with the LTS mark), the newest version
 per line and the newest of all – "Update available", "Newer line" and the target versions work the same way. Which line
 is newer is decided by the **version number**, not the date: a late patch of an old line (Wazuh 4.10.5) does not make it
-newer than 4.14. **These sources know no end of support:** it says "End of support unknown", and they never lead to an
-"end of support soon" notification. Below the lines the source is named with its last fetch and how complete it is
+newer than 4.14. **These sources name no end of support:** where the catalogue does not know it either, it says "End of
+support unknown", and there is no notification about it. Below the lines the source is named with its last fetch and how complete it is
 ("Source: GitHub releases portainer/portainer, fetched 3 hours ago · every version from the Git tags …"; while the tags
 are not read yet: "only the newest 5 releases known – older lines still missing"). Older lines are folded ("Show older
 lines").
@@ -378,7 +423,8 @@ it reports "New version available". The same holds when the Git tags are read fo
 filled in that way notify nothing. When a source fails or finds nothing any more, that shows in
 [source health](/docs/news-quellen#quellen-gesundheit) and in [catalogue care](#was-geprueft-wird).
 
-**End of support** ([EOL](term:eol)) comes from endoflife.date:
+**End of support** ([EOL](term:eol)) comes from endoflife.date or from the vendor's support page (in the catalogue, with the
+date of the check):
 
 | Shown | Meaning |
 |---|---|
@@ -400,6 +446,8 @@ kind and the personal notifications with "Versions & EOL" get them; a rule's tea
 - **No catch-up.** After the update to this version only the state of now counts: if support ends in 20 days, a 30-day
   warning comes, no 90-day warning before it. An end of support already reported, or more than 30 days ago, does not
   come again.
+- **New lines in the catalogue.** When an update brings support data for a product for the first time, they are shown; only
+  what happens in these days is sent – not everything of the past at once.
 - A newly entered version starts silently as always (first check).
 
 You can also subscribe to the dates as a calendar: [Calendar (iCal)](/docs/benachrichtigungen#kalender-ical). The drawer shows the product's **release lines**
@@ -427,7 +475,15 @@ Typical reasons for **"possibly"**:
 - only single hotfix levels are affected and yours is not named,
 - a PAN-OS advisory that says nothing about Panorama,
 - the sources disagree: not affected according to the vendor, in the affected range according to the NVD – or "every
-  version" without a version according to the BSI, not affected according to the CVE data.
+  version" without a version according to the BSI, not affected according to the CVE data,
+- the fix of your line is installed, but another range of the same record still includes it – for other models or
+  platforms, for example,
+- your version is above all the ones named, and the author of the record says nothing is known about the others,
+- the source's data has gaps, cannot be read or contradicts itself (a range with start and end swapped, text instead of
+  a version, a shortened list of versions),
+- Windows: your build lies between the hotpatch and the cumulative update of the same month.
+
+When in doubt it always says "possibly", never "not affected".
 
 Every reason names its source: "according to the vendor" appears only where the verdict comes from the vendor itself
 (its advisory or its data in the CVE record); otherwise "according to the NVD", "CISA (ADP)", "the BSI", "OSV" or
@@ -460,6 +516,21 @@ provider (Siemens, Cisco, Schneider Electric, Open-Xchange) once you follow a pr
 
 How the fetch works: [CSAF providers](/docs/integrationen#erstabruf) (admins).
 
+### After an update of Cobe News {#nach-update}
+
+When an update makes the matching better – more names of a product, more complete CVE records, corrected verdicts –,
+vulnerabilities that have existed for a while can appear for products you already follow.
+
+- They **are shown at once** and count like any other finding. After the update, go through the products with "Action
+  needed" once.
+- They are **not sent one by one** – neither to channels nor personally.
+- **Exception:** a CVE that affects your version and whose active exploitation became known only in the last 30 days is
+  notified when your installation did not know of it yet.
+- **What is really new** – published or changed by the vendor after the update – arrives as usual, exactly once.
+
+Catching up takes a few hours depending on how many products you follow (the NVD allows few requests), seven days at
+most; after that the normal rule applies to everything again.
+
 ## Actively exploited {#aktiv-ausgenutzt}
 
 A vulnerability counts as **actively exploited** when it is in CISA's [KEV](term:kev) catalogue, reported as
@@ -467,7 +538,7 @@ exploited in the [EUVD](term:euvd) (from the news, when that source is switched 
 advisory. It then carries "actively exploited", counts as at least high, and a KEV entry linked to ransomware shows
 "ransomware" as well.
 
-Actively exploited vulnerabilities that affect your versions put the card first (red edge, "… actively exploited")
+Actively exploited vulnerabilities that affect your versions put the card first (red bar on the left, "… actively exploited")
 and turn the number on the menu item red – update these first.
 
 **Notification:** the rule kind "Vulnerability affects one of our systems" reports each vulnerability **once per
@@ -647,7 +718,7 @@ Good to know:
 
 ### Where it shows {#dringlichkeit-anzeige}
 
-- **A product's card:** the number of its most urgent finding, top right.
+- **A product's card:** the number of its most urgent finding, next to the name (below it on a narrow card).
 - **List:** the *Urgency* column – a click sorts by it (most urgent first).
 - **Status row above the overview:** “· N Now” in the “Action needed” field – how many of the products that need
   action have a finding marked “Now”.
@@ -664,7 +735,7 @@ followed product (the same CVE on two products is two findings, as you check it 
 - **New** is a finding reported as news – or again, e.g. because it is now actively exploited or rated higher – that you have not
   opened since. What was there at a product's first fetch ([First fetch](#erstabruf)) is not new; what came more than
   30 days ago counts as read.
-- The tile says "3 new", the lines of the worst findings carry a dot. **Opening** the drawer marks the product's
+- The tile says "3 new", the lines of unread findings carry a blue bar. **Opening** the drawer marks the product's
   findings as read; there the ones unread before keep "New" until you close it. On a finding, "Mark as unread" sets it
   back.
 - **Unread only** (under *Filters*, with the number of unread findings) shows only products with new findings.
@@ -727,9 +798,8 @@ team" then shows as a chip under the tool row (× switches to *All*):
 - **All** shows every followed product.
 
 This browser remembers your choice for you. It starts at *My team*. If no product is assigned to your team yet, the list
-is empty – *Show all* takes you back. The number at "Vendor News" in the sidebar counts your unread findings in the same
-choice; its colour (or a dot when nothing is unread) shows whether a followed product is affected (red: actively
-exploited).
+is empty – *Show all* takes you back. The [number at "Vendor News"](#ueberblick) in the navigation follows the same
+choice.
 
 ## Products outside the catalogue {#eigene-produkte}
 
@@ -785,6 +855,7 @@ A suggestion is answered exactly once. Addresses are only shown as text and link
 | CISA [KEV](term:kev) | "actively exploited" |
 | endoflife.date | release lines, latest version per line, end of support |
 | GitHub releases, vendors' release notes | release lines and latest version for products without endoflife.date ([release data](#release-daten)) – no end of support |
+| Vendors' support pages (stored in the catalogue, with link and date of the check) | release lines and end of support where no other source names them ([release data](#release-daten)) – nothing is fetched |
 | ENISA [EUVD](term:euvd) | "actively exploited" – from the news, when that source is switched on |
 | CSAF providers (Siemens, Cisco, Schneider Electric, Open-Xchange) | the [CSAF](term:csaf) advisories straight from the vendor: affected ranges and fixed versions per product |
 | CVE list (cvelistV5) | the vendor's data on a CVE and CISA's assessment ([SSVC](term:ssvc)) – above all while the NVD has not analysed a CVE yet |

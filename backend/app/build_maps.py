@@ -50,8 +50,12 @@ def _tables() -> dict[str, dict]:
             continue
         strip = tuple(w.lower() for w in data.get("strip") or [])
         index = {name_key(n, strip): r["value"] for r in data["rows"] for n in r["names"]}
+        names: dict[str, list[str]] = {}
+        for r in data["rows"]:
+            names.setdefault(str(r["value"]), []).extend(r["names"])
         table = {
             "index": index,
+            "names": names,
             "strip": strip,
             "extract": re.compile(data["extract"]) if data.get("extract") else None,
             "claims": re.compile(data["claims"]) if data.get("claims") else None,
@@ -85,6 +89,16 @@ def lookup_names(product_key: str, text: str) -> tuple[str | None, str]:
     if t["claims"] is not None and t["claims"].search(s):
         return None, "unknown_name"
     return None, ""
+
+
+def names_of(product_key: str, version: str) -> list[str]:
+    """The names the product's table gives a build, the closest first (Exchange 15.2.1748.24: "2019 CU15 …")."""
+    t = _tables().get(product_key)
+    parts = version.split(".")
+    out: list[str] = []
+    for n in range(len(parts), 1, -1) if t is not None else ():
+        out += t["names"].get(".".join(parts[:n]), [])
+    return out
 
 
 def lookup(product_key: str, text: str) -> tuple[str | None, str]:

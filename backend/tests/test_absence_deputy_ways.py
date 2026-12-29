@@ -20,7 +20,8 @@ async def _anja_and_dora():  # noqa: ANN202
 
 
 async def _who(ev) -> list[tuple[str, str]]:  # noqa: ANN001
-    return sorted((str(r.user_id), r.way) for r in await _rows(event_id=ev))
+    """Who the event went to (the rows that say who did not get it, and why, left out)."""
+    return sorted((str(r.user_id), r.way) for r in await _rows(event_id=ev) if r.status != "skipped")
 
 
 async def test_the_deputys_only_way_not_allowed_by_the_admin_leaves_the_event_with_the_person(mails):

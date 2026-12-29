@@ -1,7 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useQueryClient } from "@tanstack/react-query"
-import { Ban, Check, Copy, CopyCheck, ExternalLink, Inbox, Lightbulb, Loader2, MessageSquarePlus, PackagePlus, Search, Send, UsersRound } from "lucide-react"
+import { BoxMultipleArrowLeft20Regular } from "@fluentui/react-icons/headless/svg/box-multiple-arrow-left"
+import { Checkmark16Regular } from "@fluentui/react-icons/headless/svg/checkmark"
+import { CommentAdd16Regular } from "@fluentui/react-icons/headless/svg/comment-add"
+import { Copy16Regular } from "@fluentui/react-icons/headless/svg/copy"
+import { CopySelect20Regular } from "@fluentui/react-icons/headless/svg/copy-select"
+import { Lightbulb16Regular, Lightbulb20Regular } from "@fluentui/react-icons/headless/svg/lightbulb"
+import { MailInbox20Regular } from "@fluentui/react-icons/headless/svg/mail-inbox"
+import { Open16Regular } from "@fluentui/react-icons/headless/svg/open"
+import { People16Regular } from "@fluentui/react-icons/headless/svg/people"
+import { Prohibited16Regular } from "@fluentui/react-icons/headless/svg/prohibited"
+import { Search16Regular } from "@fluentui/react-icons/headless/svg/search"
+import { Send16Regular } from "@fluentui/react-icons/headless/svg/send"
+import { SpinnerIos16Regular } from "@fluentui/react-icons/headless/svg/spinner-ios"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -43,7 +55,7 @@ export function SuggestButton({ onClick, className, variant = "outline" }: { onC
   const { t } = useTranslation()
   return (
     <Button variant={variant} size="sm" className={className} onClick={onClick}>
-      <Lightbulb /> {t("suggest.missing")}
+      <Lightbulb16Regular /> {t("suggest.missing")}
     </Button>
   )
 }
@@ -85,7 +97,7 @@ export function SuggestSheet({ open, onClose, initial, onOpen }: { open: boolean
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
         <SheetHeader className="border-b">
           <SheetTitle className="flex items-center gap-2">
-            <MessageSquarePlus className="size-4" /> {t("suggest.title")}
+            <CommentAdd16Regular className="size-4" /> {t("suggest.title")}
           </SheetTitle>
           <SheetDescription>{t("suggest.desc")}</SheetDescription>
         </SheetHeader>
@@ -118,7 +130,7 @@ export function SuggestSheet({ open, onClose, initial, onOpen }: { open: boolean
             </Field>
           </div>
           {similar.length > 0 && (
-            <div className="space-y-1.5 rounded-lg border border-primary/30 bg-primary/5 p-3" role="status">
+            <div className="space-y-1.5 rounded-md border bg-card p-3" role="status">
               <p className="text-xs font-medium">{t("suggest.similar")}</p>
               <ul className="space-y-1">
                 {similar.map((p) => (
@@ -194,7 +206,7 @@ export function SuggestSheet({ open, onClose, initial, onOpen }: { open: boolean
             {t("common.cancel")}
           </Button>
           <Button type="submit" form="suggest-form" disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : <Send />} {t("suggest.send")}
+            {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Send16Regular />} {t("suggest.send")}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -222,7 +234,7 @@ export function SuggestionsTab({ onOpen, onSuggest, onAdopt }: { onOpen: (key: s
           </ToggleGroup>
         )}
         <Button size="sm" className="ml-auto" onClick={onSuggest}>
-          <MessageSquarePlus /> {t("suggest.title")}
+          <CommentAdd16Regular /> {t("suggest.title")}
         </Button>
       </div>
       {part === "mine" ? <Mine onOpen={onOpen} /> : <Queue state={part} onOpen={onOpen} onAdopt={onAdopt} />}
@@ -249,10 +261,10 @@ function Mine({ onOpen }: { onOpen: (key: string) => void }) {
   if (!items)
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> {t("vendor.loading")}
+        <SpinnerIos16Regular className="size-4 animate-spin" /> {t("vendor.loading")}
       </p>
     )
-  if (!items.length) return <EmptyState icon={Lightbulb} title={t("suggest.mineEmpty")} text={t("suggest.mineEmptyText", { count: q.data?.per_day ?? 10 })} />
+  if (!items.length) return <EmptyState icon={Lightbulb20Regular} title={t("suggest.mineEmpty")} text={t("suggest.mineEmptyText", { count: q.data?.per_day ?? 10 })} />
   return (
     <ul className="space-y-3" aria-label={t("suggest.mine")}>
       {items.map((s) => (
@@ -270,10 +282,10 @@ function Queue({ state, onOpen, onAdopt }: { state: "open" | "done"; onOpen: (ke
   if (!q.data)
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> {t("vendor.loading")}
+        <SpinnerIos16Regular className="size-4 animate-spin" /> {t("vendor.loading")}
       </p>
     )
-  if (!q.data.items.length) return <EmptyState icon={Inbox} title={t(state === "open" ? "suggest.queueEmpty" : "suggest.doneEmpty")} />
+  if (!q.data.items.length) return <EmptyState icon={MailInbox20Regular} title={t(state === "open" ? "suggest.queueEmpty" : "suggest.doneEmpty")} />
   return (
     <>
       <ul className="space-y-3" aria-label={t(state === "open" ? "suggest.queueOpen" : "suggest.queueDone")}>
@@ -287,13 +299,13 @@ function Queue({ state, onOpen, onAdopt }: { state: "open" | "done"; onOpen: (ke
               s.status === "open" && (
                 <>
                   <Button size="sm" onClick={() => setDeciding({ s, mode: "accept" })}>
-                    <PackagePlus /> {t("suggest.accept")}
+                    <BoxMultipleArrowLeft20Regular /> {t("suggest.accept")}
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setDeciding({ s, mode: "duplicate" })}>
-                    <CopyCheck /> {t("suggest.duplicate")}
+                    <CopySelect20Regular /> {t("suggest.duplicate")}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setDeciding({ s, mode: "reject" })}>
-                    <Ban /> {t("suggest.reject")}
+                    <Prohibited16Regular /> {t("suggest.reject")}
                   </Button>
                 </>
               )
@@ -333,7 +345,7 @@ function SuggestionCard({
   const { t } = useTranslation()
   const href = safeHttpUrl(s.url)
   return (
-    <li className={cn("space-y-2 rounded-xl border bg-card p-3.5", fresh && "border-primary/50 ring-1 ring-primary/30")}>
+    <li className={cn("space-y-2 rounded-lg border bg-card p-3.5", fresh && "border-stroke-acc bg-selected")}>
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold [overflow-wrap:anywhere]">
@@ -344,7 +356,7 @@ function SuggestionCard({
             {admin && s.by && <span>· {t("suggest.byName", { name: s.by })}</span>}
             {s.team && (
               <span className="inline-flex items-center gap-1">
-                · <UsersRound className="size-3" /> {s.team.name}
+                · <People16Regular className="size-3" /> {s.team.name}
               </span>
             )}
           </p>
@@ -364,7 +376,7 @@ function SuggestionCard({
               <dd className="min-w-0 break-all">
                 {href ? (
                   <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline">
-                    {s.url} <ExternalLink className="size-3 shrink-0" />
+                    {s.url} <Open16Regular className="size-3 shrink-0" />
                   </a>
                 ) : (
                   s.url
@@ -383,7 +395,7 @@ function SuggestionCard({
         </dl>
       )}
       {s.status !== "open" && (
-        <div className="space-y-1 rounded-lg bg-muted/60 p-2.5 text-xs">
+        <div className="space-y-1 rounded-md border bg-surface-2 p-2.5 text-xs">
           <p>
             {t(`suggest.answer.${s.status}${s.status === "accepted" && !s.result ? "Catalog" : ""}`)}
             {s.result && (
@@ -467,7 +479,7 @@ function DecideSheet({ s, mode, onClose, onAdopt }: { s: Suggestion; mode: Mode;
                 <h3 className="text-sm font-semibold">{t("suggest.adoptCpe")}</h3>
                 <p className="text-xs leading-relaxed text-muted-foreground">{t("suggest.adoptCpeText")}</p>
                 <Button size="sm" onClick={() => onAdopt(s)}>
-                  <PackagePlus /> {t("suggest.adoptCpeButton")}
+                  <BoxMultipleArrowLeft20Regular /> {t("suggest.adoptCpeButton")}
                 </Button>
               </section>
               <section className="space-y-2 rounded-lg border p-3">
@@ -475,7 +487,7 @@ function DecideSheet({ s, mode, onClose, onAdopt }: { s: Suggestion; mode: Mode;
                 <p className="text-xs leading-relaxed text-muted-foreground">{t("suggest.adoptCatalogText")}</p>
                 <pre className="overflow-x-auto rounded-md bg-muted p-2.5 font-mono text-[11px] leading-relaxed">{snippet}</pre>
                 <Button size="sm" variant="outline" onClick={() => void copyWithToast(snippet)}>
-                  <Copy /> {t("suggest.copySnippet")}
+                  <Copy16Regular /> {t("suggest.copySnippet")}
                 </Button>
               </section>
               {answerField}
@@ -485,7 +497,7 @@ function DecideSheet({ s, mode, onClose, onAdopt }: { s: Suggestion; mode: Mode;
             <>
               <Field label={t("suggest.existing")}>
                 <div className="relative">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Search16Regular className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input value={search} onChange={(e) => setSearch(e.target.value)} maxLength={80} className="pl-8" />
                 </div>
               </Field>
@@ -496,9 +508,9 @@ function DecideSheet({ s, mode, onClose, onAdopt }: { s: Suggestion; mode: Mode;
                       type="button"
                       aria-pressed={pick?.key === p.key}
                       onClick={() => setPick(p)}
-                      className={cn("flex w-full min-w-0 items-baseline gap-2 px-3 py-2 text-left hover:bg-muted/50", pick?.key === p.key && "bg-accent")}
+                      className={cn("flex w-full min-w-0 items-baseline gap-2 px-3 py-2 text-left hover:bg-row-hover", pick?.key === p.key && "bg-selected")}
                     >
-                      {pick?.key === p.key && <Check className="size-3.5 shrink-0 text-primary" />}
+                      {pick?.key === p.key && <Checkmark16Regular className="size-3.5 shrink-0 text-primary" />}
                       <span className="truncate text-sm font-medium">{p.label}</span>
                       <span className="truncate text-xs text-muted-foreground">{p.vendor}</span>
                     </button>
@@ -517,17 +529,17 @@ function DecideSheet({ s, mode, onClose, onAdopt }: { s: Suggestion; mode: Mode;
           </Button>
           {mode === "accept" && (
             <Button variant="outline" disabled={busy} onClick={() => void decide("accept", { answer })}>
-              {busy ? <Loader2 className="animate-spin" /> : <Check />} {t("suggest.markAccepted")}
+              {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Checkmark16Regular />} {t("suggest.markAccepted")}
             </Button>
           )}
           {mode === "duplicate" && (
             <Button disabled={busy || !pick} onClick={() => pick && void decide("duplicate", { product_key: pick.key, answer })}>
-              {busy ? <Loader2 className="animate-spin" /> : <CopyCheck />} {t("suggest.duplicate")}
+              {busy ? <SpinnerIos16Regular className="animate-spin" /> : <CopySelect20Regular />} {t("suggest.duplicate")}
             </Button>
           )}
           {mode === "reject" && (
             <Button variant="destructive" disabled={busy} onClick={() => void decide("reject", { answer })}>
-              {busy ? <Loader2 className="animate-spin" /> : <Ban />} {t("suggest.reject")}
+              {busy ? <SpinnerIos16Regular className="animate-spin" /> : <Prohibited16Regular />} {t("suggest.reject")}
             </Button>
           )}
         </SheetFooter>

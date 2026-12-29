@@ -12,6 +12,7 @@
   adv: paloalto
   cloud: true
   names: [Prisma Access]
+  excluded_names: [Prisma Access]  # in CVE records its rows repeat the PAN-OS versions behind the service; the vendor's advisories speak for it
   kw: [Prisma Access]
 - key: prisma-cloud
   label: Prisma Cloud

@@ -1,0 +1,299 @@
+# Records the NVD has not analysed, in which the vendor writes the product's name in another way than the catalogue – the
+# CVE reached no product at all (0.1.62). Four causes: a short form in brackets behind the name, a product without a name
+# of its own in the catalogue, models and release lines in the name, the form it is delivered in.
+
+# ---------------------------------------------------------------- a short form in brackets
+- cve: CVE-2026-73769
+  products: [aruba-clearpass]
+  source: https://support.hpe.com/hpesc/public/docDisplay?docId=hpesbnw05130en_us&docLocale=en_US
+  basis: record  # the page needs a browser; HPE is the CNA
+  why: '"ClearPass Policy Manager (CPPM)"; the record calls every version it does not name affected as well'
+  versions:
+    6.12.8: affected
+    6.11.14: affected
+    6.12.9: {is: not affected, shown: possibly, why: 'the ranges end at 6.12.8, but the default of the record says "affected"'}
+    6.11.16: {is: not affected, shown: possibly, why: 'above 6.11.x as well the record only has its default "affected"'}
+
+- cve: CVE-2026-93641
+  products: [zimbra]
+  source: https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories
+  basis: vendor
+  why: '"Zimbra Collaboration Suite (ZCS)"'
+  versions:
+    10.1.20: {is: affected, fix: 10.1.21}
+    10.1.21: not affected
+
+- cve: CVE-2026-84831
+  products: [seppmail]
+  source: https://downloads.seppmail.com/extrelnotes/150/ERN15.0.html
+  basis: record  # the release notes name the CVE before it (…84830) for the same release
+  why: '"SEPPmail Secure Email Gateway (SEG)" of "SEPPmail AG"'
+  versions:
+    14.0.6: {is: affected, fix: 15.0.7}
+    15.0.7: not affected
+
+# ---------------------------------------------------------------- no name in the catalogue: the CPE's vendor is "redhat"
+- cve: CVE-2025-6032
+  products: [red-hat-openshift]
+  source: https://access.redhat.com/security/cve/CVE-2025-6032
+  basis: vendor
+  why: '"Red Hat" / "Red Hat OpenShift Container Platform 4.18", with the versions of its packages and images only'
+  versions:
+    4.18.15: {is: affected, shown: possibly, why: the record names no release of OpenShift}
+
+- cve: CVE-2025-10622
+  products: [redhat-satellite]
+  source: https://access.redhat.com/security/cve/CVE-2025-10622
+  basis: vendor
+  why: '"Red Hat Satellite 6.18 for RHEL 9", with the version of the package foreman'
+  versions:
+    6.18.0: {is: affected, shown: possibly, why: the record names no release of Satellite}
+
+# ---------------------------------------------------------------- models and release lines in the name
+- cve: CVE-2026-67271
+  products: [dell-powerstore]
+  source: https://www.dell.com/support/kbdoc/en-us/000497829/dsa-2026-330-dell-powerstore-t-security-update-for-multiple-vulnerabilities
+  basis: record  # the page refuses automated requests; Dell is the CNA
+  why: a row for each model, "PowerStore 500T"
+  versions:
+    4.3.0.0: {is: affected, fix: 5.0.0.2-2761110}
+    5.0.0.2-2761110: not affected
+
+- cve: CVE-2026-59241
+  products: [siemens-wincc]
+  source: https://cert-portal.siemens.com/productcert/html/ssa-550198.html
+  basis: vendor
+  why: a row for each release line, "SIMATIC WinCC V8.0"
+  versions:
+    7.5 SP2 Update 18: affected
+    8.0 Update 10: {is: affected, fix: V8.0 Update 11}
+    8.0 Update 11: not affected
+    8.1 Update 7: not affected
+
+- cve: CVE-2025-27127
+  products: [siemens-tia-portal]
+  source: https://cert-portal.siemens.com/productcert/html/ssa-460466.html
+  basis: vendor
+  why: a row for each release line, "Totally Integrated Automation Portal (TIA Portal) V19"
+  versions:
+    V18: affected
+    V19 Update 3: {is: affected, fix: V19 Update 4}
+    V19 Update 4: not affected
+    V20 Update 3: not affected
+
+- cve: CVE-2025-42896
+  products: [sap-businessobjects]
+  source: https://me.sap.com/notes/3651390
+  basis: record  # the note needs a login; SAP is the CNA
+  why: '"ENTERPRISE 430" is 4.3 – the support package that fixes it stands in the note only'
+  versions:
+    4.3 SP4: {is: affected, shown: possibly, why: the record names the release without its support package}
+    4.2 SP9: not affected
+
+# ---------------------------------------------------------------- the form it is delivered in, an edition
+- cve: CVE-2026-4913
+  products: [ivanti-neurons-itsm]
+  source: https://hub.ivanti.com/s/article/Security-Advisory-Ivanti-Neurons-for-ITSM-CVE-2026-4913-CVE-2026-4914?language=en_US
+  basis: record  # the page needs a browser; Ivanti is the CNA
+  why: '"Neurons for ITSM (On-Premise)"'
+  versions:
+    "2025.3": {is: affected, fix: "2025.4"}
+    "2025.4": not affected
+
+- cve: CVE-2026-5051
+  products: [hashicorp-vault]
+  source: https://discuss.hashicorp.com/t/hcsec-2026-16-vault-audit-device-plugin-directory-guard-bypass-via-legacy-path-option/77536
+  basis: vendor
+  why: '"Vault" and "Vault Enterprise" have a row each'
+  versions:
+    1.19.5: {is: affected, shown: possibly, why: 'only Vault Enterprise has a 1.19 that is affected, and the version does not say the edition'}
+    1.19.17: not affected
+    1.20.5: affected
+    1.20.11: not affected
+    2.0.1: not affected
+
+- cve: CVE-2026-22722
+  products: [vmware-workstation]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/36986
+  basis: record  # the page refuses automated requests; Broadcom is the CNA
+  why: '"VMware" / "Workstation"'
+  versions:
+    17.6.3: affected
+    25H2u1: not affected
+
+# ---------------------------------------------------------------- an older name of the product
+- cve: CVE-2025-24287
+  products: [veeam-agent]
+  source: https://www.veeam.com/kb4743
+  basis: vendor
+  why: '"Backup for Microsoft Windows"; the record ends at 6.2.0.121, the page at 6.3.1.1074 (corrections.yaml)'
+  versions:
+    6.2.0.121: {is: affected, fix: 6.3.2.1205}
+    6.3.1.1074: {is: affected, fix: 6.3.2.1205}
+    6.3.2.1205: not affected
+
+# ---------------------------------------------------------------- one product, many models
+- cve: CVE-2023-28831
+  products: [siemens-s7-1500]
+  source: https://cert-portal.siemens.com/productcert/html/ssa-711309.html
+  basis: vendor
+  why: 'a row for each CPU: most are fixed in V2.9.7, the newer ones in V3.0.3, the Software Controller in V21.9.7'
+  versions:
+    2.9.6: {is: affected, fix: 2.9.7}
+    2.9.7: {is: affected, shown: possibly, why: 'the fix of most CPUs, but not of those that need V3.0.3'}
+    3.0.1: {is: affected, fix: V3.0.3}
+    3.0.3: {is: not affected, shown: possibly, why: 'the NVD ends the range of two CPUs at the Software Controller''s 21.9.7'}
+
+- cve: CVE-2021-42020
+  products: [siemens-ruggedcom-ros]
+  source: https://cert-portal.siemens.com/productcert/html/ssa-256353.html
+  basis: record
+  why: 'V4.3.8 for the older devices, V5.6.0 for the others; the NVD lists ROS without any version as well'
+  versions:
+    5.5.9: affected
+    5.6.0: {is: not affected, shown: possibly, why: 'the NVD names one CPE without a version'}
+
+# ---------------------------------------------------------------- what the record names is only the beginning
+- cve: CVE-2024-6207
+  products: [rockwell-controllogix]
+  source: https://www.rockwellautomation.com/en-us/trust-center/security-advisories/advisory.SD1707.html
+  basis: record
+  why: 'Rockwell names the first affected release (V28.011), CISA the ranges: 28.011 – < 33.017, 34.0 – < 34.014 …'
+  versions:
+    "28.011": {is: affected, fix: "33.017"}
+    "33.017": not affected
+    "34.10": {is: affected, shown: possibly, why: 'in CISA''s range, below the NVD''s 34.011'}
+    "34.014": not affected
+
+- cve: CVE-2019-19355
+  products: [red-hat-openshift]
+  source: https://access.redhat.com/security/cve/CVE-2019-19355
+  basis: vendor
+  why: '"Openshift 4" is all the record names; Red Hat fixed it in 4.1.41, 4.2.27 and 4.3.5'
+  versions:
+    4.2.20: {is: affected, shown: possibly, why: the record names the main line only}
+    4.22.18: {is: not affected, shown: possibly, why: the same}
+
+- cve: CVE-2024-1490
+  products: [wago-pfc]
+  source: https://certvde.com/de/advisories/VDE-2024-008
+  basis: vendor  # its CSAF document
+  why: 'the version without the firmware index ("≤ 4.5.10"), and PFC is counted by the index (4.5.10 is FW27)'
+  versions:
+    04.05.10(27): {is: affected, shown: possibly, why: 'which index 4.5.10 has, the record does not say'}
+
+# ---------------------------------------------------------------- numbers of another scale, the release line in the name
+- cve: CVE-2026-141499
+  products: [coldfusion]
+  source: https://www.adobe.com/trust/security/products/coldfusion/apsb26-192.html
+  basis: record  # the page refuses automated reading; Adobe is the CNA
+  why: '"ColdFusion 2025": the row counts the updates of that release ("≤ 14"), not versions'
+  versions:
+    2025 Update 13: affected
+    2025.0.14: affected
+    2025.0.15: not affected
+    2023 Update 26: affected
+    2023 Update 27: not affected
+
+- cve: CVE-2026-109467
+  products: [azure-devops-server]
+  source: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-109467
+  basis: record  # Microsoft is the CNA
+  why: '"Azure DevOps Server 2025", "1.0.0.0 – < Patch 9"'
+  versions:
+    "2025": {is: affected, fix: 2025 Patch 9}
+    "2022.2": possibly  # the record names the release 2025 only
+
+- cve: CVE-2025-13918
+  products: [symantec-endpoint]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/36774
+  basis: record  # the page refuses automated reading; Broadcom is the CNA
+  why: 'the row names the last affected build and the fixed one; the text speaks of 14.3 RU8 and RU9 as well'
+  versions:
+    14.3.12154.10000: affected
+    14.3.12167.10000: not affected
+    14.3.9210.6000: {is: affected, shown: possibly, why: 'RU8, which only the text names'}
+
+- cve: CVE-2026-55707
+  products: [openstack]
+  source: https://security.openstack.org/ossa/OSSA-2026-032.html
+  basis: vendor
+  why: 'the row counts the versions of Neutron (< 26.0.6, < 27.0.4, < 28.0.2), the product its releases'
+  versions:
+    "2025.1": {is: affected, shown: possibly, why: 'Neutron 26; the notice has a patch for 2025.1'}
+    "2025.2": {is: affected, shown: possibly, why: 'Neutron 27'}
+
+- cve: CVE-2026-82017
+  products: [igel-os]
+  source: https://kb.igel.com/en/security-safety/current/isn-2026-19-code-execution-via-boot-registry
+  basis: vendor
+  why: 'a row per release line in the name, "IGEL OS 12" and "IGEL OS 11", each with the default "affected"'
+  versions:
+    12.7.5: {is: affected, fix: 12.7.6}
+    12.7.6: not affected
+    11.10.150: {is: affected, fix: 11.11.150}
+    11.11.150: not affected
+
+# ---------------------------------------------------------------- products called like their vendor, or kept under another one
+- cve: CVE-2026-59384
+  products: [salt]
+  source: https://saltproject.io/blog/advisory-3006-31-3007-18-3008-6
+  basis: vendor
+  why: '"VMware / SALT" – the catalogue knows the product of the Salt Project'
+  versions:
+    "3006.30": {is: affected, fix: "3006.31"}
+    "3006.31": not affected
+    "3007.17": {is: affected, fix: "3007.18"}
+    "3007.18": not affected
+    "3008.6": not affected
+
+- cve: CVE-2026-82985
+  products: [nextcloud]
+  source: https://hackerone.com/reports/3506873
+  basis: record  # the CNA is the reporting platform
+  why: '"Nextcloud / Server"; the row begins and ends at 32.0.0'
+  versions:
+    31.0.0: possibly  # below what the record names
+    32.0.0: possibly  # an empty range
+
+- cve: CVE-2026-9811
+  products: [mautic]
+  source: https://github.com/mautic/mautic/security/advisories/GHSA-5hvg-w58j-545m
+  basis: vendor
+  why: '"mautic/core", and no vendor'
+  versions:
+    7.1.1: {is: affected, fix: 7.1.2}
+    7.1.2: not affected
+    6.0.5: not affected
+    5.2.8: not affected
+
+- cve: CVE-2026-76738
+  products: [aruba-instant-on]
+  source: https://support.hpe.com/hpesc/public/docDisplay?docId=hpesbnw05150en_us&docLocale=en_US
+  basis: record  # the page needs a browser; HPE is the CNA
+  why: '"Hewlett Packard Enterprise (HPE) / Instant ON", and its range begins with 0.0.0.0'
+  versions:
+    3.4.1.0: affected
+    3.5.0.0: {is: not affected, shown: possibly, why: 'above the last affected release the record only has its default "affected"'}
+
+- cve: CVE-2026-151803
+  products: [symfony]
+  source: https://symfony.com/cve-2026-151803
+  basis: vendor
+  why: '"Symfony / symfony/symfony"; OSV, which the product is followed by, does not have it'
+  versions:
+    8.1.14: {is: affected, fix: 8.1.15}
+    8.1.15: not affected
+    8.2.1: {is: affected, fix: 8.2.2}
+    8.2.2: not affected
+    7.4.1: not affected
+
+- cve: CVE-2025-30410
+  products: [acronis-cyber-protect]
+  source: https://security-advisory.acronis.com/advisories/SEC-8641
+  basis: record  # the page shows its content in a browser only; Acronis is the CNA
+  why: 'builds, and each release has its own ("Acronis Cyber Protect 16 < 39938", 15 < 41800)'
+  versions:
+    16 (build 39900): {is: affected, fix: 16.0.39938}
+    15 (build 35979): {is: affected, fix: 15.0.41800}
+    17 (build 41186): possibly  # the record does not name the release 17

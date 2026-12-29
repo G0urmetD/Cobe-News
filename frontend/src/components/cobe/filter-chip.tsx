@@ -1,4 +1,4 @@
-import { X } from "lucide-react"
+import { Dismiss16Regular } from "@fluentui/react-icons/headless/svg/dismiss"
 
 /** One active filter as a chip ("Zeitraum: heute, seit 00:00 ×") – the label muted, the value, a button removing it. */
 export function FilterChip({ label, value, onRemove, removeLabel }: { label: string; value: string; onRemove: () => void; removeLabel: string }) {
@@ -12,7 +12,7 @@ export function FilterChip({ label, value, onRemove, removeLabel }: { label: str
         aria-label={removeLabel}
         onClick={onRemove}
       >
-        <X className="size-3.5" />
+        <Dismiss16Regular className="size-3.5" />
       </button>
     </span>
   )

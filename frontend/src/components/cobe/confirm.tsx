@@ -50,7 +50,7 @@ export function ConfirmHost() {
             {ask.text && <DialogDescription className="whitespace-pre-line [overflow-wrap:anywhere]">{ask.text}</DialogDescription>}
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => close(false)}>
+            <Button variant="outline" onClick={() => close(false)}>
               {ask.cancel ?? t("common.cancel")}
             </Button>
             <Button variant={ask.destructive ? "destructive" : "default"} onClick={() => close(true)} autoFocus>

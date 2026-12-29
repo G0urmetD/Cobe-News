@@ -131,7 +131,7 @@ def test_a_github_record_is_githubs_word_not_the_vendors(cat):
     data = {"configs": [], "desc": "", "assigner": "GitHub_M", "cna": _rows("nextcloud", "nextcloud server", [{"version": ">= 28.0.0, < 28.0.6", "status": "affected"}], default="affected")}
     got = evaluate(nc, "cvelist", data, "28.0.4")
     assert (got.status, got.detail) == ("affected", {"by": "cna", "cna": "GitHub"})
-    got = evaluate(nc, "cvelist", data, "29.0.1")
+    got = evaluate(nc, "cvelist", data, "27.1.2")
     assert got.reason == "default_affected" and got.detail == {"by": "cna", "cna": "GitHub"}
     # a version we cannot compare keeps the origin
     assert evaluate(nc, "cvelist", data, "28.x").detail == {"by": "cna", "cna": "GitHub"}

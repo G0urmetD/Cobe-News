@@ -54,10 +54,18 @@ const deliveryEn: Record<string, string> = {
   "delivery.absence.alsoTo": "Also to {{name}}",
   "delivery.absence.alsoMeHint": "You get the messages yourself as well – each exactly once per recipient and way.",
   "delivery.absence.alsoMeShort": "also to the person",
-  "delivery.absence.rules": "Watched CVEs stay private and do not go to the deputy. If the deputy is away too, nothing is passed on – the messages then come to you.",
+  "delivery.absence.ignoreFilter": "Do not apply the deputy's filter",
+  "delivery.absence.ignoreFilterHint":
+    "On: the absent person's filter counts (systems, severity, kinds). Off: the deputy's filter counts – what it does not let through goes to the absent person.",
+  "delivery.absence.ignoreFilterOn": "The deputy's filter is not applied",
+  "delivery.absence.ignoreFilterOff": "The deputy's filter is applied",
+  "delivery.absence.coveringFilterOn": "your filter is not applied to it",
+  "delivery.absence.coveringFilterOff": "your filter is applied to it, too",
+  "delivery.absence.rules":
+    "Watched CVEs stay private and do not go to the deputy. If the deputy is away too or cannot be reached, nothing is passed on – the messages then come to you. What the deputy has muted neither of you gets.",
   "delivery.absence.lineRunning": "Away until {{end}} – deputy {{deputy}}",
   "delivery.absence.linePlanned": "Away from {{start}} to {{end}} – deputy {{deputy}}",
-  "delivery.absence.deputyAway": "The deputy is away then too or switched off – nothing is passed on, the messages go to {{name}}.",
+  "delivery.absence.deputyAway": "The deputy is away then too, switched off or has no way switched on – nothing is passed on, the messages go to {{name}}.",
   "delivery.absence.you": "you",
   "delivery.absence.end_now": "End now",
   "delivery.absence.remove": "Delete absence",
@@ -70,7 +78,7 @@ const deliveryEn: Record<string, string> = {
   "delivery.absence.editFor": "Enter an absence for {{name}}",
 
   "delivery.weekly.hint":
-    "A short e-mail once a week about the products of your team: new vulnerabilities by severity, own versions affected, advisory changes with an effect, end of support in the next 90 days and new versions.",
+    "A short e-mail once a week about the products of your team since the previous review: new vulnerabilities by severity, own versions affected, advisory changes with an effect, end of support in the next 90 days and new versions.",
   "delivery.weekly.noTeam": "None of your teams sends a weekly review – an admin switches it on per team.",
   "delivery.weekly.when": "– {{day}} at {{at}} ({{tz}})",
   "delivery.weekly.noSmtp": "No mail server is set up yet – until then no weekly review is attempted.",
@@ -102,13 +110,14 @@ const deliveryEn: Record<string, string> = {
   "delivery.teamWeekly.recipients_other": "{{count}} members have switched the weekly review on.",
   "delivery.teamWeekly.last": "Last: week {{week}}.",
   "delivery.teamWeekly.content":
-    "Content of the last 7 days: new vulnerabilities by severity, own versions affected now, advisory changes with an effect, end of support in the next 90 days, new versions – with links to Cobe News.",
+    "Content since the previous review (at most 14 days, the first one 7): new vulnerabilities by severity, own versions affected now, advisory changes with an effect, end of support in the next 90 days, new versions – with links to Cobe News.",
   "delivery.teamWeekly.once": "Exactly once per person and week – after an outage at most the last week.",
 
   "errors.quiet_empty": "From and to are the same – choose a time window or the weekend.",
   "errors.invalid_tz": "The server does not know this time zone.",
   "errors.absence_range": "The end is before the start (or more than a year after it).",
   "errors.absence_past": "This absence lies entirely in the past.",
+  "errors.absence_running": "An absence is running already – end it first, then you can enter a later one.",
   "errors.deputy_not_in_team": "Only an active member of a team that has the products can be the deputy – not you yourself.",
 }
 

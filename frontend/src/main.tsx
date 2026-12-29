@@ -34,7 +34,7 @@ function Root() {
           <ConfirmHost />
           <ReauthHost />
           <OfflineNotice />
-          <Toaster position="bottom-center" richColors closeButton />
+          <Toaster position="bottom-center" closeButton />
         </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>

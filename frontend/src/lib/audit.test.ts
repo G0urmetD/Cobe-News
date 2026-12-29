@@ -111,6 +111,10 @@ describe("detailRows", () => {
     ])
     expect(info).toEqual([{ field: "sessions_ended", value: true }])
   })
+  it("shows a token-like value only as changed, never as an object", () => {
+    const { changes } = detailRows({ changes: { public_key: { from: "", to: { secret: { secret: true, changed: true }, changed: true } } } })
+    expect(changes).toEqual([{ field: "public_key", from: null, to: null, secret: false, changedOnly: true }])
+  })
   it("copes with no or odd details", () => {
     expect(detailRows(undefined)).toEqual({ changes: [], info: [] })
     expect(detailRows({ changes: ["x"] }).changes).toEqual([])

@@ -59,7 +59,7 @@ the real one.
 |---|---|
 | the backup file | step 2 below – a copy outside the server |
 | for `.tar.enc`: the **passphrase** | decrypts the file; the master key is inside. Keep it in a password manager, not on the same server |
-| for `.tar`: a copy of the **master key** | only on a **new** server – on the same server it is there already. Without it everything is there, only the stored secrets (webhook URLs, SMTP/LDAP passwords, the Entra secret, TOTP) have to be entered again |
+| for `.tar`: a copy of the **master key** | only on a **new** server – on the same server it is there already. Without it everything is there, only the stored secrets (webhook URLs, bot tokens, Threema keys, SMTP/LDAP passwords, the Entra secret, the NVD key, TOTP) have to be entered again |
 | the password of the database role | for the local install it is in the `.env`; with Portainer the throwaway container needs `POSTGRES_APP_PASSWORD` from the stack's variables |
 | the same or a newer Cobe News | an older backup is brought up to the version's state, one of a **newer** version is refused. The version is in the output (`Backup of … – Cobe News 0.1.50 …`) |
 
@@ -157,7 +157,7 @@ docker compose up -d
 
 For `.tar.enc` first `read -rs BACKUP_PASSPHRASE && export BACKUP_PASSPHRASE`; `--use-backup-key` takes the key from
 the backup. For `.tar` without `-e BACKUP_PASSPHRASE` and without `--use-backup-key` – the key is in `data/` already.
-More: [New server](#neuer-server).
+With the released images, `docker compose pull` instead of `docker compose build`. More: [New server](#neuer-server).
 
 ### Portainer stack {#schritte-portainer}
 
@@ -249,7 +249,6 @@ message. Common reasons:
 | The passphrase is too short | use at least 12 characters |
 | pg_dump did not answer in time | check database and memory, try again |
 | pg_dump failed | read the technical message and `docker compose logs app` |
-
 | The passphrase file (BACKUP_PASSPHRASE_FILE) could not be read | the box above the list names the reason – [passphrase file](#passphrase-datei) |
 
 Below is the list of backups on the server (file, created, size, encryption, download), the newest 10, all with "Show
@@ -283,8 +282,8 @@ The output names file, size, rows, duration and whether it is encrypted. Exit co
 
 ## Encryption and key {#verschluesselung}
 
-Cobe News stores secrets (webhook URLs, SMTP and LDAP passwords, the Entra secret, the NVD key, TOTP of local accounts)
-encrypted in the database. The **master key** for that is `SECRET_KEY` in the [.env](term:envfile) or, if that is
+Cobe News stores secrets (webhook URLs, bot tokens, Threema keys, SMTP and LDAP passwords, the Entra secret, the NVD key,
+TOTP of local accounts) encrypted in the database. The **master key** for that is `SECRET_KEY` in the [.env](term:envfile) or, if that is
 empty, the file `data/secret.key`.
 
 | | without a passphrase (`.tar`) | with a passphrase (`.tar.enc`) |
@@ -466,6 +465,7 @@ stays as it was.
 | `--use-backup-key` | takes the master key from an **encrypted** backup into `data/secret.key`; the old one is kept next to it |
 | `--ignore-key` | restores despite another key – stored secrets are unreadable afterwards and must be entered again |
 | `--allow-unsigned` | restores an unencrypted backup **without** a signature (before version 0.1.22) or with another installation's key |
+| `--allow-superuser` | only for a PostgreSQL of your own without a role for Cobe News: restores as a superuser too |
 | `--passphrase-file FILE` | the passphrase from a file (path in the container) instead of `BACKUP_PASSPHRASE` |
 
 If the backup was made with another master key, the command stops with an explanation. Then choose either
@@ -648,6 +648,8 @@ sudo chown -R 10001 data
 ```bash
 docker compose build && docker compose up -d --wait db
 ```
+
+With the released images, `docker compose pull` instead of `docker compose build`.
 
 **4. Restore** – with `--use-backup-key`, so that the key is taken from the backup:
 

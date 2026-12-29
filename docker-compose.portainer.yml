@@ -32,7 +32,8 @@
 #    has set up TOTP; nginx answers only to the names in BASE_URL, NEWS_HOSTNAME, TLS_NAMES and localhost.)
 #
 # Recommended in both: POSTGRES_RESTORE_PASSWORD=<random, at least 16> (the restore test). Every other variable of
-# .env.example works the same; COBE_NEWS_VERSION picks the release (default: the one this file comes from).
+# .env.example works the same; COBE_NEWS_VERSION picks the release (default: the one this file comes from;
+# a pre-release by its full tag, 0.1.62-rc.3) – back up before an update, the way back needs that backup.
 # Images: ghcr.io/g0urmetd/cobe-news, -db and -proxy of that version, signed (cosign, docs/BETRIEB.md) – the database
 # image sets up the app's own role (no superuser) at every start and only then counts as healthy, the proxy image
 # carries nginx's configuration. Same hardening as docker-compose.yml. Data in named volumes (data, db18, tls) – kept
@@ -51,10 +52,10 @@ x-logging: &logging
 
 services:
   app:
-    image: ${COBE_NEWS_IMAGE:-ghcr.io/g0urmetd/cobe-news:${COBE_NEWS_VERSION:-0.1.59}}
+    image: ${COBE_NEWS_IMAGE:-ghcr.io/g0urmetd/cobe-news:${COBE_NEWS_VERSION:-0.1.62}}
     logging: *logging
     restart: unless-stopped
-    mem_limit: ${APP_MEM:-512m}
+    mem_limit: ${APP_MEM:-768m}
     pids_limit: 256
     environment:
       BASE_URL: ${BASE_URL:-https://localhost:8095}   # the address in the browser – links in notifications, Entra redirect
@@ -122,7 +123,7 @@ services:
   # cobe_news_app (no superuser) and its ownership of the database (the image's cobe-news-db.sh, db-init.sh). Only
   # this container knows the superuser's password.
   db:
-    image: ${COBE_NEWS_DB_IMAGE:-ghcr.io/g0urmetd/cobe-news-db:${COBE_NEWS_VERSION:-0.1.59}}
+    image: ${COBE_NEWS_DB_IMAGE:-ghcr.io/g0urmetd/cobe-news-db:${COBE_NEWS_VERSION:-0.1.62}}
     logging: *logging
     restart: unless-stopped
     mem_limit: ${DB_MEM:-512m}
@@ -168,7 +169,7 @@ services:
 
   # nginx with Cobe News' configuration in the image (the template, the names, the certificate watch)
   proxy:
-    image: ${COBE_NEWS_PROXY_IMAGE:-ghcr.io/g0urmetd/cobe-news-proxy:${COBE_NEWS_VERSION:-0.1.59}}
+    image: ${COBE_NEWS_PROXY_IMAGE:-ghcr.io/g0urmetd/cobe-news-proxy:${COBE_NEWS_VERSION:-0.1.62}}
     logging: *logging
     restart: unless-stopped
     scale: ${PROXY_ENABLED:-1}

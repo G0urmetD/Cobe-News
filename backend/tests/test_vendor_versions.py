@@ -175,3 +175,8 @@ def test_maven_milestones_come_before_the_release():
     assert parse("generic", "11.0.0-M2") < parse("generic", "11.0.0-M26") < parse("generic", "11.0.0")
     assert parse("generic", "2.0.M2") < parse("generic", "2.0")
     assert parse("generic", "15.2(4)M1").key == (15, 2, 4, 1)
+
+
+def test_parsed_versions_are_kept():
+    """The matching asks for the same bounds again for every version and candidate – without the cache three times as slow."""
+    assert parse("generic", "7.6.5") is parse("generic", "7.6.5")

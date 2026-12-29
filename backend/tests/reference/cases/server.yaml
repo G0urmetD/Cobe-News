@@ -1,0 +1,379 @@
+# Reference set (tests/test_reference.py explains the format): web, application and database servers, libraries.
+
+- cve: CVE-2024-7347
+  products: [nginx]
+  source: https://nginx.org/en/security_advisories.html
+  basis: vendor
+  why: stable and mainline line, each with its fix
+  versions:
+    1.27.0: affected
+    1.27.1: not affected
+    1.26.1: affected
+    1.26.2: not affected
+    1.5.12: {is: not affected, shown: possibly, why: the record begins at 1.5.13 and does not speak of older releases}
+
+- cve: CVE-2026-97629
+  products: [nginx]
+  source: https://nginx.org/en/security_advisories.html
+  basis: vendor
+  why: F5 writes the branch that never had it as a list
+  versions:
+    1.31.6: affected
+    1.31.7: not affected
+    1.30.5: affected
+    1.30.6: not affected
+    1.30.9: not affected
+
+- cve: CVE-2025-24813
+  products: [tomcat]
+  source: https://tomcat.apache.org/security-9.html
+  basis: vendor
+  why: three lines with milestones as the start (11.0.0-M1)
+  versions:
+    11.0.2: {is: affected, fix: 11.0.3}
+    11.0.3: not affected
+    10.1.34: {is: affected, fix: 10.1.35}
+    10.1.35: not affected
+    9.0.98: {is: affected, fix: 9.0.99}
+    9.0.99: not affected
+
+- cve: CVE-2021-41773
+  products: [apache-http-server]
+  source: https://httpd.apache.org/security/vulnerabilities_24.html
+  basis: vendor
+  why: exactly one affected release
+  versions:
+    2.4.48: {is: not affected, shown: possibly, why: the record names 2.4.49 only and does not speak of older releases}
+    2.4.49: affected
+    2.4.51: not affected
+
+- cve: CVE-2025-9230
+  products: [openssl]
+  source: https://openssl-library.org/news/secadv/20250930.txt
+  basis: vendor
+  why: letter releases with two letters (1.1.1zd, 1.0.2zm)
+  versions:
+    3.5.3: {is: affected, fix: 3.5.4}
+    3.5.4: not affected
+    3.0.17: {is: affected, fix: 3.0.18}
+    3.0.18: not affected
+    1.1.1zc: {is: affected, fix: 1.1.1zd}
+    1.1.1zd: not affected
+    1.1.1w: affected
+
+- cve: CVE-2022-3602
+  products: [openssl]
+  source: https://openssl-library.org/news/secadv/20221101.txt
+  basis: vendor
+  why: the older lines are not affected at all
+  versions:
+    3.0.6: {is: affected, fix: 3.0.7}
+    3.0.7: not affected
+    1.1.1s: {is: not affected, shown: possibly, why: older than the ranges of the record}
+    1.0.2zf: {is: not affected, shown: possibly, why: older than the ranges of the record}
+
+- cve: CVE-2025-1094
+  products: [postgresql]
+  source: https://www.postgresql.org/support/security/CVE-2025-1094/
+  basis: vendor
+  why: five lines; PostgreSQL names no vendor in its records
+  versions:
+    "17.2": {is: affected, fix: "17.3"}
+    "17.3": not affected
+    "16.6": {is: affected, fix: "16.7"}
+    "16.7": not affected
+    "13.18": {is: affected, fix: "13.19"}
+    "13.19": not affected
+
+- cve: CVE-2023-22084
+  products: [mysql]
+  source: https://www.oracle.com/security-alerts/cpuoct2023.html
+  basis: vendor
+  why: '"5.7.43 and prior, 8.0.34 and prior, 8.1.0 and prior" – one open row per line'
+  versions:
+    5.7.43: affected
+    5.7.44: not affected
+    8.0.34: affected
+    8.0.35: not affected
+    8.1.0: affected
+
+- cve: CVE-2025-47952
+  products: [traefik]
+  source: https://github.com/traefik/traefik/security/advisories/GHSA-vrch-868g-9jx5
+  basis: vendor
+  why: '"< 3.4.1" and "< 2.11.25" without a start'
+  versions:
+    2.11.24: {is: affected, fix: 2.11.25}
+    2.11.25: not affected
+    2.11.26: not affected
+    3.4.0: {is: affected, fix: 3.4.1}
+    3.4.1: not affected
+
+- cve: CVE-2025-36038
+  products: [websphere]
+  source: https://www.ibm.com/support/pages/node/7237967
+  basis: vendor
+  why: IBM's record names only the lines "9.0" and "8.5", the fix packs stand on its page
+  versions:
+    9.0.5.24: {is: affected, fix: 9.0.5.25}
+    8.5.5.27: {is: affected, fix: 8.5.5.28}
+
+- cve: CVE-2024-45072
+  products: [websphere]
+  source: https://www.ibm.com/support/pages/node/7174745
+  basis: record
+  why: '"8.5, 9.0" as one version'
+  versions:
+    8.5.5.20: affected
+    9.0.5.15: affected
+
+- cve: CVE-2024-23897
+  products: [jenkins]
+  source: https://www.jenkins.io/security/advisory/2024-01-24/
+  basis: vendor
+  why: LTS and weekly releases of one product, two LTS fixes
+  versions:
+    2.426.2: affected
+    2.426.3: not affected
+    2.440.1: not affected
+
+- cve: CVE-2021-44228
+  products: [log4j]
+  source: https://logging.apache.org/security.html
+  basis: vendor
+  why: backported fixes for old Java versions inside the affected range
+  versions:
+    2.14.1: affected
+    2.12.1: affected
+    2.12.2: not affected
+    2.3.1: not affected
+    2.17.1: not affected
+
+- cve: CVE-2024-4577
+  products: [php]
+  source: https://www.php.net/ChangeLog-8.php
+  basis: vendor
+  why: three lines
+  versions:
+    8.3.7: {is: affected, fix: 8.3.8}
+    8.3.8: not affected
+    8.2.19: {is: affected, fix: 8.2.20}
+    8.2.20: not affected
+    8.1.28: {is: affected, fix: 8.1.29}
+    8.1.29: not affected
+
+- cve: CVE-2024-6387
+  products: [openssh]
+  source: https://www.openssh.com/txt/release-9.8
+  basis: vendor
+  why: the portable releases (p1)
+  versions:
+    9.7p1: affected
+    9.8p1: {is: not affected, shown: affected, why: the NVD's range ends with "up to and including 9.8"}
+    9.9p1: not affected
+    8.4p1: not affected
+
+- cve: CVE-2025-49844
+  products: [redis]
+  source: https://redis.io/blog/security-advisory-cve-2025-49844/
+  basis: vendor
+  why: five lines with their own fixes
+  versions:
+    8.2.1: affected
+    8.2.2: not affected
+    7.4.5: affected
+    7.4.6: {is: not affected, shown: possibly, why: the record of the CNA gives one range over all lines (< 8.2.2), early: that range alone}
+    7.2.10: affected
+    7.2.11: {is: not affected, shown: possibly, why: the record of the CNA gives one range over all lines (< 8.2.2), early: that range alone}
+
+- cve: CVE-2025-14847
+  products: [mongodb]
+  source: https://jira.mongodb.org/browse/SERVER-115508
+  basis: vendor
+  why: six lines with their own fixes
+  versions:
+    8.2.2: {is: affected, fix: 8.2.3}
+    8.2.3: not affected
+    8.0.16: {is: affected, fix: 8.0.17}
+    8.0.17: not affected
+    7.0.26: {is: affected, fix: 7.0.28}
+    7.0.28: not affected
+    4.4.29: {is: affected, fix: 4.4.30}
+    4.4.30: not affected
+
+- cve: CVE-2024-8698
+  products: [keycloak]
+  source: https://github.com/keycloak/keycloak/security/advisories/GHSA-xgfv-xpx8-qhcr
+  basis: vendor
+  why: the CVE is Red Hat's – its record and the NVD end at "< 25.0.5", the advisory at 25.0.6 (25.0.5 is no case here, the data is wrong)
+  versions:
+    25.0.4: affected
+    25.0.6: not affected
+
+- cve: CVE-2025-62168
+  products: [squid]
+  source: https://github.com/squid-cache/squid/security/advisories/GHSA-c8cc-phh7-xmxr
+  basis: vendor
+  why: one fix for all lines
+  versions:
+    "7.1": affected
+    "7.2": not affected
+    "6.14": affected
+
+- cve: CVE-2025-25015
+  products: [kibana]
+  source: https://discuss.elastic.co/t/kibana-8-17-3-security-update-esa-2025-06/375441
+  basis: vendor
+  why: two lines with an unaffected older one
+  versions:
+    8.17.2: {is: affected, fix: 8.17.3}
+    8.17.3: not affected
+    8.16.5: {is: affected, fix: 8.16.6}
+    8.16.6: not affected
+    8.14.3: not affected
+
+- cve: CVE-2025-10230
+  products: [samba]
+  source: https://www.samba.org/samba/security/CVE-2025-10230.html
+  basis: vendor
+  why: three fixed lines, one of them with a slip in the record ("4.22.0 < 4.21.5")
+  versions:
+    4.23.1: affected
+    4.23.2: not affected
+    4.22.4: {is: affected, shown: possibly, why: the range of this line is empty in the record}
+    4.22.5: {is: not affected, shown: possibly, why: the range of this line is empty in the record}
+    4.21.8: affected
+    4.21.9: not affected
+
+- cve: CVE-2025-11230
+  products: [haproxy]
+  source: https://www.haproxy.com/blog/october-2025-cve-2025-11230-haproxy-mjson-library-denial-of-service-vulnerability
+  basis: vendor
+  why: six lines
+  versions:
+    3.2.5: affected
+    3.2.6: not affected
+    3.0.11: affected
+    3.0.12: not affected
+
+- cve: CVE-2025-23083
+  products: [nodejs]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2025-23083
+  basis: record
+  why: 'end-of-life lines as "12.0 < 12.*", next to lines with a fix'
+  versions:
+    12.22.12: affected
+    19.9.0: affected
+    20.18.1: {is: affected, fix: 20.18.2}
+    20.18.2: not affected
+    22.13.0: {is: affected, fix: 22.13.1}
+    22.13.1: not affected
+
+- cve: CVE-2026-6386
+  products: [freebsd]
+  source: https://www.freebsd.org/security/advisories/FreeBSD-SA-26:11.amd64.asc
+  basis: vendor
+  why: the end of each range is only the patch level ("15.0-RELEASE" … "p6")
+  versions:
+    15.0-RELEASE: {is: affected, fix: 15.0-RELEASE-p6}
+    15.0-RELEASE-p5: {is: affected, fix: 15.0-RELEASE-p6}
+    15.0-RELEASE-p6: not affected
+    14.3-RELEASE-p10: {is: affected, fix: 14.3-RELEASE-p11}
+    14.3-RELEASE-p11: not affected
+    13.5-RELEASE-p12: not affected
+
+- cve: CVE-2025-4563
+  products: [kubernetes]
+  source: https://github.com/kubernetes/kubernetes/issues/132151
+  basis: vendor
+  why: the ranges stand in the version field ("v1.32.0 - v1.32.5")
+  versions:
+    1.32.0: affected
+    1.32.3: affected
+    1.32.5: affected
+    1.32.6: not affected
+    1.33.0: affected
+    1.33.1: affected
+    1.33.2: not affected
+
+- cve: CVE-2025-54476
+  products: [joomla]
+  source: https://developer.joomla.org/security-centre/1010-20250901-core-inadequate-content-filtering-within-the-checkattribute-filter-code.html
+  basis: vendor
+  why: the ranges stand in the version field ("4.0.0-4.4.13"), and the NVD never analysed the record
+  versions:
+    3.10.12: affected
+    4.0.0: affected
+    4.4.12: affected
+    4.4.13: affected
+    4.4.14: not affected
+    5.1.2: affected
+    5.3.3: affected
+    5.3.4: not affected
+
+- cve: CVE-2025-22207
+  products: [joomla]
+  source: https://developer.joomla.org/security-centre/958-20250201-core-sql-injection-vulnerability-in-scheduled-tasks-component.html
+  basis: vendor
+  why: the ranges stand in the version field
+  versions:
+    4.4.5: affected
+    4.4.10: affected
+    4.4.11: not affected
+    5.1.0: affected
+    5.2.3: affected
+    5.2.4: not affected
+
+- cve: CVE-2025-26466
+  products: [openssh]
+  source: https://www.openssh.com/security.html
+  basis: vendor
+  why: the portable release is 9.5p1 – entered as 9.5 it is the same release or OpenBSD's own
+  versions:
+    9.4p1: not affected
+    "9.5": {is: affected, shown: possibly, why: the range begins at 9.5p1}
+    9.5p1: affected
+    9.9p1: affected
+    9.9p2: not affected
+
+- cve: CVE-2025-1220
+  products: [php]
+  source: https://github.com/php/php-src/security/advisories/GHSA-3cr5-j632-f35r
+  basis: vendor
+  why: PHP calls every version its rows do not name affected – also the lines that came after the fix
+  versions:
+    8.4.9: {is: affected, fix: 8.4.10}
+    8.4.10: not affected
+    8.3.23: not affected
+    8.1.33: not affected
+    8.5.0: {is: not affected, shown: possibly, why: "the record calls every release it does not name affected, the NVD does not"}
+
+- cve: CVE-2025-0033
+  products: [amd-epyc]
+  source: https://www.amd.com/en/resources/product-security/bulletin/amd-sb-3020.html
+  basis: vendor
+  why: every processor series has its own fix under the same numbers – Milan 1.0.0.H, Turin 1.0.0.6
+  versions:
+    MilanPI 1.0.0.6: affected
+    MilanPI 1.0.0.H: not affected
+    1.0.0.6: {is: affected, shown: possibly, why: without the series the number says nothing}
+
+- cve: CVE-2024-38817
+  products: [vmware-nsx]
+  source: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/25047
+  basis: vendor
+  why: deferred by the NVD; the vendor writes "VMware NSX, VMware Cloud Foundation" without a vendor, only CISA's row names the CPE
+  versions:
+    4.1.2: affected
+    4.2.1: not affected
+
+- cve: CVE-2026-0004
+  products: [amd-ryzen]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2026-0004
+  basis: record
+  why: two fixes of one series (Strix Point 1.1.0.0h and 1.1.0.2g), one for each branch
+  versions:
+    StrixKrackanPI-FP8 1.1.0.0g: affected
+    StrixKrackanPI-FP8 1.1.0.0h: not affected
+    StrixKrackanPI-FP8 1.1.0.2f: affected
+    StrixKrackanPI-FP8 1.1.0.2g: not affected

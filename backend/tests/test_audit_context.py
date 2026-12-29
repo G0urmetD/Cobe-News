@@ -645,6 +645,8 @@ def test_scrub_hardening(value, want):
 def test_secret_names_and_changed_only():
     assert audit.scrub({"headers": {"Authorization": "Basic Ym9i"}})["headers"]["Authorization"] == audit.SECRET_MARK
     assert audit.diff({"server": "https://a.example/x"}, {"server": "https://a.example/y"}) == {"server": {"changed": True}}
+    key = "855110abb932320b554bef5f099577cb499f13e0d171223413a170b2e717d410"  # a public key: token-like, never an object in the log
+    assert audit.scrub(audit.diff({"public_key": ""}, {"public_key": key})) == {"public_key": {"changed": True}}
     assert audit.diff({"server": "https://a.example/x"}, {"server": "https://b.example/x"}) == {"server": {"from": "https://a.example/…", "to": "https://b.example/…"}}
 
 

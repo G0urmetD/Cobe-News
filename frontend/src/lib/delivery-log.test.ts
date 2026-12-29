@@ -22,6 +22,7 @@ import {
   DELIVERY_KINDS,
   type DryRunItem,
   OUTCOME_FILTERS,
+  scopeKey,
   WINDOWS,
   channelHealth,
   dryRunBody,
@@ -89,6 +90,24 @@ describe("the log's query", () => {
   })
 })
 
+describe("what reached only some", () => {
+  const a = { ok: true, outcome: "partial" as const, code: null, error: null }
+  it("partly delivered is neither delivered nor failed", () => {
+    expect(outcomeText(t, a)).toBe("dlog.outcome.partial")
+    expect(outcomeText(t, { ...a, outcome: "ok" })).toBe("dlog.outcome.ok")
+  })
+  it("a failure that did not stop the channel says so – not one that only may be the message", () => {
+    expect(scopeKey({ ok: false, scope: "message" })).toBe("dlog.scope.message")
+    expect(scopeKey({ ok: false, scope: "recipients" })).toBe("dlog.scope.recipients")
+    expect(scopeKey({ ok: false, scope: "message", gave_up: true })).toBe("dlog.gaveUp")
+    expect(scopeKey({ ok: false, scope: "maybe" })).toBeNull()
+    expect(scopeKey({ ok: true, scope: null })).toBeNull()
+  })
+  it("rules that could not be read: no message to name", () => {
+    expect(itemsText(t, { items: [], total: 0, error: "rules_unreadable" })).toBe("notify.err.rules_unreadable")
+  })
+})
+
 describe("the dry run", () => {
   const form = { severities: ["critical" as const], sources: ["s1"], lang: "de" as const, kinds: ["vendor_vuln" as const], teams: ["t1"] }
   it("sends only what decides the matches – sources only with news", () => {
@@ -102,6 +121,7 @@ describe("the dry run", () => {
       systems: [],
       keywords: [],
       exclude: [],
+      older_exploited: true,
       days: 7,
     })
     expect(dryRunBody({ ...form, kinds: ["news"] }, 1).sources).toEqual(["s1"])

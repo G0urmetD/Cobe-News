@@ -550,3 +550,40 @@ async def test_api_v1_product_counts_confirmed_findings_apart(admin_client, site
     await _confirm(admin_client)
     after = (await get("/api/v1/vendor/products/panos", token)).json()
     assert after["confirmed"] == 1 and after["by_status"].get("affected", 0) == before["by_status"]["affected"] - 1
+
+
+# ---------------------------------------------------------------- one version at two sites (0.1.62)
+
+
+async def test_a_version_at_two_sites_stays_confirmed(admin_client, sites):
+    await _follow(admin_client, "panos", "11.2.4-h23")
+    await admin_client.post("/api/vendor/follows/panos/versions", json={"version": "11.2.4-h23", "label": "Standort B"})
+    await _round()
+    await _store(_adv())
+    r = await _confirm(admin_client)
+    assert r.status_code == 200 and r.json()["confirmed"]
+    d = (await admin_client.get("/api/vendor/products/panos")).json()
+    f = next(x for x in d["findings"] if x["id"] == FID)
+    assert f.get("confirmed"), f"saved with 200, shown as not confirmed; versions {[(v['version'], v['status']) for v in f['versions']]}"
+    async with db.session() as s:
+        await vendor.evaluate_events(s, full=True)
+    row = await _row()
+    assert row.ended_at is None, row.ended_reason
+    # a further version that is affected, too, still ends it
+    await admin_client.post("/api/vendor/follows/panos/versions", json={"version": "11.2.4-h20", "label": "Standort C"})
+    async with db.session() as s:
+        await vendor.evaluate_events(s, full=True)
+    assert (await _row()).ended_reason == "verdict"
+
+
+async def test_a_confirmed_finding_at_two_sites_is_not_sent(admin_client, sites, hooks):
+    await _follow(admin_client, "panos", "11.2.4-h23")
+    await admin_client.post("/api/vendor/follows/panos/versions", json={"version": "11.2.4-h23", "label": "Standort B"})
+    await _webhook_rule(admin_client, ["vendor_vuln"])
+    await _round()
+    assert await _store(_adv()) == 1
+    assert (await _confirm(admin_client)).status_code == 200  # before the round sends it
+    async with db.session() as s:
+        await vendor.evaluate_events(s, full=True)
+    await _dispatch()
+    assert len(hooks) == 0, "confirmed and sent all the same"

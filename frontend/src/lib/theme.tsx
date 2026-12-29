@@ -15,9 +15,10 @@ const media = () => (typeof window !== "undefined" && window.matchMedia ? window
 function stored(): Theme {
   try {
     const v = localStorage.getItem(KEY)
-    return v === "dark" || v === "light" || v === "system" ? v : "light"
+    // nothing chosen yet (the sign-in page has no switch – it is in the account menu): the system's setting
+    return v === "dark" || v === "light" || v === "system" ? v : "system"
   } catch {
-    return "light" // private mode, blocked storage
+    return "system" // private mode, blocked storage
   }
 }
 
@@ -43,7 +44,7 @@ interface ThemeState {
   setTheme: (t: string) => void
 }
 
-const Ctx = createContext<ThemeState>({ theme: "light", resolvedTheme: "light", setTheme: () => {} })
+const Ctx = createContext<ThemeState>({ theme: "system", resolvedTheme: "light", setTheme: () => {} })
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(stored)

@@ -69,6 +69,7 @@ async def test_vendor_news_same_recipients_whatever_the_batches(monkeypatch, mai
     want_ok = {
         ("anja", "email"): ("sent", None),
         ("berta", "email"): ("pending", None),  # quiet hours: waits
+        ("carl", "email"): ("skipped", "deputy"),  # dora got it
         ("dora", "email"): ("sent", None),
         ("emil", "email"): ("skipped", "muted"),
         ("gerd", "email"): ("skipped", "no_address"),
@@ -80,7 +81,7 @@ async def test_vendor_news_same_recipients_whatever_the_batches(monkeypatch, mai
     assert held_rows.pop(("emil", "email")) == ("skipped", "muted")
     assert held_rows.pop(("berta", "email")) == ("pending", None)  # held by the quiet hours: decided when they end
     assert set(held_rows.values()) == {("skipped", "confirmed")}
-    assert set(held_rows) == {("anja", "email"), ("dora", "email"), ("gerd", "email"), ("hans", "teams")}
+    assert set(held_rows) == {("anja", "email"), ("carl", "email"), ("dora", "email"), ("gerd", "email"), ("hans", "teams")}
     assert sorted(m["to"][0] for m in mails.sent) == ["anja@corp.example", "dora@corp.example"]
     assert all("Die eine Lücke" in m["text"] and "Bestätigt" not in m["text"] for m in mails.sent)
     assert len(web.to("logic.azure.com")) == 1

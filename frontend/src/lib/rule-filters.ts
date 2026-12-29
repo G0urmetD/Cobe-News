@@ -33,9 +33,12 @@ const ALNUM = /[\p{L}\p{N}]/u
 // long "ſ" → "s"; the iota subscript (also out of "ᾳ" by NFKD) → "ι" – a letter there, not a mark that is dropped
 const CASEFOLD: Record<string, string> = { ß: "ss", ς: "σ", ſ: "s", "\u0345": "ι" }
 
-/** Case and accents ignored – as the server folds (db.fold: casefold, then NFKD, combining marks dropped). */
+/** Typographic hyphens, dashes and apostrophes as the plain ones ("PAN‑OS", "Let’s") – as the server (db.plain_signs). */
+export const plainSigns = (s: string) => s.replace(/[\u2010-\u2015\u2212]/g, "-").replace(/[\u2018\u2019\u201b\u02bc]/g, "'")
+
+/** Case and accents ignored – as the server folds (db.fold: casefold, then NFKD, combining marks dropped, plain signs). */
 export const fold = (s: string) =>
-  s
+  plainSigns(s)
     .toLowerCase()
     .replace(/[ßςſ]/g, (c) => CASEFOLD[c])
     .normalize("NFKD")
@@ -166,8 +169,8 @@ export function systemName(t: T, s: RuleSystem, vendors: CatalogVendor[] | undef
   return null
 }
 
-/** The words as the server keeps them: trimmed, single blanks, each once (case and accents ignored). */
-export const normalizeWord = (w: string) => w.split(/\s+/).filter(Boolean).join(" ")
+/** The words as the server keeps them: trimmed, single blanks, plain signs, each once (case and accents ignored). */
+export const normalizeWord = (w: string) => plainSigns(w).split(/\s+/).filter(Boolean).join(" ")
 
 /** Why a word cannot be added (an i18n key) – null: it can. */
 export function wordProblem(word: string, list: string[]): string | null {
@@ -202,12 +205,14 @@ interface Applicable {
   systems?: RuleSystem[]
   keywords?: string[]
   exclude?: string[]
+  older_exploited?: boolean
 }
 
 /**
  * A rule with only what applies to its kinds – what the editor shows: severities with news, vulnerabilities and revised
  * advisories; sources, topics, words and exclusions with news; systems with news and Vendor News. The rest empty (the
- * server: no restriction), so a field hidden for the chosen kinds is neither saved nor tried in the dry run.
+ * server: no restriction), so a field hidden for the chosen kinds is neither saved nor tried in the dry run. The switch
+ * for older stories is kept as it is (on unless switched off): without news it has no effect.
  */
 export function applicable<R extends Applicable>(r: R): R & Required<Applicable> {
   const news = r.kinds.includes("news")
@@ -219,6 +224,7 @@ export function applicable<R extends Applicable>(r: R): R & Required<Applicable>
     systems: r.kinds.some((k) => SYSTEM_KINDS.includes(k)) ? (r.systems ?? []) : [],
     keywords: news ? (r.keywords ?? []) : [],
     exclude: news ? (r.exclude ?? []) : [],
+    older_exploited: r.older_exploited !== false,
   }
 }
 
@@ -232,7 +238,11 @@ export interface SummaryContext {
  * The rules list's line of a rule: its kinds, then only what applies to them – severities (news, vulnerabilities,
  * revised advisories), sources and topics (news), systems and words, teams – and its language.
  */
-export function ruleSummary(t: T, r: Pick<NotifyRule, "kinds" | "severities" | "sources" | "topics" | "lang" | "systems" | "keywords" | "exclude">, ctx: SummaryContext): string {
+export function ruleSummary(
+  t: T,
+  r: Pick<NotifyRule, "kinds" | "severities" | "sources" | "topics" | "lang" | "systems" | "keywords" | "exclude" | "older_exploited">,
+  ctx: SummaryContext,
+): string {
   const news = r.kinds.includes("news")
   const parts = [r.kinds.map((k) => t(`notify.kind.${k}`)).join(", ")]
   if (r.kinds.some((k) => SEVERITY_KINDS.includes(k))) parts.push(r.severities.length ? r.severities.map((s) => t(`news.sev.${s}`)).join(", ") : t("notify.allSeverities"))
@@ -246,6 +256,7 @@ export function ruleSummary(t: T, r: Pick<NotifyRule, "kinds" | "severities" | "
   const quoted = (w: string) => t("notify.quoted", { word: w })
   if (systems.length || words.length) parts.push(t("notify.concernsList", { names: [isoList(systems), ...words.map(quoted)].filter(Boolean).join(", ") }))
   if (news && r.exclude?.length) parts.push(t("notify.excludeList", { names: r.exclude.map(quoted).join(", ") }))
+  if (news && r.older_exploited === false) parts.push(t("notify.olderExploitedOff"))
   if (ctx.teamNames.length) parts.push(t("notify.teamsList", { names: isoList(ctx.teamNames) }))
   parts.push(r.lang === "en" ? "English" : "Deutsch")
   return parts.join(" · ")

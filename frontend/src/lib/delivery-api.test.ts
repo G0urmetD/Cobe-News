@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest"
 import de from "@/i18n/de"
 import en from "@/i18n/en"
-import { type Schedule, TIMEZONES, URGENT_KINDS, WEEKDAYS, absenceValid, scheduleValid, showDate, today, validHm, zonesWith } from "@/lib/delivery-api"
+import {
+  type AbsenceView,
+  type Schedule,
+  TIMEZONES,
+  URGENT_KINDS,
+  WEEKDAYS,
+  absenceKey,
+  absenceValid,
+  deputyOut,
+  scheduleValid,
+  showDate,
+  today,
+  validHm,
+  zonesWith,
+} from "@/lib/delivery-api"
 
 const base: Schedule = {
   quiet: true,
@@ -10,7 +24,7 @@ const base: Schedule = {
   weekends: false,
   tz: "Europe/Berlin",
   urgent: [...URGENT_KINDS],
-  daily: { email: null, desktop: null, teams: null },
+  daily: { email: null, desktop: null, teams: null, threema: null },
 }
 
 describe("schedule", () => {
@@ -39,6 +53,28 @@ describe("absence", () => {
     expect(absenceValid("2026-01-01", "2027-06-01", "id")).toBe(false)
   })
 
+  it("says when nothing is passed on, and keeps the form while only that changes", () => {
+    const a: AbsenceView = {
+      start: "2026-12-18",
+      end: "2026-12-23",
+      starts_at: "2026-12-18T08:00:00+00:00",
+      ends_at: "2026-12-23T23:00:00+00:00",
+      running: true,
+      also_me: false,
+      ignore_deputy_filter: true,
+      deputy: { id: "d", username: "dora", display_name: "Dora", active: true },
+      deputy_absent: false,
+      deputy_no_way: false,
+    }
+    expect(deputyOut(a)).toBe(false)
+    for (const x of [{ deputy_absent: true }, { deputy_no_way: true }, { deputy: { ...a.deputy, active: false } }]) {
+      expect(deputyOut({ ...a, ...x })).toBe(true)
+      expect(absenceKey({ ...a, ...x })).toBe(absenceKey(a))
+    }
+    expect(absenceKey({ ...a, ignore_deputy_filter: false })).not.toBe(absenceKey(a))
+    expect(absenceKey(null)).toBe("null")
+  })
+
   it("shows local dates without shifting them", () => {
     expect(showDate("2026-11-03", "de")).toBe("03.11.2026")
     expect(showDate("2026-11-03", "en")).toBe("2026-11-03")
@@ -53,7 +89,7 @@ describe("delivery strings", () => {
     const used = [
       ...URGENT_KINDS.flatMap((k) => [`delivery.urgent.${k}Hint`]),
       ...WEEKDAYS.flatMap((d) => [`delivery.day.${d}`, `delivery.dayName.${d}`]),
-      ...["quiet_empty", "invalid_tz", "absence_range", "absence_past", "deputy_not_in_team"].map((c) => `errors.${c}`),
+      ...["quiet_empty", "invalid_tz", "absence_range", "absence_past", "absence_running", "deputy_not_in_team"].map((c) => `errors.${c}`),
     ]
     for (const k of used) {
       expect(de[k], k).toBeTruthy()

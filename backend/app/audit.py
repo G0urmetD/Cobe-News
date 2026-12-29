@@ -526,8 +526,8 @@ SKIP = frozenset({"rev", "version"})  # concurrency counters, no change of their
 
 def diff(before: dict | None, after: dict | None, fields: Iterable[str] | None = None) -> dict:
     """The changed fields: {"field": {"from": …, "to": …}} – a secret one as {"field": SECRET_MARK} (its name without
-    "_enc"), never its values; one whose values look the same once cleaned (a URL with another path on the same host)
-    as {"field": CHANGED_MARK}. `fields`: only these (default: all of both, without the counters of SKIP)."""
+    "_enc"), never its values; one whose values look the same once cleaned (a URL with another path on the same host) or
+    like a token as {"field": CHANGED_MARK}. `fields`: only these (default: all of both, without the counters of SKIP)."""
     b, a = before or {}, after or {}
     keys = list(fields) if fields is not None else sorted(set(b) | set(a))
     out: dict = {}
@@ -539,7 +539,9 @@ def diff(before: dict | None, after: dict | None, fields: Iterable[str] | None =
             out[name] = dict(SECRET_MARK)
             continue
         old, new = scrub(b.get(k), 1), scrub(a.get(k), 1)
-        out[k] = dict(CHANGED_MARK) if old == new else {"from": old, "to": new}
+        # a value that looks like a token (a public key) is no "secret" to name, nor an object to show: only that it changed
+        hidden = SECRET_MARK in (old, new)
+        out[k] = dict(CHANGED_MARK) if hidden or old == new else {"from": old, "to": new}
     return out
 
 
