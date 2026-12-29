@@ -601,6 +601,39 @@
     22.0.9: not affected
     21.2.10: affected
 
+- cve: CVE-2026-160620
+  products: [papercut]
+  source: https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/
+  basis: vendor
+  why: 'the record calls the products "PaperCut NG, PaperCut MF" in one field, and names both fixes from 0 on'
+  versions:
+    26.0.7: affected
+    26.0.8: not affected
+    25.0.14: affected
+    25.0.15: not affected
+    24.0.4: affected
+
+- cve: CVE-2026-160621
+  products: [papercut]
+  source: https://www.papercut.com/kb/Main/papercut-ng-mf-security-bulletin-29-dec-2026/
+  basis: vendor
+  why: 'the record calls the products "NG, MF" in one field, without the vendor''s name'
+  versions:
+    26.0.7: affected
+    26.0.8: not affected
+    25.0.14: affected
+    25.0.15: not affected
+    24.0.4: affected
+
+- cve: CVE-2026-160466
+  products: [gitea]
+  source: https://nvd.nist.gov/vuln/detail/CVE-2026-160466
+  basis: record  # VulDB is the CNA; the record lists the releases up to 28.5.0
+  why: the vendor stands there as the GitHub account, go-gitea
+  versions:
+    28.5.0: affected
+    "28.3": affected
+
 - cve: CVE-2021-25122
   products: [tomcat]
   source: https://tomcat.apache.org/security-10.html

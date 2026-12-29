@@ -51,7 +51,7 @@
   label: Gitea
   vendor: Gitea
   cpes: [a:gitea:gitea]
-  cna: [[Gitea, Gitea Open Source Git Server], [gitea, gitea]]
+  cna: [[Gitea, Gitea Open Source Git Server], [gitea, gitea], [go-gitea, Gitea]]
   kw: [Gitea]
   example: "1.23.1"
   numbers_before: 1  # 1.27.3, then 28.0.0

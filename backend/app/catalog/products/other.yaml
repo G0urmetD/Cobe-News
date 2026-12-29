@@ -23,7 +23,7 @@
   label: PaperCut NG / MF
   vendor: PaperCut
   cpes: [a:papercut:papercut_ng, a:papercut:papercut_mf]
-  cna: [[PaperCut, NG], [PaperCut, MF], [PaperCut, PaperCut NG], [PaperCut, PaperCut MF], [PaperCut, PaperCut NG/MF], [PaperCut, PaperCut MF/NG]]
+  cna: [[PaperCut, NG], [PaperCut, MF], [PaperCut, PaperCut NG], [PaperCut, PaperCut MF], [PaperCut, PaperCut NG/MF], [PaperCut, PaperCut MF/NG], [PaperCut, "NG, MF"], [PaperCut, "PaperCut NG, PaperCut MF"]]
   kw: [PaperCut]
   aliases: [PaperCut NG, PaperCut MF]
   example: "22.0.5 (Build 63914)"

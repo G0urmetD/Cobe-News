@@ -15,6 +15,9 @@
 - {product: puppet, value: "a:puppet:puppet_enterprise", reason: "Puppet Enterprise has version numbers of its own (2023.8)"}
 - {product: android, value: "MediaTek, Inc. / *", reason: "chips of single devices – Android's own bulletin takes them up where they matter"}
 - {product: android, value: "Unisoc (Shanghai) Technologies Co., Ltd. / *", reason: "chips of single devices, as MediaTek"}
+- {product: apache-apisix, value: "Apache Software Foundation / Apache APISIX Ingress Controller", reason: "a product of its own with version numbers of its own (2.x)"}
+- {product: trend-vision-one, value: "Trend Micro, Inc. / TrendAI Vision One Service Gateway", reason: "an appliance with version numbers of its own (3.0.x) – the entry is the cloud platform"}
+- {product: unifi-os, value: "Ubiquiti Inc / UniFi Mobile Routers", reason: "devices with a firmware and version numbers of their own (1.x), not UniFi OS"}
 - {product: apache-camel, value: "Apache Software Foundation / Apache Camel K", reason: "a product of its own with version numbers of its own (2.x)"}
 - {product: dovecot, value: "Open-Xchange GmbH / OX Dovecot Pro", reason: "the commercial product with version numbers of its own (excluded_names)"}
 - {product: mysql, value: "Oracle Corporation / MySQL Shell", reason: "a tool of its own"}
@@ -32,10 +35,10 @@
 
 # ---------------------------------------------------------------- records without an analysis (check "gap"): another product of the vendor
 - product: "*"
-  value: ["Red Hat / *OpenShift AI*", "Red Hat / *OpenShift Dev Spaces*", "Red Hat / *OpenShift Serverless*", "Red Hat / *OpenShift GitOps*", "Red Hat / *OpenShift Service Mesh*", "Red Hat / *OpenShift Pipelines*", "Red Hat / *Builds*", "Red Hat / *OpenShift distributed tracing*", "Red Hat / *OpenShift sandboxed containers*", "Red Hat / *Data Foundation*", "Red Hat / *OpenShift Lightspeed*", "Red Hat / Logging Subsystem*", "Red Hat / *perator*OpenShift*", "Red Hat / *OpenShift*Operator*", "Red Hat / Cert Manager support*", "Red Hat / mirror registry*", "Red Hat / *OpenShift Update Service*", "Red Hat / *OpenStack Services*", "Red Hat / *ulticluster ?ngine*"]
+  value: ["Red Hat / *OpenShift AI*", "Red Hat / *OpenShift Dev Spaces*", "Red Hat / *OpenShift Serverless*", "Red Hat / *OpenShift GitOps*", "Red Hat / *OpenShift Service Mesh*", "Red Hat / *OpenShift Pipelines*", "Red Hat / *Builds*", "Red Hat / *OpenShift distributed tracing*", "Red Hat / *OpenShift sandboxed containers*", "Red Hat / *Data Foundation*", "Red Hat / *OpenShift Lightspeed*", "Red Hat / Logging Subsystem*", "Red Hat / *perator*OpenShift*", "Red Hat / *OpenShift*Operator*", "Red Hat / Cert Manager support*", "Red Hat / mirror registry*", "Red Hat / *OpenShift Update Service*", "Red Hat / *OpenStack Services*", "Red Hat / *ulticluster ?ngine*", "Red Hat / *OpenShift Workload Availability*", "Red Hat / *Openshift Serverless*", "Red Hat / OpenShift API for Data Protection*"]
   reason: "products and operators of their own on top of OpenShift, with version numbers of their own"
 - product: "*"
-  value: ["Red Hat / Ansible Automation Orchestrator*", "Red Hat / *JBoss Core Services"]
+  value: ["Red Hat / Ansible Automation Orchestrator*", "Red Hat / *JBoss Core Services", "Red Hat / *JBoss Web Server*"]
   reason: "Red Hat products of their own"
 - product: office
   value: ["Microsoft / Microsoft Office*for Mac*", "Microsoft / * for Android"]
@@ -283,6 +286,7 @@
 - {product: kev, value: "Acronis / Acronis Backup plugin for cPanel & WHM", reason: "a plugin for a product the catalogue does not have"}
 - {product: kev, value: "Mitel / MiCollab", reason: "a product the catalogue does not have"}
 - {product: kev, value: "Mitel / MiVoice Business Solution Virtual Instance (MiVB SVI)", reason: "an appliance with version numbers of its own (R2.1.0.9-6), not in the catalogue"}
+- {product: mitel-mivoice, value: "MItel / MiVoice Business Solution Virtual Instance (MiVB SVI)", reason: "the same with the vendor's name misspelt in the record"}
 - {product: mitel-mivoice, value: "Mitel / MiVoice Business Solution Virtual Instance (MiVB SVI)", reason: "an appliance with version numbers of its own (R2.1.0.9-6), not the releases of MiVoice Business"}
 - {product: kev, value: "a:pingidentity:pingidm", reason: "a product the catalogue does not have"}
 - {product: kev, value: "a:progress:ws_ftp_server", reason: "a product the catalogue does not have"}
@@ -297,7 +301,10 @@
 - {product: kev, value: "a:sap:customer_relationship_management", reason: "a product the catalogue does not have"}
 - {product: kev, value: "a:sap:solution_manager", reason: "a product the catalogue does not have"}
 - {product: kev, value: "a:schneider-electric:u.motion_builder", reason: "discontinued, not in the catalogue"}
+- {product: kev, value: "ServiceNow / ServiceNow AI Platform", reason: "a cloud service; its releases are names with patch and hotfix numbers (Yokohama Patch 13 Hot Fix 5a)"}
 - {product: kev, value: "ServiceNow / Now Platform", reason: "a cloud service; its releases are names with patch and hotfix numbers (Washington DC Patch 4 Hot Fix 1a)"}
+- {product: kev, value: "a:mitel:mivoice_business_solution_virtual_instance", reason: "an appliance with version numbers of its own (R2.1.0.9-6), not in the catalogue"}
+- {product: kev, value: "Rocket Software / Rocket Terminal Emulator Web Edition (RTE Web)", reason: "a product the catalogue does not have"}
 - {product: kev, value: "a:siemens:software_center", reason: "a product the catalogue does not have"}
 - {product: kev, value: "a:sophos:web_appliance", reason: "discontinued in 2023"}
 - {product: kev, value: "o:sophos:cyberoamos", reason: "discontinued"}
@@ -315,6 +322,7 @@
 # ---------------------------------------------------------------- no CVE under any name so far
 - {product: ansible-core, value: "a:ansible:ansible", reason: "from the base data; a:redhat:ansible has the CVEs"}
 - {product: apache-celeborn, value: unknown, reason: "no CVE so far; the name follows Apache's pattern"}
+- {product: tarantool, value: none, reason: "no CVE since 2018"}
 - {product: apache-celeborn, value: none, reason: "no CVE so far"}
 - {product: bitwarden-secrets-manager, value: none, reason: "no CVE so far"}
 - {product: chef-infra-client, value: none, reason: "no CVE since 2018; the CPE is in the dictionary"}
